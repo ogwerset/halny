@@ -32,7 +32,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - **Realizm jest tylko na Kruczej Grani**, przyjęty przez Adama. Siedem pozostałych skoczni jest dalej low-poly.
 - **Skoczek czeka na ocenę Adama.** Najbardziej odstają: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
-- Interfejs gry ma tymczasowo skórkę B, bo Adam jeszcze nie wybrał. Na telefonie w pionie karta po skoku zasłania nogi skoczka.
+- Interfejs gry ma tymczasowo skórkę B, bo Adam jeszcze nie wybrał. Na telefonie w pionie karta po skoku zasłania większość skoczka.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
