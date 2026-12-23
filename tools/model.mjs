@@ -1,4 +1,4 @@
-// Plansza modelu w rendererze gry. npm run model -- [--glb /assets/skoczek/skoczek.glb] [--set obrot|pozy|blisko] [--out out/model.png] [--scale 1]
+// Plansza modelu w rendererze gry. npm run model -- [--glb /assets/skoczek/skoczek.glb] [--set obrot|pozy|blisko] [--out out/model.png] [--scale 1] [--clay 1]
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -19,6 +19,8 @@ SETS.lot = [{ ...side, pose: 'lot', at: [0.2, 1.1, 0], az: 4, el: 4 }, { ...side
 SETS.detal = [{ ...side, pose: 'dojazd', r: 3, at: [0.1, 0.6, 0], az: 70 }, { ...side, pose: 'dojazd', r: 3, at: [0, 0.6, 0], az: 215, el: 20 }, { ...side, pose: 'lot', r: 3.2, at: [0.4, 1.35, 0], az: 30, el: -8 }, { ...side, pose: 'telemark', r: 3.2, at: [0, 0.8, 0], az: 60 }];
 // te same ujecia, co na zdjeciach zawodnikow z docs/ZRODLA.md
 SETS.zdjecia = [{ pose: 'luz', az: -78, el: 3, r: 7, fov: 17, at: [0, 0.95, 0], w: 586, h: 1000 }, { az: 8, el: 8, at: [0, 1.32, 0], r: 6, fov: 13.5, w: 836, h: 1000 }, { pose: 'lot', az: 48, el: 6, r: 3.4, fov: 22, at: [0.55, 1.42, 0], w: 1422, h: 1000 }, { pose: 'lot', az: -78, el: -8, r: 5, fov: 23, at: [0.75, 1.1, 0], w: 1422, h: 1000 }];
+/** Przod, bok i lot: to samo ujecie dla dwoch modeli i zdjecia. */
+SETS.proba = [{ pose: 'luz', az: 0, el: 3, r: 7, fov: 17, w: 640, h: 1000 }, { pose: 'luz', az: 90, el: 3, r: 7, fov: 17, w: 640, h: 1000 }, { pose: 'lot', az: 78, el: -4, r: 5, fov: 24, at: [0.55, 1.15, 0], w: 1300, h: 1000 }];
 const server = await createServer({ root, logLevel: 'error', server: { port: 0, hmr: false, watch: null } });
 await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -26,8 +28,8 @@ const page = await browser.newPage({ deviceScaleFactor: +(o.scale ?? 1) }), base
 page.on('pageerror', (e) => console.log(e.message)); page.on('console', (m) => { if (m.type() === 'error') console.log(m.text()); });
 await page.goto(`${base}/tools/model.html`); await page.waitForFunction(() => window.__ready);
 const glb = o.glb ?? '/public/assets/skoczek/skoczek.glb';
-if (glb.startsWith('/tmp')) { await page.route('**/__glb', (r) => r.fulfill({ body: readFileSync(glb), contentType: 'model/gltf-binary' })); await page.evaluate(() => __model.load('/__glb').then(() => 0)); }
-else await page.evaluate((u) => __model.load(u).then(() => 0), glb);
+if (glb.startsWith('/tmp')) { await page.route('**/__glb', (r) => r.fulfill({ body: readFileSync(glb), contentType: 'model/gltf-binary' })); await page.evaluate((c) => __model.load('/__glb', c).then(() => 0), !!o.clay); }
+else await page.evaluate(([u, c]) => __model.load(u, c).then(() => 0), [glb, !!o.clay]);
 const shots = [];
 for (const s of SETS[o.set ?? 'obrot']) {
   const { w = 500, h = 900 } = s;

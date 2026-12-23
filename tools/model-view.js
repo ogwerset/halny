@@ -19,10 +19,12 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
 scene.add(sky, sun, sun.target, floor); scene.environment = skyLight(view.renderer); scene.environmentIntensity = 0.6;
 let model = null, body = null;
 window.__model = {
-  async load(url) {
+  /** clay: cala figura z szarej gliny, do porownania samej bryly */
+  async load(url, clay = false) {
     if (model) scene.remove(model);
     ({ scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
     dress(model, { number: 47 });
+    if (clay) { const m = new THREE.MeshStandardMaterial({ color: '#a9adb3', roughness: 0.75 }); model.traverse((o) => { if (o.isMesh) o.material = m; }); }
     body = createBody(createRig(model)); scene.add(model);
     return model;
   },

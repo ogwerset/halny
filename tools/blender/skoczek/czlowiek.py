@@ -1,0 +1,121 @@
+"""Cialo czlowieka: skan z Human Base Meshes 1.4.1 (Blender Studio, CC0) dopasowany do naszych stawow i wyszczuplony.
+Zrodlo lezy w czlowiek.npz (wyciaga je czlowiek_wyjmij.py). Uklad jak wszedzie: x w przod, y w lewo, z w gore, z = 0 to podeszwa buta."""
+import os
+
+import bpy
+import numpy as np
+
+from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
+from sdf import V, unit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# stawy zmierzone na przekrojach skanu (lewa strona)
+SCAN = {'hip': V(.004, .088, .865), 'knee': V(-.006, .132, .468), 'ankle': V(-.045, .177, .075), 'toe': V(.06, .222, .02),
+        'shoulder': V(-.012, .172, 1.375), 'elbow': V(-.006, .287, 1.09), 'wrist': V(.06, .372, .882), 'tip': V(.1, .428, .715), 'clav': V(-.01, .03, 1.375)}
+OURS = {'hip': HIP, 'knee': KNEE, 'ankle': ANKLE, 'toe': V(.135, .12, .055), 'shoulder': SHOULDER, 'elbow': ELBOW, 'wrist': WRIST,
+        'tip': WRIST + unit(WRIST - ELBOW) * .185, 'clav': V(-.012, .03, 1.44)}
+# kregoslup: (z w skanie, z u nas, przesuniecie w przod)
+SPINE = [(.60, .67, 0), (.885, .945, -.008), (1.0, 1.07, -.012), (1.16, 1.24, -.016), (1.39, 1.47, -.012), (1.51, 1.578, -.018), (1.70, 1.776, -.018)]
+BONES = [('hips', (.885, 1.0)), ('spine', (1.0, 1.16)), ('chest', (1.16, 1.39)), ('neck', (1.39, 1.51)), ('head', (1.51, 1.68))]
+LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'shoulder', 'elbow'), ('forearm', 'upperarm', 'elbow', 'wrist'), ('hand', 'forearm', 'wrist', 'tip'),
+         ('thigh', 'hips', 'hip', 'knee'), ('shin', 'thigh', 'knee', 'ankle'), ('foot', 'shin', 'ankle', 'toe')]
+# szczupły skoczek: ile zostaje z obwodu (skan ma ok. 72 kg przy 1,69 m, skoczek ok. 60 kg przy 1,75 m)
+GIRTH = {'hips': (.93, .97), 'spine': (.9, .93), 'chest': (.92, .98), 'neck': (.93, .93), 'head': (1.03, 1.03),
+         'shoulder': .98, 'upperarm': .87, 'forearm': .92, 'hand': 1.0, 'thigh': .93, 'shin': .94, 'foot': 1.03}
+
+
+def heat(v, f):
+    """Wagi z ciepla (Blender) policzone na skanie, z koscmi w jego stawach."""
+    me = bpy.data.meshes.new('skan'); me.from_pydata(v.tolist(), [], [[i for i in q if i >= 0] for q in f.tolist()]); me.update()
+    o = bpy.data.objects.new('skan', me); bpy.context.collection.objects.link(o)
+    data = bpy.data.armatures.new('skan'); rig = bpy.data.objects.new('skan_rig', data); bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    with bpy.context.temp_override(object=rig, active_object=rig, selected_objects=[rig]):
+        bpy.ops.object.mode_set(mode='EDIT')
+        def bone(n, a, b, parent):
+            e = data.edit_bones.new(n); e.head, e.tail = a, b
+            if parent: e.parent = data.edit_bones[parent]
+        last = None
+        for n, (a, b) in BONES:
+            x = lambda z: np.interp(z, [.88, 1.0, 1.16, 1.39, 1.51, 1.7], [.01, .02, .0, -.02, .02, .04])
+            bone(n, (x(a), 0, a), (x(b), 0, b), last); last = n
+        for side, s in (('_L', 1), ('_R', -1)):
+            for n, parent, a, b in LIMBS:
+                m = V(1, s, 1); bone(n + side, SCAN[a] * m, SCAN[b] * m, parent if parent in dict(BONES) else parent + side)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    o.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    with bpy.context.temp_override(object=rig, active_object=rig, selected_objects=[o, rig], selected_editable_objects=[o, rig]):
+        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    w = np.zeros((len(v), len(o.vertex_groups)))
+    for i, x in enumerate(me.vertices):
+        for g in x.groups: w[i, g.group] = g.weight
+    names = [g.name for g in o.vertex_groups]
+    bpy.data.objects.remove(o); bpy.data.objects.remove(rig)
+    empty = w.sum(1) < 1e-4
+    if empty.any():
+        from scipy.spatial import cKDTree
+        w[empty] = w[np.nonzero(~empty)[0][cKDTree(v[~empty]).query(v[empty])[1]]]
+    return dict(zip(names, (w / w.sum(1, keepdims=True)).T))
+
+
+def turn(a, b):
+    """Najkrotszy obrot kierunku a na b."""
+    a, b = unit(a), unit(b); c = np.cross(a, b); k = np.array([[0, -c[2], c[1]], [c[2], 0, -c[0]], [-c[1], c[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + a @ b)
+
+
+def fit(v, w):
+    """Przenosi skan do naszej pozy: kazda kosc ma swoje przeksztalcenie, a wagi je mieszaja."""
+    zs, zt, fx = (np.array(c) for c in zip(*SPINE))
+    out = np.zeros_like(v)
+    mid = lambda z: np.interp(z, [.6, .9, 1.06, 1.2, 1.36, 1.46, 1.6], [.0, .012, .03, .012, -.015, .01, .035])   # os tulowia w skanie
+    trunk = {}
+    for n, _ in BONES:
+        gx, gy = GIRTH[n]; c = mid(v[:, 2])
+        trunk[n] = np.stack([c + (v[:, 0] - c) * gx + np.interp(v[:, 2], zs, fx), v[:, 1] * gy, np.interp(v[:, 2], zs, zt)], 1)
+    head = V(.035, 0, 1.51); top = V(.035 - .018, 0, 1.578)
+    trunk['head'] = top + (v - head) * 1.03
+    for n, p in trunk.items(): out += w[n][:, None] * p
+    for side, s in (('_L', 1), ('_R', -1)):
+        m = V(1, s, 1)
+        for n, _, a, b in LIMBS:
+            A, B, C, D = SCAN[a] * m, SCAN[b] * m, OURS[a] * m, OURS[b] * m
+            u, r, g = unit(B - A), turn(B - A, D - C), GIRTH[n]
+            along = np.linalg.norm(D - C) / np.linalg.norm(B - A) if n != 'foot' else 1.03
+            t = (v - A) @ u
+            p = C + ((np.outer(t * along, u) + (v - A - np.outer(t, u)) * g) @ r.T)
+            out += w[n + side][:, None] * p
+    return out
+
+
+def load():
+    d = np.load(os.path.join(HERE, 'czlowiek.npz'))
+    return d['v'].astype(np.float64), d['f'].astype(np.int64), d['oko'].astype(np.float64), d['oko_f'].astype(np.int64)
+
+
+def edges(f):
+    """Krawedzie siatki z trojkatow i czworokatow."""
+    e = np.concatenate([np.stack([f[:, i], np.where(f[:, (i + 1) % 4] < 0, f[:, 0], f[:, (i + 1) % 4])], 1)[f[:, i] >= 0] for i in range(4)])
+    return np.unique(np.sort(e, 1), axis=0)
+
+
+def relax(v, e, amount, rounds):
+    """Wygladza polozenia po krawedziach; amount: ile na wierzcholek, 0..1."""
+    n, (a, b) = len(v), e.T
+    count = np.maximum(np.bincount(a, minlength=n) + np.bincount(b, minlength=n), 1)[:, None]
+    k = np.asarray(amount)[:, None]
+    for _ in range(rounds):
+        near = np.stack([np.bincount(a, v[b, i], n) + np.bincount(b, v[a, i], n) for i in range(3)], 1) / count
+        v = v + (near - v) * k
+    return v
+
+
+def body():
+    """-> (wierzcholki u nas, sciany po cztery, wagi {kosc: tablica}, skan)"""
+    v, f, *_ = load()
+    w = heat(v, f)
+    out = fit(v, w)
+    # krocze na gladko: pod pianka i tak nic tam nie widac
+    x, y, z = out.T
+    soft = np.clip(1 - np.abs(y) / .075, 0, 1) * np.clip((z - .76) / .05, 0, 1) * np.clip((1.02 - z) / .06, 0, 1) * np.clip((x + .02) / .04, 0, 1)
+    return relax(out, edges(f), np.minimum(1, soft * 1.6), 160), f, w, v
