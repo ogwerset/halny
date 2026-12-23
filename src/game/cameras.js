@@ -9,12 +9,12 @@ const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.
 export const CAMERAS = [
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
-    return { pos: V(f.x - dx * 6.4, f.y - dy * (6.4 - air * 1.8) + 2.5 + air * 0.2, 0.9 + air * 0.6), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 };
+    return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0.9 + air * 0.4), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
-    const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), look = V(f.x + 1, f.y + 0.6, 0);
+    const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), 0);
     const away = pos.distanceTo(look), fov = tv[i].size ? (360 / Math.PI) * Math.atan(tv[i].size / 2 / away) : clamp(760 / away, 9, 46);
-    return { pos, look, fov, fixed: true, track: !!tv[i].size, cut: `t${i}` };
+    return { pos, look, fov, fixed: true, track: close, iris: tv[i].iris, cut: `t${i}` };
   } },
   { id: 'visor', name: 'Oczami skoczka', stiff: 30, view(f, h, anchors, head) {
     const [dx, dy] = dirOf(f);
@@ -92,6 +92,7 @@ export function createCameraRig(aspect, zoom = {}) {
       const t = performance.now() / 1000, buzz = shake + (c.id === 'visor' && f.phase === 'inrun' ? 0.012 : 0);
       camera.position.y += Math.sin(t * 61) * buzz; camera.position.z += Math.sin(t * 47) * buzz;
       camera.lookAt(look);
+      camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
       camera.updateProjectionMatrix();
       snap = false;
     },

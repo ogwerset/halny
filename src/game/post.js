@@ -42,6 +42,7 @@ const FINAL = (masts) => /* glsl */`
   ${masts.glsl}
   vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+  float white(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float atanFast(float x){ float a = abs(x); float r = a > 1. ? 1.5708 - 1. / (a + .28 / a) : a / (1. + .28 * a * a); return x < 0. ? -r : r; }
   /** Krzywa jak w kamerze: lekko ugniecione czernie, miekkie biele. */
   vec3 curve(vec3 x){
@@ -96,7 +97,7 @@ const FINAL = (masts) => /* glsl */`
     float l = dot(c, vec3(.2126, .7152, .0722));
     vec2 e = uv0 - .5; c *= 1. - dot(e, e) * .28;
     c = pow(max(c, 0.), vec3(1. / 2.2));
-    c += (noise(gl_FragCoord.xy * 1.7 + seed * 3.1) + noise(gl_FragCoord.yx * 1.3 + seed) - 1.) * mix(.02, .008, sqrt(l));
+    c += (white(gl_FragCoord.xy + seed * 3.1) + white(gl_FragCoord.yx + seed * 1.7) - 1.) * mix(.026, .012, sqrt(l));
     gl_FragColor = vec4(c, 1.);
   }`;
 
@@ -151,7 +152,7 @@ export function createPost(renderer) {
       toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
       const u = final.uniforms;
       u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = behind?.texture ?? null;
-      camera.getWorldPosition(u.eye.value); u.exposure.value = look.exposure; u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
+      camera.getWorldPosition(u.eye.value); u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
       u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
       draw(final, null);

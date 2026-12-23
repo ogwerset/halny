@@ -37,7 +37,7 @@ export function createNightForest({ hill, ground, rng, masts, assets, quality })
     if (z < 0 && Math.abs(x - hill.xAt(hill.K * 0.86)) < 9 && z > -36) continue;
     if (masts.list.some((m) => Math.hypot(m.at.x - x, m.at.z - z) < 2.5)) continue;
     const young = rng.next() < (near ? 0.62 : 0.4);
-    add(x, z, young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), rng.range(0.38, 0.6));
+    add(x, z, young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), rng.range(0.28, 0.48));
   }
   const load = (name, srgb) => assets.loadTexture(`las/${name}.webp`, { srgb }).then((t) => { t.anisotropy = 4; return t; });
   const trees = sprites({ masts, spots, kinds, sizes: atlas.trees, cols: atlas.sides, color: later(load('swierki', true), [10, 14, 8, 0], jobs), normal: later(load('swierki-normal', false), [128, 128, 128], jobs) });

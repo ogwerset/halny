@@ -5,7 +5,7 @@ const HILL = 'krucza-gran', CHASE = 0, TOWER = 1;
 export const KADRY = [
   { id: 'rozbieg', name: 'Rozbieg', camera: TOWER, when: (j) => j.phase === 'inrun' && j.u < 45 },
   { id: 'lot-tyl', name: 'Zza skoczka', camera: CHASE, when: (j) => j.phase === 'flight' && j.x > j.hill.n * 0.42 },
-  { id: 'lot-bok', name: 'Kamera TV', camera: TOWER, when: (j) => j.phase === 'flight' && j.x > j.hill.n * 0.42 },
+  { id: 'lot-bok', name: 'Kamera TV', camera: TOWER, when: (j) => j.phase === 'flight' && j.x > j.hill.n * 0.6 },
 ];
 export const kadrAsked = () => { const m = /[?&#]kadr(?:=(\d))?/.exec(location.search + location.hash); return m ? +(m[1] ?? 1) : window.__KADR ?? 0; };
 

@@ -27,7 +27,7 @@ const sign = (text, back, ink) => canvasTexture(256, 128, (g, w, h) => { g.fillS
 export function createNightArena({ hill, anchors, ground, masts, assets }) {
   const object = new THREE.Group(), jobs = [], on = (x, z) => ground.groundHeight(hill, x, z);
   const steel = lit(new THREE.MeshStandardMaterial({ color: 0x4a525a, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }), masts), white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts);
-  const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x8a939c, metalness: 0.4, roughness: 0.5 }), masts);
+  const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
   const board = lit(new THREE.MeshStandardMaterial({ map: print(), roughness: 0.55, side: THREE.DoubleSide }), masts), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });

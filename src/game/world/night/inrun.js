@@ -12,12 +12,12 @@ const GLOW = /* glsl */`
   { // listwa swieci wzdluz calego rozbiegu, wiec natezenie maleje jak 1/odleglosc
     vec2 d = vec2(${LED.z.toFixed(2)} - vWorld.z, LEDUP); float r = length(d) + .05;
     float facing = max(dot(normalize(vWorldN), normalize(vec3(0., d.y, d.x))), 0.);
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .93, .84) * .34 * facing / r;
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.12, .9, .79) * .27 * facing / r;
   }`;
 
 export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const object = new THREE.Group(), jobs = [], run = runPoints(hill), glowAt = (up) => GLOW.replace('LEDUP', up);
-  const concrete = lit(scanned(assets, 'beton', 2.6, jobs, { color: 0xf0ece6, bump: 0.9 }), masts, {
+  const concrete = lit(scanned(assets, 'beton', 2.6, jobs, { color: 0xe2dcd4, bump: 0.9 }), masts, {
     // stropodachy lane w plytach co 2,5 m: spoina i lekko inny odcien kazdej
     head: `${NOISE}\n#ifdef USE_MAP\n#define PLATE vMapUv\n#else\n#define PLATE vWorld.xy\n#endif`,
     color: 'float plate = PLATE.x * 1.04; diffuseColor.rgb *= .9 + .2 * hash(vec2(floor(plate), 3.)); diffuseColor.rgb *= 1. - .55 * smoothstep(.012, .004, abs(fract(plate) - .5));',
@@ -27,7 +27,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts, { glow: glowAt('.4') });
 
   // snieg na rozbiegu: ubity, przy sciankach nawiany, miedzy torami grzbiet
-  const snow = lit(new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.78, side: THREE.DoubleSide }), masts, {
+  const snow = lit(new THREE.MeshStandardMaterial({ color: 0xf8f4f0, roughness: 0.78, side: THREE.DoubleSide }), masts, {
     head: `${NOISE}
       float bump(vec2 p, float w){ return .010 * noise(vec2(p.x * .5, p.y * 7.)) * wide(.2, w) + .006 * noise(p * vec2(6., 16.)) * wide(.1, w) + .016 * noise(p * vec2(.4, 2.2)); }`,
     color: `vec2 ip = vWorld.xz; float iw = max(length(dFdx(ip)), length(dFdy(ip))); float ie = max(.006, iw); float b0 = bump(ip, iw);

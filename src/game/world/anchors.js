@@ -21,12 +21,12 @@ export function createAnchors(hill, look = null) {
   const tv = Array.from({ length: count }, (_, i) => on(gap * (i + 0.55), 40, TO_LEFT, TV_HEIGHT));
 
   if (look === 'night') {
-    // rozbieg z bliska znad schodow, lot z wysokiej wiezy przy buli, ladowanie z dolu. size: ile metrow wysokosci ma kadr przy skoczku
+    // rozbieg z bliska znad schodow, lot z wysokiej wiezy przy buli, ladowanie z dolu. size: ile metrow wysokosci ma kadr przy skoczku, iris: przyslona (mniej = ciemniej)
     const p = hill.inrunAt(31.5);
     tv.splice(0, tv.length,
-      { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3 },
-      { x: hill.n * 0.7, y: 1, z: 52, yaw: TO_LEFT, from: 0, size: 3.4 },
-      { ...on(hill.n * 1.35, 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5 });
+      { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3.35, iris: 1.75 },
+      { x: hill.n * 0.7, y: 1, z: 52, yaw: TO_LEFT, from: 0, size: 3.4, iris: 0.52 },
+      { ...on(hill.n * 1.35, 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5, iris: 0.8 });
   }
 
   const judgesX = hill.xAt(hill.K * 0.86);
