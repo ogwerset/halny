@@ -1,0 +1,200 @@
+# Interfejsy
+
+Wspólne umowy między fizyką, skoczkiem, światem, kamerami, efektami, dźwiękiem i UI. Wprowadza je zadanie 01. Potem każdy agent pracuje na własnych plikach i zmienia tylko to, co jest po jego stronie umowy.
+
+Zmiana umowy w trakcie etapu: agent nie robi jej sam. Opisuje potrzebę w raporcie z zadania, a zmianę wprowadza osoba lub agent, który scala falę, zanim ruszy następna.
+
+## Zasady
+
+- `src/core` nie importuje niczego z `src/game`, nie zna DOM ani Three.js i działa w Node.
+- Grafika, dźwięk i UI czytają stan, nigdy go nie zmieniają. Nic z warstwy obrazu nie wpływa na odległość, noty ani upadek.
+- To samo ziarno i te same wejścia dają ten sam skok.
+- Jednostki: metry, sekundy, m/s, radiany. Stopnie i km/h pojawiają się dopiero w UI.
+- Osie: `x` w kierunku skoku, `y` w górę, `z` w bok (plus po prawej ręce skoczka). Próg jest w `(0, 0)`.
+- Losowość w scenie zawsze przez `createRng`, żeby zrzuty ekranu były powtarzalne.
+
+## Układ plików po zadaniu 01
+
+```
+src/core/
+  frame.js        migawka skoku i mieszanie dwóch migawek
+  ski.js          ugięcie nart (w 01 atrapa zwracająca zera)
+  fall.js         przebieg upadku (w 01 obecne zachowanie)
+  physics.js hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
+src/game/
+  main.js         start strony, złożenie modułów, pętla klatki
+  flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
+  render.js       renderer, postprocess, poziomy jakości
+  assets.js       ładowanie modeli, tekstur i dźwięków
+  perf.js         pomiar (zadanie 02)
+  cameras.js input.js store.js themes.js style.css
+  jumper/   index.js  motion.js  poses.js  skis.js  tumble.js
+  world/    index.js  ground.js  anchors.js  snow.js  hill-build.js
+            forest.js  mountains.js  sky.js  lights.js  stadium.js  crowd.js
+  fx/       index.js
+  audio/    index.js
+  ui/       index.js  menu.js  settings.js  wind-editor.js  result.js
+            standings.js  hud.js  hud.css  tv.js
+public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
+tools/                   narzędzia sprawdzania i skrypty Blendera
+docs/raporty/NN.md       raport z każdego zadania
+```
+
+## JumpFrame: jedyna migawka skoku
+
+`src/core/frame.js`
+
+```js
+frameOf(jump, ski)      // -> JumpFrame, nowy zwykły obiekt, bez referencji do stanu symulacji
+mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy pola dyskretne z b
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `t` | czas od startu z belki |
+| `phase` | `gate`, `inrun`, `flight`, `outrun`, `crash` |
+| `x`, `y`, `vx`, `vy` | położenie i prędkość; na belce prędkość 0 |
+| `speed` | wartość prędkości |
+| `pitch`, `spin` | obrót skoczka i prędkość obrotu |
+| `slope` | nachylenie podłoża pod skoczkiem, dodatnie w dół |
+| `attack`, `gamma` | kąt natarcia i kąt toru lotu |
+| `lean` | wejście gracza od -1 (przód) do 1 (tył) |
+| `balance` | -1 przewrót do przodu, 0 równowaga, 1 przewrót do tyłu; w locie i na odjeździe |
+| `pushed`, `pushAge` | czy było wybicie i ile sekund temu |
+| `takeoff` | jakość wybicia 0..1 |
+| `air`, `height`, `ttg` | czas lotu, wysokość nad zeskokiem, sekundy do kontaktu |
+| `distance` | odległość |
+| `landing`, `landAge` | `null`, `telemark`, `parallel` i czas od przygotowania |
+| `landedT`, `impact` | czas od kontaktu i równoważna wysokość upadku w metrach |
+| `load` | nacisk na narty w wielokrotnościach ciężaru |
+| `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
+| `ski` | `{ l: { tip, tail }, r: { tip, tail } }`, ugięcie końców w metrach, plus w górę |
+| `fall` | `null` albo `{ cause, dir, t, spin, speed }` |
+| `u` | odległość do progu na rozbiegu |
+
+`fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe). `fall.dir`: -1 przód, 1 tył.
+
+Pola, których fizyka jeszcze nie liczy, `frameOf` wypełnia wartościami neutralnymi. Zadanie 10 uzupełnia stan skoku o `balance`, `load`, `fallDir`, `fallT`, `fallSpin` i nie rusza `frame.js`.
+
+## JumpEvent
+
+`jump.events` to tablica, do której `step()`, `push()` i `prepareLanding()` dopisują zdarzenia. `flow.js` opróżnia ją raz na klatkę i rozsyła do wszystkich modułów.
+
+```js
+{ type, t, x, y, ...dane }
+```
+
+| Typ | Dane |
+|---|---|
+| `release` | |
+| `push` | `tau` |
+| `takeoff` | `quality`, `speed` |
+| `gust` | `wind`, `windUp`; próg opisuje `physics.js` |
+| `prepare` | `landing` |
+| `touchdown` | `impact`, `landing`, `distance` |
+| `fall` | `cause`, `dir` |
+| `stop` | |
+
+## Wind
+
+```js
+{ mean, at(t, x) -> m/s wzdłuż stoku, up?(t, x, h) -> m/s w górę, wild?: boolean }
+```
+
+Brak `up` znaczy 0. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`. Dochodzi w zadaniu 30.
+
+## Narty
+
+`src/core/ski.js`
+
+```js
+createSki() -> stan
+stepSki(ski, jump, dt)   // wołane w tej samej pętli 240 Hz zaraz po step()
+```
+
+Czyta stan skoku, nie zapisuje do niego.
+
+## Skoczek
+
+```js
+createJumper(assets, look) -> {
+  root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
+  head,                    // obiekt, z którego patrzy kamera oczami skoczka
+  sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
+  setLook({ suit, trim, helmet, skis }),
+  setHeadVisible(bool),
+  update(dt, frame), event(ev), snap(frame), dispose()
+}
+```
+
+Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
+
+`hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
+
+Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`.
+
+## Świat
+
+```js
+createWorld(hill, theme, assets) -> {
+  scene, anchors, setGate(gate), setQuality(q),
+  update(dt, { time, frame, camera, excitement }), event(ev), dispose()
+}
+```
+
+Każda część świata ma tę samą formę i jest składana w `world/index.js`:
+
+```js
+createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?(dt, c), event?(ev), setQuality?(q), dispose() }
+ctx = { hill, theme, assets, anchors, ground, rng, quality }
+```
+
+- `world/ground.js`: `groundHeight(hill, x, z)` oraz `slopeHalfWidth(hill, x)`. Jedyne źródło wysokości terenu dla świata, kamer i efektów.
+- `world/anchors.js`: `gate`, `table`, `masts[]`, `judges`, `stands[]`, `tv[]`, `coach`, `outrun`. Każdy punkt to `{ x, y, z, yaw }`. Skoczek, lampy, trybuny i kamery biorą położenie stąd, a nie liczą go same.
+- `dispose()` zwalnia geometrie, materiały, tekstury i mapy cieni świateł.
+
+## Kamery
+
+```js
+CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, lag? } }
+createCameraRig(aspect) -> { camera, index, current, select(i), snap(), kick(v), event(ev), update(dt, frame, hill, anchors, head) }
+```
+
+`view` jest czystą funkcją. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami.
+
+## Efekty, dźwięk, UI
+
+```js
+createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time }), event(ev), setQuality(q), dispose() }
+createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, rate, camera }), event(ev), play(name) }
+createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
+```
+
+Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie skoku.
+
+## Render i jakość
+
+```js
+createRender(canvas) -> { renderer, setQuality(q), resize(w, h), render(scene, camera, dt), info() }
+```
+
+`q` to `low`, `medium` albo `high`. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
+
+| Budżet na klatkę | low | medium | high |
+|---|---|---|---|
+| Wywołania rysowania | 100 | 150 | 200 |
+| Trójkąty z cieniami | 400 tys. | 900 tys. | 1,5 mln |
+| Praca JS | 3 ms | 4 ms | 4 ms |
+| Skala rozdzielczości | 0,75 | 1 | do 1,5 |
+
+Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
+
+## Zasoby
+
+- `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
+- Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
+
+## Uchwyt do testów
+
+`window.__halny` jest dostępny w trybie deweloperskim i po dodaniu `?test=1`. Daje `jump`, `mode`, `frames`, `rig`, `renderer`, `act`, `setSeed(n)`. Narzędzia z `tools/` korzystają wyłącznie z niego i ze zdarzeń klawiatury i myszy.

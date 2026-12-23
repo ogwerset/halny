@@ -29,6 +29,10 @@ npm run balance  # raport: prędkości, długości i czasy lotu na każdej skocz
 
 ## Dokumentacja
 
+- [docs/ROADMAP.md](docs/ROADMAP.md): mapa rozbudowy, etapy i [prompty zadań](docs/zadania/)
+- [docs/KIERUNEK.md](docs/KIERUNEK.md): docelowy wygląd, klimat i wyczucie
+- [docs/INTERFEJSY.md](docs/INTERFEJSY.md): umowy między modułami
+- [docs/ZRODLA.md](docs/ZRODLA.md): publikacje, licencje, zasoby
 - [docs/STAN.md](docs/STAN.md): co jest teraz, architektura, znane braki
 - [docs/WYMAGANIA.md](docs/WYMAGANIA.md): czego chce właściciel projektu
 - [docs/ANALIZA.md](docs/ANALIZA.md): co wynika z oględzin instalatora DSJ4

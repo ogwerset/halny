@@ -1,0 +1,327 @@
+# Mapa rozbudowy Halnego
+
+Stan na 23.12.2026. Plan zaakceptowany przez Adama. **Zadania ruszają dopiero po jego osobnym „start”.**
+
+Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
+
+## Decyzje
+
+- **Silnik: zostaje Three.js z `WebGLRenderer`.** O zabawkowym wyglądzie decyduje brak tekstur, modeli i światła, a nie silnik. Zmiana kosztowałaby przepisanie całego `src/game` bez zysku w obrazie. WebGPU odkładamy: wymaga przepisania shaderów na TSL. Wracamy do tego tylko, gdy pomiar pokaże, że blokuje nas liczba wywołań rysowania.
+- **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
+- **Skoczek:** ciało z danych MakeHuman (CC0), kombinezon i sprzęt własne, budowane skryptami w Blenderze. Wariant awaryjny: zamówiony model.
+- **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
+- **Tekstury:** Poly Haven i ambientCG (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
+- **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
+- **Sprzęt odniesienia:** MacBook M1, 60 FPS w 1080p. Słabsze laptopy dostają automatycznie niższą jakość.
+- **Skocznia wzorcowa:** Krucza Grań K122, wieczór pod reflektorami.
+
+## Budżet wydajności
+
+Na klatkę w `high`: do 200 wywołań rysowania, do 1,5 mln trójkątów z cieniami, do 4 ms pracy JS. Do menu 8 MB, całość 25 MB. To cele, nie pomiary. Szczegóły i niższe poziomy są w [INTERFEJSY.md](INTERFEJSY.md#render-i-jakość).
+
+FPS mierzymy tylko na prawdziwym sprzęcie, przez `?pomiar=1`. W chmurze sprawdzamy budżety i czas JS.
+
+## Kolejność
+
+- **E0. Fundament:** Bez tego kilku agentów wchodziłoby sobie w te same pliki. Gracz zobaczy tylko dwie poprawki: prawdziwe miejsce po 1. serii i stabilną pamięć.
+- **E1. Krucza Grań w docelowej jakości:** Jedna skocznia, wieczór pod reflektorami, prawdziwy skoczek, wyginające się narty, realne wywrotki, stadion, dźwięk. Dopiero gdy Adam ją zaakceptuje, ruszamy dalej.
+- **E2. Chory wiatr i giganty:** Wiatr, który wystrzeliwuje w powietrze albo wgniata w zeskok, i 40-sekundowe loty, które trzymają w napięciu.
+- **E3. Zawody:** Konkurs, który się ogląda: rywale na ekranie, linia lidera, reagujące trybuny, podium.
+- **E4. Pozostałe skocznie:** Siedem skoczni doprowadzonych do poziomu Kruczej Grani, każda z własnym charakterem.
+- **E5. Wydanie:** Pomiary na prawdziwym sprzęcie, dopracowane menu i strona pod linkiem.
+
+Etapy idą po kolei. W etapie zadania z jednej fali mogą iść równolegle, bo nie mają wspólnych plików. Rozsądne maksimum to 4–5 agentów naraz: więcej nie przyspieszy, bo ktoś musi oglądać kadry i scalać.
+
+Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
+
+## E0. Fundament
+
+### Po kolei
+
+**[01. Podział kodu i kontrakty](zadania/01-podzial-kodu-i-kontrakty.md)**
+
+- **Cel:** Rozdzielić kod na moduły z INTERFEJSY.md, żeby kilku agentów mogło pracować równolegle bez konfliktów. Obraz i zachowanie gry zostają takie same, poza dwoma naprawionymi błędami.
+- **Pliki:** `src/core/frame.js`, `src/core/ski.js`, `src/core/fall.js`, `src/core/physics.js`, `src/core/hills.js`, `src/core/competition.js`, `src/game/`, `index.html`, `tests/frame.test.js`, `tests/competition.test.js`
+- **Zależy od:** nic
+- **Odbiór:** te same skoki co do bitu, prawdziwe miejsce po 1. serii, brak wycieku tekstur
+- **Sprawdzenie:** `npm test`, `npm run build`, `npm run balance` przed i po. Zrzuty menu, belki, lotu i lądowania na K65, K122 i K1000 przed i po. Mają wyglądać tak samo. Pełny konkurs w przeglądarce z klawiatury, razem z drugą serią.
+
+**[02. Narzędzia sprawdzania](zadania/02-narzedzia-sprawdzania.md)**
+
+- **Cel:** Dać każdemu kolejnemu agentowi te same, szybkie narzędzia: stałe kadry, budżety, raport ryzyka, puchar w przeglądarce i pomiar FPS na komputerze Adama.
+- **Pliki:** `tools/bot.js`, `tools/shots.mjs`, `tools/budget.mjs`, `tools/risk.mjs`, `tools/cup.mjs`, `tools/README.md`, `tools/blender/common.py`, `tools/blender/requirements.txt`, `src/game/perf.js`, `src/game/main.js`, `package.json`, `package-lock.json`, `.gitignore`, `.github/workflows/ci.yml`, `docs/POMIAR.md`
+- **Zależy od:** 01
+- **Odbiór:** każde narzędzie działa jedną komendą, wyniki są powtarzalne
+- **Sprawdzenie:** Uruchom każde narzędzie dwa razy i porównaj wyniki. Celowo przekrocz budżet (np. dodatkowe obiekty lokalnie) i sprawdź, że `budget` to zgłasza. Cofnij zmianę.
+
+## E1. Krucza Grań w docelowej jakości
+
+### Fala A
+
+**[10. Ryzyko, odjazd i feel](zadania/10-ryzyko-odjazd-feel.md)**
+
+- **Cel:** Sprawić, żeby dało się naprawdę wywalić: przy wybiciu, w locie, przy lądowaniu i na odjeździe. Skok ma być nerwowy, ale czytelny i sprawiedliwy.
+- **Pliki:** `src/core/physics.js`, `src/core/fall.js`, `src/core/scoring.js`, `src/core/pilot.js`, `src/core/hill.js`, `src/core/hills.js`, `src/game/store.js`, `tests/physics.test.js`, `tests/risk.test.js`, `tests/hill.test.js`, `tests/balance-report.js`
+- **Zależy od:** 02
+- **Odbiór:** progi ryzyka z testów spełnione, gracz balansuje także po lądowaniu
+- **Sprawdzenie:** `npm test`, `npm run risk`, `npm run balance` przed i po, z tabelą w raporcie. 20 skoków w przeglądarce na K122 z myszy i klawiatury (bot może pomóc). Opisz pięć upadków jednym zdaniem: co gracz zrobił źle i czy było to widać.
+
+**[11. Ugięcie nart](zadania/11-ugiecie-nart.md)**
+
+- **Cel:** Policzyć sprężyste ugięcie dziobu i tyłu każdej narty, żeby narty żyły w torach, przy wybiciu, w locie i przy lądowaniu, a ich drżenie ostrzegało o utracie równowagi.
+- **Pliki:** `src/core/ski.js`, `tests/ski.test.js`
+- **Zależy od:** 02
+- **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
+- **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
+
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)**
+
+- **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
+- **Pliki:** `tools/blender/skoczek.py`, `tools/blender/makehuman.py`, `public/assets/skoczek/`
+- **Zależy od:** 02
+- **Odbiór:** wygląda jak człowiek w kombinezonie z 3 m i z 30 m, mieści się w budżecie
+- **Sprawdzenie:** Plansza podglądów: przód, bok, tył, pięć skrajnych póz, trzy wersje szczegółowości. Wczytanie w Three.js na pustej stronie testowej i lista kości oraz materiałów zgodna z umową.
+
+**[15. Śnieg, tory i obiekt skoczni](zadania/15-snieg-tory-obiekt.md)**
+
+- **Cel:** Zamienić gładką plamę w prawdziwy zeskok i rozbieg: śnieg z fakturą, ratrak, tory w lodzie, konstrukcja z materiałów.
+- **Pliki:** `src/game/world/snow.js`, `src/game/world/ground.js`, `src/game/world/hill-build.js`, `public/assets/snieg/`, `public/assets/skocznia/`
+- **Zależy od:** 02
+- **Odbiór:** prędkość i wysokość czuć bez HUD, śnieg ma fakturę z każdej odległości
+- **Sprawdzenie:** `npm run shots` i `npm run budget` przed i po. Zbliżenia: kamera 1 m, 10 m i 100 m od śniegu.
+
+**[16. Las, góry i niebo](zadania/16-las-gory-niebo.md)**
+
+- **Cel:** Otoczyć skocznię wiarygodnym górskim lasem, graniami i zimowym niebem zamiast stożków i ostrosłupów.
+- **Pliki:** `src/game/world/forest.js`, `src/game/world/mountains.js`, `src/game/world/sky.js`, `tools/blender/swierk.py`, `public/assets/las/`, `public/assets/gory/`
+- **Zależy od:** 02
+- **Odbiór:** las i góry wyglądają naturalnie z każdej kamery i mieszczą się w budżecie
+- **Sprawdzenie:** `npm run shots` i `npm run budget` na K122 i K1000. Film lotu kamery wzdłuż zeskoku, 10 s.
+
+**[17. Światło, mgła i jakość obrazu](zadania/17-swiatlo-mgla-jakosc.md)**
+
+- **Cel:** Zbudować nastrój wieczornego konkursu: maszty zalewające zeskok, ciepłe trybuny, mgła w dolinie i czytelny skoczek.
+- **Pliki:** `src/game/world/lights.js`, `src/game/render.js`, `src/game/themes.js`, `public/assets/swiatlo/`
+- **Zależy od:** 02
+- **Odbiór:** zeskok najjaśniejszy, skoczek i cień czytelne, trzy poziomy jakości działają
+- **Sprawdzenie:** `npm run shots` na trzech poziomach jakości. Prośba do Adama o `?pomiar=1` na Macu i wpisanie wyniku do raportu. Bez tego wydajność oznacz jako niezmierzoną.
+
+**[20. Kamery](zadania/20-kamery.md)**
+
+- **Cel:** Dać kadry jak w transmisji i kamerę do grania, z której widać prędkość, wysokość i własny błąd.
+- **Pliki:** `src/game/cameras.js`, `tests/cameras.test.js`
+- **Zależy od:** 02
+- **Odbiór:** skoczek zawsze w kadrze i odpowiednio duży, brak cięć w kluczowych momentach
+- **Sprawdzenie:** `npm test`, plansza sześciu kamer w pięciu fazach na K65, K122 i K1000. Film całego skoku z reżysera.
+
+**[22. Dźwięk](zadania/22-dzwiek.md)**
+
+- **Cel:** Zbudować dźwięk, z którego bez obrazu da się poznać fazę skoku, prędkość i wynik.
+- **Pliki:** `src/game/audio/`, `public/assets/dzwiek/`
+- **Zależy od:** 02
+- **Odbiór:** fazy rozpoznawalne ze słuchu, brak trzasków, tłum żyje
+- **Sprawdzenie:** Nagranie całego skoku do pliku przez `OfflineAudioContext` lub zapis strumienia, z wykresem. Lista faz rozpoznanych z samego nagrania. Ostateczny odsłuch należy do Adama.
+
+### Fala B
+
+**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)**
+
+- **Cel:** Ożywić model: belka, rozbieg, wybicie, przejście do V, stabilny lot, telemark i odjazd, z żywymi korektami i uginającymi się nartami.
+- **Pliki:** `src/game/jumper/index.js`, `src/game/jumper/motion.js`, `src/game/jumper/skis.js`, `src/game/jumper/poses.js`, `tests/motion.test.js`
+- **Zależy od:** 11, 12
+- **Odbiór:** płynny skok bez przeskoków póz, wejście gracza widać w ciele
+- **Sprawdzenie:** `npm test`, `npm run shots` przed i po. Krótki film całego skoku z boku i z tyłu, w normalnym i zwolnionym tempie. Porównanie z opisem faz w KIERUNEK.md, punkt po punkcie.
+
+**[18. Stadion i kibice](zadania/18-stadion-i-kibice.md)**
+
+- **Cel:** Zapełnić skocznię ludźmi i ruchem, żeby lądowanie było wejściem na stadion, a nie na pusty śnieg.
+- **Pliki:** `src/game/world/stadium.js`, `src/game/world/crowd.js`, `tools/blender/kibic.py`, `public/assets/kibice/`, `public/assets/stadion/`
+- **Zależy od:** 17
+- **Odbiór:** 4–6 tys. kibiców reaguje falami na skok, w budżecie
+- **Sprawdzenie:** `npm run shots`, `npm run budget`. Film reakcji: rekord, krótki skok, upadek.
+
+**[19. Pył, ślady, oddech i śnieg w lampach](zadania/19-pyl-slady-oddech.md)**
+
+- **Cel:** Połączyć skoczka ze śniegiem: pył z torów, chmura przy lądowaniu, ślady nart, orka po upadku, oddech i płatki w świetle masztów.
+- **Pliki:** `src/game/fx/`, `public/assets/efekty/`
+- **Zależy od:** 15, 17
+- **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
+- **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
+
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)**
+
+- **Cel:** Zastąpić surowe liczby na środku ekranu czytelną nakładką: w locie minimum informacji, przed i po skoku oprawa jak w transmisji.
+- **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`
+- **Zależy od:** 10
+- **Odbiór:** nic nie zasłania skoczka, stan równowagi czytelny kątem oka
+- **Sprawdzenie:** `npm run shots` w dwóch rozdzielczościach. Przejście: menu, trening, skok, wynik, powtórka, wyłącznie z klawiatury.
+
+### Fala C, po kolei
+
+**[14. Wygląd wywrotek](zadania/14-wyglad-wywrotek.md)**
+
+- **Cel:** Realistyczne upadki, różne w zależności od błędu: koziołkowanie, wypięte narty, sunięcie po śniegu, wstawanie albo leżenie.
+- **Pliki:** `src/game/jumper/tumble.js`, `tests/tumble.test.js`
+- **Zależy od:** 10, 13
+- **Odbiór:** pięć różnych upadków, bez przenikania przez teren, wynik bez zmian
+- **Sprawdzenie:** `npm test`. Plansza: pięć przyczyn po sześć klatek, plus film dwóch upadków z dwóch kamer. `npm run budget` w trakcie upadku.
+
+**[23. Złożenie Kruczej Grani i odbiór](zadania/23-zlozenie-i-odbior.md)**
+
+- **Cel:** Połączyć wszystkie części w jedną spójną skocznię, usunąć zgrzyty i przygotować ją Adamowi do grania.
+- **Pliki:** `src/`, `tests/`, `docs/STAN.md`, `docs/INTERFEJSY.md`, `docs/KIERUNEK.md`, `docs/ODCZUCIA.md`, `docs/zadania/`
+- **Zależy od:** 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
+- **Odbiór:** Krucza Grań zaakceptowana przez Adama jako wzór dla reszty gry
+- **Sprawdzenie:** Komplet kadrów przed (stan z E0) i po, obok siebie. Film całego konkursowego skoku i jednego upadku. Test Adama. Bez niego etap nie jest zamknięty.
+
+## E2. Chory wiatr i giganty
+
+### Fala A
+
+**[30. Wiatr pionowy w rdzeniu](zadania/30-wiatr-pionowy.md)**
+
+- **Cel:** Dołożyć do fizyki prądy pionowe i skrajny wiatr, które wystrzeliwują skoczka w górę albo wgniatają go w zeskok, bez psucia zwykłych skoków.
+- **Pliki:** `src/core/wind.js`, `src/core/physics.js`, `src/core/hill.js`, `src/core/frame.js`, `tests/wind.test.js`, `tests/hill.test.js`
+- **Zależy od:** 23
+- **Odbiór:** chore wartości działają i zawsze da się wylądować, zwykły skok bez zmian
+- **Sprawdzenie:** `npm test`, `npm run balance` przed i po (bez różnic). Tabela 12 skrajnych ustawień: odległość, wysokość, czas, wynik.
+
+### Fala B
+
+**[31. Edytor wiatru 2.0](zadania/31-edytor-wiatru-2.md)**
+
+- **Cel:** Dopracować edytor: czytelny podgląd, tryb „chory” do zabawy, własne zestawy i pełna obsługa z klawiatury, także w wąskim oknie.
+- **Pliki:** `src/game/ui/wind-editor.js`, `src/game/store.js`, `src/game/flow.js`, `src/game/ui/wind-editor.css`, `tests/store.test.js`
+- **Zależy od:** 30
+- **Odbiór:** chory wiatr ustawia się w 10 sekund, zwykłe rekordy są bezpieczne
+- **Sprawdzenie:** `npm test`, zrzuty w czterech szerokościach. Film: ustawienie „wystrzału” i skok.
+
+**[32. Giganty](zadania/32-giganty.md)**
+
+- **Cel:** Dopracować trzy ogromne skocznie: skala ma robić wrażenie, a 40-sekundowy lot ma mieć napięcie i rytm.
+- **Pliki:** `src/core/hills.js`, `src/game/world/giants.js`, `src/game/world/index.js`, `src/game/cameras.js`, `src/game/world/ground.js`, `tests/cameras.test.js`, `tests/giants.test.js`, `docs/ODCZUCIA.md`
+- **Zależy od:** 30
+- **Odbiór:** pełny lot na K1000 przechodzi człowiek, z klawiatury i z myszy
+- **Sprawdzenie:** `npm run shots -- --hill koniec-swiata`, `npm run budget` na trzech gigantach. Lot bota z klawiatury i myszy przed oddaniem człowiekowi.
+
+## E3. Zawody
+
+### Fala A
+
+**[40. Przebieg konkursu](zadania/40-przebieg-konkursu.md)**
+
+- **Cel:** Zamienić tabelkę wyników w zawody, które się oglądają: rywale skaczą po kolei, napięcie rośnie, druga seria ma sens.
+- **Pliki:** `src/core/competition.js`, `src/core/pilot.js`, `src/game/flow.js`, `tests/competition.test.js`
+- **Zależy od:** 31, 32
+- **Odbiór:** konkurs toczy się na ekranie i da się go szybko przewinąć
+- **Sprawdzenie:** `npm test`, `npm run cup` z pomijaniem i bez. Film: ostatnich pięć skoków finału.
+
+### Fala B
+
+**[41. Plansze TV i linia lidera](zadania/41-plansze-i-linia-lidera.md)**
+
+- **Cel:** Dać konkursowi oprawę: lista startowa, linia do pobicia na zeskoku, tabele i podium.
+- **Pliki:** `src/game/ui/tv.js`, `src/game/ui/standings.js`, `src/game/ui/tv.css`, `src/game/world/tv-lines.js`, `src/game/world/podium.js`
+- **Zależy od:** 40
+- **Odbiór:** w każdej chwili wiadomo, ile trzeba skoczyć i kto prowadzi
+- **Sprawdzenie:** `npm test`, zrzuty wszystkich plansz. `npm run cup` do końca, z podium.
+
+**[42. Reakcje trybun i spiker](zadania/42-reakcje-i-spiker.md)**
+
+- **Cel:** Sprawić, żeby stadion wiedział, co się dzieje: zna lidera, faworytów i stawkę skoku.
+- **Pliki:** `src/game/audio/`, `src/game/world/crowd.js`, `public/assets/dzwiek/`, `tests/audio.test.js`
+- **Zależy od:** 40
+- **Odbiór:** trybuny i spiker reagują na sytuację w konkursie, a nie tylko na odległość
+- **Sprawdzenie:** `npm test`, `npm run budget`. Film z dźwiękiem: skok lidera, skok słabszego zawodnika, upadek gracza.
+
+### Fala C
+
+**[43. Test całego pucharu](zadania/43-test-calego-pucharu.md)**
+
+- **Cel:** Zamknąć zawody automatycznym testem w przeglądarce i ręcznym przejściem przez człowieka.
+- **Pliki:** `tools/e2e/`, `tools/cup.mjs`, `.github/workflows/ci.yml`, `package.json`, `docs/STAN.md`, `src/game/flow.js`, `src/core/competition.js`
+- **Zależy od:** 41, 42
+- **Odbiór:** puchar przechodzi od menu do podium w CI, bez błędów
+- **Sprawdzenie:** Przebieg CI i lista scenariuszy z wynikami.
+
+## E4. Pozostałe skocznie
+
+### Fala A
+
+**[50. Wygląd skoczni jako dane](zadania/50-wyglad-skoczni-jako-dane.md)**
+
+- **Cel:** Wydzielić z Kruczej Grani opis wyglądu, żeby każda kolejna skocznia była jednym plikiem danych, bez kopiowania kodu.
+- **Pliki:** `src/game/looks/index.js`, `src/game/looks/krucza-gran.js`, `src/game/themes.js`, `src/game/world/`, `docs/KIERUNEK.md`, `tests/looks.test.js`
+- **Zależy od:** 43
+- **Odbiór:** Krucza Grań wygląda tak samo, a nowa skocznia to jeden plik
+- **Sprawdzenie:** `npm test`, `npm run shots`, `npm run budget` na wszystkich skoczniach.
+
+### Fala B
+
+**[51. Cztery zwykłe skocznie](zadania/51-cztery-zwykle-skocznie.md)**
+
+- **Cel:** Doprowadzić Mgławy Żleb, Sørholm, Monte Ceniza i Wielki Orlik do jakości Kruczej Grani, każdą z własnym charakterem.
+- **Pliki:** `src/game/looks/mglawy-zleb.js`, `src/game/looks/sorholm.js`, `src/game/looks/monte-ceniza.js`, `src/game/looks/wielki-orlik.js`, `public/assets/mglawy-zleb/`, `public/assets/sorholm/`, `public/assets/monte-ceniza/`, `public/assets/wielki-orlik/`
+- **Zależy od:** 50
+- **Odbiór:** każdą skocznię da się poznać po jednym zrzucie
+- **Sprawdzenie:** `npm run shots` i `npm run budget` na czterech skoczniach. Plansza czterech panoram obok Kruczej Grani.
+
+**[52. Wygląd trzech gigantów](zadania/52-trzy-giganty-wyglad.md)**
+
+- **Cel:** Dać Przepaści, Lodospadowi i Końcowi Świata wygląd, który uzasadnia ich rozmiar: odklejony, ale fizycznie wiarygodny.
+- **Pliki:** `src/game/looks/przepasc.js`, `src/game/looks/lodospad.js`, `src/game/looks/koniec-swiata.js`, `public/assets/przepasc/`, `public/assets/lodospad/`, `public/assets/koniec-swiata/`
+- **Zależy od:** 50
+- **Odbiór:** skala robi wrażenie na pierwszym kadrze z belki
+- **Sprawdzenie:** `npm run shots`, `npm run budget`. Film pełnego lotu na K1000 z reżysera.
+
+## E5. Wydanie
+
+### Fala A
+
+**[60. Wydajność i słabsze laptopy](zadania/60-wydajnosc-i-slabsze-laptopy.md)**
+
+- **Cel:** Utrzymać 60 FPS na MacBooku M1 na każdej skoczni i dać sensowną, automatycznie dobraną jakość słabszym komputerom.
+- **Pliki:** `src/game/render.js`, `src/game/assets.js`, `src/game/perf.js`, `tools/budget.mjs`, `docs/POMIAR.md`
+- **Zależy od:** 51, 52
+- **Odbiór:** pomiary z prawdziwego sprzętu zapisane, żadna skocznia nie odstaje
+- **Sprawdzenie:** Tabela pomiarów w `docs/POMIAR.md` z nazwą sprzętu i datą. `npm run budget` na wszystkich skoczniach i poziomach.
+
+**[61. Menu, klawiatura i czytelność](zadania/61-menu-klawiatura-czytelnosc.md)**
+
+- **Cel:** Doprowadzić menu i ustawienia do poziomu gry i domknąć pełną obsługę z klawiatury.
+- **Pliki:** `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/tutorial.js`, `src/game/ui/index.js`, `src/game/input.js`, `src/game/style.css`, `src/game/ui/wind-editor.css`, `index.html`, `tests/input.test.js`
+- **Zależy od:** 51, 52
+- **Odbiór:** całą grę da się przejść bez myszy, a nowy gracz rozumie sterowanie po dwóch skokach
+- **Sprawdzenie:** `npm test`, zrzuty ekranów, scenariusz klawiatury jako test w `tools/e2e/` opisany w raporcie.
+
+### Fala B
+
+**[62. Strona pod linkiem, licencje i README](zadania/62-strona-licencje-readme.md)**
+
+- **Cel:** Wydać Halnego jako stronę pod linkiem, z porządkiem w licencjach i dokumentacji.
+- **Pliki:** `vite.config.js`, `package.json`, `package-lock.json`, `README.md`, `docs/ZRODLA.md`, `docs/STAN.md`, `tools/licencje.mjs`, `.github/workflows/`, `index.html`, `public/`
+- **Zależy od:** 60, 61
+- **Odbiór:** link działa na czystej przeglądarce, każdy zasób ma źródło
+- **Sprawdzenie:** Przegląd wydania na trzech przeglądarkach. `npm test`, `npm run cup`, `npm run budget` na gotowym buildzie.
+
+## Co z listy braków gdzie trafia
+
+- **Grafika, śnieg, pył, ślady:** 15, 16, 17, 19.
+- **Sztywne narty:** 11, 13.
+- **Skoczek z kapsuł:** 12, 13.
+- **Brak klimatu zawodów:** 18, 21, 22, potem 40, 41, 42.
+- **Brak sterowania po lądowaniu i realnych upadków:** 10, 14.
+- **Chory wiatr (góra i dół):** 30, 31.
+- **Edytor łamie wartości w wąskim oknie:** 31.
+- **Strojenie przez automat zamiast człowieka:** formularz odczuć w 23, giganty w 32, konkurs w 43.
+- **Druga seria i puchar w przeglądarce:** błąd tabeli w 01, pełny test w 43.
+- **Pełny lot na K1000 z klawiatury i myszy:** bot już przeleciał, człowiek w 32.
+- **Wydajność i telefon:** narzędzia w 02, K122 w 23, reszta w 60 i 61.
+- **Boczny wiatr i przechył:** świadomie poza mapą. Druga oś sterowania zmienia całą grę, więc wracamy do tego po odbiorze E1, jeśli Adamowi będzie tego brakowało.
+
+## Zasady pracy
+
+- Jeden plik ma w danym czasie jednego właściciela. Po każdej zmianie mapy odpal `node docs/zadania/sprawdz.mjs`.
+- Każde zadanie kończy się raportem w `docs/raporty/` i kadrami przed i po.
+- Bramki należą do Adama: skoczek po 13, cała Krucza Grań po 23, giganty po 32, konkurs po 43, opisy skoczni po 50, publikacja po 62.
+- Jeśli skoczek po 12 i 13 nadal wygląda sztucznie, zatrzymujemy się i decydujemy o zamówieniu modelu, zamiast polerować w kółko.

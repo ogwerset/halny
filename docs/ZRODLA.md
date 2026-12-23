@@ -1,0 +1,45 @@
+# Źródła
+
+## Skąd się wzięły liczby
+
+Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sieć środowiska blokuje te strony. Poniższe fakty pochodzą ze streszczeń w wynikach wyszukiwania. **Przed użyciem liczby do strojenia trzeba otworzyć źródło.**
+
+| Fakt | Źródło |
+|---|---|
+| Suma prędkości przy wybiciu osiąga szczyt ok. 0,3 s po jego rozpoczęciu | [Przegląd, PMC4780482](https://pmc.ncbi.nlm.nih.gov/articles/PMC4780482) |
+| Pionowa prędkość wybicia co najmniej ok. 2,5 m/s; 0,1 m/s więcej to ok. 1,2 m odległości | [ISBS, za Müllerem 2009](https://ojs.ub.uni-konstanz.de/cpa/article/view/6076/5556) |
+| Przykład obliczeń z kątem natarcia 35,5° i kątem ciało–narta 9,5°; siła nośna i opór tego samego rzędu | [Müller, The physics of ski jumping](https://cds.cern.ch/record/1009275/files/p269.pdf) |
+| Symulacja lotu oparta na pomiarach w tunelu aerodynamicznym | [Müller i in., Nature 1995](https://www.nature.com/articles/375455a0.pdf) |
+| Najlepszy stosunek siły nośnej do oporu przy ok. 25° | [Pomiary modelu w stylu V](https://www.researchgate.net/publication/226767330_Aerodynamic_force_data_for_a_V-style_ski_jumping_flight) |
+| Ustawienie nart w locie a wynik | [MDPI Biology 11/671](https://www.mdpi.com/2079-7737/11/5/671) |
+| Same narty: najlepszy stosunek 1,55 przy V 22,5° | [Sports Engineering 2019](https://link.springer.com/article/10.1007/s12283-019-0298-1) |
+| Sztywność, częstotliwości i tłumienie nart skokowych w laboratorium | [Static and dynamic characteristics of jumping skis](https://sponet.de/sponet/Record/3049849?lng=en) |
+| Równoważna wysokość upadku: h = v²/(2g), v prostopadłe do stoku | [Sports Engineering 2015](https://link.springer.com/article/10.1007/s12283-015-0182-6) |
+| Większość lądowań odpowiada upadkowi z mniej niż 1 m | [NASA, przykład](https://pumas.gsfc.nasa.gov/sites/default/files/examples/05_10_99_1.pdf) i [arXiv 1611.04448](https://pdf.arxiv.org/pdf/1611.04448), za Müllerem; nie ustaliłem, z którego z nich pochodzi zdanie |
+| Lot zwykle nie wyżej niż 3–4,5 m nad zeskokiem | [Smithsonian](https://ssec.si.edu/stemvisions-blog/falling-style-science-ski-jumping), źródło popularne, do potwierdzenia |
+| Typowo ok. 95 km/h na dużej skoczni i 105 km/h na mamucie; nachylenie przy HS 31° i 28° | [Wikipedia: Ski jumping hill](https://en.wikipedia.org/wiki/Ski_jumping_hill), do potwierdzenia |
+| Upadki przy lądowaniu to ok. 70% zdarzeń urazowych w PŚ kobiet | [PMC6923946](https://pmc.ncbi.nlm.nih.gov/articles/PMC6923946) i [kohorta z trzech sezonów](https://experts.umn.edu/en/publications/injuries-in-elite-womens-ski-jumping-a-cohort-study-following-thr/) |
+| Narta do 145% wzrostu, zależnie od BMI | [FIS, sprzęt 2025/26](https://assets.fis-ski.com/f/252177/x/378627bb31/merged-specifications-for-cc_jp_nc_competiton-equipment_2025_26-marked-up.pdf) |
+
+**Czego nie znaleźliśmy:** pomiarów ugięcia nart w locie, częstości upadków na jeden skok, dokładnych potrąceń sędziów na sezon 2026/27. Wartości gry w tych miejscach są decyzją projektową.
+
+## Licencje źródeł zasobów
+
+| Źródło | Licencja | Status |
+|---|---|---|
+| MakeHuman | CC0 | potwierdzone |
+| Poly Haven | CC0 | potwierdzone |
+| ambientCG | CC0 | potwierdzone |
+| Mixamo | własna Adobe | nie używamy |
+| Freesound | różne | do sprawdzenia |
+
+- **MakeHuman:** paczka npm `ara3d-data` 1.4.0 zawiera w `assets/LICENSE.txt` oświadczenie o przekazaniu siatki, szkieletu i skór na CC0. [Opis na stronie projektu](https://static.makehumancommunity.org/about/license.html). Animacje CMU z tej samej paczki mają inne warunki, więc ich nie bierzemy.
+- **Poly Haven, ambientCG:** potwierdzone w ich dokumentacji widocznej w wynikach wyszukiwania ([Poly Haven](https://docs.polyhaven.com/en/faq), [ambientCG](https://docs.ambientcg.com/license)).
+- **Mixamo:** [FAQ](https://helpx.adobe.com/be_en/creative-cloud/faq/mixamo-faq.html) pozwala na użycie w grach. Według wpisów na forum Adobe surowych plików nie wolno rozdawać osobno.
+- **Freesound:** licencję ma każde nagranie z osobna. Bierzemy tylko CC0, sprawdzone na stronie konkretnego pliku.
+
+## Spis zasobów w grze
+
+Na razie pusty: gra nie ma żadnych zewnętrznych plików, cała grafika i dźwięk powstają w kodzie. Od etapu E1 każdy katalog w `public/assets/` ma własny `ZRODLA.json`, a zadanie 62 zbierze je tutaj.
+
+Biblioteki: Three.js (MIT).

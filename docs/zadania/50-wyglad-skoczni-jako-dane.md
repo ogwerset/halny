@@ -1,0 +1,63 @@
+# 50. Wygląd skoczni jako dane
+
+**Etap:** E4 Pozostałe skocznie, fala A. **Zależy od:** 43 (Test całego pucharu).
+
+Wszystko poniżej linii to gotowy prompt dla agenta.
+
+---
+
+Pracujesz nad Halnym, przeglądarkową grą o skokach narciarskich (repo `ogwerset/halny`, Three.js i Vite). Masz do zrobienia jedno zadanie: **Wygląd skoczni jako dane**.
+
+Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs/STAN.md` i to zadanie. Potem kod plików z listy i raporty zadań, od których zależysz (`docs/raporty/`).
+
+## Cel
+
+Wydzielić z Kruczej Grani opis wyglądu, żeby każda kolejna skocznia była jednym plikiem danych, bez kopiowania kodu.
+
+## Co wiadomo
+
+- Siedem pozostałych skoczni używa nowych materiałów, ale nikt ich nie stroił.
+- Osiem opisów miejsc i nastrojów jest dziś w `themes.js` i w polu `place` w `hills.js`.
+
+## Twoje pliki
+
+- `src/game/looks/index.js`
+- `src/game/looks/krucza-gran.js`
+- `src/game/themes.js`
+- `src/game/world/`
+- `docs/KIERUNEK.md`
+- `tests/looks.test.js`
+- `docs/raporty/50.md` (nowy raport z zadania)
+
+Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz zmiany poza listą, opisz ją w raporcie i zostaw u siebie wersję, która działa bez niej.
+
+## Zrób
+
+- Opis wyglądu: pora, pogoda, światło, mgła, kolory, gatunki i gęstość drzew, kształt gór, typ konstrukcji, trybuny, bandy, dźwięk otoczenia, elementy charakterystyczne.
+- Walidacja opisu z czytelnym błędem.
+- Domyślne wartości, żeby skocznia działała nawet z pustym opisem.
+- W KIERUNEK.md dopisz po jednym akapicie i palecie dla każdej z siedmiu skoczni. Każda ma mieć jeden element, po którym poznasz ją na zrzucie. Pokaż to Adamowi przed zadaniami 51 i 52.
+
+## Kryteria odbioru
+
+- Kadry Kruczej Grani przed i po są nie do odróżnienia.
+- Skocznia z pustym opisem działa i mieści się w budżecie.
+- Adam zaakceptował opisy siedmiu skoczni.
+
+## Sprawdzenie
+
+- `npm test`, `npm run shots`, `npm run budget` na wszystkich skoczniach.
+
+## Zasady
+
+- Halny to osobna gra. Deluxe Ski Jump 4 jest punktem odniesienia dla gatunku i wrażeń. Nie przenoś z niego kodu, stałych fizyki, skoczni, modeli, tekstur, dźwięków, tekstów ani wyglądu ekranów. Realizm opieraj na prawdziwych skokach: danych, przepisach, nagraniach i publikacjach.
+- Zasoby tylko własne albo na licencji, która pozwala na publiczną grę. Każdy plik ma wpis w `ZRODLA.json` swojego katalogu. Bez prawdziwych marek, nazwisk i godeł.
+- `src/core` nie zna grafiki, a grafika nie wpływa na wynik skoku. Umów z INTERFEJSY.md nie zmieniaj.
+- Testów nie wyłączaj ani nie rozluźniaj, żeby przeszły. Jeśli test opisuje zachowanie, które to zadanie celowo zmienia, uzasadnij to w raporcie.
+- FPS z chmury nic nie znaczy, bo nie ma tam karty graficznej. Podawaj budżety i czas JS, a brak pomiaru na prawdziwym sprzęcie nazwij wprost.
+- Wszystkie teksty dla gracza po polsku. Kod w stylu obecnego: małe moduły, bez zbędnych zależności.
+- Pracuj na gałęzi, którą dostałeś, a jeśli żadnej nie dostałeś, na `zadanie/50-wyglad-skoczni-jako-dane`. Rób commity i push. Pull requesta otwórz tylko na wyraźną prośbę.
+
+## Raport
+
+W `docs/raporty/50.md`, najwyżej jedna strona: co zrobione, wynik każdego kryterium (spełnione, niespełnione, niesprawdzone) z liczbą lub zrzutem, co jest słabe, jakich zmian potrzebujesz od innych. „Gotowe” piszesz tylko o tym, co sprawdziłeś. W odpowiedzi pokaż kadry przed i po.

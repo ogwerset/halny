@@ -23,3 +23,13 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 - Model ugięcia nart: sama animacja czy część fizyki.
 - Jak mierzyć „feel”: lista odczuć od właściciela po grze, z konkretną skocznią i kamerą.
 - Minimalny sprzęt, na którym ma być płynnie.
+
+## Dopisane przy planowaniu, 23.12.2026
+
+1. **Chory wiatr w edytorze.** Ma się dać ustawić absurdalne ilości wiatru, które wystrzeliwują zawodnika w powietrze albo przygniatają go do ziemi.
+2. **Wywrotki.** Mają wyglądać realistycznie, a przede wszystkim ma się dać wywalić. Teraz praktycznie się nie da.
+3. **Sprzęt:** płynnie na MacBooku M1.
+4. **Wydanie:** strona pod linkiem. Dwuklik na jeden plik nie jest już wymagany.
+5. **Pierwsza skocznia:** Krucza Grań, wieczór pod reflektorami.
+
+Mapa: [ROADMAP.md](ROADMAP.md).
