@@ -84,7 +84,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     sheet.scrollTop = scroll;
     if (focus) $(focus, sheet)?.focus({ preventScroll: false });
     for (const [id, [, , , , , set]] of Object.entries(shown())) $(`#w-${id}`).addEventListener('input', (e) => { set(+e.target.value); labels(); if (id === 'power') spotNames(); changed(); });
-    sheet.addEventListener('keydown', (e) => { if (e.code === 'Enter' && e.target.type === 'range') { e.preventDefault(); jump(); } });
+    sheet.addEventListener('keydown', (e) => { if (e.code === 'Enter' && e.target.type === 'range') { e.preventDefault(); e.stopPropagation(); jump(); } });
     $('#w-code').addEventListener('input', (e) => { const next = windFromCode(e.target.value); if (next) { load(next, '#w-code'); toast('Wiatr wczytany'); } });
     labels();
     view = createWindView($('#windview'), hill, model, {

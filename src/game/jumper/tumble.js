@@ -5,8 +5,10 @@ const CENTRE = new Vector3(0.25, 0.8, 0); // srodek ciezkosci figury wzgledem na
 const at = new Vector3();
 
 export function tumbleTurn(frame) {
-  const slide = frame.phase === 'crash' ? Math.min(frame.landedT * 3, 6) : 0;
-  return { roll: slide * 0.26, yaw: slide * 0.55 };
+  if (frame.phase !== 'crash') return { roll: 0, yaw: 0 };
+  // przewala sie przez bok i konczy, lezac prawie plasko
+  const t = frame.fall ? frame.fall.t : frame.landedT, over = Math.max(0, 1 - Math.abs(t - 0.8) / 0.8);
+  return { roll: frame.fall.dir * (over * over * (3 - 2 * over) * 1.3 + Math.min(t, 1) * 0.18), yaw: Math.min(t * 1.5, 2.4) };
 }
 
 /**

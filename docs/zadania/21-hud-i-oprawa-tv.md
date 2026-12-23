@@ -12,12 +12,15 @@ Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs
 
 ## Cel
 
-Zastąpić surowe liczby na środku ekranu czytelną nakładką: w locie minimum informacji, przed i po skoku oprawa jak w transmisji.
+Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
 
 ## Co wiadomo
 
 - Dziś wielka odległość leży na środku dołu, wskaźnik balansu wchodzi na zeskok, a karta wyniku zasłania ćwierć ekranu.
-- Wskaźnik pokazuje kąt natarcia. Po zadaniu 10 jest prawdziwe `balance`, także na odjeździe.
+- Wskaźnik pokazuje już prawdziwe `balance`, w locie i na odjeździe. Belka rywala w `ui/tv.js` działa, ale ma tymczasowy wygląd.
+- **Styl wybrał Adam:** „klasyczne zegary w transmisjach FIS 2000-2005”, czyli belki z nazwiskiem, prędkością, odległością, notami i miejscem. Menu: skocznia na cały ekran, ← → zmienia skocznię, tryby na dole.
+- **Najpierw plansza stylu** na czterech ekranach (belka startowa, lot, wynik, menu) i akceptacja Adama. Dopiero potem przeróbka.
+- Własny układ. Bez logo FIS, nadawców i firm od pomiaru czasu. Krój Archivo (OFL).
 - Kolejność informacji po skoku: KIERUNEK.md, rozdział „Interfejs”.
 
 ## Twoje pliki
@@ -26,6 +29,11 @@ Zastąpić surowe liczby na środku ekranu czytelną nakładką: w locie minimum
 - `src/game/ui/tv.js`
 - `src/game/ui/hud.css`
 - `src/game/ui/result.js`
+- `src/game/ui/menu.js`
+- `src/game/ui/settings.js`
+- `src/game/ui/standings.js`
+- `src/game/ui/wind-editor.css`
+- `src/game/style.css`
 - `docs/raporty/21.md` (nowy raport z zadania)
 
 Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz zmiany poza listą, opisz ją w raporcie i zostaw u siebie wersję, która działa bez niej.

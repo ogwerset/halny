@@ -2,14 +2,17 @@
 
 ## Co działa
 
-- **Fizyka** (`src/core/physics.js`): stały krok 240 Hz, deterministyczna. Najazd z tarciem i oporem, wybicie z jednym optimum czasowym, siła nośna i opór zależne od kąta natarcia, niestabilny balans, podmuchy, lądowanie zależne od siły uderzenia.
-- **Osiem fikcyjnych skoczni** (`src/core/hills.js`): pięć zwykłych (K65–K200) i trzy giganty (K320, K560, K1000). Na K1000 wzorcowy lot trwa ok. 40 s.
-- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora (siła, podmuchy, zmienność, pięć punktów wzdłuż zeskoku, gotowe zestawy, podgląd na żywo).
-- **Zawody** (`src/core/competition.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą tą samą fizyką co gracz.
+- **Fizyka** (`src/core/physics.js`, `aero.js`, `landing.js`): stały krok 240 Hz, deterministyczna. Osobny kąt ciała i nart, otwieranie V, wybicie rozłożone na 0,3 s, balans w locie i na odjeździe.
+- **Upadki** (`src/core/fall.js`): sześć przyczyn, każda z wyjaśnieniem po skoku. Progi ryzyka pilnują testy.
+- **Osiem fikcyjnych skoczni** (`src/core/hills.js`): pięć zwykłych (K65–K200) i trzy giganty (K320, K560, K1000). Na K1000 wzorcowy lot trwa ok. 38 s.
+- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno.
+- **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz. Puchar wraca w połowie konkursu.
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę.
-- **Sześć kamer**: za skoczkiem, wieża TV, oczami skoczka, z zeskoku, dron, reżyser. Powtórka ze zwolnionym tempem.
-- **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów i ustawień w `localStorage`.
+- **Sześć kamer** i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
+- **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Dźwięk** syntezowany w WebAudio.
+
+Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
 
 ## Architektura
 
@@ -28,12 +31,15 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - Skoczek jest zbudowany z kapsuł, nie ma ludzkich proporcji ani materiału kombinezonu.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
-- Po wylądowaniu gracz nie steruje już równowagą.
-- Edytor wiatru w wąskim oknie łamie wartości liczbowe do dwóch linii.
+- Upadki mają dobrą mechanikę, ale tymczasowy wygląd: figura z kapsuł przewala się i leży.
+- Interfejs działa, ale nie ma jeszcze stylu wybranego przez Adama.
+- Konkursu nie przerywa wiatr, jury tylko obniża belkę.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
-- Nie zmierzono wydajności na słabszych laptopach ani działania na telefonie.
+- Nie zmierzono wydajności na prawdziwej karcie graficznej ani działania na prawdziwym telefonie.
 
-## Oględziny z 23.12.2026
+## Oględziny z 23.12.2026, przed zmianami
+
+To stan wyjściowy, zostawiony do porównań. Błędy z tej listy, upadki, wysokość lotu i twarde lądowanie są już poprawione.
 
 Gra uruchomiona na kopii repo, w chmurze, bez karty graficznej. Grał bot przez prawdziwe zdarzenia klawiatury i myszy, nie człowiek. Poprawki są rozpisane w [ROADMAP.md](ROADMAP.md).
 

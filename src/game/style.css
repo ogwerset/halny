@@ -28,10 +28,10 @@ input[type=text] { background:#ffffff14; border:1px solid var(--line); border-ra
 table { border-collapse:collapse; width:100%; font-size:15px; } td,th { padding:.32em .5em; text-align:left; } th { color:var(--dim); font-weight:600; font-size:13px; } td.r,th.r { text-align:right; font-variant-numeric:tabular-nums; } tr.me { background:var(--accent); color:#1b0d06; } tr.cut td { border-bottom:2px solid var(--line); }
 .scroll { max-height:52vh; overflow:auto; }
 .card { position:absolute; left:28px; bottom:28px; width:min(400px,calc(100% - 24px)); background:var(--panel); border-radius:10px; padding:20px 22px; display:grid; gap:14px; }
-.card .how { margin-top:8px; font-weight:600; } .how.good { color:var(--good); } .how.bad { color:var(--bad); }
+.card .row { flex-wrap:nowrap; } .card .how { margin-top:8px; font-weight:600; } .how.good { color:var(--good); } .how.bad { color:var(--bad); }
 .card .big { font-size:64px; font-weight:800; letter-spacing:-.05em; line-height:.9; } .notes { display:flex; gap:6px; } .notes span { flex:1; text-align:center; padding:.3em 0; border:1px solid var(--line); border-radius:5px; font-variant-numeric:tabular-nums; } .notes .out { opacity:.42; text-decoration:line-through; }
 dl { display:grid; grid-template-columns:1fr auto; gap:3px 14px; margin:0; } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; } dl .sum { font-weight:800; font-size:19px; }
 #toast { position:fixed; left:50%; top:74px; transform:translateX(-50%); background:var(--panel); padding:.55em 1em; border-radius:6px; font-weight:600; opacity:0; transition:opacity .2s; pointer-events:none; } #toast.on { opacity:1; }
 @media (max-width:820px) { .about { display:none; } .card { left:12px; bottom:12px; } label.f { grid-template-columns:104px 1fr 62px; } .sheet { padding:18px; } }
-@media (max-height:640px) { .menu { gap:10px; padding-top:14px; } .menu h1 { font-size:40px; } .hills button { padding:.32em .8em; } }
+@media (max-height:640px) { .menu { gap:9px; padding:12px 22px 10px; } .menu header { display:flex; align-items:baseline; gap:12px; } .menu h1 { font-size:32px; } .hills { gap:2px; } .hills h3 { margin:2px 0 0; } .hills button { padding:.24em .8em; } .menu .row button { padding:.5em .9em; } .menu .keys { line-height:1.5; } .menu .keys br { display:none; } }
 @media (prefers-reduced-motion:reduce) { #toast { transition:none; } }

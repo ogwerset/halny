@@ -1,0 +1,71 @@
+// Sterowanie i ekrany w przegladarce, krok po kroku, z prawdziwych klawiszy, myszy i dotyku. npm run controls
+import { openGame } from './page.mjs';
+
+const out = [], errors = [];
+const check = (name, ok, more = '') => { out.push(`${ok ? 'ok ' : 'ZLE'} ${name}${more ? ` (${more})` : ''}`); };
+const saved = (g) => g.page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')));
+const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2')?.innerText ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
+const press = async (g, ...keys) => { for (const k of keys) await g.page.keyboard.press(k); };
+const finish = (g) => g.tick(12000, "m === 'result'");
+
+async function keyboard() {
+  const g = await openGame({}), { page } = g;
+  await press(g, 'Enter'); await g.tick(3);
+  let s = await look(g); check('Enter w menu zaczyna trening', s.mode === 'play' && s.phase === 'gate');
+  const gate = s.gate; await press(g, 'ArrowRight', 'ArrowRight', 'ArrowLeft'); s = await look(g); check('strzalki zmieniaja belke', s.gate === gate + 1);
+  await press(g, 'ArrowLeft', 'Space'); await g.tick(40); s = await look(g); check('spacja rusza z belki', s.phase === 'inrun');
+  await press(g, 'Escape'); const a = (await look(g)); await g.tick(60); const b = await look(g); check('Esc pauzuje i czas stoi', a.sheet === 'Pauza' && a.t === b.t);
+  await press(g, 'Escape'); await g.tick(30); s = await look(g); check('drugi Esc wraca do skoku', s.sheet === '' && s.t > b.t);
+  await press(g, 'KeyC'); s = await look(g); check('C zmienia kamere', !!s.toast, s.toast);
+  await press(g, 'KeyM'); s = await look(g); check('M wycisza', /wyłączony/.test(s.toast)); await press(g, 'KeyM');
+  await press(g, 'KeyR'); await g.tick(2); s = await look(g); check('R zaczyna od nowa', s.phase === 'gate');
+  await g.bot(); await finish(g); s = await look(g); check('skok konczy sie karta wyniku', s.mode === 'result' && s.focus === 'next', `${s.d} m`);
+  await press(g, 'ArrowRight', 'Enter'); await g.tick(5); s = await look(g); check('powtorka z klawiatury', s.mode === 'replay');
+  await press(g, 'Escape'); await g.tick(2); s = await look(g); check('Esc konczy powtorke', s.mode === 'result');
+  await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter daje kolejny skok', s.mode === 'play');
+  await page.evaluate(() => { __B.on = false; }); await press(g, 'Space'); await g.tick(30); await page.evaluate(() => dispatchEvent(new Event('blur'))); s = await look(g); check('utrata okna pauzuje', s.sheet === 'Pauza');
+  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); s = await look(g); check('menu z pauzy', s.mode === 'menu');
+  errors.push(...g.errors); await g.close();
+}
+async function windEditor() {
+  const g = await openGame({}), { page } = g;
+  await g.click('[data-do=train]'); await g.tick(2); await press(g, 'KeyV'); await g.tick(2);
+  let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Edytor wiatru');
+  await press(g, 'ArrowRight', 'Enter'); await g.tick(2); let w = (await saved(g)).wind; check('chory wiatr wlacza sie z klawiatury', w.on && w.wild.on);
+  await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
+  await press(g, 'PageUp', 'ArrowRight', 'ArrowDown', 'PageUp', 'ArrowLeft'); w = (await saved(g)).wind.wild.spots[0]; check('klawisze przesuwaja komin i sile', w.at > 0.31 && w.power !== 25, `miejsce ${w.at}, sila ${w.power}`);
+  await page.waitForTimeout(500); check('podglad liczy lot', /Dobry skoczek: \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
+  const box = await page.locator('#windview').boundingBox(); await page.mouse.move(box.x + box.width * 0.4, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.7, box.y + 30, { steps: 4 }); await page.mouse.up();
+  const moved = (await saved(g)).wind.wild.spots[0]; check('przeciaganie komina na podgladzie', moved.at > w.at + 0.1, `z ${w.at} na ${moved.at.toFixed(2)}`);
+  await page.fill('#w-name', 'Test <b>'); await page.focus('[data-do=keep]'); await press(g, 'Enter'); check('zestaw zapisany', (await saved(g)).windSets[0]?.name === 'Test <b>');
+  const code = await page.inputValue('#w-code'); await page.focus('[data-do=sick][data-v="Winda"]'); await press(g, 'Enter'); await page.fill('#w-code', code); const back = (await saved(g)).wind; check('kod przywraca wiatr', back.wild.spots.length === 1 && back.wild.spots[0].power === moved.power);
+  await page.fill('#w-code', 'bzdura'); check('zly kod niczego nie psuje', JSON.stringify((await saved(g)).wind) === JSON.stringify(back));
+  await page.fill('#w-code', code.replace(/_-?[\d.]+(_[\d.]+)$/, '_-5$1')); await page.focus('#w-base'); await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter na suwaku od razu skacze', s.mode === 'play' && s.phase === 'gate' && s.wild);
+  await g.bot(); await finish(g); s = await look(g); const best = (await saved(g)).best; check('chory rekord osobno', !('krucza-gran' in best) && best['krucza-gran:chory'] > 0, `${s.d} m, ${s.fall ?? 'ustany'}, ${JSON.stringify(best)}`);
+  errors.push(...g.errors); await g.close();
+}
+async function pointer() {
+  const g = await openGame({}); await g.click('[data-do=train]'); await g.bot({ input: 'mouse' }); await finish(g);
+  const s = await look(g); check('caly skok mysza', s.mode === 'result' && !s.fall && s.d > 100, `${s.d} m`);
+  errors.push(...g.errors); await g.close();
+  const m = await openGame({ width: 390, height: 760, touch: true }), { page } = m; await m.click('[data-do=train]'); await m.tick(3);
+  const tap = () => page.touchscreen.tap(195, 420);
+  await tap(); await m.tick(20); let t = await look(m); check('dotkniecie rusza z belki', t.phase === 'inrun');
+  await m.tick(3000, 'j.u / Math.max(j.v, 1) <= 0.27'); await tap(); await m.tick(200, "j.phase === 'flight'"); t = await page.evaluate(() => ({ phase: __halny.jump.phase, push: __halny.jump.pushT, buttons: [...document.querySelectorAll('#hud button')].filter((b) => b.offsetParent).map((b) => b.innerText || b.ariaLabel) }));
+  check('dotkniecie wybija', t.phase === 'flight' && t.push !== null, `przyciski: ${t.buttons.join(', ') || 'brak'}`);
+  const lean = await page.evaluate(() => { const c = document.querySelector('#stage'), at = (type, y) => c.dispatchEvent(new PointerEvent(type, { clientX: 100, clientY: y, pointerType: 'touch', button: 0, bubbles: true })); const b = __halny.jump.balance; at('pointerdown', 400); at('pointermove', 330); __tick(20); return [b, __halny.jump.balance]; });
+  check('przesuniecie palca steruje', lean[1] < lean[0], lean.map((v) => v.toFixed(2)).join(' -> '));
+  errors.push(...m.errors); await m.close();
+}
+async function contest() {
+  const g = await openGame({}), { page } = g; await g.click('[data-do=comp]'); await g.tick(30);
+  let s = await look(g); check('konkurs zaczyna rywal', s.mode === 'watch');
+  await press(g, 'Escape'); const a = await look(g); await g.tick(60); const b = await look(g); check('pauza przy rywalu', a.sheet === 'Pauza' && a.t === b.t && !(await page.$('[data-do=restart]')));
+  await press(g, 'Enter'); await g.tick(5); const first = await page.innerText('.tvbar'); await press(g, 'Space'); await g.tick(5); check('spacja pokazuje nastepnego', first !== await page.innerText('.tvbar'));
+  await page.keyboard.down('Space'); await g.tick(60); await page.keyboard.up('Space'); s = await look(g); check('przytrzymanie konczy na belce gracza', s.mode === 'play' && s.phase === 'gate');
+  await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
+  errors.push(...g.errors); await g.close();
+}
+await Promise.all([keyboard(), windEditor(), pointer(), contest()]);
+console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
+process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

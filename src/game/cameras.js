@@ -29,7 +29,9 @@ export const CAMERAS = [
     return { pos: V(f.x + lerp(5, 1.5, k), y, lerp(9, 12, k)), look: V(f.x + 1.2, f.y + 0.3, 0), fov: 50 };
   } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {
-    const cut = f.phase === 'gate' || f.x < -22 ? 0 : f.x < h.n * 0.3 ? 4 : f.phase === 'flight' && f.x < h.n * 0.72 ? 1 : 3;
+    // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
+    if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) return { pos: V(f.x - 7, f.y + 4.5, 6), look: V(f.x + 5, f.y - 2.6, 0), fov: 62, cut: 'high' };
+    const cut = f.phase === 'gate' || f.x < -22 || f.x > anchors.outrun.x - 25 ? 0 : f.x < h.n * 0.3 ? 4 : f.phase === 'flight' && f.x < h.n * 0.72 ? 1 : 3;
     const v = CAMERAS[cut].view(f, h, anchors, head);
     return { ...v, cut: `${cut}${v.cut ?? ''}` };
   } },

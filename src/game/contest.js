@@ -38,7 +38,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const entry = current(comp), first = leader(comp), title = `${hill.name}, seria ${comp.round}`;
     if (!entry.player) return showRival(entry);
     const goal = distanceToLead(comp);
-    begin(comp.wind, comp.gate, startTime(comp), title, `Belka ${comp.gate}. ${first ? `Prowadzi ${first.name}: ${num(first.total)}. Po prowadzenie: ${num(goal)} m` : 'Otwierasz serię'}`);
+    begin(comp.wind, comp.gate, startTime(comp), title, `Belka ${comp.gate}. ${first ? `Prowadzi ${first.name}: ${num(first.total)}. Do prowadzenia: ${num(goal)} m` : 'Otwierasz serię'}`);
   }
   function showRival(entry) {
     const full = isHighlight(comp) && !hill.giant;
@@ -69,7 +69,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const { round } = comp, r = submitPlayer(comp, jump);
     if (cup) keep();
     const left = comp.round === round && !comp.finished ? comp.order.length - comp.index : 0, place = placeOf(comp, me());
-    return { r, title: `${me().name}, ${left ? 'na razie ' : ''}${place}. miejsce`, next: left ? `Dalej, zostało ${left}` : 'Wyniki' };
+    return { r, title: `${me().name}, ${left ? 'na razie ' : ''}${place}. miejsce${left ? `, do końca serii ${left}` : ''}`, next: left ? 'Dalej' : 'Wyniki' };
   }
 
   // --- tabele ---

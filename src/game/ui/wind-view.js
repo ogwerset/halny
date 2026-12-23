@@ -53,7 +53,7 @@ export function createWindView(canvas, hill, model, { pick, move, path: onPath }
       const x = (i / 14) * end * 1.1, a = hill.slope(Math.max(x, 1)), along = wind.at(t, x, h), up = wind.up?.(t, x, h) ?? 0;
       arrows.push([x, hill.surface(x) + h, -along * Math.cos(a), along * Math.sin(a) + up, up ? up : along]);
     }
-    const peak = Math.max(5, ...arrows.map(([, , vx, vy]) => Math.hypot(vx, vy)));
+    const peak = Math.max(2.5, ...arrows.map(([, , vx, vy]) => Math.hypot(vx, vy)));
     k.lineWidth = 2.5;
     for (const [x, y, vx, vy, sign] of arrows) {
       const cx = X(x), cy = Y(y), ex = cx + (vx / peak) * 30, ey = cy - (vy / peak) * 30;

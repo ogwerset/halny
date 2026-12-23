@@ -12,6 +12,11 @@ npm run dev      # http://localhost:5188
 npm test         # testy fizyki, skoczni, wiatru i zawodów
 npm run build    # dist/index.html: jeden plik, działa też po dwukliku
 npm run balance  # raport: prędkości, długości i czasy lotu na każdej skoczni
+npm run risk     # ile razy upada bezbłędny, spóźniony, bierny... gracz
+npm run wild     # 500 losowych chorych wiatrów na każdej skoczni
+npm run cup      # cały puchar w przeglądarce, z samej klawiatury
+npm run controls # klawiatura, mysz, dotyk i edytor wiatru w przeglądarce
+npm run shots -- --set upadki   # kadry gry do out/kadry
 ```
 
 ## Sterowanie
@@ -26,6 +31,8 @@ npm run balance  # raport: prędkości, długości i czasy lotu na każdej skocz
 | Belka (trening) | ← → | |
 | Edytor wiatru (na belce) | V | |
 | Od nowa, pauza, dźwięk | R, Esc lub P, M | |
+| Następny rywal | Spacja | klik |
+| Od razu do swojej kolejki | przytrzymana Spacja | przytrzymany klik |
 
 ## Dokumentacja
 

@@ -23,6 +23,8 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 
 **Czego nie znaleźliśmy:** pomiarów ugięcia nart w locie, częstości upadków na jeden skok, dokładnych potrąceń sędziów na sezon 2026/27. Wartości gry w tych miejscach są decyzją projektową.
 
+**Fizyka z `src/core/tuning.js`:** publikacji nie dało się otworzyć ze środowiska pracy, więc stałe siły nośnej, oporu, równowagi i lądowania są decyzją projektową, dobraną do prędkości na progu, długości i wysokości prawdziwych skoków. Nie są przepisane z żadnego źródła ani gry.
+
 ## Licencje źródeł zasobów
 
 | Źródło | Licencja | Status |
@@ -33,7 +35,7 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 | Mixamo | własna Adobe | nie używamy |
 | Freesound | różne | do sprawdzenia |
 
-- **MakeHuman:** paczka npm `ara3d-data` 1.4.0 zawiera w `assets/LICENSE.txt` oświadczenie o przekazaniu siatki, szkieletu i skór na CC0. [Opis na stronie projektu](https://static.makehumancommunity.org/about/license.html). Animacje CMU z tej samej paczki mają inne warunki, więc ich nie bierzemy.
+- **MakeHuman (nieużywany):** ciało skoczka powstaje od zera, bo paczka jest w środowisku pracy zablokowana. Paczka npm `ara3d-data` 1.4.0 zawiera w `assets/LICENSE.txt` oświadczenie o przekazaniu siatki, szkieletu i skór na CC0. [Opis na stronie projektu](https://static.makehumancommunity.org/about/license.html). Animacje CMU z tej samej paczki mają inne warunki, więc ich nie bierzemy.
 - **Poly Haven, ambientCG:** potwierdzone w ich dokumentacji widocznej w wynikach wyszukiwania ([Poly Haven](https://docs.polyhaven.com/en/faq), [ambientCG](https://docs.ambientcg.com/license)).
 - **Mixamo:** [FAQ](https://helpx.adobe.com/be_en/creative-cloud/faq/mixamo-faq.html) pozwala na użycie w grach. Według wpisów na forum Adobe surowych plików nie wolno rozdawać osobno.
 - **Freesound:** licencję ma każde nagranie z osobna. Bierzemy tylko CC0, sprawdzone na stronie konkretnego pliku.

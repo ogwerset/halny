@@ -10,7 +10,7 @@ export function createTv(root) {
     jumper(entry, { hill, round, gate, goal }) {
       done = false; box.hidden = false;
       box.innerHTML = `<div class="who"><b class="num">${entry.bib}</b><span>${esc(entry.name)}</span><small>${entry.club}</small></div>
-        <div class="live num"></div><p>${hill.name}, seria ${round}, belka ${gate}${goal === null ? '' : `. Po prowadzenie: ${num(goal)} m`}</p><p class="dim"><kbd>Spacja</kbd> następny, przytrzymaj: do Twojej kolejki</p>`;
+        <div class="live num"></div><p>${hill.name}, seria ${round}, belka ${gate}${goal === null ? '' : `. Do prowadzenia: ${num(goal)} m`}</p><p class="dim"><kbd>Spacja</kbd> następny, przytrzymaj: do Twojej kolejki</p>`;
       live = box.querySelector('.live');
     },
     update(f) {
@@ -19,7 +19,7 @@ export function createTv(root) {
     },
     result(r, { place, total }) {
       done = true;
-      live.innerHTML = `${num(r.distance)} m <em>${r.fall ? 'upadek, ' : ''}${num(total)} pkt</em> <strong>${place}.</strong>`;
+      live.innerHTML = `${num(r.distance)} m <em>${r.fall ? 'upadek, ' : ''}${num(total)} pkt</em> <strong>${place}. miejsce</strong>`;
     },
     event() {},
     hide() { box.hidden = true; },

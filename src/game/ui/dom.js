@@ -1,8 +1,8 @@
 // Wspolne drobiazgi ekranow: szukanie elementow, liczby po polsku, suwak, obsluga jednego ekranu naraz.
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export const num = (v, d = 1) => v.toFixed(d).replace('.', ',').replace('-', '−');
-export const signed = (v) => (v > 0 ? '+' : '') + num(v);
+export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');
+export const signed = (v) => { const s = num(v); return v > 0 && /[1-9]/.test(s) ? `+${s}` : s; };
 export const slider = (id, name, min, max, stepBy, value) =>
   `<label class="f"><span>${name}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${stepBy}" value="${value}"><output for="${id}"></output></label>`;
 

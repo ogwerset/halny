@@ -32,4 +32,8 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 4. **Wydanie:** strona pod linkiem. Dwuklik na jeden plik nie jest już wymagany.
 5. **Pierwsza skocznia:** Krucza Grań, wieczór pod reflektorami.
 
+6. **Kolejność:** najpierw mechanika i wszystko, co musi działać, dopiero potem realizm.
+7. **Interfejs:** styl klasycznych zegarów z transmisji FIS 2000-2005, menu ze skocznią na cały ekran.
+8. **Fizyka i wygląd skoczka** mają być realistyczne, nie zabawkowe.
+
 Mapa: [ROADMAP.md](ROADMAP.md).

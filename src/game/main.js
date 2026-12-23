@@ -43,6 +43,9 @@ function tick(now) {
   const ctx = { camera: rig.current.name, paused: rate === 0, training: flow.training };
   if (mode === 'play') ui.hud.update(frame, ctx);
   else if (mode === 'watch') ui.tv.update(frame, ctx);
+  // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
+  const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;
+  if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   view.render(world.scene, camera, dt);
 }
 function resize() {

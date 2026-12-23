@@ -114,7 +114,9 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
 - **Dolna belka TV:** nazwisko, klub, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
-- **Krój i styl:** własny, wąskie wersaliki do liczb, dużo powietrza. Bez kopiowania planszy konkretnego nadawcy ani innej gry.
+- **Styl (wybór Adama):** grafika wynikowa z transmisji z lat 2000-2005. Prostokątne belki, białe nazwiska, żółte liczby, kolorowa kostka klubu. Własny układ, bez logo i bez kopiowania konkretnej planszy.
+- **Menu:** skocznia na cały ekran, ← → zmienia skocznię, tryby na dole.
+- **Krój:** Archivo (OFL).
 
 ## Wyczucie
 

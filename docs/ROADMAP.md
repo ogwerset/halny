@@ -1,6 +1,8 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Plan zaakceptowany przez Adama. **Zadania ruszają dopiero po jego osobnym „start”.**
+Stan na 23.12.2026. Plan zaakceptowany przez Adama.
+
+**Kolejność zmieniona przez Adama: najpierw mechanika, potem realizm.** Mechanika jest zrobiona ([raport](raporty/mechanika.md)). Dalej, po kolei: 11 (narty), 12 (model), 13 (ruch), 14 (wywrotki), 21 (interfejs), potem 15 i 17 (śnieg i światło). Reszta mapy bez zmian.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -8,7 +10,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 
 - **Silnik: zostaje Three.js z `WebGLRenderer`.** O zabawkowym wyglądzie decyduje brak tekstur, modeli i światła, a nie silnik. Zmiana kosztowałaby przepisanie całego `src/game` bez zysku w obrazie. WebGPU odkładamy: wymaga przepisania shaderów na TSL. Wracamy do tego tylko, gdy pomiar pokaże, że blokuje nas liczba wywołań rysowania.
 - **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
-- **Skoczek:** ciało z danych MakeHuman (CC0), kombinezon i sprzęt własne, budowane skryptami w Blenderze. Wariant awaryjny: zamówiony model.
+- **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. Wariant awaryjny: zamówiony model.
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
 - **Tekstury:** Poly Haven i ambientCG (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
@@ -46,7 +48,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** te same skoki co do bitu, prawdziwe miejsce po 1. serii, brak wycieku tekstur
 - **Sprawdzenie:** `npm test`, `npm run build`, `npm run balance` przed i po. Zrzuty menu, belki, lotu i lądowania na K65, K122 i K1000 przed i po. Mają wyglądać tak samo. Pełny konkurs w przeglądarce z klawiatury, razem z drugą serią.
 
-**[02. Narzędzia sprawdzania](zadania/02-narzedzia-sprawdzania.md)**
+**[02. Narzędzia sprawdzania](zadania/02-narzedzia-sprawdzania.md)** - częściowo, [raport](raporty/mechanika.md). Zostają `budget`, `?pomiar=1` i `common.py`
 
 - **Cel:** Dać każdemu kolejnemu agentowi te same, szybkie narzędzia: stałe kadry, budżety, raport ryzyka, puchar w przeglądarce i pomiar FPS na komputerze Adama.
 - **Pliki:** `tools/bot.js`, `tools/shots.mjs`, `tools/budget.mjs`, `tools/risk.mjs`, `tools/cup.mjs`, `tools/README.md`, `tools/blender/common.py`, `tools/blender/requirements.txt`, `src/game/perf.js`, `src/game/main.js`, `package.json`, `package-lock.json`, `.gitignore`, `.github/workflows/ci.yml`, `docs/POMIAR.md`
@@ -58,7 +60,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala A
 
-**[10. Ryzyko, odjazd i feel](zadania/10-ryzyko-odjazd-feel.md)**
+**[10. Ryzyko, odjazd i feel](zadania/10-ryzyko-odjazd-feel.md)** - zrobione, [raport](raporty/mechanika.md)
 
 - **Cel:** Sprawić, żeby dało się naprawdę wywalić: przy wybiciu, w locie, przy lądowaniu i na odjeździe. Skok ma być nerwowy, ale czytelny i sprawiedliwy.
 - **Pliki:** `src/core/physics.js`, `src/core/fall.js`, `src/core/scoring.js`, `src/core/pilot.js`, `src/core/hill.js`, `src/core/hills.js`, `src/game/store.js`, `tests/physics.test.js`, `tests/risk.test.js`, `tests/hill.test.js`, `tests/balance-report.js`
@@ -77,7 +79,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 **[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)**
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
-- **Pliki:** `tools/blender/skoczek.py`, `tools/blender/makehuman.py`, `public/assets/skoczek/`
+- **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`
 - **Zależy od:** 02
 - **Odbiór:** wygląda jak człowiek w kombinezonie z 3 m i z 30 m, mieści się w budżecie
 - **Sprawdzenie:** Plansza podglądów: przód, bok, tył, pięć skrajnych póz, trzy wersje szczegółowości. Wczytanie w Three.js na pustej stronie testowej i lista kości oraz materiałów zgodna z umową.
@@ -150,8 +152,8 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 **[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)**
 
-- **Cel:** Zastąpić surowe liczby na środku ekranu czytelną nakładką: w locie minimum informacji, przed i po skoku oprawa jak w transmisji.
-- **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`
+- **Cel:** Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
+- **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`
 - **Zależy od:** 10
 - **Odbiór:** nic nie zasłania skoczka, stan równowagi czytelny kątem oka
 - **Sprawdzenie:** `npm run shots` w dwóch rozdzielczościach. Przejście: menu, trening, skok, wynik, powtórka, wyłącznie z klawiatury.
@@ -178,7 +180,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala A
 
-**[30. Wiatr pionowy w rdzeniu](zadania/30-wiatr-pionowy.md)**
+**[30. Wiatr pionowy w rdzeniu](zadania/30-wiatr-pionowy.md)** - zrobione, [raport](raporty/mechanika.md)
 
 - **Cel:** Dołożyć do fizyki prądy pionowe i skrajny wiatr, które wystrzeliwują skoczka w górę albo wgniatają go w zeskok, bez psucia zwykłych skoków.
 - **Pliki:** `src/core/wind.js`, `src/core/physics.js`, `src/core/hill.js`, `src/core/frame.js`, `tests/wind.test.js`, `tests/hill.test.js`
@@ -188,7 +190,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[31. Edytor wiatru 2.0](zadania/31-edytor-wiatru-2.md)**
+**[31. Edytor wiatru 2.0](zadania/31-edytor-wiatru-2.md)** - zrobione, [raport](raporty/mechanika.md)
 
 - **Cel:** Dopracować edytor: czytelny podgląd, tryb „chory” do zabawy, własne zestawy i pełna obsługa z klawiatury, także w wąskim oknie.
 - **Pliki:** `src/game/ui/wind-editor.js`, `src/game/store.js`, `src/game/flow.js`, `src/game/ui/wind-editor.css`, `tests/store.test.js`
@@ -196,7 +198,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** chory wiatr ustawia się w 10 sekund, zwykłe rekordy są bezpieczne
 - **Sprawdzenie:** `npm test`, zrzuty w czterech szerokościach. Film: ustawienie „wystrzału” i skok.
 
-**[32. Giganty](zadania/32-giganty.md)**
+**[32. Giganty](zadania/32-giganty.md)** - fizyka i kamery zrobione, [raport](raporty/mechanika.md). Zostaje wygląd i lot Adama
 
 - **Cel:** Dopracować trzy ogromne skocznie: skala ma robić wrażenie, a 40-sekundowy lot ma mieć napięcie i rytm.
 - **Pliki:** `src/core/hills.js`, `src/game/world/giants.js`, `src/game/world/index.js`, `src/game/cameras.js`, `src/game/world/ground.js`, `tests/cameras.test.js`, `tests/giants.test.js`, `docs/ODCZUCIA.md`
@@ -208,7 +210,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala A
 
-**[40. Przebieg konkursu](zadania/40-przebieg-konkursu.md)**
+**[40. Przebieg konkursu](zadania/40-przebieg-konkursu.md)** - zrobione, [raport](raporty/mechanika.md)
 
 - **Cel:** Zamienić tabelkę wyników w zawody, które się oglądają: rywale skaczą po kolei, napięcie rośnie, druga seria ma sens.
 - **Pliki:** `src/core/competition.js`, `src/core/pilot.js`, `src/game/flow.js`, `tests/competition.test.js`
@@ -288,7 +290,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 **[61. Menu, klawiatura i czytelność](zadania/61-menu-klawiatura-czytelnosc.md)**
 
-- **Cel:** Doprowadzić menu i ustawienia do poziomu gry i domknąć pełną obsługę z klawiatury.
+- **Cel:** Domknąć obsługę: zmiana klawiszy, dotyk, pierwszy skok prowadzony i wersja dla nierozróżniających barw. Wygląd robi 21.
 - **Pliki:** `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/tutorial.js`, `src/game/ui/index.js`, `src/game/input.js`, `src/game/style.css`, `src/game/ui/wind-editor.css`, `index.html`, `tests/input.test.js`
 - **Zależy od:** 51, 52
 - **Odbiór:** całą grę da się przejść bez myszy, a nowy gracz rozumie sterowanie po dwóch skokach

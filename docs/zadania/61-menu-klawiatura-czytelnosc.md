@@ -12,11 +12,12 @@ Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs
 
 ## Cel
 
-Doprowadzić menu i ustawienia do poziomu gry i domknąć pełną obsługę z klawiatury.
+Domknąć obsługę: zmiana klawiszy, dotyk, pierwszy skok prowadzony i wersja dla nierozróżniających barw. Wygląd robi 21.
 
 ## Co wiadomo
 
-- Menu zasłania prawie połowę ekranu gęstym panelem, a przy 960x540 ostatnie przyciski są ucięte.
+- Wygląd menu, ustawień i tabel zrobiło zadanie 21. Nie zmieniaj stylu.
+- `npm run controls` sprawdza klawiaturę, mysz i dotyk w przeglądarce.
 - Strzałki, Enter i Esc już działają. Fokus jest widoczny.
 - Sterowanie dotykiem istnieje, ale nikt go nie sprawdził na telefonie.
 
@@ -37,7 +38,6 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 
 ## Zrób
 
-- Menu, w którym najważniejsza jest skocznia i jej nastrój. Wybór skoczni zmienia scenę w tle.
 - Zmiana klawiszy, czułość myszy, odwrócenie osi, jakość obrazu, głośności, wstrząsy kamery.
 - Pierwszy skok prowadzony: trzy krótkie wskazówki w odpowiednich chwilach. Da się wyłączyć.
 - Klawiatura bez myszy w każdym ekranie, bez pułapek fokusu. Podpowiedzi klawiszy na dole ekranu.

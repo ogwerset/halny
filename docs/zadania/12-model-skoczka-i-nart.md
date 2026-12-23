@@ -19,14 +19,12 @@ Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzę
 ## Co wiadomo
 
 - Dziś skoczek to kapsuły. To najbardziej zabawkowy element gry i najtrudniejsze zadanie etapu.
-- Ciało bazowe: dane MakeHuman na CC0 z paczki npm `ara3d-data` (wersja 1.4.0, licencja w `assets/LICENSE.txt`). `assets/base.pack` to gzip, po rozpakowaniu nagłówek `MHP1`, długość, JSON i dane binarne: 19 158 wierzchołków, 13 378 ścian, stawy. Odczyt sprawdzony, **import do Blendera jeszcze nie**.
-- Animacje CMU z tej paczki mają inne warunki niż CC0. Nie używaj ich.
-- Paczka ma ok. 100 MB. Pobieraj ją do katalogu tymczasowego (`npm pack`), nie dodawaj do zależności ani do repo.
+- Ciało budujesz sam, skryptem w Blenderze. Paczka npm z danymi MakeHuman jest w środowisku pracy zablokowana. Nie szukaj obejścia.
+- Pod kombinezonem, kaskiem, goglami i rękawicami widać tylko dolną część twarzy i szyję, więc pełna anatomia nie jest potrzebna.
 
 ## Twoje pliki
 
 - `tools/blender/skoczek.py`
-- `tools/blender/makehuman.py`
 - `public/assets/skoczek/`
 - `docs/raporty/12.md` (nowy raport z zadania)
 
@@ -34,8 +32,8 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 
 ## Zrób
 
-- **Najpierw próba (przed resztą):** wczytaj siatkę i szkielet do `bpy`, zapisz GLB, pokaż podgląd. Jeśli to nie wyjdzie, zatrzymaj się i opisz przeszkodę oraz dwa warianty zastępcze.
-- Sylwetka: ok. 1,75 m, szczupła, długie nogi. Ciało pod kombinezonem usuń, zostaw głowę i szyję.
+- **Najpierw próba (przed resztą):** sama sylwetka ze szkieletem w `bpy`, zapis GLB, podgląd z przodu, z boku i z tyłu. Pokaż ją Adamowi, zanim dopracujesz szczegóły.
+- Sylwetka: ok. 1,75 m, szczupła, długie nogi. Głowa i szyja modelowane, reszta ciała to kombinezon.
 - Kombinezon jako osobna, grubsza powierzchnia: szwy, zamek, fałdy przy kolanach, pachach i pasie. Mapa normalnych na fakturę pianki i większe fałdy. Dwa materiały do kolorowania: `suit` i `trim`.
 - Kask, gogle, rękawice, buty skokowe z wysoką tylną częścią, wiązania. Narty ok. 2,5 m z zadartym dziobem, rowkiem w ślizgu, grafiką i numerem ze zmyślonym sponsorem.
 - Szkielet, osie, nazwy kości i materiałów dokładnie z INTERFEJSY.md. Każda narta z łańcuchem ośmiu kości. Wagi sprawdź na skrajnych pozach: głęboki przysiad, V, telemark, ręce szeroko.

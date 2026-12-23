@@ -23,6 +23,8 @@ src/core/
   physics.js hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
+  contest.js      przebieg konkursu i pucharu na ekranie
+  keys.js         jak klawisz zamienia się w płynny ster
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
   replay.js       odtwarzanie nagranych migawek
   render.js       renderer, postprocess, poziomy jakości
@@ -63,6 +65,9 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `balance` | -1 przewrót do przodu, 0 równowaga, 1 przewrót do tyłu; w locie i na odjeździe |
 | `pushed`, `pushAge` | czy było wybicie i ile sekund temu |
 | `takeoff` | jakość wybicia 0..1 |
+| `body` | kąt między ciałem a nartami w radianach |
+| `vOpen` | otwarcie nart do V 0..1 |
+| `safe` | skok ustany: skoczek minął linię upadku |
 | `air`, `height`, `ttg` | czas lotu, wysokość nad zeskokiem, sekundy do kontaktu |
 | `distance` | odległość |
 | `landing`, `landAge` | `null`, `telemark`, `parallel` i czas od przygotowania |
@@ -73,9 +78,9 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `fall` | `null` albo `{ cause, dir, t, spin, speed }` |
 | `u` | odległość do progu na rozbiegu |
 
-`fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe). `fall.dir`: -1 przód, 1 tył.
+`fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe), `blown` (wiatr cofnął skoczka za próg). `fall.dir`: -1 przód, 1 tył.
 
-Pola, których fizyka jeszcze nie liczy, `frameOf` wypełnia wartościami neutralnymi. Zadanie 10 uzupełnia stan skoku o `balance`, `load`, `fallDir`, `fallT`, `fallSpin` i nie rusza `frame.js`.
+Pola, których fizyka jeszcze nie liczy (dziś tylko `ski`), `frameOf` wypełnia wartościami neutralnymi.
 
 ## JumpEvent
 
@@ -87,7 +92,7 @@ Pola, których fizyka jeszcze nie liczy, `frameOf` wypełnia wartościami neutra
 
 | Typ | Dane |
 |---|---|
-| `release` | |
+| `release` | `quiet: true`, gdy skrót skoku rywala zaczyna się w locie: moduły tylko się zerują, bez dźwięku |
 | `push` | `tau` |
 | `takeoff` | `quality`, `speed` |
 | `gust` | `wind`, `windUp`; próg opisuje `physics.js` |
@@ -101,10 +106,12 @@ Pola, których fizyka jeszcze nie liczy, `frameOf` wypełnia wartościami neutra
 ## Wind
 
 ```js
-{ mean, at(t, x) -> m/s wzdłuż stoku, up?(t, x, h) -> m/s w górę, wild?: boolean }
+{ mean, gateMean?, at(t, x, h) -> m/s wzdłuż stoku, up?(t, x, h) -> m/s w górę, wild?: boolean }
 ```
 
-Brak `up` znaczy 0. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`. Dochodzi w zadaniu 30.
+`h` to wysokość nad zeskokiem. Brak `up` znaczy 0. `gateMean` to średnia bez chorej części, służy do wyboru belki. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`.
+
+Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 
 ## Narty
 
@@ -176,9 +183,13 @@ createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, r
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
 
-`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, paused, training }`. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
+`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, paused, training }`. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total })`, `event` i `hide`. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
 Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie skoku.
+
+## Konkurs
+
+`core/competition.js` trzyma zasady i wyniki, `game/contest.js` pokazuje je na ekranie. `flow.js` daje konkursowi `begin` (skok gracza) i `watch` (skok rywala, tryb `watch`). Każdy skok ma własne ziarno, więc oglądanie, pomijanie i wznowienie z zapisu dają ten sam wynik.
 
 ## Render i jakość
 
