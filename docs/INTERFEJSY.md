@@ -200,7 +200,7 @@ createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, 
 
 `rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
-Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany interfejsu gry (`.gra`), `ui/hud.css` nakładkę w trakcie skoku. Warstwy nie dzielą kolorów. Skórkę interfejsu wybiera `<html data-ui="a|b">`. Pomarańczowe jest zawsze jedno miejsce: to, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany interfejsu gry (`.gra`), `ui/hud.css` nakładkę w trakcie skoku. Warstwy nie dzielą kolorów. Pomarańczowe jest zawsze jedno miejsce: to, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 

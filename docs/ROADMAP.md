@@ -1,23 +1,23 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr wzorcowy przyjęty, zegary i nowy skoczek czekają na ocenę.
+Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr wzorcowy przyjęty, zegary, interfejs i nowy skoczek przyjęte na teraz.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione na Kruczej Grani, przyjęte przez Adama („reszta zajebiście”):** 15, 16, 17 ([kadr wzorcowy](raporty/kadr-wzorcowy.md)), 13 (ruch skoczka z fizyki, na wszystkich skoczniach).
-- **W grze, czeka na ocenę Adama:** 12 ([skoczek z ciała CC0](raporty/12.md)) i 21 ([zegary i interfejs gry](raporty/21.md), w interfejsie jeszcze wybór A albo B).
+- **W grze, przyjęte na teraz przez Adama, uwagi po testach:** 12 ([skoczek z ciała CC0](raporty/12.md)) i 21 ([zegary i interfejs gry](raporty/21.md)).
 - **Zaczęte:** 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka).
 - **Nie zaczęte:** 18, 19, 22, 23, 41-44, 50-52, 60-62.
 
 **Diagnoza.** Krucza Grań jest zbliżona do transmisji, skoczek ma ludzkie ciało, twarz i fałdy, a gra własną grafikę wyników. Teraz najbardziej odstają: siedem starych, low-poly skoczni, puste emocjonalnie trybuny i wywrotki bez śladów w śniegu.
 
-## Następny krok: ocena, potem reszta Kruczej Grani
+## Następny krok: uwagi po testach, potem reszta Kruczej Grani
 
 1. **Kadr na Kruczej Grani: gotowy**, [raport](raporty/kadr-wzorcowy.md).
 2. **Zegary i interfejs (21): w grze**, [raport](raporty/21.md).
 3. **Skoczek (12): w grze**, [raport](raporty/12.md).
-4. **Ocena Adama. Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md): skórka A albo B, uwagi do skoczka i zegarów, pomiar `?pomiar=1` na Macu.
+4. **Testy Adama. Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md): uwagi z grania i pomiar `?pomiar=1` na Macu.
 5. **Reszta Kruczej Grani:** 14 (wywrotki), 18, 19, 20, 22 i odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
@@ -93,7 +93,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
 - **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
 
-**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - w grze, czeka na ocenę: [raport](raporty/12.md)
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - w grze, przyjęte na teraz: [raport](raporty/12.md)
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
 - **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`
@@ -167,7 +167,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
 - **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
 
-**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - w grze, czeka na ocenę i wybór skórki A albo B: [raport](raporty/21.md)
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - w grze, przyjęte na teraz: [raport](raporty/21.md)
 
 - **Cel:** Zrobić dwie warstwy: zegary w stylu transmisji z lat 2000-2005 i osobny interfejs gry, spójny z nimi, ale wyraźnie inny.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`

@@ -17,8 +17,6 @@ import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
 
-// dwie wersje wygladu interfejsu do wyboru: ?ui=a (Snieg) albo ?ui=b (Skos)
-document.documentElement.dataset.ui = new URLSearchParams(location.search).get('ui') === 'a' ? 'a' : 'b';
 const perfOn = measuring(), save = perfOn ? measureSave(load()) : load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;

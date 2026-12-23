@@ -12,7 +12,7 @@
 - **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Krucza Grań nocą:** osobna scena ze skanów (śnieg, beton, świerki), światło z masztów, obraz jak z kamery. Trzy kadry wzorcowe pod `?kadr=1..3`. [Raport](raporty/kadr-wzorcowy.md).
 - **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 i fałdami w stawach. Ruch liczony z fizyki skoku, uginające się narty, upadki tym samym modelem. [Raport](raporty/12.md).
-- **Zegary i interfejs gry:** dwie osobne warstwy, na komputer i telefon. Interfejs ma dwie skórki do wyboru, `?ui=a` i `?ui=b`. [Raport](raporty/21.md).
+- **Zegary i interfejs gry:** dwie osobne warstwy, na komputer i telefon. [Raport](raporty/21.md).
 - **Dźwięk** syntezowany w WebAudio.
 
 Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
@@ -30,9 +30,9 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 ## Znane braki
 
 - **Realizm jest tylko na Kruczej Grani**, przyjęty przez Adama. Siedem pozostałych skoczni jest dalej low-poly.
-- **Skoczek czeka na ocenę Adama.** Najbardziej odstają: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
+- **Skoczek jest przyjęty na teraz.** Od zdjęć najbardziej odstają: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
-- Interfejs gry ma tymczasowo skórkę B, bo Adam jeszcze nie wybrał. Na telefonie w pionie karta po skoku zasłania większość skoczka.
+- Na telefonie w pionie karta po skoku zasłania większość skoczka.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.

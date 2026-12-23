@@ -6,18 +6,18 @@ Uzupełnij rozdział MOJA OCENA i wklej całość jako pierwszą wiadomość w n
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite).
 
 START
-- Aktualna praca jest na gałęzi ogserwer/beautiful-tesla-oowhd8. Jeśli na main nie ma pliku docs/raporty/21.md, zacznij od tej gałęzi, bo main to stara wersja gry.
+- Aktualna wersja gry jest na main.
 - Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md oraz zadania 14 i 19.
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
 MOJA OCENA
-- Skórka interfejsu: [A albo B]
-- Zegary: [uwagi albo „przyjęte”]
-- Skoczek: [uwagi albo „przyjęty”]
+- Zegary i interfejs: [uwagi]
+- Skoczek: [uwagi]
+- Granie, sterowanie, reszta: [uwagi]
 - Pomiar płynności z Maca (?pomiar=1): [wynik]
 
 KOLEJNOŚĆ
-1. Zostaw wybraną skórkę interfejsu, drugą i przełącznik ?ui= usuń. Wprowadź uwagi do zegarów i skoczka.
+1. Wprowadź moje uwagi.
 2. Jeśli pomiar na Macu pokazał mniej niż 60 FPS, najpierw to napraw.
 3. Wywrotki (zadanie 14) i ślady w śniegu, pył, oddech (zadanie 19) na Kruczej Grani. Upadek ma wyglądać boleśnie, ale bez krwi i komizmu.
 4. Pokaż przed i po: pięć upadków po sześć klatek i lądowanie miękkie obok twardego. STOP i czekasz na moją ocenę.

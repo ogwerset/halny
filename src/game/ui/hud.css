@@ -1,15 +1,15 @@
 /* Interfejs gry w trakcie skoku. Kolory i przyciski sa w style.css */
 #hud { position:fixed; inset:0; pointer-events:none; }
-.hint { position:absolute; left:50%; top:var(--gora); transform:translateX(-50%); background:var(--pole); border-radius:var(--pole-zaokr); padding:.45em 1em; font-size:1.15em; font-weight:700; white-space:nowrap; } .hint kbd { margin-left:.95em; } .hint kbd:first-child { margin-left:0; } .hint .para { margin-left:.95em; } .hint .para kbd { margin-left:0; }
+.hint { position:absolute; left:50%; top:var(--gora); transform:translateX(-50%); background:var(--pole); padding:.45em 1em; font-size:1.15em; font-weight:700; white-space:nowrap; } .hint kbd { margin-left:.95em; } .hint kbd:first-child { margin-left:0; } .hint .para { margin-left:.95em; } .hint .para kbd { margin-left:0; }
 .rywal .hint { left:var(--brzeg); transform:none; font-size:1em; }
 #hud > .wild { position:absolute; left:var(--brzeg); top:var(--gora); }
 /* wskaznik: szyna, zielone pole na srodku i poprzeczka. Ksztalt poprzeczki mowi to samo co kolor */
-.gauge { position:absolute; left:calc(50% + 9.4em); top:50%; width:1.15em; height:13.5em; transform:translateY(-50%); background:var(--pole); border-radius:var(--zaokr); }
-.gauge .rail { position:absolute; inset:.3em; border-radius:var(--zaokr); background:var(--tor); overflow:hidden; } .gauge .ok { position:absolute; left:0; right:0; top:39%; height:22%; background:#2fbf82; }
-.gauge .pin { position:absolute; left:-.55em; right:-.55em; height:.42em; margin-top:-.21em; background:var(--tekst); box-shadow:0 0 0 .14em var(--pole); border-radius:var(--zaokr); top:50%; transform:skewY(calc(var(--skos) / -2)); }
+.gauge { position:absolute; left:calc(50% + 9.4em); top:50%; width:1.15em; height:13.5em; transform:translateY(-50%); background:var(--pole); }
+.gauge .rail { position:absolute; inset:.3em; background:var(--tor); overflow:hidden; } .gauge .ok { position:absolute; left:0; right:0; top:39%; height:22%; background:#2fbf82; }
+.gauge .pin { position:absolute; left:-.55em; right:-.55em; height:.42em; margin-top:-.21em; background:var(--tekst); box-shadow:0 0 0 .14em var(--pole); top:50%; transform:skewY(calc(var(--skos) / -2)); }
 .gauge[data-state=warn] .pin { background:var(--warn); left:-.9em; right:-.9em; height:.6em; margin-top:-.3em; } .gauge[data-state=danger] .pin { background:var(--bad); left:-1.25em; right:-1.25em; height:.9em; margin-top:-.45em; }
-.gauge span { position:absolute; left:2em; font-size:.9em; font-weight:700; white-space:nowrap; background:var(--pole); padding:.1em .5em; border-radius:var(--zaokr); } .gauge span:first-of-type { top:0; } .gauge span:last-of-type { bottom:0; }
-.timing { position:absolute; left:50%; bottom:18vh; transform:translateX(-50%) skewX(var(--skos)); width:22em; height:1.35em; border-radius:var(--zaokr); background:var(--tor); box-shadow:0 0 0 .3em var(--pole); overflow:hidden; } .timing .zone { position:absolute; top:0; bottom:0; background:#2fbf82; } .timing .now { position:absolute; top:0; bottom:0; width:.4em; margin-left:-.2em; background:var(--tekst); }
+.gauge span { position:absolute; left:2em; font-size:.9em; font-weight:700; white-space:nowrap; background:var(--pole); padding:.1em .5em; } .gauge span:first-of-type { top:0; } .gauge span:last-of-type { bottom:0; }
+.timing { position:absolute; left:50%; bottom:18vh; transform:translateX(-50%) skewX(var(--skos)); width:22em; height:1.35em; background:var(--tor); box-shadow:0 0 0 .3em var(--pole); overflow:hidden; } .timing .zone { position:absolute; top:0; bottom:0; background:#2fbf82; } .timing .now { position:absolute; top:0; bottom:0; width:.4em; margin-left:-.2em; background:var(--tekst); }
 .touch { position:absolute; right:var(--brzeg); bottom:calc(var(--dol) + 6.5em); display:none; gap:.6em; flex-direction:column; pointer-events:auto; } .touch button { padding:1em 1.4em; } .touch button::before,.zoom button::before { background:var(--pole); }
 .zoom { position:absolute; right:calc(var(--brzeg) + 7.6em); top:var(--gora); display:none; gap:.5em; pointer-events:auto; } .zoom button { width:2em; height:2em; padding:0; text-align:center; font-size:1.5em; }
 .istouch .touch, .istouch .zoom { display:flex; } .istouch:not(.lot) .touch { display:none; }
