@@ -99,7 +99,8 @@ def suit_weights(v):
         trunk = trunk - arm - clav * .7
         # noga: linia pachwiny z przodu, faldu posladka z tylu
         line = .915 + .32 * (ys - .09) + np.clip(-x, 0, .1) * -.35
-        wide = 1 + .55 * np.clip(-x / .08, 0, 1)                              # z tylu przejscie szersze, posladek sie nie zapada
+        # z tylu przejscie szersze, zeby posladek sie nie zapadal, a z boku jeszcze szersze: przy osi biodra material skrecalby sie w wir
+        wide = 1 + .55 * np.clip(-x / .08, 0, 1) + 1.1 * step(ys, .095, .165)
         leg = step(ys, -.035, .035) * (1 - step(z, line - .085 * wide, line + .075 * wide)) * (1 - arm)   # w kroku obie nogi po polowie
         shin = 1 - step(z, KNEE[2] - .06, KNEE[2] + .06)
         foot = cuff(z)

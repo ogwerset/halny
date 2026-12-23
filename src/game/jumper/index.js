@@ -1,6 +1,7 @@
 // Skoczek: model z pliku, ruch z migawki skoku (motion.js), cialo policzone od nart w gore (body.js).
 import * as THREE from 'three';
 import { createBody } from './body.js';
+import { createFolds } from './folds.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
@@ -16,13 +17,15 @@ export function createJumper(assets, look = {}) {
   const root = new THREE.Group(), motion = createMotion(), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
-  let body = null, outfit = null, looks = { ...look }, last = null, face = [];
+  let body = null, folds = null, outfit = null, looks = { ...look }, last = null, face = [];
   const at = new THREE.Vector3(), rest = new THREE.Vector3(), turn = new THREE.Quaternion(), back = new THREE.Quaternion();
 
   const ready = assets.loadModel(FILE).then(({ scene }) => {
     outfit = dress(scene, looks);
-    body = createBody(createRig(scene));
+    const rig = createRig(scene);
+    body = createBody(rig);
     face = pack(scene).head;
+    folds = createFolds(scene, rig, body);
     root.add(scene);
     if (last) place(last, 0);
   });
@@ -41,7 +44,7 @@ export function createJumper(assets, look = {}) {
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();
     if (!body) { root.updateMatrixWorld(); return; }
     const { pose } = motion;
-    body.solve(pose, frame.ski);
+    body.solve(pose, frame.ski); folds.update();
     if (frame.fall) { tumble.place(root, body, frame, dt); if (tumble.loose.L) freeSkis(); }
     else if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
     head.position.copy(body.point('head', HEAD, at)); mouth.position.copy(body.point('head', MOUTH, at));

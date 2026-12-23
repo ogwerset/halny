@@ -75,10 +75,56 @@ def triangles(objects=None):
     return sum(len(arrays(o)[1]) for o in (objects or bpy.data.objects) if o.type == 'MESH')
 
 
+def slim(path):
+    """Zmniejsza zapisany GLB bez dodatkowego dekodera: wagi i kolory w jednym bajcie, bez najmniejszych poprawek w faldach."""
+    import json
+    import struct
+    kind, wide = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); data = raw[28 + n:]
+    out, views = bytearray(), []
+
+    def take(view, offset, dtype, count, width):
+        v = j['bufferViews'][view]; assert 'byteStride' not in v or v['byteStride'] == width * dtype().nbytes
+        return np.frombuffer(data, dtype, count * width, v.get('byteOffset', 0) + offset).reshape(count, width)
+
+    def put(a, target=None):
+        while len(out) % 4: out.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': a.nbytes, **({'target': target} if target else {})}); out.extend(a.tobytes()); return len(views) - 1
+    role = {}
+    for m in j['meshes']:
+        for p in m['primitives']:
+            role[p['indices']] = 'index'
+            for k, i in p['attributes'].items(): role[i] = k
+            for t in p.get('targets', []):
+                for k, i in t.items(): role[i] = 'fald_' + k
+    for i, a in enumerate(j['accessors']):
+        what, d, w = role.get(i, ''), kind[a['componentType']], wide[a['type']]
+        if 'sparse' in a:
+            s = a['sparse']; at = take(s['indices']['bufferView'], s['indices'].get('byteOffset', 0), kind[s['indices']['componentType']], s['count'], 1); x = take(s['values']['bufferView'], s['values'].get('byteOffset', 0), d, s['count'], w)
+            if what.startswith('fald'):       # poprawek mniejszych niz 0,2 mm i 1,5 stopnia nie widac
+                big = np.linalg.norm(x, axis=1) > (.025 if what == 'fald_NORMAL' else .0002); big[np.argmax(np.abs(x).sum(1))] = True
+                at, x = at[big], x[big]; s['count'] = int(len(x))
+            s['indices'] = {'bufferView': put(at), 'componentType': s['indices']['componentType']}; s['values'] = {'bufferView': put(x)}
+        if 'bufferView' in a:
+            x = take(a['bufferView'], a.pop('byteOffset', 0), d, a['count'], w)
+            if what.startswith('WEIGHTS') and d is np.float32:
+                q = np.floor(x * 255).astype(int); q[np.arange(len(q)), x.argmax(1)] += 255 - q.sum(1); x = q.astype(np.uint8); a.update(componentType=5121, normalized=True); a.pop('min', 0); a.pop('max', 0)
+            if what.startswith('COLOR') and d is not np.uint8:
+                full = 1 if d is np.float32 else 65535; x = np.round(x / full * 255).astype(np.uint8); x = x if w == 4 else np.concatenate([x, np.full((len(x), 1), 255, np.uint8)], 1)
+                a.update(componentType=5121, normalized=True, type='VEC4'); a.pop('min', 0); a.pop('max', 0)
+            a['bufferView'] = put(x, 34963 if what == 'index' else 34962 if what and not what.startswith('fald') else None)
+    j['bufferViews'], j['buffers'] = views, [{'byteLength': len(out)}]
+    text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); out += b'\0' * (-len(out) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(out)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(out), b'BIN\0') + out)
+    print(f'po odchudzeniu: {os.path.getsize(path) / 1e6:.2f} MB', file=sys.stderr)
+
+
 def export(path, objects=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     for o in bpy.data.objects:
         o.select_set(objects is None or o in objects)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_skins=True, export_morph=False,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_skins=True,
+                              export_morph=True, export_morph_normal=True, export_try_sparse_sk=True,
                               export_vertex_color='ACTIVE', export_active_vertex_color_when_no_material=True)
     print(f'{os.path.basename(path)}: {os.path.getsize(path) / 1e6:.2f} MB, {triangles(objects)} trojkatow', file=sys.stderr)

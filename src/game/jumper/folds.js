@@ -1,0 +1,33 @@
+// Faldy kombinezonu w zgieciach. Model niesie gotowe poprawki na kolana, biodra i barki (klucze ksztaltu), a tu liczy sie, ile ktorej potrzeba w tej pozie.
+import * as THREE from 'three';
+import { POSES } from './poses.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const MOST = 1.12; // troche ponad poze, z ktorej pochodza faldy
+// samo uginanie koscmi psuje ksztalt mniej wiecej z kwadratem kata, wiec poprawka tez rosnie szybciej niz kat; liniowa robila szpic pod posladkiem
+const CURVE = { kolano: 2, biodro: 2.4, bark: 1 };
+
+export function createFolds(model, rig, body) {
+  const meshes = [], at = (n) => rig.bones.get(n).at, dir = V(), back = new THREE.Quaternion();
+  model.traverse((o) => { if (o.morphTargetDictionary) meshes.push(o); });
+  const rest = { L: {}, R: {} };
+  for (const s of ['L', 'R']) { rest[s].thigh = V().subVectors(at(`shin_${s}`), at(`thigh_${s}`)).normalize(); rest[s].arm = V().subVectors(at(`forearm_${s}`), at(`upperarm_${s}`)).normalize(); }
+  /** Kierunek kosci w ukladzie jej rodzica: udo wzgledem miednicy, ramie wzgledem klatki. */
+  const local = (bone, parent, way) => dir.copy(way).applyQuaternion(body.turns[bone]).applyQuaternion(back.copy(body.turns[parent]).invert());
+  const measure = {
+    kolano: (s, i) => 180 - body.legs[i].angles.knee,
+    biodro: (s) => { local(`thigh_${s}`, 'hips', rest[s].thigh); return Math.atan2(dir.x, -dir.y); },
+    bark: (s, i) => { local(`upperarm_${s}`, 'chest', rest[s].arm); return Math.asin(clamp(dir.z * (i ? 1 : -1), -1, 1)); },
+  };
+  // zero to lot, jedynka to poza, z ktorej wzieto faldy
+  const range = {}, read = (pose, phi, k) => { body.pose(POSES[pose], phi); return measure[k]('R', 1); };
+  for (const [k, full] of [['kolano', 'dojazd'], ['biodro', 'dojazd'], ['bark', 'telemark']]) range[k] = [read('lot', 6, k), read(full, 0, k)];
+  const amount = {};
+  return {
+    meshes, amount,
+    update() {
+      for (const k in range) for (const [i, s] of ['L', 'R'].entries()) amount[`${k}_${s}`] = clamp((measure[k](s, i) - range[k][0]) / (range[k][1] - range[k][0]), 0, MOST) ** CURVE[k];
+      for (const m of meshes) for (const n in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary[n]] = amount[n] ?? 0;
+    },
+  };
+}

@@ -1,7 +1,7 @@
 """Glowa, kask i gogle. Widac tylko dol twarzy i szyje, wiec czubek glowy jest uproszczony."""
 import numpy as np
 
-from sdf import V, ball, box, mesh, tube, turn
+from sdf import V, ball, box, mesh, tube, turn, unit
 from cialo import flip
 
 EYES = 1.664
@@ -31,17 +31,18 @@ def head(step=0.0035):
     return mesh(parts, step, carve=[slit])
 
 
-SHELL = V(-0.01, 0, 1.692), V(0.136, 0.114, 0.124)
+SHELL = V(-0.008, 0, 1.694), V(0.136, 0.113, 0.125)
 
 
-def helmet(step=0.004):
+def helmet(step=0.003):
     c, r = SHELL
-    ear = (tube((-0.004, 0.078, 1.67), (0.014, 0.062, 1.576), [[0, .072, .07, .03, .035], [.5, .062, .062, .029, .034], [1, .04, .046, .024, .028]], n=2.3, cap=.6), .035)
-    parts = [(ball(c, r), 0), (ball((-0.05, 0, 1.65), (0.088, 0.098, 0.078)), .05), ear, flip(ear)]
+    # nausznik schodzi za linie szczeki, tyl konczy sie nad karkiem
+    ear = (tube((-0.006, 0.076, 1.68), (0.012, 0.064, 1.572), [[0, .074, .075, .032, .035], [.5, .062, .07, .031, .034], [1, .046, .06, .026, .028]], n=2.5, cap=.55), .04)
+    parts = [(ball(c, r), 0), (ball((-0.05, 0, 1.652), (0.09, 0.1, 0.08)), .05), ear, flip(ear)]
     carve = [
-        (ball(c - V(0.002, 0, 0.004), r - 0.024), .004),
-        (box((0.115, 0, 1.615), (0.085, 0.082, 0.1), .04, turn('y', -8)), .012),   # otwor na twarz
-        (tube((-0.03, 0, 1.45), (0.0, 0, 1.64), [[0, .11, .07, .078, .078], [1, .1, .074, .084, .084]]), .012),
+        (ball(c - V(0.002, 0, 0.004), r - 0.021), .004),
+        (box((0.125, 0, 1.606), (0.086, 0.079, 0.1), .035, turn('y', -7)), .01),   # otwor na twarz
+        (tube((-0.03, 0, 1.45), (0.0, 0, 1.64), [[0, .11, .07, .078, .078], [1, .1, .076, .085, .085]]), .012),
     ]
     return mesh(parts, step, carve=carve)
 
@@ -79,12 +80,33 @@ def lining(v, f):
     return ((axis - m) * n).sum(1) > 0
 
 
-def chinstrap():
-    """Pasek pod broda: waska tasma od ucha do ucha."""
-    from sdf import join
-    side = [mesh([(tube((.022, s * .062, 1.585), (.052, s * .03, 1.553), [[0, .008, .008, .0022, .0022], [1, .008, .008, .0022, .0022]], front=(1, 0, .6)), 0),
-                  (tube((.052, s * .03, 1.553), (.06, 0, 1.546), [[0, .008, .008, .0022, .0022], [1, .008, .008, .0022, .0022]], front=(1, 0, .2)), .004)], .0022) for s in (1, -1)]
-    return join(*side)
+def trim(v, f, wide=.0065):
+    """Wysciolka i gumowa krawedz kasku sa czarne. Granica idzie rowno, wide od brzegu skorupy. -> wierzcholki, trojkaty, czy czarny"""
+    from scipy.spatial import cKDTree
+    from barwy import split
+    inner = lining(v, f); at = cKDTree(v[np.unique(f[inner])])
+    v, f, _ = split(v, f, at.query(v)[0] - wide, 4e-4)
+    return v, f, at.query(v[f].mean(1))[0] < wide
+
+
+def onto(solid, start, way, reach=.3):
+    """Punkty na zewnatrz bryly: promienie z daleka w strone start. -> (punkty, normalne)"""
+    from mathutils import Vector
+    p, n = np.zeros_like(way), np.zeros_like(way)
+    for i in np.ndindex(way.shape[:2]):
+        d = way[i] / np.linalg.norm(way[i]); hit = solid.ray_cast(Vector(start[i] + d * reach), Vector(-d))
+        p[i], n[i] = (hit[0], hit[1]) if hit[0] is not None else (start[i] + d * .1, d)
+        if n[i] @ d < 0: n[i] = -n[i]
+    return p, n
+
+
+def chinstrap(skin):
+    """Czarny pasek od nausznika pod broda, lezy na skorze. skin: BVHTree twarzy"""
+    a, w = np.meshgrid(np.radians(np.linspace(-78, 78, 41)), np.linspace(-.008, .008, 4), indexing='ij')
+    down = unit(V(.62, 0, -1)); ahead = np.cross(V(0, 1, 0), down)
+    way = np.cos(a)[..., None] * down + np.sin(a)[..., None] * V(0, 1, 0)
+    p, n = onto(skin, V(.012, 0, 1.604) + w[..., None] * -ahead, way, .14)
+    return _shell(p + n * .0035, n, .003)
 
 
 def _shell(points, normals, thick):
@@ -117,8 +139,8 @@ def _limits(phi):
     return 0.043 - 0.018 * side - 0.017 * nose, 0.044 - 0.015 * side
 
 
-def goggles():
-    """-> szyba, (ramka, pasek)"""
+def goggles(helmet):
+    """-> szyba, (ramka, pasek). helmet: BVHTree kasku, pasek lezy na skorupie"""
     phi, v = np.meshgrid(np.linspace(-68, 68, 41), np.linspace(-1, 1, 11), indexing='ij')
     low, high = _limits(phi)
     lens = _shell(*_band(phi * .97, v, low - .004, high - .004, np.full_like(phi, .0095)), .004)
@@ -131,15 +153,12 @@ def goggles():
         q, w = np.meshgrid(np.linspace(*part, 4), np.linspace(-1, 1, 9), indexing='ij')
         lo, hi = _limits(q)
         rim.append(_shell(*_band(q, w, lo, hi, np.full_like(q, .0125)), .017))
-    c, r = SHELL
-    q, w = np.meshgrid(np.radians(np.linspace(52, 308, 49)), np.linspace(-.022, .022, 4), indexing='ij')
-    z = EYES + 0.006 + w + 0.01 * np.sin((q - np.radians(52)) / np.radians(256) * np.pi)
-    k = np.sqrt(np.clip(1 - ((z - c[2]) / r[2]) ** 2, 0, 1))
-    n = np.stack([np.cos(q) / r[0], np.sin(q) / r[1], np.zeros_like(q)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    p = np.stack([c[0] + r[0] * k * np.cos(q), c[1] + r[1] * k * np.sin(q), z], -1)
-    # z tylu skorupa kasku jest grubsza niz elipsoida, wiec pasek lezy troche dalej
-    p += n * (0.004 + 0.005 * np.clip(-np.cos(q), 0, 1) + 0.006 * np.abs(np.sin(q)))[..., None]
+    q, w = np.meshgrid(np.radians(np.linspace(50, 310, 65)), np.linspace(-.023, .023, 5), indexing='ij')
+    z = EYES + 0.006 + w + 0.008 * np.sin((q - np.radians(50)) / np.radians(260) * np.pi)
+    flat = np.stack([np.cos(q), np.sin(q), np.zeros_like(q)], -1)
+    p, n = onto(helmet, np.stack([np.zeros_like(q) + SHELL[0][0], np.zeros_like(q), z], -1), flat)
+    p = p + n * .0035
     vs, fs, at = [], [], 0
     for a, b in rim:
         vs.append(a); fs.append(b + at); at += len(a)
-    return lens, ((np.concatenate(vs), np.concatenate(fs)), _shell(p, n, .004))
+    return lens, ((np.concatenate(vs), np.concatenate(fs)), _shell(p, n, .0035))

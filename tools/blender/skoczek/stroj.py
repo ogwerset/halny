@@ -3,13 +3,14 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-from cialo import ANKLE, ELBOW, HEM, HIP, KNEE, SHOULDER, WRIST, below, flip
+from cialo import ANKLE, ELBOW, HIP, KNEE, WRIST, flip
 from krawiec import normals
 from sdf import V, ball, mesh, tube, unit
 
 STEP = .005
-LO, HI = V(-.24, -.62, .02), V(.24, .62, 1.66)
+LO, HI = V(-.24, -.64, -.02), V(.24, .64, 1.66)
 FOAM = .009          # m, grubosc pianki z podszewka
+SPARE = .016         # m, naddatek materialu za krawedzia szyi, mankietow i nogawek
 BRIDGE = .05         # m, promien zaglebien, ktore pianka przeskakuje
 
 
@@ -52,8 +53,8 @@ def slack(p):
 
 
 # nogawka od kolana: rowna rura na but, z tylu szersza. t liczone od biodra do kostki, jak w cialo.leg
-LOWER = (tube(HIP, ANKLE, [[.56, .05, .055, .05, .05, .008, 0], [.68, .063, .083, .07, .068, .002, 0], [.8, .066, .093, .079, .077, -.001, 0], [1.0, .07, .098, .083, .081, -.002, 0], [1.14, .072, .101, .085, .083, -.002, 0]], n=2.2, cap=(.6, .12)), .07)
-COLLAR = (tube((-.026, 0, 1.44), (-.014, 0, 1.56), [[0, .074, .08, .08, .08], [1, .066, .07, .07, .07]], cap=.12), .04)
+LOWER = (tube(HIP, ANKLE, [[.56, .04, .045, .04, .04, .008, 0], [.66, .054, .068, .06, .058, .002, 0], [.8, .06, .088, .073, .071, -.001, 0], [1.0, .068, .098, .081, .079, -.002, 0], [1.24, .072, .102, .085, .083, -.002, 0]], n=2.2, cap=(.9, .12)), .1)
+COLLAR = (tube((-.036, 0, 1.43), (-.028, 0, 1.56), [[0, .066, .058, .074, .074], [1, .062, .05, .062, .062]], cap=.12), .045)
 SEAT = (ball((-.052, 0, .93), (.05, .06, .075)), .05)
 
 
@@ -64,10 +65,26 @@ def cut_wrist(p):
     return np.maximum(plane, .3 - np.abs(p[..., 1]))
 
 
+def hem(p):
+    """Dol nogawki: z przodu wysoko nad jezykiem buta, po bokach schodzi do podeszwy, na piecie znow w gore. Dodatnie nad brzegiem."""
+    x = p[..., 0] + .03
+    rise = np.where(x > 0, .92 * (np.sqrt(x ** 2 + .0009) - .03), .6 * (np.sqrt(x ** 2 + .0009) - .03))
+    return (p[..., 2] - .03 - rise) * .75
+
+
+neck = lambda p: 1.514 + .3 * np.clip(-p[..., 0] - .02, -.05, .02) - p[..., 2]
+
+
+def lids(p):
+    """Odleglosc za plaszczyzny ciecia (dodatnia = za brzegiem): szyja, nadgarstki, dol nogawek."""
+    return np.max([-neck(p), -cut_wrist(p), -hem(p)], 0)
+
+
 def shell(body, f, step=.005):
     """-> wierzcholki, trojkaty zamknietej bryly kombinezonu w pozie z pliku."""
     values = field(body, f)
-    neck = lambda p: 1.522 + .55 * np.clip(-p[..., 0] - .02, -.05, .03) - p[..., 2]
     everywhere = LO - .05, HI + .05
     parts = [(grid(values, slack), 0), LOWER, flip(LOWER), COLLAR, SEAT]
-    return mesh(parts, step, box=(LO + .01, HI - .01), carve=[(below(HEM), .002), ((cut_wrist, *everywhere), .002), ((neck, *everywhere), .002)])
+    # material konczy sie SPARE dalej niz krawedz; rowno przycina go dopiero skoczek.py
+    past = lambda rule: (lambda p: rule(p) + SPARE)
+    return mesh(parts, step, box=(LO + .01, HI - .01), carve=[((past(rule), *everywhere), .002) for rule in (hem, cut_wrist, neck)])

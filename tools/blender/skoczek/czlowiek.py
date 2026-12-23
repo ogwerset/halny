@@ -15,12 +15,12 @@ SCAN = {'hip': V(.004, .088, .865), 'knee': V(-.006, .132, .468), 'ankle': V(-.0
 OURS = {'hip': HIP, 'knee': KNEE, 'ankle': ANKLE, 'toe': V(.135, .12, .055), 'shoulder': SHOULDER, 'elbow': ELBOW, 'wrist': WRIST,
         'tip': WRIST + unit(WRIST - ELBOW) * .185, 'clav': V(-.012, .03, 1.44)}
 # kregoslup: (z w skanie, z u nas, przesuniecie w przod)
-SPINE = [(.60, .67, 0), (.885, .945, -.008), (1.0, 1.07, -.012), (1.16, 1.24, -.016), (1.39, 1.47, -.012), (1.51, 1.578, -.018), (1.70, 1.776, -.018)]
+SPINE = [(.60, .67, 0), (.885, .945, -.008), (1.0, 1.07, -.012), (1.16, 1.24, -.016), (1.39, 1.47, -.012), (1.51, 1.584, -.04), (1.70, 1.782, -.046)]
 BONES = [('hips', (.885, 1.0)), ('spine', (1.0, 1.16)), ('chest', (1.16, 1.39)), ('neck', (1.39, 1.51)), ('head', (1.51, 1.68))]
 LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'shoulder', 'elbow'), ('forearm', 'upperarm', 'elbow', 'wrist'), ('hand', 'forearm', 'wrist', 'tip'),
          ('thigh', 'hips', 'hip', 'knee'), ('shin', 'thigh', 'knee', 'ankle'), ('foot', 'shin', 'ankle', 'toe')]
 # szczupły skoczek: ile zostaje z obwodu (skan ma ok. 72 kg przy 1,69 m, skoczek ok. 60 kg przy 1,75 m)
-GIRTH = {'hips': (.93, .97), 'spine': (.9, .93), 'chest': (.92, .98), 'neck': (.93, .93), 'head': (1.03, 1.03),
+GIRTH = {'hips': (.93, .97), 'spine': (.95, 1.03), 'chest': (.92, .98), 'neck': (.93, .93), 'head': (1.03, 1.03),
          'shoulder': .98, 'upperarm': .87, 'forearm': .92, 'hand': 1.0, 'thigh': .93, 'shin': .94, 'foot': 1.03}
 
 
@@ -73,7 +73,7 @@ def fit(v, w):
     for n, _ in BONES:
         gx, gy = GIRTH[n]; c = mid(v[:, 2])
         trunk[n] = np.stack([c + (v[:, 0] - c) * gx + np.interp(v[:, 2], zs, fx), v[:, 1] * gy, np.interp(v[:, 2], zs, zt)], 1)
-    head = V(.035, 0, 1.51); top = V(.035 - .018, 0, 1.578)
+    head = V(.035, 0, 1.51); top = V(-.011, 0, 1.584)          # glowa nad barkami, a nie wysunieta jak u patrzacego w telefon
     trunk['head'] = top + (v - head) * 1.03
     for n, p in trunk.items(): out += w[n][:, None] * p
     for side, s in (('_L', 1), ('_R', -1)):

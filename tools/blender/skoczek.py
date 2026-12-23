@@ -1,5 +1,5 @@
-"""Model skoczka i nart: python tools/blender/skoczek.py [--out plik.glb]
-Wynik w public/assets/skoczek/."""
+"""Model skoczka i nart: python tools/blender/skoczek.py [--out plik.glb]. Wynik w public/assets/skoczek/.
+Cialo to skan CC0 (skoczek/czlowiek.py), kombinezon lezy na nim jak material (skoczek/faldy.py, wynik w stroj.npz), a sprzet jest zbudowany od zera."""
 import os
 import sys
 
@@ -8,149 +8,149 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path[:0] = [HERE, os.path.join(HERE, 'skoczek')]
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 import barwy
-import cialo
 import common
+import czlowiek
 import glowa
 import krawiec
 import sprzet
 import szkielet
-from scipy.spatial import cKDTree
-
+import twarz
+import ubranie
 from cialo import ELBOW, SHOULDER, WRIST
-from sdf import V, mirror, unit
+from sdf import V, unit
 
 arg = lambda name, default=None: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
-COLORS = {'suit': ('#262f3c', .72), 'trim': ('#b92d1c', .72), 'helmet': ('#ffffff', .24), 'visor': ('#c2561a', .1, .85), 'skin': ('#d9a585', .6),
-          'boots': ('#cfd3d8', .42), 'gloves': ('#c9ced5', .75), 'bib': ('#f4f5f7', .6), 'ski_top': ('#f2c230', .32), 'ski_base': ('#20242b', .4)}
-
-
-def part(name, geometry, mat, target=None, relax=2, lift=True):
-    o = common.obj(name, *geometry, mats[mat])
-    if relax:
-        common.apply(o, 'SMOOTH', iterations=relax, factor=.5)
-    if target:
-        common.apply(o, 'DECIMATE', ratio=min(1, target / max(1, common.triangles([o]))))
-    if lift:
-        o.data.transform(common.Matrix.Translation((0, 0, sprzet.LIFT)))
-    return o
-
-
-def cut(o, rule, mat='ski_base'):
-    """Drugi kolor wedlug (linie ciecia, regula), z rowna granica."""
-    lines, dark = rule
-    name, first, (v, f) = o.name, o.data.materials[0], common.arrays(o)
-    v = v - UP
-    for line in lines:
-        v, f, _ = barwy.split(v, f, line(v), 2e-4)
-    side = dark(v[f].mean(1))
-    common.bpy.data.objects.remove(o)
-    o = common.obj(name, v + UP, f, first)
-    o.data.materials.append(mats[mat])
-    o.data.polygons.foreach_set('material_index', side.astype(np.int32))
-    return o
-
-
-def rest(o):
-    v = common.arrays(o)[0]
-    return v - UP
-
-
+COLORS = {'suit': ('#262f3c', .72), 'trim': ('#b92d1c', .72), 'helmet': ('#ffffff', .16), 'visor': ('#c2561a', .07, .9), 'skin': ('#d9a585', .55),
+          'boots': ('#cfd3d8', .42), 'gloves': ('#c9ced5', .75), 'bib': ('#f4f5f7', .55), 'ski_top': ('#f2c230', .32), 'ski_base': ('#20242b', .4)}
 common.reset()
 UP = np.array([0, 0, sprzet.LIFT])
 mats = {k: common.material(k, *v) for k, v in COLORS.items()}
 rig = szkielet.body()
 skis = {side: szkielet.ski(side) for side in 'LR'}
-
-v, f = cialo.suit(.006)
-suit = part('suit', (krawiec.pleat(v, f), f), 'suit', 12500, 2)
-v, f = common.arrays(suit)
-v = v - UP
-# wagi liczone raz na calym kombinezonie; plastron i naszywki biora je stad, wiec w ruchu nie odstaja
-tree, base = cKDTree(v), szkielet.smooth(suit, szkielet.suit_weights(v))
+objects = []        # czesci na ciele, zacieniane na koncu razem
 
 
-def follow(o):
-    d, i = tree.query(rest(o), k=3)
-    w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True)
-    szkielet.assign(o, {k: (x[i] * w).sum(1) for k, x in base.items()})
-    szkielet.attach(o, rig)
+def paint(o, side, names):
+    """Drugi i trzeci material wedlug numeru na trojkat."""
+    for n in names: o.data.materials.append(mats[n])
+    o.data.polygons.foreach_set('material_index', np.asarray(side).astype(np.int32))
 
 
-v0, f0 = v, f
-bv, bf, buv = krawiec.bib(v, f)
-bib = common.obj('bib', bv + UP, bf, mats['bib'])
-common.set_uv(bib, buv, per_corner=True)
+def wear(name, c, mat, uv=None, side=None, more=()):
+    """Czesc z materialu: siatka, faldy w stawach jako klucze ksztaltu, wagi kosci."""
+    o = common.obj(name, c.at + UP, c.f, mats[mat])
+    if side is not None: paint(o, side, more)
+    if uv is not None: common.set_uv(o, uv, per_corner=True)
+    o.shape_key_add(name='podstawa')
+    for k, d in c.moves.items():
+        o.shape_key_add(name=k, from_mix=False).data.foreach_set('co', (c.at + d + UP).ravel())
+    szkielet.assign(o, c.weights); szkielet.attach(o, rig); objects.append((o, getattr(c, 'dark', None)))
+    return o
+
+
+def rigid(name, geometry, mat, weights, relax=0, target=None, uv=None, tint=None):
+    o = common.obj(name, *geometry, mats[mat])
+    if relax: common.apply(o, 'SMOOTH', iterations=relax, factor=.5)
+    if target: common.apply(o, 'DECIMATE', ratio=min(1, target / max(1, common.triangles([o]))))
+    return finish(o, weights, tint)
+
+
+def finish(o, weights, tint=None):
+    v = common.arrays(o)[0]; o.data.transform(common.Matrix.Translation(UP))
+    szkielet.assign(o, weights(v) if callable(weights) else {weights: 1.0} if isinstance(weights, str) else weights)
+    szkielet.attach(o, rig); objects.append((o, tint)); return o
+
+
+def cut(o, rule, mat='ski_base'):
+    """Drugi kolor wedlug (linie ciecia, regula), z rowna granica."""
+    lines, dark = rule; name, first, (v, f) = o.name, o.data.materials[0], common.arrays(o)
+    for line in lines: v, f, _ = barwy.split(v, f, line(v), 2e-4)
+    side = dark(v[f].mean(1)); common.bpy.data.objects.remove(o)
+    o = common.obj(name, v, f, first); paint(o, side, [mat]); return o
+
+
+def shaped(name, geometry, mat, relax, target):
+    o = common.obj(name, *geometry, mats[mat])
+    if relax: common.apply(o, 'SMOOTH', iterations=relax, factor=.5)
+    if target: common.apply(o, 'DECIMATE', ratio=min(1, target / max(1, common.triangles([o]))))
+    return o
+
+
+# --- kombinezon
+cloth = ubranie.load()
+vest, uv = ubranie.bib(cloth)
+wear('bib', vest, 'bib', uv); hem = vest.rim(.0015, .006); wear('bib_rim', hem, 'bib', ubranie.print_at(hem.at, hem.f))
 arm, fore = unit(ELBOW - SHOULDER), unit(WRIST - ELBOW)
 for s in (1, -1):
     m = V(1, s, 1)
     for i, (slot, at, out, up, w, h) in enumerate([
             (0, SHOULDER + arm * .15 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .13), (1, ELBOW + fore * .12 + V(0, .03, .02), V(.3, .9, .5), -fore, .05, .1),
-            (2, V(.09, .1, .79), V(1, .25, 0), V(0, 0, 1), .1, .05), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
-        pv, pf, puv = krawiec.patch(v0, f0, slot, at * m, out * m, up * m, w, h)
-        o = common.obj(f'patch_{i}_{s}', pv + UP, pf, mats['bib'])
-        common.set_uv(o, puv, per_corner=True)
-        follow(o)
-v, f, side = krawiec.sew(v, f)
-seen = krawiec.bib_edge(v)[f].min(1) < .014          # pod plastronem kombinezonu nie widac
-f, side = f[seen], side[seen]
-common.bpy.data.objects.remove(suit)
-suit = common.obj('suit', v + UP, f, mats['suit'])
-suit.data.materials.append(mats['trim'])
-suit.data.polygons.foreach_set('material_index', side.astype(np.int32))
-common.set_uv(suit, krawiec.wrap(v, f), per_corner=True)
-near = [(glowa.cover(), 0)]
-common.set_color(suit, cialo.shade(v, krawiec.normals(v, f), near))
-common.set_color(bib, cialo.shade(bv, krawiec.normals(bv, bf), near) * .5 + .5)
-for o in (suit, bib):
-    follow(o)
+            (2, V(.085, .118, .7), V(1, .25, 0), V(0, 0, 1), .085, .042), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
+        wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
+rim = cloth.rim(.005, .03)
+wear('suit_rim', rim, 'ski_base')
+suit, side = ubranie.suit(cloth)
+seen = krawiec.bib_edge(suit.cut)[suit.f].min(1) < .012         # pod plastronem kombinezonu nie widac
+dark = suit.dark; suit.f, side = suit.f[seen], side[seen]
+used, at = np.unique(suit.f, return_inverse=True); suit = suit.copy(suit.t[used], at.reshape(-1, 3)); suit.dark = dark[used]
+wear('suit', suit, 'suit', np.where(np.repeat(side == 2, 3)[:, None], .01, krawiec.wrap(suit.cut, suit.f)), side, ['trim', 'ski_base'])
 
-head = part('head', glowa.head(), 'skin', 2800, 1)
-v, f, side = krawiec.collar(rest(head), common.arrays(head)[1])
-common.bpy.data.objects.remove(head)
-head = common.obj('head', v + UP, f, mats['skin'])
-head.data.materials.append(mats['ski_base'])
-head.data.polygons.foreach_set('material_index', side.astype(np.int32))
-z = rest(head)[:, 2]
-common.set_color(head, glowa.complexion(rest(head)))
-up = szkielet.step(z, 1.5, 1.59)
-szkielet.assign(head, {'head': up, 'neck': 1 - up})
-lens, frame = glowa.goggles()
-rim, strap = frame
-helmet = part('helmet', glowa.helmet(), 'helmet', 3000, 3)
-helmet.data.materials.append(mats['ski_base'])
-v, f = common.arrays(helmet)
-helmet.data.polygons.foreach_set('material_index', glowa.lining(v - UP, f).astype(np.int32))
-round_, high = glowa.paint((v - UP)[f].reshape(-1, 3))
-round_ = round_.reshape(-1, 3)
+# --- glowa
+body, quads, weights, _ = czlowiek.body()
+near = cKDTree(body)
+skin_weights = lambda names: (lambda v: {n: weights[n][near.query(v)[1]] for n in names})
+v, f, _ = twarz.face(body, quads, weights)
+face = shaped('head', (v, f), 'skin', 0, 5600)
+finish(face, skin_weights(('neck', 'head', 'chest')), twarz.complexion)
+rigid('gaiter', twarz.gaiter(body, quads), 'ski_base', skin_weights(('neck', 'head', 'chest')))
+shell = shaped('helmet', glowa.helmet(), 'helmet', 6, 5200)
+v, f = common.arrays(shell); solid = twarz.tree(v, f); common.bpy.data.objects.remove(shell)
+v, f, inner = glowa.trim(v, f)
+shell = common.obj('helmet', v, f, mats['helmet']); paint(shell, inner, ['ski_base'])
+round_, high = glowa.paint(v[f].reshape(-1, 3)); round_ = round_.reshape(-1, 3)
 round_ = np.where((np.ptp(round_, axis=1) > .5)[:, None] & (round_ < .5), round_ + 1, round_)      # szew z tylu
-dark = np.repeat(glowa.lining(v - UP, f), 3)[:, None]
-common.set_uv(helmet, np.where(dark, .01, np.stack([round_.reshape(-1), high], -1)), per_corner=True)
-rigid = [(head, None), (helmet, 'head'), (part('visor', lens, 'visor', relax=0), 'head'), (part('goggles', rim, 'boots', relax=0), 'head'),
-         (part('strap', strap, 'ski_base', relax=0), 'head'), (part('chinstrap', glowa.chinstrap(), 'ski_base', 400, 0), 'head')]
-for side, flip in (('L', lambda m: m), ('R', lambda m: mirror(*m))):
-    boot = part(f'boot_{side}', flip(sprzet.boot()), 'boots', 1800, 2)
-    boot = cut(boot, sprzet.SOLE)
-    toe = szkielet.step(rest(boot)[:, 0], .11, .155)
-    # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
-    high = 1 - szkielet.cuff(rest(boot)[:, 2])
-    szkielet.assign(boot, {f'toe_{side}': toe * (1 - high), f'foot_{side}': (1 - toe) * (1 - high), f'shin_{side}': high})
-    rigid += [(boot, None), (cut(part(f'glove_{side}', flip(sprzet.glove()), 'gloves', 1700, 1), sprzet.PALM), f'hand_{side}')]
-    y = sprzet.SKI['side'] * (1 if side == 'L' else -1)
-    skin = {'top': 'ski_top', 'left': 'ski_base', 'right': 'ski_base', 'base': 'ski_base'}
+common.set_uv(shell, np.where(np.repeat(inner, 3)[:, None], .01, np.stack([round_.reshape(-1), high], -1)), per_corner=True)
+finish(shell, 'head')
+lens, (frame, strap) = glowa.goggles(solid)
+rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'boots', 'head'); rigid('strap', strap, 'ski_base', 'head')
+rigid('chinstrap', glowa.chinstrap(twarz.tree(*twarz.face(body, quads, weights)[:2])), 'ski_base', 'head')
+
+# --- rece, nogi, narty
+gv, gf, back, along = twarz.glove(body, quads, weights, czlowiek.relax, 3000)
+gv, gf, tone = twarz.two_tone(gv, gf, back, along)
+for side_, s in (('L', 1), ('R', -1)):
+    flip = lambda g: (g[0] * V(1, s, 1), g[1][:, ::s])
+    o = common.obj(f'glove_{side_}', *flip((gv, gf)), mats['gloves']); paint(o, tone, ['ski_base']); finish(o, f'hand_{side_}')
+    boot = cut(shaped(f'boot_{side_}', flip(sprzet.boot()), 'boots', 2, 2600), sprzet.SOLE)
+    def on_boot(v, side=side_):
+        toe, high = szkielet.step(v[:, 0], .11, .155), 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
+        return {f'toe_{side}': toe * (1 - high), f'foot_{side}': (1 - toe) * (1 - high), f'shin_{side}': high}
+    finish(boot, on_boot)
+    y = sprzet.SKI['side'] * s; skin = {'top': 'ski_top', 'left': 'ski_base', 'right': 'ski_base', 'base': 'ski_base'}
     parts = [(name, (g[0], g[1]), skin[name], g[2]) for name, g in sprzet.ski().items()] + [('binding', sprzet.binding(), 'ski_base', None)]
     for name, geometry, mat, uv in parts:
-        o = part(f'ski_{side}_{name}', geometry, mat, None if uv is not None else 1200, 0 if uv is not None else 1, lift=False)
-        if uv is not None:
-            common.set_uv(o, uv if name in ('top', 'base') else uv * 0 + .01)
-        o.data.transform(common.Matrix.Translation((0, y, 0)))
-        x = common.arrays(o)[0][:, 0]
+        o = shaped(f'ski_{side_}_{name}', geometry, mat, 0 if uv is not None else 1, None if uv is not None else 1200)
+        if uv is not None: common.set_uv(o, uv if name in ('top', 'base') else uv * 0 + .01)
+        o.data.transform(common.Matrix.Translation((0, y, 0))); x = common.arrays(o)[0][:, 0]
         w = szkielet.ski_weights(x) if name != 'binding' else [float(i == 3) for i in range(8)]
-        szkielet.assign(o, {f'ski_{side}_{i}': w[i] for i in range(8)})
-        szkielet.attach(o, skis[side])
-for o, bone in rigid:
-    if bone:
-        szkielet.assign(o, {bone: 1.0})
-    szkielet.attach(o, rig)
-common.export(os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb'))))
+        szkielet.assign(o, {f'ski_{side_}_{i}': w[i] for i in range(8)}); szkielet.attach(o, skis[side_])
+
+# --- cien w zaglebieniach: kazda czesc widzi cala postac
+all_v, all_f, at = [], [], 0
+for o, _ in objects:
+    if o.name in ('visor',): continue
+    v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
+whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
+LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .6, 'gaiter': .8}
+for o, tint in objects:
+    amount = LIGHT.get(o.name.split('_')[0])
+    if amount is None: continue
+    v, f = common.arrays(o); seen = twarz.shade(v, f, whole, 28)
+    seen = 1 - amount * (1 - np.clip(seen * 1.12, 0, 1))
+    if callable(tint): common.set_color(o, tint(v - UP) * seen[:, None])
+    else: common.set_color(o, seen * (1 if tint is None else tint))
+out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))
+common.export(out); common.slim(out)

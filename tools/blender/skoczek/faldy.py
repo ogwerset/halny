@@ -1,0 +1,204 @@
+"""Faldy kombinezonu z symulacji tkaniny, zamiast rysowanych. Kombinezon lezy na ciele z czlowiek.py, cialo przechodzi do pozy z gry
+(pozy.json z tools/pozy.mjs), a wynik wraca do pozy z pliku jako poprawki do zwyklego uginania koscmi.
+python tools/blender/skoczek/faldy.py  -> stroj.npz (uzywa go skoczek.py). Trwa kilka minut, wiec wynik lezy w repo."""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.dirname(HERE), HERE]
+
+import bpy
+import numpy as np
+from scipy.spatial import cKDTree
+
+import common
+import czlowiek
+import stroj
+import szkielet
+from krawiec import normals
+from sprzet import LIFT
+
+step = szkielet.step
+DATA = json.load(open(os.path.join(HERE, 'pozy.json')))
+POSES = ('lot', 'dojazd', 'telemark')
+ORDER = list(DATA['stawy'])
+# gra: x w przod, y w gore, z w prawo. Tu: x w przod, y w lewo, z w gore
+axes = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
+REST = {n: axes(np.array(p)) - np.array([0, 0, LIFT]) for n, p in DATA['stawy'].items()}
+quat = lambda q: np.array([q[3], q[0], -q[2], q[1]])      # w, x, y, z w ukladzie Blendera
+
+
+def matrix(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
+def part_way(q, k):
+    """Obrot w drodze od pozy z pliku (k = 0) do pozy docelowej (k = 1)."""
+    q = q if q[0] >= 0 else -q
+    a = np.arccos(np.clip(q[0], -1, 1)); s = np.sin(a)
+    return np.array([1., 0, 0, 0]) if s < 1e-6 else np.concatenate([[np.cos(a * k)], q[1:] / s * np.sin(a * k)])
+
+
+def bones(name, k=1.0):
+    """{kosc: (kwaternion, macierz, przesuniecie)}: punkt pozy z pliku p trafia do R p + t. Biodra zostaja w miejscu."""
+    out, place = {}, {}
+    for n in ORDER:
+        q = part_way(quat(DATA['pozy'][name]['obrot'][n]), k); R, up = matrix(q), DATA['rodzic'][n]
+        place[n] = REST[n] if up is None else place[up] + out[up][1] @ (REST[n] - REST[up])
+        out[n] = q, R, place[n] - R @ REST[n]
+    return out
+
+
+def blend(weights, b, n):
+    """Zwykle uginanie koscmi, takie jak w grze. -> macierze (n, 3, 3), przesuniecia (n, 3)"""
+    M, t = np.zeros((n, 3, 3)), np.zeros((n, 3))
+    for k, w in weights.items():
+        M += w[:, None, None] * b[k][1]; t += w[:, None] * b[k][2]
+    return M, t
+
+
+def bend(v, weights, b):
+    M, t = blend(weights, b, len(v))
+    return np.einsum('nij,nj->ni', M, v) + t
+
+
+def bend_full(v, weights, b):
+    """Podwojne kwaterniony: staw nie traci objetosci, wiec cialo pod tkanina jest pelne."""
+    real, dual, first = np.zeros((len(v), 4)), np.zeros((len(v), 4)), None
+    for k, w in weights.items():
+        q, _, t = b[k]
+        first = q if first is None else first
+        if q @ first < 0: q = -q
+        d = .5 * np.array([-t @ q[1:], *(t * q[0] + np.cross(t, q[1:]))])
+        real += w[:, None] * q; dual += w[:, None] * d
+    size = np.linalg.norm(real, axis=1, keepdims=True); real /= size; dual /= size
+    w, r, dw, dr = real[:, :1], real[:, 1:], dual[:, :1], dual[:, 1:]
+    p = v + 2 * np.cross(r, np.cross(r, v) + w * v)
+    return p + 2 * (w * dr - dw * r + np.cross(r, dr))
+
+
+def quads(o):
+    f = np.full((len(o.data.polygons), 4), -1)
+    for i, p in enumerate(o.data.polygons): f[i, :len(p.vertices)] = p.vertices[:4]
+    return f
+
+
+def cut_out():
+    """Kroj: otwarta powierzchnia z rownych czworokatow. -> wierzcholki, sciany, wagi kosci"""
+    v, f, w, _ = czlowiek.body()
+    a, b = stroj.shell(v, f)
+    common.reset(); o = common.obj('stroj', a, b); common.apply(o, 'SMOOTH', iterations=8, factor=.5)
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.quadriflow_remesh(mode='FACES', target_faces=16500, use_mesh_symmetry=False, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=1)
+    a, b = common.arrays(o)[0], quads(o)
+    # zaslepki na nadgarstkach, szyi i dole nogawek znikaja, zostaja dziury na rece, glowe i buty
+    lid = stroj.lids(a)[b].max(1) > stroj.SPARE - .003
+    b = b[~lid]; used, at = np.unique(b, return_inverse=True); a, b = a[used], at.reshape(-1, 4)
+    common.bpy.data.objects.remove(o); o = common.obj('stroj', a, b)
+    # do zderzen wystarczy lzejsze cialo
+    thin = common.obj('cialo', v, [[i for i in q if i >= 0] for q in f.tolist()]); common.apply(thin, 'DECIMATE', ratio=.13)
+    c, d = common.arrays(thin); near = cKDTree(v).query(c)[1]
+    return c, d, {k: x[near] for k, x in w.items()}, a, b, szkielet.smooth(o, szkielet.suit_weights(a))
+
+
+def threads(f, n):
+    """Nitki tkaniny z siatki czworokatow. -> pary: krawedzie, przekatne, punkty odlegle o dwie i cztery krawedzie wzdluz tej samej nitki."""
+    q = f[f[:, 3] >= 0]
+    e = np.unique(np.sort(np.concatenate([q[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0)
+    cross = np.concatenate([q[:, [0, 2]], q[:, [1, 3]]])
+    # naprzeciwko siebie leza ci sasiedzi, ktorych nie laczy zadna wspolna sciana
+    near = [[] for _ in range(n)]
+    for a, b in e: near[a].append(b); near[b].append(a)
+    same = {(min(a, b), max(a, b)) for a, b in cross.tolist()}
+    ahead = {}
+    for i, around in enumerate(near):
+        for a in around:
+            far = [b for b in around if b != a and (min(a, b), max(a, b)) not in same]
+            if len(far) == 1: ahead[a, i] = far[0]
+    def walk(a, i, steps):
+        for _ in range(steps):
+            a, i = i, ahead.get((a, i))
+            if i is None: return None
+        return i
+    pairs = lambda k: np.array(sorted({(min(a, z), max(a, z)) for a, i in ahead if (z := walk(a, i, k - 1)) is not None and z != a}))
+    return e, cross, pairs(2), pairs(4)
+
+
+SLACK = .003         # zapas materialu ponad kroj
+STIFF = {'krawedz': 1.0, 'przekatna': .5, 'dwie': .9, 'cztery': .9}
+
+
+def settle(name, rounds=700):
+    """Kombinezon zaczyna ugiety samymi koscmi, ale pamieta wymiary z kroju: za krotkie miejsca sie rozciagaja, a nadmiar w zgieciach sklada sie w faldy.
+    Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> wierzcholki po ulozeniu sie"""
+    d = np.load(TEMP); v, f, a, b = d['v'], d['f'], d['a'], d['b']; n = len(a)
+    ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; near = cKDTree(a).query(v)[1]; wb = {k: x[near] for k, x in ws.items()}
+    pose = bones(name); goal = bend(a, ws, pose); body = .5 * bend_full(v, wb, pose) + .5 * bend(v, wb, pose); out = normals(body, f)
+    off = (d['wb_hand_L'] + d['wb_hand_R'] + d['wb_head'] + d['wb_foot_L'] + d['wb_foot_R']) < .5
+    body, out, v0, n0 = body[off], out[off], v[off], normals(v, f)[off]
+    # w kroju kazde miejsce ma swoj odstep od ciala; w ruchu moze sie zmniejszyc najwyzej do grubosci pianki
+    home = cKDTree(v0); reach, under = home.query(a, k=72)          # kazde miejsce zderza sie tylko z ta czescia ciala, na ktorej lezy w kroju
+    d0, i0 = reach[:, 0], under[:, 0]; room = np.clip(((a - v0[i0]) * n0[i0]).sum(1) * .6, .003, .03)
+    links = [(p, np.linalg.norm(a[p[:, 0]] - a[p[:, 1]], axis=1) * (1 + SLACK), k) for p, k in zip(threads(b, n), STIFF.values())]
+    i, j = np.concatenate([p for p, _, _ in links]).T; long = np.concatenate([x for _, x, _ in links]); k = np.concatenate([np.full(len(p), s) for p, _, s in links])
+    total = np.bincount(i, k, n) + np.bincount(j, k, n)
+    hold = np.maximum(np.clip(1 + stroj.lids(a) / .025, 0, 1) ** 2, .0015)[:, None]
+    x = bend_full(a, ws, pose) + np.random.default_rng(1).normal(size=a.shape) * .0004; last = x.copy()
+    for r in range(rounds):
+        gap = x[j] - x[i]; size = np.linalg.norm(gap, axis=1); push = (gap / size[:, None]) * ((size - long) * .5 * k)[:, None]
+        move = np.stack([np.bincount(i, push[:, c], n) - np.bincount(j, push[:, c], n) for c in range(3)], 1) / total[:, None]
+        nx = x + move * 1.7 + (x - last) * (.88 if r < rounds - 80 else .5); last = x; x = nx + (goal - nx) * hold
+        if r % 4 == 0:
+            away = x[:, None] - body[under]; dist = np.einsum('nkc,nkc->nk', away, away); pick = np.argpartition(dist, 3, 1)[:, :3]; at = np.take_along_axis(under, pick, 1)
+            deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
+            side = out[at].mean(1); x[hit] += (side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6))[hit] * np.minimum(deep[hit], .01)[:, None]
+    if name == 'dojazd':
+        # przy osi biodra material skreca sie w wir, bo kosci obracaja go o ponad 100 stopni w jednym punkcie; prawdziwy zeslizguje sie, wiec to miejsce jest wyrownane
+        px, py, pz = a[:, 0], np.abs(a[:, 1]), a[:, 2]
+        side = step(py, .09, .14) * step(pz, .74, .84) * (1 - step(pz, 1.06, 1.15)) * step(px, -.12, -.05)
+        x = czlowiek.relax(x, threads(b, n)[0], side * .5, 160)
+    return x
+
+
+def back(name, x, a, ws):
+    """Poprawka w pozie z pliku, ktora po ugieciu koscmi daje polozenie x."""
+    M, t = blend(ws, bones(name), len(a))
+    d = x - np.einsum('nij,nj->ni', M, a) - t
+    # w ostrym zgieciu wagi prawie sie znosza, wiec odwrotnosc jest tlumiona, a poprawka ograniczona
+    MT = np.swapaxes(M, 1, 2); d = np.linalg.solve(MT @ M + np.eye(3) * .003, np.einsum('nij,nj->ni', MT, d)[..., None])[..., 0]
+    size = np.linalg.norm(d, axis=1, keepdims=True)
+    return d * np.minimum(1, .16 / np.maximum(size, 1e-9))
+
+
+def split_up(a, lot, crouch, spread):
+    """Faldy na staw: { nazwa: poprawka }. Podstawa to lot; kolano i biodro z dojazdu, bark z telemarku. Obszary zachodza na siebie miekko."""
+    y, z = a[:, 1], a[:, 2]; out, reach = {'podstawa': lot}, np.abs(y) + (z - 1.443) * .36
+    limb = step(reach, .1, .2) * step(z, .9, 1.02) * step(np.abs(y), .1, .3)        # sama reka
+    for side, s in (('L', 1), ('R', -1)):
+        mine, leg = step(y * s, -.03, .03), 1 - limb
+        out['kolano_' + side] = (crouch - lot) * (mine * leg * (1 - step(z, .68, .80)))[:, None]
+        out['biodro_' + side] = (crouch - lot) * (mine * leg * step(z, .68, .80) * (1 - step(z, 1.12, 1.26)))[:, None]
+        out['bark_' + side] = (spread - lot) * (mine * step(z, 1.14, 1.28) * leg + mine * limb)[:, None]
+    return out
+
+
+TEMP = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'halny-stroj.npz')
+OUT = os.path.join(HERE, 'stroj.npz')
+if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == '--poza':
+        np.save(f'{TEMP}.{sys.argv[2]}.npy', settle(sys.argv[2])); sys.exit()
+    if '--kroj' in sys.argv or not os.path.exists(TEMP):
+        v, f, wb, a, b, ws = cut_out()
+        np.savez(TEMP, v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()})
+    jobs = [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
+    if any([j.wait() for j in jobs]): sys.exit('ukladanie materialu padlo')
+    d = np.load(TEMP); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}
+    links, all_ = threads(b, len(a))[0], np.full(len(a), .5)
+    done = {n: czlowiek.relax(back(n, np.load(f'{TEMP}.{n}.npy'), a, ws), links, all_, 3) for n in POSES}
+    parts = split_up(a, *[done[n] for n in POSES])
+    np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
+    for n in POSES: print(n, 'blad po powrocie (mm):', (np.linalg.norm(bend(a + done[n], ws, bones(n)) - np.load(f'{TEMP}.{n}.npy'), axis=1) * 1000).round(1)[[0]], 'sredni', round(float((np.linalg.norm(bend(a + done[n], ws, bones(n)) - np.load(f'{TEMP}.{n}.npy'), axis=1) * 1000).mean()), 2))
+    print(os.path.getsize(OUT) // 1000, 'kB')

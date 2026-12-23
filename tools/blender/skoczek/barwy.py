@@ -2,7 +2,7 @@
 import numpy as np
 
 # tylny panel: wysokosc i linia szwu patrzac z boku; wszystko za nia jest w drugim kolorze
-BACK = np.array([(.0, -.05), (.3, -.045), (.42, -.036), (.505, -.03), (.62, -.018), (.78, .012), (.92, .03), (1.0, .03), (1.08, -.02), (1.16, -.3), (1.7, -.3)])
+BACK = np.array([(.0, -.024), (.3, -.02), (.42, -.012), (.505, -.004), (.62, .002), (.78, .012), (.92, .022), (1.0, .02), (1.08, -.02), (1.16, -.3), (1.7, -.3)])
 
 
 def border(v):
