@@ -15,11 +15,11 @@
 
 ```
 src/core/   czysta logika bez DOM i bez Three.js, testowana w Node
-src/game/   scena, skoczek, kamery, dźwięk, wejście, interfejs, pętla gry
+src/game/   main.js składa moduły, flow.js prowadzi grę, reszta to world, jumper, fx, audio, ui, kamery
 tests/      node --test oraz raport balansu
 ```
 
-Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `world.js`, `jumper.js` i `themes.js` można wymienić w całości bez ruszania fizyki i testów. Render czyta tylko migawkę stanu skoku (`snapState` w `main.js`).
+Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` można wymieniać bez ruszania fizyki i testów. Obraz, dźwięk i UI czytają tylko migawkę skoku (`frameOf` w `src/core/frame.js`) i zdarzenia `jump.events`. Pełne umowy: [INTERFEJSY.md](INTERFEJSY.md).
 
 ## Znane braki
 
@@ -45,8 +45,8 @@ Gra uruchomiona na kopii repo, w chmurze, bez karty graficznej. Grał bot przez 
 
 ### Znalezione błędy
 
-- **Złe miejsce po 1. serii:** w 39 z 40 prób tabela pokazuje 12. miejsce bez względu na wynik. Rywale skaczą drugą serię, zanim tabela się wyświetli (`finish()` w `main.js`).
-- **Wyciek:** każda zmiana skoczni zostawia ok. 2 tekstury w pamięci karty.
+- **Złe miejsce po 1. serii:** w 39 z 40 prób tabela pokazuje 12. miejsce bez względu na wynik. Rywale skaczą drugą serię, zanim tabela się wyświetli (`finish()` w `main.js`). **Naprawione w zadaniu 01.**
+- **Wyciek:** każda zmiana skoczni zostawia ok. 2 tekstury w pamięci karty. **Naprawione w zadaniu 01.**
 - **Odległość za końcem skoczni:** licznik staje na 287 m na K122 i 1537 m na K1000. Przy normalnym wietrze tego nie widać.
 
 ### Upadki

@@ -38,7 +38,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Po kolei
 
-**[01. Podział kodu i kontrakty](zadania/01-podzial-kodu-i-kontrakty.md)**
+**[01. Podział kodu i kontrakty](zadania/01-podzial-kodu-i-kontrakty.md)** - zrobione, [raport](raporty/01.md)
 
 - **Cel:** Rozdzielić kod na moduły z INTERFEJSY.md, żeby kilku agentów mogło pracować równolegle bez konfliktów. Obraz i zachowanie gry zostają takie same, poza dwoma naprawionymi błędami.
 - **Pliki:** `src/core/frame.js`, `src/core/ski.js`, `src/core/fall.js`, `src/core/physics.js`, `src/core/hills.js`, `src/core/competition.js`, `src/game/`, `index.html`, `tests/frame.test.js`, `tests/competition.test.js`

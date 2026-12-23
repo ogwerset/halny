@@ -24,16 +24,17 @@ src/core/
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
+  replay.js       odtwarzanie nagranych migawek
   render.js       renderer, postprocess, poziomy jakości
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
   cameras.js input.js store.js themes.js style.css
   jumper/   index.js  motion.js  poses.js  skis.js  tumble.js
-  world/    index.js  ground.js  anchors.js  snow.js  hill-build.js
+  world/    index.js  kit.js  ground.js  anchors.js  snow.js  hill-build.js
             forest.js  mountains.js  sky.js  lights.js  stadium.js  crowd.js
   fx/       index.js
   audio/    index.js
-  ui/       index.js  menu.js  settings.js  wind-editor.js  result.js
+  ui/       index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js
             standings.js  hud.js  hud.css  tv.js
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera
@@ -95,6 +96,8 @@ Pola, których fizyka jeszcze nie liczy, `frameOf` wypełnia wartościami neutra
 | `fall` | `cause`, `dir` |
 | `stop` | |
 
+`fall` przychodzi przed `touchdown`, także gdy upadek zaczyna się dopiero przy kontakcie. Moduł, który inaczej reaguje na upadek, zapamiętuje go i czyści przy `release`. `tau` w `push` na rozbiegu to przewidywany czas do progu.
+
 ## Wind
 
 ```js
@@ -146,11 +149,14 @@ Każda część świata ma tę samą formę i jest składana w `world/index.js`:
 
 ```js
 createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?(dt, c), event?(ev), setQuality?(q), dispose() }
-ctx = { hill, theme, assets, anchors, ground, rng, quality }
+ctx = { hill, theme, assets, anchors, ground, rng, quality, scene }
 ```
 
+- `ctx.scene` jest po to, żeby światła i niebo mogły ustawić mgłę, tło i mapę otoczenia. Bryły część oddaje w `object`, sama ich do sceny nie dodaje.
+- `world/kit.js`: wspólne klocki (`std`, `box`, `ribbon`, `strip`, `scatter`) i `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem. Pliku nie zmienia żadne zadanie z fali A i B.
+
 - `world/ground.js`: `groundHeight(hill, x, z)` oraz `slopeHalfWidth(hill, x)`. Jedyne źródło wysokości terenu dla świata, kamer i efektów.
-- `world/anchors.js`: `gate`, `table`, `masts[]`, `judges`, `stands[]`, `tv[]`, `coach`, `outrun`. Każdy punkt to `{ x, y, z, yaw }`. Skoczek, lampy, trybuny i kamery biorą położenie stąd, a nie liczą go same.
+- `world/anchors.js`: `gate`, `table`, `masts[]`, `judges`, `stands[]`, `tv[]`, `coach`, `outrun`. Każdy punkt to `{ x, y, z, yaw }`, a trybuna ma jeszcze `length`. `yaw` 0 patrzy w kierunku skoku. `gate` przesuwa się razem z belką. Skoczek, lampy, trybuny i kamery biorą położenie stąd, a nie liczą go same.
 - `dispose()` zwalnia geometrie, materiały, tekstury i mapy cieni świateł.
 
 ## Kamery
@@ -165,10 +171,12 @@ createCameraRig(aspect) -> { camera, index, current, select(i), snap(), kick(v),
 ## Efekty, dźwięk, UI
 
 ```js
-createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time }), event(ev), setQuality(q), dispose() }
+createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time, rate }), event(ev), setQuality(q), dispose() }
 createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, rate, camera }), event(ev), play(name) }
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
+
+`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, paused, training }`. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
 Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie skoku.
 
