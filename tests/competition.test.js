@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HILLS } from '../src/core/hills.js';
-import { createCompetition, advance, submitPlayer, ranking, startTime, FINALISTS } from '../src/core/competition.js';
+import { createCompetition, advance, finishRound, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS } from '../src/core/competition.js';
 import { pilotJump } from '../src/core/pilot.js';
 
 const play = (hill, seed, skill) => {
@@ -34,4 +34,38 @@ test('dobry gracz moze wygrac, a slaby odpada', () => {
 });
 test('to samo ziarno daje te same wyniki', () => {
   assert.deepEqual(ranking(play(HILLS[0], 5, 0.9)).map((e) => e.total), ranking(play(HILLS[0], 5, 0.9)).map((e) => e.total));
+});
+test('po 1. serii tabela zna tylko pierwsze skoki', () => {
+  const hill = HILLS[2], places = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = createCompetition(hill, { name: 'Test' }, seed);
+    advance(c);
+    const { round } = c;
+    submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, skill: 1 - (seed % 5) * 0.1, startTime: startTime(c) }));
+    finishRound(c, round);
+    assert.ok(c.entries.every((e) => e.jumps.length === 1), `ziarno ${seed}: ktos skoczyl juz w 2. serii`);
+    const shown = ranking(c).findIndex((e) => e.player) + 1;
+    const real = [...c.entries].sort((a, b) => b.jumps[0].total - a.jumps[0].total).findIndex((e) => e.player) + 1;
+    assert.equal(shown, real, `ziarno ${seed}`);
+    places.add(shown);
+    advance(c);
+    assert.ok(c.finished ? shown > FINALISTS : c.order[c.index].player);
+  }
+  assert.ok(places.size > 5, `podejrzanie malo roznych miejsc: ${[...places]}`);
+});
+test('dokonczenie serii nie zmienia wyniku zawodow', () => {
+  const run = (stop) => {
+    const hill = HILLS[1], c = createCompetition(hill, { name: 'Test' }, 21);
+    advance(c);
+    while (!c.finished) { const { round } = c; submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) })); if (stop) finishRound(c, round); advance(c); }
+    return ranking(c).map((e) => [e.id, e.total]);
+  };
+  assert.deepEqual(run(true), run(false));
+});
+test('klasyfikacja pucharu sumuje punkty z konkursow', () => {
+  const cup = { round: 0, points: {} }, c = play(HILLS[0], 3, 1);
+  scoreCup(cup, c); scoreCup(cup, c);
+  const rows = cupRanking(cup, 'Test');
+  assert.equal(cup.round, 2);
+  assert.deepEqual([rows.length, rows[0].id, rows[0].points, rows[23].points], [24, ranking(c)[0].id, 2 * CUP_POINTS[0], 2 * CUP_POINTS[23]]);
 });

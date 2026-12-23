@@ -44,15 +44,31 @@ function record(comp, entry, result) {
   comp.order = ranking(comp).slice(0, FINALISTS).reverse();
 }
 
+const rivalNext = (comp) => !comp.finished && !comp.order[comp.index].player;
+function rivalJump(comp) {
+  const e = comp.order[comp.index];
+  const jump = pilotJump(comp.hill, comp.wind, { gate: comp.gate, skill: e.form, rng: comp.rng, startTime: startTime(comp) });
+  record(comp, e, judgeJump(jump, comp.rng, comp.gate));
+}
 /** Rozgrywa rywali az do kolejki gracza albo konca zawodow. */
 export function advance(comp) {
-  while (!comp.finished && !comp.order[comp.index].player) {
-    const e = comp.order[comp.index];
-    const jump = pilotJump(comp.hill, comp.wind, { gate: comp.gate, skill: e.form, rng: comp.rng, startTime: startTime(comp) });
-    record(comp, e, judgeJump(jump, comp.rng, comp.gate));
-  }
+  while (rivalNext(comp)) rivalJump(comp);
   return comp;
 }
+/** Konczy serie `round` i sie zatrzymuje, zeby tabela po niej nie znala skokow z nastepnej. */
+export function finishRound(comp, round) {
+  while (comp.round === round && rivalNext(comp)) rivalJump(comp);
+  return comp;
+}
+/** Dopisuje punkty konkursu do klasyfikacji pucharu { round, points }. */
+export function scoreCup(cup, comp) {
+  ranking(comp).forEach((e, i) => { cup.points[e.id] = (cup.points[e.id] ?? 0) + CUP_POINTS[i]; });
+  cup.round++;
+}
+export const cupRanking = (cup, playerName) =>
+  [...RIVALS, { id: 'player', name: playerName, club: 'Halny', player: true }]
+    .map((e) => ({ ...e, points: cup.points[e.id] ?? 0 })).sort((a, b) => b.points - a.points);
+
 export function submitPlayer(comp, jump) {
   const entry = comp.order[comp.index];
   if (!entry?.player) throw new Error('To nie jest kolej gracza');

@@ -1,5 +1,6 @@
 // Symulacja jednego skoku: bez DOM, bez losowosci, staly krok. Sily w ukladzie SI.
 import { clamp } from './hill.js';
+import { beginFall, slideFriction } from './fall.js';
 
 export const DT = 1 / 240;
 const G = 9.81;
@@ -14,7 +15,12 @@ export const TUNING = {
   instability: 1.7, control: 2.3, damping: 2.4, gustKick: 0.16,
   tumbleAttack: 3 * RAD, stallAttack: 68 * RAD,
   minPrep: 0.14, telemarkPrep: 0.36, telemarkLimit: 3.1, parallelLimit: 4.3,
+  gustOn: 1, gustOff: 0.5, // m/s odchylki od sredniej: zdarzenie 'gust' i gotowosc na nastepne
 };
+
+/** Zdarzenia dla obrazu i dzwieku. Czyta i oproznia je flow.js, fizyka nigdy do nich nie zaglada. */
+const emit = (s, type, data) => { s.events.push({ type, t: s.t, x: s.x, y: s.y, ...data }); };
+const fallFrom = (s, cause) => { if (beginFall(s, cause)) emit(s, 'fall', { cause, dir: s.fallDir }); };
 
 export function aero(attack) {
   const d = (attack - TUNING.bestAttack) / RAD;
@@ -38,26 +44,33 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0 } =
     u: hill.gateU(gate), v: 0, pitch: -start.angle, spin: 0, attack: 0, gamma: 0,
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0,
-    distance: 0, windSum: 0, windNow: 0, wobble: 0, deviation: 0, impact: 0, landedT: 0, fall: null,
-    lean: 0, done: false,
+    distance: 0, windSum: 0, windNow: wind.at(startTime, start.x), gusting: false, wobble: 0, deviation: 0, impact: 0, landedT: 0, fall: null, fallDir: 0,
+    lean: 0, done: false, events: [],
   };
 }
 
 export function release(s) {
-  if (s.phase === 'gate') s.phase = 'inrun';
+  if (s.phase !== 'gate') return;
+  s.phase = 'inrun';
+  emit(s, 'release');
 }
 export function push(s) {
-  if (s.phase === 'inrun' && s.pushT === null) s.pushT = s.t;
-  else if (s.phase === 'flight' && s.pushT === null && s.airTime < 0.1) {
+  if (s.phase === 'inrun' && s.pushT === null) {
+    s.pushT = s.t;
+    emit(s, 'push', { tau: s.u / Math.max(s.v, 1) }); // przewidywany czas do progu
+  } else if (s.phase === 'flight' && s.pushT === null && s.airTime < 0.1) {
     // spozniony odruch za progiem: zostaje ulamek mocy
     s.pushT = s.t;
     s.tau = -s.airTime;
     s.takeoff = takeoffQuality(s.tau);
     s.vy += TUNING.pushSpeed * s.takeoff;
+    emit(s, 'push', { tau: s.tau });
   }
 }
 export function prepareLanding(s, type) {
-  if (s.phase === 'flight' && !s.landing && s.airTime > 0.4) s.landing = type;
+  if (s.phase !== 'flight' || s.landing || s.airTime <= 0.4) return;
+  s.landing = type;
+  emit(s, 'prepare', { landing: type });
 }
 
 /** lean: -1 (do przodu) .. 1 (do tylu) */
@@ -68,9 +81,16 @@ export function step(s, lean = 0) {
   if (s.phase === 'gate') return;
   s.t += DT;
   s.lean = clamp(lean, -1, 1);
+  noteGust(s);
   if (s.phase === 'inrun') stepInrun(s);
   else if (s.phase === 'flight') stepFlight(s);
   else stepOutrun(s);
+}
+
+function noteGust(s) {
+  const off = Math.abs(s.windNow - s.wind.mean);
+  if (!s.gusting && off > TUNING.gustOn) emit(s, 'gust', { wind: s.windNow, windUp: s.windUp ?? 0 });
+  s.gusting = off > (s.gusting ? TUNING.gustOff : TUNING.gustOn);
 }
 
 function stepInrun(s) {
@@ -99,6 +119,7 @@ function stepInrun(s) {
   // wybicie za wczesne podrywa narty, spoznione rzuca do przodu
   s.spin = s.tau === null ? -0.12 : clamp((s.tau - TUNING.pushIdeal) * 1.2, -0.3, 0.3);
   s.phase = 'flight';
+  emit(s, 'takeoff', { quality: s.takeoff, speed: s.takeoffSpeed });
 }
 
 function stepFlight(s) {
@@ -134,8 +155,8 @@ function stepFlight(s) {
     s.wobble += Math.abs(s.spin) * DT;
     s.deviation += Math.max(0, Math.abs(off) - 6 * RAD) * DT;
   }
-  if (!s.fall && s.attack < TUNING.tumbleAttack && s.airTime > 0.5) s.fall = 'tumble';
-  if (!s.fall && s.attack > TUNING.stallAttack) s.fall = 'stall';
+  if (s.attack < TUNING.tumbleAttack && s.airTime > 0.5) fallFrom(s, 'tumble');
+  if (s.attack > TUNING.stallAttack) fallFrom(s, 'stall');
 
   const ground = hill.surface(s.x);
   s.height = s.y - ground;
@@ -151,22 +172,23 @@ function touchDown(s) {
   s.v = s.vx * Math.cos(a) - s.vy * Math.sin(a);
   s.y = s.hill.surface(s.x);
   s.distance = Math.round(s.hill.distanceAt(s.x) * 2) / 2;
-  if (!s.landing || s.landT < TUNING.minPrep) s.fall ??= 'unprepared';
+  if (!s.landing || s.landT < TUNING.minPrep) fallFrom(s, 'unprepared');
   else {
     if (s.landing === 'telemark' && s.landT < TUNING.telemarkPrep) s.landing = 'parallel';
     const limit = s.landing === 'telemark' ? TUNING.telemarkLimit : TUNING.parallelLimit;
-    if (s.impact > limit) s.fall ??= 'impact';
+    if (s.impact > limit) fallFrom(s, 'impact');
   }
   s.phase = s.fall ? 'crash' : 'outrun';
+  emit(s, 'touchdown', { impact: s.impact, landing: s.landing, distance: s.distance });
 }
 
 function stepOutrun(s) {
   s.landedT += DT;
   const a = s.hill.slope(s.x);
-  const braking = s.phase === 'crash' ? 0.42 : s.x > s.hill.flatX - 5 ? 0.32 : 0.05;
+  const braking = s.phase === 'crash' ? slideFriction(s) : s.x > s.hill.flatX - 5 ? 0.32 : 0.05;
   const before = s.v;
   s.v += (G * Math.sin(a) - braking * G * Math.cos(a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
-  if (before > 0 && s.v <= 0.3) s.v = 0;
+  if (before > 0 && s.v <= 0.3) { s.v = 0; emit(s, 'stop'); }
   s.x = Math.min(s.x + s.v * Math.cos(a) * DT, s.hill.endX - 3);
   s.y = s.hill.surface(s.x);
   s.pitch = -a;
