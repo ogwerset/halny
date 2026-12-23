@@ -21,3 +21,17 @@ export function createRender(canvas) {
     },
   };
 }
+
+/** Swiatlo z otoczenia: niebo, pas gor i snieg jako mapa odbic. Bez niej kask i gogle wygladaja jak plastik. */
+export function skyLight(renderer, { top = '#5f86b8', horizon = '#d3dfec', far = '#51606f', snow = '#dfe6ee' } = {}) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), fill = g.createLinearGradient(0, 0, 0, 256);
+  for (const [at, color] of [[0, top], [0.44, horizon], [0.46, far], [0.505, far], [0.53, snow], [1, snow]]) fill.addColorStop(at, color);
+  g.fillStyle = fill; g.fillRect(0, 0, 4, 256);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 32), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }));
+  scene.add(dome);
+  const maker = new THREE.PMREMGenerator(renderer), env = maker.fromScene(scene, 0.01).texture;
+  maker.dispose(); map.dispose(); dome.geometry.dispose(); dome.material.dispose();
+  return env;
+}

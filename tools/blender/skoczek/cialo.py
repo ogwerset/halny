@@ -1,40 +1,42 @@
-"""Cialo w kombinezonie w pozie A. z = 0 to podeszwa buta. Wymiary skoczka 1,75 m, z luzem kombinezonu."""
-from sdf import V, ball, mesh, tube, turn
+"""Cialo w kombinezonie w pozie A. z = 0 to podeszwa buta. Proporcje zmierzone na zdjeciach zawodnikow (docs/ZRODLA.md):
+barki 2,2 szerokosci kasku i prawie poziome, tulow prosty jak skrzynka, nogawka waska w kolanie i szeroka od lydki w dol."""
+import numpy as np
 
-HIP, KNEE, ANKLE = V(0.0, 0.092, 0.925), V(0.012, 0.108, 0.505), V(-0.012, 0.12, 0.105)
-SHOULDER, ELBOW, WRIST = V(-0.018, 0.19, 1.432), V(-0.018, 0.36, 1.197), V(0.012, 0.505, 0.987)
-CROTCH, WAIST, CHEST, NECK, HEAD = 0.8, 1.075, 1.24, 1.475, 1.575
+from sdf import V, ball, mesh, smin, tube, turn
+
+HIP, KNEE, ANKLE = V(0.0, 0.094, 0.925), V(0.012, 0.108, 0.505), V(-0.012, 0.12, 0.105)
+SHOULDER, ELBOW, WRIST = V(-0.014, 0.198, 1.446), V(-0.014, 0.362, 1.209), V(0.016, 0.507, 0.999)
+HEM = V(-0.02, 0.12, 0.074), 30   # dol nogawki: punkt i nachylenie w stopniach, z tylu nizej
 
 
 def leg():
-    """Jedna rura od biodra do kostki; kolano to przesuniecie srodka, wiec nie ma laczenia."""
+    """Jedna rura od biodra za kostke; kolano to przesuniecie srodka, wiec nie ma laczenia."""
     return [(tube(HIP, ANKLE, [
         # t, przod, tyl, bok zewn., bok wewn., przesuniecie w przod, w bok
-        [0.0, .08, .086, .076, .07, .0, .0], [0.1, .09, .098, .085, .078, .002, .002], [0.2, .093, .096, .086, .078, .008, .004], [0.36, .085, .083, .078, .071, .014, .005],
-        [0.46, .073, .068, .069, .065, .017, .004], [0.52, .069, .061, .066, .063, .018, .003], [0.6, .061, .065, .064, .06, .012, .002], [0.7, .055, .075, .064, .059, .006, .003],
-        [0.82, .055, .069, .061, .057, .003, .002], [0.92, .06, .066, .062, .06, .002, .0], [0.985, .063, .069, .065, .063, .002, .0]], n=2.15, cap=(1, .12)), .1)]
+        [0.0, .092, .098, .088, .08, .0, .0], [0.1, .099, .106, .093, .088, .002, .002], [0.2, .098, .101, .092, .087, .006, .003], [0.36, .085, .085, .08, .077, .012, .004],
+        [0.46, .073, .07, .069, .067, .016, .003], [0.52, .068, .062, .065, .063, .016, .002], [0.58, .064, .071, .068, .066, .011, .001], [0.68, .062, .09, .078, .076, .003, .0],
+        [0.8, .064, .097, .082, .08, .0, .0], [1.0, .069, .099, .084, .082, -.002, .0], [1.14, .071, .101, .085, .083, -.002, .0]], n=2.2, cap=(1, .12)), .06)]
 
 
 def torso():
     return [
         (tube((0, 0, 0.84), (0, 0, 1.5), [
             # t, przod, tyl, bok, bok, przesuniecie w przod
-            [0.0, .085, .095, .12, .12, 0], [0.1, .094, .108, .15, .15, .0], [0.24, .096, .1, .156, .156, .0], [0.36, .098, .09, .15, .15, .004],
-            [0.5, .104, .094, .154, .154, .006], [0.66, .11, .104, .166, .166, .002], [0.8, .106, .108, .17, .17, -.008], [0.9, .088, .1, .146, .146, -.014],
-            [1.0, .062, .078, .088, .088, -.016]], n=2.35, cap=.5), .0),
+            [0.0, .096, .104, .135, .135, 0], [0.1, .107, .118, .17, .17, .0], [0.2, .11, .116, .177, .177, .0], [0.36, .112, .106, .17, .17, .002],
+            [0.5, .114, .108, .169, .169, .002], [0.66, .118, .118, .178, .178, -.002], [0.8, .112, .122, .182, .182, -.008], [0.9, .094, .112, .16, .16, -.014],
+            [1.0, .066, .082, .1, .1, -.016]], n=2.6, cap=.5), .0),
     ]
 
 
 def sides():
     """Czesci lewej strony; prawa powstaje przez odbicie razem z reszta."""
     return [
-        (ball((-0.058, 0.076, 0.905), (0.072, 0.082, 0.09)), .09),                       # posladek
-        (ball((0.045, 0.075, 1.315), (0.062, 0.085, 0.062), turn('z', 14)), .07),        # piers
-        (ball((-0.07, 0.088, 1.335), (0.05, 0.085, 0.13), turn('x', 8)), .09),          # lopatka
-        (tube((-0.03, 0.05, 1.5), SHOULDER + V(0, .01, .022), [[0, .045, .05, .036, .04], [1, .045, .048, .036, .036]]), .06),  # kaptur
-        (ball(SHOULDER + V(0, 0.012, -0.012), (0.063, 0.056, 0.07)), .07),               # bark
-        (tube(SHOULDER, WRIST, [[0, .054, .056, .05, .05, -.004], [0.16, .054, .055, .05, .05, -.008], [0.36, .048, .051, .046, .045, -.014], [0.52, .044, .048, .043, .043, -.018],
-                                [0.62, .045, .046, .045, .044, -.014], [0.8, .04, .04, .041, .04, -.005], [0.9, .037, .037, .038, .038, 0], [0.965, .04, .04, .041, .041, 0]], cap=(1, .12)), .06),
+        (ball((-0.05, 0.08, 0.9), (0.072, 0.078, 0.092)), .06),                            # posladek
+        (ball((-0.066, 0.08, 1.345), (0.06, 0.095, 0.12), turn('x', 8)), .1),            # lopatka
+        (tube((-0.028, 0.045, 1.5), SHOULDER + V(-.002, .0, .02), [[0, .056, .064, .046, .05], [1, .051, .054, .038, .041]]), .06),  # kaptur
+        (ball(SHOULDER + V(0, 0.0, -0.012), (0.058, 0.054, 0.062)), .07),                   # bark
+        (tube(SHOULDER, WRIST, [[0, .054, .056, .051, .052, -.002], [0.16, .055, .057, .052, .052, -.005], [0.36, .05, .053, .049, .048, -.009], [0.5, .045, .046, .045, .044, -.011],
+                                [0.6, .047, .047, .046, .045, -.01], [0.78, .043, .043, .043, .042, -.003], [0.92, .037, .037, .037, .037, 0], [0.97, .037, .037, .037, .037, 0]], cap=(1, .12)), .055),
     ]
 
 
@@ -43,12 +45,35 @@ def flip(part):
     return (lambda p: field(p * V(1, -1, 1)), V(lo[0], -hi[1], lo[2]), V(hi[0], -lo[1], hi[2])), k
 
 
-def suit(step=0.006):
-    half = leg() + sides()
-    # krok kombinezonu wisi nizej niz cialo
-    gusset = (tube((-0.012, 0, 0.8), (0, 0, 0.92), [[0, .06, .07, .055, .055], [1, .08, .09, .1, .1]]), .1)
-    collar = (tube((-0.018, 0, 1.47), (-0.012, 0, 1.535), [[0, .062, .066, .066, .066], [1, .056, .06, .06, .06]], cap=.12), .03)
+def solid():
+    """Wszystkie bryly kombinezonu: [(pole, miekkosc)]."""
+    gusset = (tube((-0.012, 0, 0.785), (0, 0, 0.93), [[0, .06, .07, .05, .05], [1, .085, .098, .11, .11]]), .08)
+    # pianka nie wchodzi w zaglebienie miedzy posladkami
+    seat = (ball((-0.052, 0, 0.93), (0.058, 0.06, 0.08)), .05)
+    collar = (tube((-0.018, 0, 1.47), (-0.01, 0, 1.54), [[0, .07, .075, .075, .075], [1, .064, .069, .069, .069]], cap=.12), .025)
     parts = torso()
-    for part in half:
+    for part in leg() + sides():
         parts += [part, flip(part)]
-    return mesh(parts + [gusset, collar], step)
+    return parts + [gusset, seat, collar]
+
+
+def suit(step=0.006):
+    return mesh(solid(), step, carve=[(below(HEM), .002)])
+
+
+def shade(v, n, extra=()):
+    """Zacienienie zaglebien z pola odleglosci, 0..1. extra: inne bryly, ktore tez zaslaniaja."""
+    parts, out = solid() + list(extra), np.zeros(len(v))
+    for d, w in ((.012, .3), (.03, .3), (.07, .25), (.14, .15)):
+        total = np.full(len(v), 9.0)
+        for (field, _, _), k in parts:
+            total = smin(total, field(v + n * d), k)
+        out += w * np.clip(1 - total / d, 0, 1)
+    return np.clip(1 - 1.15 * out, .25, 1)
+
+
+def below(hem):
+    """Wszystko ponizej ukosnej plaszczyzny, do rownego dolu nogawki."""
+    at, slope = hem
+    n = V(-np.sin(np.radians(slope)), 0, np.cos(np.radians(slope)))
+    return lambda p: (p - at) @ n, V(-.2, -.25, -.05), V(.2, .25, .2)

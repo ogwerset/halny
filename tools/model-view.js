@@ -2,25 +2,26 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { createRender } from '../src/game/render.js';
+import { createRender, skyLight } from '../src/game/render.js';
 import { createRig, turn } from '../src/game/jumper/rig.js';
+import { dress } from '../src/game/jumper/graphics.js';
 import { pose } from './model-poses.js';
 
 const canvas = document.querySelector('#c'), view = createRender(canvas);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.05, 100);
 scene.background = new THREE.Color('#9fb0c4');
-const sky = new THREE.HemisphereLight('#dfeaff', '#b9c0cc', 0.8), sun = new THREE.DirectionalLight('#fff2e0', 2.2);
+const sky = new THREE.HemisphereLight('#dfeaff', '#b9c0cc', 0.15), sun = new THREE.DirectionalLight('#fff2e0', 2.2);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 12 });
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#e9eef4', roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-scene.add(sky, sun, sun.target, floor);
+scene.add(sky, sun, sun.target, floor); scene.environment = skyLight(view.renderer); scene.environmentIntensity = 0.6;
 let model = null, rig = null;
 window.__model = {
   async load(url) {
     if (model) scene.remove(model);
     ({ scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    dress(model, { number: 47 });
     rig = createRig(model); scene.add(model);
     return model;
   },

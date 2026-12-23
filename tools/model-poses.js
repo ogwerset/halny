@@ -2,9 +2,10 @@
 // Noga moze miec osobne wartosci dla lewej i prawej: [L, R].
 export const POSES = {
   stoi: {},
+  luz: { shin: [70, 78], thigh: [112, 104], torso: 84, bend: 6, head: 86, arm: 300, fore: 318, out: 14 },
   dojazd: { shin: 52, thigh: 158, torso: 13, bend: 12, head: 74, arm: 188, fore: 184, out: 10 },
   wybicie: { shin: 63, thigh: 84, torso: 46, bend: 10, head: 70, arm: 222, fore: 216, out: 12, heel: 8 },
-  lot: { shin: 40, thigh: 35, torso: 22, bend: 8, head: 64, arm: 207, fore: 204, out: 17, v: 14, edge: 14, heel: 21, ski: 6, spread: 9 },
+  lot: { shin: 36, thigh: 30, torso: 17, bend: 7, head: 62, arm: 200, fore: 197, out: 20, v: 14, edge: 14, heel: 21, ski: 6, spread: 9 },
   ladowanie: { shin: 62, thigh: 105, torso: 66, bend: 8, head: 82, arm: 262, fore: 275, out: 48, spread: 1 },
   telemark: { shin: [22, 78], thigh: [82, 146], torso: 82, bend: 3, head: 90, arm: 268, fore: 274, out: 74, heel: [38, 0] },
 };

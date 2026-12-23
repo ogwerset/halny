@@ -1,18 +1,18 @@
 """Podzial kombinezonu na dwa kolory. Siatka jest cieta dokladnie po linii, wiec granica jest rowna, a nie w zabki."""
 import numpy as np
 
-# bok ciala: punkty (y, z) linii, na zewnatrz od niej jest drugi kolor
-SIDE = np.array([(.170, .05), (.163, .45), (.156, .8), (.150, .95), (.133, 1.08), (.139, 1.22), (.158, 1.36), (.2, 1.5)])
+# tylny panel: wysokosc i linia szwu patrzac z boku; wszystko za nia jest w drugim kolorze
+BACK = np.array([(.0, -.05), (.3, -.045), (.42, -.036), (.505, -.03), (.62, -.018), (.78, .012), (.92, .03), (1.0, .03), (1.08, -.02), (1.16, -.3), (1.7, -.3)])
 
 
 def border(v):
-    """Dodatnie na rekawach i bokach, ujemne na przodzie i plecach. Zero to szew."""
-    y, z = np.abs(v[:, 1]), v[:, 2]
-    side = y - np.interp(z, SIDE[:, 1], SIDE[:, 0])
-    sleeve = (y - .155) * .894 + (z - 1.335) * .447 + 1.6 * np.clip(z - 1.335, 0, .2) * np.clip(y - .06, 0, .1)
+    """Dodatnie na rekawach i tylnym panelu, ujemne na przodzie. Zero to szew."""
+    x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
+    back = np.interp(z, BACK[:, 0], BACK[:, 1]) - x
+    sleeve = (y - .167) * .894 + (z - 1.342) * .447 + 1.6 * np.clip(z - 1.335, 0, .2) * np.clip(y - .06, 0, .1)
     k = .03
-    h = np.maximum(k - np.abs(side - sleeve), 0) / k
-    return np.maximum(side, sleeve) + h ** 3 * k / 6
+    h = np.maximum(k - np.abs(back - sleeve), 0) / k
+    return np.maximum(back, sleeve) + h ** 3 * k / 6
 
 
 def split(v, f, g, snap=6e-4):

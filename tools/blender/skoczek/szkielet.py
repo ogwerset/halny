@@ -71,6 +71,11 @@ def attach(o, rig):
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
+def cuff(z):
+    """Jak mocno okolica kostki idzie za stopa; ta sama dla buta i nogawki, zeby but nie wychodzil na wierzch."""
+    return 1 - step(z, .1, .2)
+
+
 def suit_weights(v):
     """Wagi z polozenia: kazdy staw ma plaszczyzne i szerokosc przejscia. v bez podniesienia o LIFT."""
     x, y, z = v.T
@@ -84,19 +89,20 @@ def suit_weights(v):
         # reka: od barku na zewnatrz, z pominieciem boku klatki
         t, long, elbow = arm_at(s), np.linalg.norm(WRIST - SHOULDER), np.linalg.norm(ELBOW - SHOULDER)
         off = np.linalg.norm((v - SHOULDER * V(1, s, 1)) - np.outer(t, unit(WRIST - SHOULDER) * V(1, s, 1)), axis=1)
-        reach = ys + (z - 1.43) * .36                                      # skos linii pachy
-        arm = mine * step(reach, .125, .205) * (z > .85) * (z < 1.6)
+        reach = ys + (z - 1.443) * .36                                      # skos linii pachy
+        arm = mine * step(reach, .137, .22) * (z > .85) * (z < 1.6)
         arm = np.where((z < 1.05) & (ys < .3), 0, arm)
         fore = step(t, elbow - .055, elbow + .055)
-        clav = mine * step(ys, .03, .13) * step(z, 1.3, 1.42) * (1 - arm)
+        clav = mine * step(ys, .04, .14) * step(z, 1.3, 1.42) * (1 - arm)
         out['upperarm' + side], out['forearm' + side] = arm * (1 - fore), arm * fore
         out['shoulder' + side] = clav * .7
         trunk = trunk - arm - clav * .7
         # noga: linia pachwiny z przodu, faldu posladka z tylu
         line = .915 + .32 * (ys - .09) + np.clip(-x, 0, .1) * -.35
-        leg = mine * (1 - step(z, line - .085, line + .075)) * (1 - arm) * (1 - .5 * (1 - step(ys, .0, .03)) * step(z, .72, .82))
+        wide = 1 + .55 * np.clip(-x / .08, 0, 1)                              # z tylu przejscie szersze, posladek sie nie zapada
+        leg = step(ys, -.035, .035) * (1 - step(z, line - .085 * wide, line + .075 * wide)) * (1 - arm)   # w kroku obie nogi po polowie
         shin = 1 - step(z, KNEE[2] - .06, KNEE[2] + .06)
-        foot = (1 - step(z, ANKLE[2] - .02, ANKLE[2] + .07)) * .35
+        foot = cuff(z)
         out['thigh' + side] = leg * (1 - shin)
         out['shin' + side], out['foot' + side] = leg * shin * (1 - foot), leg * shin * foot
         trunk = trunk - leg

@@ -57,3 +57,15 @@ Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych ele
 Na razie pusty: gra nie ma żadnych zewnętrznych plików, cała grafika i dźwięk powstają w kodzie. Od etapu E1 każdy katalog w `public/assets/` ma własny `ZRODLA.json`, a zadanie 62 zbierze je tutaj.
 
 Biblioteki: Three.js (MIT).
+
+## Zdjęcia zawodników i nart
+
+Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera żadnych fragmentów zdjęć ani znaków firm.
+
+- **Sylwetka z boku i pod kątem, krój nogawki:** [film o kombinezonach](https://www.youtube.com/watch?v=R0rxGUKBFZc)
+- **Sylwetka z przodu, dojazd z góry:** [Titisee-Neustadt, 9.01.2021](https://www.youtube.com/watch?v=fz5hTBefGTE)
+- **Lot z bliska, spód i dziób narty:** [materiał z Pekinu 2022](https://www.youtube.com/watch?v=eIBKTluyxGs), [narta z boku](https://www.youtube.com/watch?v=hp6JkoEoxCM)
+- **Lot z boku:** [materiał o sprzęcie](https://www.youtube.com/watch?v=R5PhJOazMJQ)
+- **Starszy krój, Planica 2012:** [transmisja](https://www.youtube.com/watch?v=22SnEIJ3RpI)
+
+Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana w środowisku pracy). Szerokość 11 cm to pomiar ze zdjęć, do potwierdzenia.

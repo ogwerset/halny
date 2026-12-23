@@ -34,6 +34,24 @@ def obj(name, verts, faces, mat=None, smooth=True):
     return o
 
 
+def set_uv(o, values, per_corner=False):
+    """values: uv na wierzcholek albo na rog sciany."""
+    layer = o.data.uv_layers.new(name='uv')
+    if not per_corner:
+        at = np.empty(len(o.data.loops), dtype=np.int64); o.data.loops.foreach_get('vertex_index', at)
+        values = values[at]
+    layer.uv.foreach_set('vector', np.asarray(values, dtype=np.float32).ravel())
+
+
+def set_color(o, values):
+    """values: jasnosc 0..1 albo rgb na wierzcholek. Trafia do COLOR_0, gra mnozy przez nia kolor materialu."""
+    layer = o.data.color_attributes.new(name='shade', type='FLOAT_COLOR', domain='POINT')
+    v = np.clip(np.asarray(values, dtype=np.float32), 0, 1)
+    v = v if v.ndim == 2 else np.repeat(v[:, None], 3, 1)
+    layer.data.foreach_set('color', np.concatenate([v, np.ones((len(v), 1), np.float32)], 1).ravel())
+    o.data.color_attributes.active_color = layer
+
+
 def arrays(o):
     me = o.data
     me.calc_loop_triangles()
@@ -61,5 +79,6 @@ def export(path, objects=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     for o in bpy.data.objects:
         o.select_set(objects is None or o in objects)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_skins=True, export_morph=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_skins=True, export_morph=False,
+                              export_vertex_color='ACTIVE', export_active_vertex_color_when_no_material=True)
     print(f'{os.path.basename(path)}: {os.path.getsize(path) / 1e6:.2f} MB, {triangles(objects)} trojkatow', file=sys.stderr)
