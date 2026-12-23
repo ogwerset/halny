@@ -1,10 +1,13 @@
 // Swiatlo z masztow: jedno zrodlo prawdy dla sniegu, drzew, ludzi, skoczka i mgly.
 // Liczone wzorem w shaderze, bo kilkanascie prawdziwych lamp z cieniami nie zmiesciloby sie w budzecie.
 import * as THREE from 'three';
+import { clamp } from '../../../core/hill.js';
 
 const HEAD = 29, INRUN_HEAD = 15; // m nad terenem
 const COOL = new THREE.Color(0.9, 1, 0.985), WARM = new THREE.Color(1.22, 0.85, 0.72);
 const SNOW_LEVEL = 3.5; // natezenie na srodku zeskoku, od ktorego liczy sie cala ekspozycja
+const DRONE = { x: -14, y: 44, z: 12 }; // skad swieci reflektor, ktory leci nad skoczkiem poza zasiegiem masztow
+const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SPILL = 0.006; // tyle lampa swieci poza swoim stozkiem
 
 export function createMasts({ hill, anchors, ground }) {
@@ -19,7 +22,7 @@ export function createMasts({ hill, anchors, ground }) {
     const p = hill.inrunAt(u), z = side * 15, foot = ground.groundHeight(hill, p.x, z), at = V(p.x, p.y + INRUN_HEAD, z);
     list.push({ at, side, foot, aim: V(p.x - 1, p.y, 0).sub(at).normalize(), power: WARM.clone().multiplyScalar(side < 0 ? 0.78 : 0.22) /* jeden wyrazny cien zamiast dwoch rownych */, cone: [0.42, 0.8] });
   }
-  const count = list.length, d = V(0, 0, 0);
+  const count = list.length + 1, d = V(0, 0, 0);
   const lit = (m, p) => {
     d.copy(m.at).sub(p);
     const r2 = d.lengthSq() + 4, c = -d.normalize().dot(m.aim), t = Math.min(1, Math.max(0, (c - m.cone[0]) / (m.cone[1] - m.cone[0])));
@@ -31,6 +34,9 @@ export function createMasts({ hill, anchors, ground }) {
   for (const m of list) { const e = lit(m, mid); sum += e * m.power.g * Math.max(0, d.dot(up)); }
   for (const m of list) m.power.multiplyScalar(SNOW_LEVEL / sum);
 
+  // chory wiatr wynosi skoczka nad maszty i za stadion. Tam leci nad nim reflektor, na zwyklym skoku zgaszony
+  const drone = { at: V(0, 500, DRONE.z), side: 1, loose: true, aim: V(-DRONE.x, -DRONE.y, -DRONE.z).normalize(), power: new THREE.Color(0, 0, 0), cone: [0.72, 0.97] };
+  list.push(drone);
   const uniforms = {
     uMastAt: { value: list.map((m) => new THREE.Vector4(m.at.x, m.at.y, m.at.z, m.side)) },
     uMastAim: { value: list.map((m) => new THREE.Vector4(m.aim.x, m.aim.y, m.aim.z, m.cone[0])) },
@@ -53,6 +59,12 @@ export function createMasts({ hill, anchors, ground }) {
   const best = [V(0, 0, 0), V(0, 0, 0)];
   return {
     list, count, uniforms, glsl,
+    /** Ustawia reflektor nad skoczkiem. f: migawka skoku. */
+    follow(f) {
+      const on = f.phase === 'inrun' || f.phase === 'gate' ? 0 : Math.max(smooth(f.height ?? 0, 13, 26), smooth(f.x, hill.endX - 30, hill.endX + 8)), i = count - 1;
+      drone.at.set(f.x + DRONE.x, f.y + DRONE.y, DRONE.z); drone.power.copy(COOL).multiplyScalar(on * SNOW_LEVEL * 0.75 * (DRONE.x ** 2 + DRONE.y ** 2 + DRONE.z ** 2));
+      uniforms.uMastAt.value[i].set(drone.at.x, drone.at.y, drone.at.z, drone.side); uniforms.uMastPower.value[i].set(drone.power.r, drone.power.g, drone.power.b, drone.cone[1]);
+    },
     /** Kierunki, z ktorych pada cien w punkcie p: [lewy, prawy]. */
     toward(p) {
       for (const [i, side] of [[0, -1], [1, 1]]) {

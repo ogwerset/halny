@@ -36,6 +36,7 @@ export function createNightLight({ masts, scene }) {
   const steel = lit(new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.55, metalness: 0.6 }), masts), frame = batch(), glow = [];
   const q = new THREE.Quaternion(), face = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3();
   for (const m of masts.list) {
+    if (m.loose) continue;
     const { x, y, z } = m.at, big = y - m.foot > 20, rows = big ? 5 : 2, cols = big ? 6 : 3;
     frame.tube([x, m.foot - 1, z], [x, m.foot + (y - m.foot) * 0.5, z], big ? 0.34 : 0.17, 10).tube([x, m.foot + (y - m.foot) * 0.5, z], [x, y, z], big ? 0.22 : 0.12, 8);
     frame.box([0.1, 0.1, cols * 0.62], x, y - 0.1, z, 0, Math.atan2(m.aim.x, m.aim.z) + Math.PI / 2);
@@ -55,7 +56,7 @@ export function createNightLight({ masts, scene }) {
   return {
     object,
     update(dt, { frame: f, camera }) {
-      at.set(f.x, f.y + 0.75, 0);
+      at.set(f.x, f.y + 0.75, 0); masts.follow(f);
       const toward = masts.toward(at), high = Math.max(0, f.height ?? 0);
       shades.forEach((l, i) => {
         l.target.position.copy(at); l.position.copy(at).addScaledVector(toward[i], 40);

@@ -70,7 +70,7 @@ const COLOR = /* glsl */`
   snowColor = mix(snowColor, vec3(.03, .30, .12), hs * edge * grainy * .86);
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
-  snowColor *= mix(1., .1, veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4));
+  snowColor *= mix(1., .1, veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
   gRough = mix(.92, mix(.62, .8, field2), gGroom);
   diffuseColor.rgb *= snowColor;
 `;
