@@ -1,0 +1,86 @@
+// Geometria skoczni. Prog jest w (0, 0), x rosnie w kierunku lotu, y w gore.
+const RAD = Math.PI / 180;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+export function buildHill(def) {
+  const alpha = def.tableAngle * RAD;
+  const gamma = def.inrunAngle * RAD;
+  const beta0 = def.knollAngle * RAD;
+  const beta = def.landingAngle * RAD;
+  const { K, HS, tableLength: tl, inrunRadius: r, runoutRadius: R, tableHeight: s } = def;
+  const arc = r * (gamma - alpha);
+
+  // u = odleglosc od progu mierzona w gore rozbiegu
+  function inrunAt(u) {
+    if (u <= tl) return { x: -u * Math.cos(alpha), y: u * Math.sin(alpha), angle: alpha, curved: false };
+    const phi = Math.min(gamma, alpha + (u - tl) / r);
+    let x = -tl * Math.cos(alpha) - r * (Math.sin(phi) - Math.sin(alpha));
+    let y = tl * Math.sin(alpha) + r * (Math.cos(alpha) - Math.cos(phi));
+    const rest = u - tl - arc;
+    if (rest > 0) {
+      x -= rest * Math.cos(gamma);
+      y += rest * Math.sin(gamma);
+    }
+    return { x, y, angle: phi, curved: rest <= 0 };
+  }
+
+  // Punkt K: spadek h na dlugosci poziomej n
+  const n = K * Math.cos(Math.atan(def.hn));
+  // Giganty: bula -> stromy srodek -> lagodna strefa ladowania. Calka z tangensa nachylenia ma postac zamknieta.
+  const rampInt = (t) => (t <= 0 ? 0 : t >= 1 ? 0.5 + (t - 1) : t ** 3 - t ** 4 / 2);
+  const steep = def.giant && Math.tan(def.steepAngle * RAD);
+  const giantDrop = (x) => {
+    const a = Math.tan(beta0), b = Math.tan(beta), k = def.knollLength, e = def.easeFrom * n;
+    return a * x + (steep - a) * k * rampInt(x / k) + (b - steep) * (n - e) * rampInt((x - e) / (n - e));
+  };
+  const h = def.giant ? s + giantDrop(n) : n * def.hn;
+  const m0 = -Math.tan(beta0) * n;
+  const m1 = -Math.tan(beta) * n;
+  const flatX = n + R * Math.sin(beta);
+  const flatY = -h - R * (1 - Math.cos(beta));
+  const endX = flatX + def.outrun;
+
+  function surface(x) {
+    if (x <= 0) return -s;
+    if (x < n && def.giant) return -s - giantDrop(x);
+    if (x < n) {
+      const t = x / n, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * -s + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * -h + (t3 - t2) * m1;
+    }
+    if (x < flatX) {
+      const sin = Math.sin(beta) - (x - n) / R;
+      return -h - R * (Math.sqrt(1 - sin * sin) - Math.cos(beta));
+    }
+    return flatY;
+  }
+  // dodatni kat = stok opada
+  const slope = (x) => Math.atan2(surface(x - 0.05) - surface(x + 0.05), 0.1);
+
+  // Tablica odleglosci po luku zeskoku, przeskalowana tak, by punkt K byl rowno w K
+  const STEP = 0.25;
+  const table = [0];
+  for (let x = STEP; x <= endX + STEP; x += STEP) {
+    table.push(table.at(-1) + Math.hypot(STEP, surface(x) - surface(x - STEP)));
+  }
+  const raw = (x) => {
+    const i = clamp(x / STEP, 0, table.length - 1.001);
+    return lerp(table[Math.floor(i)], table[Math.floor(i) + 1], i % 1);
+  };
+  const scale = K / raw(n);
+  const distanceAt = (x) => raw(x) * scale;
+  function xAt(distance) {
+    let lo = 0, hi = endX;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (distanceAt(mid) < distance) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+  const gateU = (gate) => def.baseInrun + (gate - 1) * def.gateStep;
+
+  return {
+    ...def, K, HS, n, flatX, flatY, endX, inrunAt, surface, slope, distanceAt, xAt, gateU,
+    maxU: gateU(def.gates) + 6, landingAngleRad: beta,
+  };
+}

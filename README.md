@@ -1,0 +1,34 @@
+# Halny
+
+Oryginalna gra o skokach narciarskich w przeglądarce. Własna nazwa, kod, skocznie, zawodnicy, grafika i dźwięk.
+
+**Status: grywalny prototyp.** Mechanika działa i ma testy. Oprawa graficzna jest tymczasowa i do zrobienia od nowa (patrz [docs/WYMAGANIA.md](docs/WYMAGANIA.md)).
+
+## Uruchomienie
+
+```bash
+npm install
+npm run dev      # http://localhost:5188
+npm test         # testy fizyki, skoczni, wiatru i zawodów
+npm run build    # dist/index.html: jeden plik, działa też po dwukliku
+npm run balance  # raport: prędkości, długości i czasy lotu na każdej skoczni
+```
+
+## Sterowanie
+
+| Akcja | Klawiatura | Mysz |
+|---|---|---|
+| Start, wybicie | Spacja | klik |
+| Balans | ↑ ↓ lub W S | ruch góra i dół |
+| Telemark | Spacja | klik |
+| Lądowanie na dwie nogi | X lub Shift | prawy klik |
+| Kamera | C lub 1–6 | |
+| Belka (trening) | ← → | |
+| Edytor wiatru (na belce) | V | |
+| Od nowa, pauza, dźwięk | R, Esc lub P, M | |
+
+## Dokumentacja
+
+- [docs/STAN.md](docs/STAN.md): co jest teraz, architektura, znane braki
+- [docs/WYMAGANIA.md](docs/WYMAGANIA.md): czego chce właściciel projektu
+- [docs/ANALIZA.md](docs/ANALIZA.md): co wynika z oględzin instalatora DSJ4

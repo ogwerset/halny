@@ -1,0 +1,25 @@
+# Wymagania właściciela projektu
+
+Zebrane z rozmowy z 22–23.12.2026. Mapa rozbudowy powstanie w osobnej rozmowie, potem praca zostanie podzielona między agentów.
+
+## Czego chce
+
+1. **Realizm zamiast zabawki.** Ocena obecnej grafiki: dziecinna, bez ładnych tekstur, bez realizmu, bez klimatu. Całość do przemyślenia i zrobienia dużo lepiej.
+2. **Żywy sprzęt i ciało.** Przede wszystkim narty wyginające się podczas skoku, do tego podobne efekty.
+3. **Klimat skoków narciarskich**, którego teraz w ogóle nie czuć.
+4. **Feel jak w DSJ.** Fizyka, balans i kamery mają dawać to samo wrażenie co Deluxe Ski Jump 4, na którym gra ma się mocno wzorować.
+5. **Wbudowany edytor wiatru.** Jest pierwsza wersja.
+6. **„Odklejone” wielkie skocznie** na bardzo długie loty, ale z realistycznym zachowaniem. Są trzy.
+7. **Pełna obsługa z klawiatury** na laptopie, obok myszy. Jest.
+8. **Działanie w przeglądarce.** Jest.
+
+## Granica ustalona w rozmowie
+
+Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku i wrażeń z gry. Do repo nie trafiają kod, stałe fizyki, pliki skoczni, modele, tekstury, dźwięki, teksty ani wygląd ekranów z DSJ. Wrażenia odtwarzamy własnym strojeniem, a realizm opieramy na prawdziwych skokach.
+
+## Materiał wyjściowy do mapy rozbudowy
+
+- Czy zostajemy przy Three.js i jakiej jakości modele oraz tekstury są potrzebne (własne, zamówione, na wolnej licencji).
+- Model ugięcia nart: sama animacja czy część fizyki.
+- Jak mierzyć „feel”: lista odczuć od właściciela po grze, z konkretną skocznią i kamerą.
+- Minimalny sprzęt, na którym ma być płynnie.
