@@ -46,3 +46,14 @@ def split(v, f, g, snap=6e-4):
     if extra:
         out.append(np.array(extra)); side.append(np.array(where))
     return np.array(points), np.concatenate(out), np.concatenate(side)
+
+
+def specks(f, flag, least):
+    """Male wyspy (mniej niz least trojkatow) wsrod oznaczonych trojkatow: kropki po cieciu, nie prawdziwe czesci."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    at = np.flatnonzero(flag); g = f[at]; n = f.max() + 1
+    a, b = np.concatenate([g[:, [0, 1]], g[:, [1, 2]]]).T
+    group = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)))[1][g[:, 0]]
+    out = np.zeros(len(f), bool); out[at] = np.bincount(group)[group] < least
+    return out

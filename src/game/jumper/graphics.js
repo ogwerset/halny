@@ -9,10 +9,10 @@ function canvas(w, h, draw) {
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
   return t;
 }
-const text = (g, s, x, y, size, color, weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+const text = (g, s, x, y, size, color, weight = 700, most) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, most); };
 
 /** Gorne trzy czwarte to plastron: lewa polowa przod, prawa tyl. Na dole cztery naszywki na kombinezon. */
-export const bibTexture = ({ number = 1, place = 'KRUCZA GRAŃ', color = '#14679e' } = {}) => canvas(1024, 1024, (g, w, H) => {
+export const bibTexture = ({ number = 1, place = 'Krucza Grań', color = '#14679e' } = {}) => canvas(1024, 1024, (g, w, H) => {
   const h = H * 0.75, white = '#f1f3f5', ink = '#17304c', q = w / 4;
   for (const x of [0, w / 2]) {
     g.save(); g.beginPath(); g.rect(x, 0, w / 2, h); g.clip();
@@ -22,7 +22,7 @@ export const bibTexture = ({ number = 1, place = 'KRUCZA GRAŃ', color = '#14679
     text(g, 'HALNY', m, h * 0.42, 84, ink, 800);
     text(g, String(number), m, h * 0.665, 205, white, 800);
     g.fillStyle = white; g.fillRect(x, h * 0.84, w / 2, h * 0.2);
-    text(g, place, m, h * 0.915, 40, ink);
+    text(g, place.toUpperCase(), m, h * 0.915, 38, ink, 700, 270);
     g.restore();
   }
   const field = (i, back, draw) => { g.save(); g.beginPath(); g.rect(i * q, h, q, H - h); g.clip(); g.translate(i * q + q / 2, (h + H) / 2); g.fillStyle = back; g.fillRect(-q / 2, -q / 2, q, q); draw(); g.restore(); };
@@ -83,7 +83,7 @@ export function fabricTexture(size = 256) {
 
 /**
  * Ubiera wczytany model: nadruki, faktura pianki, barwy klubu i odbicia nieba. env: skyLight() z render.js, reflect: ich sila.
- * Zwraca recolor(look), ktore zmienia barwy bez skladania modelu od nowa.
+ * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
   const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
@@ -99,14 +99,20 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
-  let helmet = trim;
+  let helmet = trim, print = `${number}|${place}`;
   const recolor = (look) => {
     for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
+    const next = `${look.number ?? number}|${look.place ?? place}`;
+    if (next !== print && mats.bib) {
+      print = next; mats.bib[0].map.dispose();
+      const map = bibTexture({ number: look.number ?? number, place: look.place ?? place });
+      for (const m of mats.bib) m.map = map;
+    }
     if (!look.trim || look.trim === helmet || !mats.helmet) return;
     helmet = look.trim; mats.helmet[0].map.dispose();
     const map = helmetTexture({ color: helmet });
     for (const m of mats.helmet) m.map = map;
   };
-  recolor({ suit, trim });
+  recolor({ suit, trim, number, place });
   return { recolor };
 }

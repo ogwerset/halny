@@ -48,7 +48,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.tv.jumper(entry, clocks());
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
-    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], full, falls: !!flyOut(rivalPilot(comp)).fall });
+    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, full, falls: !!flyOut(rivalPilot(comp)).fall });
   }
   /** Rywal wyladowal i juz widac, czy ustal: zapisz i pokaz wynik, po chwili nastepny. */
   function rivalDone(dt) {

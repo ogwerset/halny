@@ -22,6 +22,7 @@ const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na sni
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
 const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowaniem
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
+const BIB = 47; // numer na plastronie poza konkursem
 const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
 
 export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch }) {
@@ -43,17 +44,17 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
   }
 
   // --- skok ---
-  /** Wspolny poczatek skoku gracza i rywala. */
-  function stage(next, gate, look) {
+  /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary. */
+  function stage(next, gate, { suit, trim }, number = BIB) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = null; wait = 0; excitement = 0; paused = false; rival = null;
     world.setGate(gate);
-    jumper.setLook(look); jumper.snap(frame);
+    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info) {
-    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at }), gate, save);
+    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at }), gate, save, entry.bib);
     ui.tv.jumper(entry, { hill, gate, wild: !!wind.wild, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest });
     mode = 'play'; rig.select(save.camera);
@@ -117,8 +118,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
 
   // --- rywal na ekranie ---
   /** full: caly skok od belki, w przeciwnym razie samo ladowanie. falls: ten skok skonczy sie upadkiem. */
-  function watch(pilot, { gate, look, full, falls }) {
-    stage(pilot.jump, gate, look);
+  function watch(pilot, { gate, look, bib, full, falls }) {
+    stage(pilot.jump, gate, look, bib);
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;
@@ -166,7 +167,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
     world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook(save); jumper.snap(frame);
+    jumper.setLook({ suit: save.suit, trim: save.trim, number: BIB, place: hill.name }); jumper.snap(frame);
   }
   function menu() {
     mode = 'menu'; paused = false; contest = null; jump = null; replay = null; rival = null;
@@ -175,7 +176,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
       train, comp: () => startContest(false), cup: () => startContest(true),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
-      settings: () => ui.settings(save, () => { store(); jumper.setLook(save); }, menu),
+      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu),
     });
   }
   function pause() {

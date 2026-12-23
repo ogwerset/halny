@@ -62,6 +62,11 @@ class Cloth:
         inside /= np.maximum(np.linalg.norm(inside, axis=1, keepdims=True), 1e-9)
         rows = [self.t[used].copy() for _ in range(4)]
         for r, (a, b) in zip(rows, ((0, 0), (.6, -.0008), (1, .002), (1, deep))): r[:, 3:6] += -n * thick * a + inside * b
+        # podszewka trzyma sie pod materialem, takze tam, gdzie brzeg skreca
+        cover = tree(self.at, self.f)
+        for i, p in enumerate(rows[3][:, 3:6]):
+            near, way, _, _ = cover.find_nearest(p); near, way = np.array(near), np.array(way); high = (p - near) @ way
+            if high > -.004: rows[3][i, 3:6] = p - way * (high + .004)
         a, b = at[:, 1], at[:, 0]
         f = np.concatenate([np.concatenate([np.stack([a + k * i, b + k * i, b + k * (i + 1)], 1), np.stack([a + k * i, b + k * (i + 1), a + k * (i + 1)], 1)]) for i in range(3)])
         return self.copy(np.concatenate(rows), f)
@@ -73,7 +78,12 @@ def load():
     f = stroj.tri(d['f'].astype(np.int64))
     t = np.concatenate([a, a + d['podstawa']] + [d[k] for k in names] + [d['waga_' + k][:, None] for k in bones], 1).astype(np.float64)
     c, over = Cloth(t, f, names, bones).split(stroj.lids, 3e-4)
-    return c.keep(~over)
+    c = c.keep(~over)
+    # schodki po cieciu znikaja, gdy brzeg wygladzi sie wzdluz samego siebie
+    e = np.sort(np.concatenate([c.f[:, [0, 1]], c.f[:, [1, 2]], c.f[:, [2, 0]]]), 1); e, count = np.unique(e, axis=0, return_counts=True); e = e[count == 1]
+    edge = np.zeros(len(c.t)); edge[e] = .5
+    c.t = relax(c.t, e, edge, 10)
+    return c
 
 
 ZIP = .005
@@ -85,12 +95,12 @@ def suit(c):
     for d in (.0035, -.0035): c, _ = c.split(lambda p, d=d: border(p) - d, 4e-4)        # zeby rowek i cien szwu mialy wszedzie te sama szerokosc
     for s in (1, -1): c, _ = c.split(lambda p, s=s: p[:, 1] - ZIP * s, 2e-4)
     p, n = c.cut, c.n; edge = stroj.lids(p) + BIND
-    front = (p[:, 0] > 0) * np.clip((p[:, 2] - .86) / .01, 0, 1)
+    front = (p[:, 0] > 0) * np.clip((p[:, 2] - .9) / .01, 0, 1)
     seam = .002 * bump(border(p), .0018) + .0016 * front * bump(np.abs(p[:, 1]) - ZIP, .001) + .0012 * bump(edge, .0012)
     c = c.push(n * (np.clip(edge / .002, 0, 1) * .0008 - seam)[:, None])
     # w szwie zbiera sie cien, takze za kilka metrow od kamery
     c.dark = 1 - .4 * np.clip(seam / .002, 0, 1)
-    m = c.mid; bind = stroj.lids(m) > -BIND; zipper = (np.abs(m[:, 1]) < ZIP) & (m[:, 0] > 0) & (m[:, 2] > .86)
+    m = c.mid; bind = stroj.lids(m) > -BIND; zipper = (np.abs(m[:, 1]) < ZIP) & (m[:, 0] > 0) & (m[:, 2] > .9)
     return c, np.where(bind | zipper, 2, (border(m) > 0).astype(int))
 
 

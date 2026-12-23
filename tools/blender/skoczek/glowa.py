@@ -80,13 +80,16 @@ def lining(v, f):
     return ((axis - m) * n).sum(1) > 0
 
 
-def trim(v, f, wide=.0065):
+def trim(v, f, wide=.008):
     """Wysciolka i gumowa krawedz kasku sa czarne. Granica idzie rowno, wide od brzegu skorupy. -> wierzcholki, trojkaty, czy czarny"""
     from scipy.spatial import cKDTree
     from barwy import split
+    from czlowiek import relax
     inner = lining(v, f); at = cKDTree(v[np.unique(f[inner])])
-    v, f, _ = split(v, f, at.query(v)[0] - wide, 4e-4)
-    return v, f, at.query(v[f].mean(1))[0] < wide
+    links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
+    far = relax((at.query(v)[0] - wide)[:, None], links, np.full(len(v), .5), 5)
+    t, f, _ = split(np.concatenate([v, far], 1), f, far[:, 0], 4e-4)
+    return t[:, :3], f, t[f, 3].mean(1) < 0
 
 
 def onto(solid, start, way, reach=.3):
@@ -102,7 +105,7 @@ def onto(solid, start, way, reach=.3):
 
 def chinstrap(skin):
     """Czarny pasek od nausznika pod broda, lezy na skorze. skin: BVHTree twarzy"""
-    a, w = np.meshgrid(np.radians(np.linspace(-78, 78, 41)), np.linspace(-.008, .008, 4), indexing='ij')
+    a, w = np.meshgrid(np.radians(np.linspace(-68, 68, 41)), np.linspace(-.008, .008, 4), indexing='ij')
     down = unit(V(.62, 0, -1)); ahead = np.cross(V(0, 1, 0), down)
     way = np.cos(a)[..., None] * down + np.sin(a)[..., None] * V(0, 1, 0)
     p, n = onto(skin, V(.012, 0, 1.604) + w[..., None] * -ahead, way, .14)

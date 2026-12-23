@@ -24,7 +24,7 @@ from sdf import V, unit
 
 arg = lambda name, default=None: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 COLORS = {'suit': ('#262f3c', .72), 'trim': ('#b92d1c', .72), 'helmet': ('#ffffff', .16), 'visor': ('#c2561a', .07, .9), 'skin': ('#d9a585', .55),
-          'boots': ('#cfd3d8', .42), 'gloves': ('#c9ced5', .75), 'bib': ('#f4f5f7', .55), 'ski_top': ('#f2c230', .32), 'ski_base': ('#20242b', .4)}
+          'boots': ('#cfd3d8', .42), 'gloves': ('#c9ced5', .75), 'bib': ('#f4f5f7', .55), 'ski_top': ('#f2c230', .32), 'ski_base': ('#20242b', .4), 'black': ('#17191d', .82)}
 common.reset()
 UP = np.array([0, 0, sprzet.LIFT])
 mats = {k: common.material(k, *v) for k, v in COLORS.items()}
@@ -64,7 +64,7 @@ def finish(o, weights, tint=None):
     szkielet.attach(o, rig); objects.append((o, tint)); return o
 
 
-def cut(o, rule, mat='ski_base'):
+def cut(o, rule, mat='black'):
     """Drugi kolor wedlug (linie ciecia, regula), z rowna granica."""
     lines, dark = rule; name, first, (v, f) = o.name, o.data.materials[0], common.arrays(o)
     for line in lines: v, f, _ = barwy.split(v, f, line(v), 2e-4)
@@ -91,12 +91,12 @@ for s in (1, -1):
             (2, V(.085, .118, .7), V(1, .25, 0), V(0, 0, 1), .085, .042), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
         wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
 rim = cloth.rim(.005, .03)
-wear('suit_rim', rim, 'ski_base')
-suit, side = ubranie.suit(cloth)
+wear('suit_rim', rim, 'black')
+suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 2, 60), 0, side)
 seen = krawiec.bib_edge(suit.cut)[suit.f].min(1) < .012         # pod plastronem kombinezonu nie widac
 dark = suit.dark; suit.f, side = suit.f[seen], side[seen]
 used, at = np.unique(suit.f, return_inverse=True); suit = suit.copy(suit.t[used], at.reshape(-1, 3)); suit.dark = dark[used]
-wear('suit', suit, 'suit', np.where(np.repeat(side == 2, 3)[:, None], .01, krawiec.wrap(suit.cut, suit.f)), side, ['trim', 'ski_base'])
+wear('suit', suit, 'suit', np.where(np.repeat(side == 2, 3)[:, None], .01, krawiec.wrap(suit.cut, suit.f)), side, ['trim', 'black'])
 
 # --- glowa
 body, quads, weights, _ = czlowiek.body()
@@ -105,25 +105,25 @@ skin_weights = lambda names: (lambda v: {n: weights[n][near.query(v)[1]] for n i
 v, f, _ = twarz.face(body, quads, weights)
 face = shaped('head', (v, f), 'skin', 0, 5600)
 finish(face, skin_weights(('neck', 'head', 'chest')), twarz.complexion)
-rigid('gaiter', twarz.gaiter(body, quads), 'ski_base', skin_weights(('neck', 'head', 'chest')))
+rigid('gaiter', twarz.gaiter(body, quads), 'black', skin_weights(('neck', 'head', 'chest')))
 shell = shaped('helmet', glowa.helmet(), 'helmet', 6, 5200)
 v, f = common.arrays(shell); solid = twarz.tree(v, f); common.bpy.data.objects.remove(shell)
-v, f, inner = glowa.trim(v, f)
-shell = common.obj('helmet', v, f, mats['helmet']); paint(shell, inner, ['ski_base'])
+v, f, inner = glowa.trim(v, f); inner &= ~barwy.specks(f, inner, 60)
+shell = common.obj('helmet', v, f, mats['helmet']); paint(shell, inner, ['black'])
 round_, high = glowa.paint(v[f].reshape(-1, 3)); round_ = round_.reshape(-1, 3)
 round_ = np.where((np.ptp(round_, axis=1) > .5)[:, None] & (round_ < .5), round_ + 1, round_)      # szew z tylu
 common.set_uv(shell, np.where(np.repeat(inner, 3)[:, None], .01, np.stack([round_.reshape(-1), high], -1)), per_corner=True)
 finish(shell, 'head')
 lens, (frame, strap) = glowa.goggles(solid)
-rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'boots', 'head'); rigid('strap', strap, 'ski_base', 'head')
-rigid('chinstrap', glowa.chinstrap(twarz.tree(*twarz.face(body, quads, weights)[:2])), 'ski_base', 'head')
+rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'boots', 'head'); rigid('strap', strap, 'black', 'head')
+rigid('chinstrap', glowa.chinstrap(twarz.tree(*twarz.face(body, quads, weights)[:2])), 'black', 'head')
 
 # --- rece, nogi, narty
 gv, gf, back, along = twarz.glove(body, quads, weights, czlowiek.relax, 3000)
-gv, gf, tone = twarz.two_tone(gv, gf, back, along)
+gv, gf, tone = twarz.two_tone(gv, gf, back, along); tone &= ~barwy.specks(gf, tone, 20)
 for side_, s in (('L', 1), ('R', -1)):
     flip = lambda g: (g[0] * V(1, s, 1), g[1][:, ::s])
-    o = common.obj(f'glove_{side_}', *flip((gv, gf)), mats['gloves']); paint(o, tone, ['ski_base']); finish(o, f'hand_{side_}')
+    o = common.obj(f'glove_{side_}', *flip((gv, gf)), mats['gloves']); paint(o, tone, ['black']); finish(o, f'hand_{side_}')
     boot = cut(shaped(f'boot_{side_}', flip(sprzet.boot()), 'boots', 2, 2600), sprzet.SOLE)
     def on_boot(v, side=side_):
         toe, high = szkielet.step(v[:, 0], .11, .155), 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
@@ -144,7 +144,7 @@ for o, _ in objects:
     if o.name in ('visor',): continue
     v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
 whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
-LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .6, 'gaiter': .8}
+LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8}
 for o, tint in objects:
     amount = LIGHT.get(o.name.split('_')[0])
     if amount is None: continue

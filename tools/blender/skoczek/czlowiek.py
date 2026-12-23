@@ -105,7 +105,7 @@ def relax(v, e, amount, rounds):
     count = np.maximum(np.bincount(a, minlength=n) + np.bincount(b, minlength=n), 1)[:, None]
     k = np.asarray(amount)[:, None]
     for _ in range(rounds):
-        near = np.stack([np.bincount(a, v[b, i], n) + np.bincount(b, v[a, i], n) for i in range(3)], 1) / count
+        near = np.stack([np.bincount(a, v[b, i], n) + np.bincount(b, v[a, i], n) for i in range(v.shape[1])], 1) / count
         v = v + (near - v) * k
     return v
 
