@@ -31,8 +31,10 @@ export function createRender(canvas) {
     warm(scene, camera) {
       const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }), changed = [];
       scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; changed.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-      renderer.setRenderTarget(small); renderer.render(scene, camera); renderer.setRenderTarget(null); small.dispose();
-      for (const [o, visible, culled] of changed) { o.visible = visible; o.frustumCulled = culled; }
+      try { renderer.setRenderTarget(small); renderer.render(scene, camera); } finally {
+        renderer.setRenderTarget(null); small.dispose();
+        for (const [o, visible, culled] of changed) { o.visible = visible; o.frustumCulled = culled; }
+      }
     },
     info() {
       const { render, memory } = renderer.info;

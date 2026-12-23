@@ -27,6 +27,7 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
   #endif
 ${source.slice(to)}`;
 
+const live = new WeakMap(); // material -> zmienne, ktore teraz czyta jego program
 const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 
 /**
@@ -39,9 +40,11 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 export function lit(material, masts, { uniforms = {}, pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
   const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}|${shape}`;
   material.needsUpdate = true;
+  // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie
+  const now = live.get(material); if (now) Object.assign(now, masts.uniforms, uniforms);
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, masts.uniforms, uniforms);
+    live.set(material, Object.assign(s.uniforms, masts.uniforms, uniforms));
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${pass}${soft ? `${SOFT}${masts.glsl}` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${shape}`)
