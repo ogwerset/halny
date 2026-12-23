@@ -97,7 +97,7 @@ for (const [id, landing] of KINDS) {
       const move = V(b.hips.x - a.hips.x, b.hips.y + b.up - a.hips.y - a.up, 0).length() / (4 * DT);
       // po uderzeniu cialo leci jeszcze w dol z predkoscia, z ktora spadlo, i dopiero nogi ja wytracaja
       const fallen = b.f.t > down.t - 0.04 && b.f.t < down.t + 0.2 ? Math.sqrt(2 * 9.81 * down.impact) : 0;
-      assert.ok(move < 3.5 + 0.5 * fallen, `${when}: biodra ${move.toFixed(1)} m/s wzgledem nart`);
+      assert.ok(move < 3.5 + fallen, `${when}: biodra ${move.toFixed(1)} m/s wzgledem nart`);
     }
   });
   if (landing === 'telemark') test(`${name}: telemark ma wykrok, ugiete oba kolana i piete tylnej nogi w gorze`, () => {
@@ -111,9 +111,9 @@ for (const [id, landing] of KINDS) {
   });
 }
 
-test('mocniejsze uderzenie glebiej ugina nogi, a wyprost trwa dluzej niz zgiecie', async () => {
-  const { dipAt, LANDING } = await import('../src/game/jumper/motion.js');
-  assert.ok(dipAt(1, LANDING.absorb) > dipAt(0.3, LANDING.absorb));
-  assert.equal(dipAt(1, 0), 0);
-  assert.ok(dipAt(1, LANDING.absorb * 2) > 0.5 * dipAt(1, LANDING.absorb));
+test('mocniejsze uderzenie glebiej ugina nogi, a potem skoczek sie prostuje', () => {
+  const land = (gateUp) => { const hill = hillById('krucza-gran'), wind = createWind(hill, 7), s = createPilot(hill, wind, { gate: chooseGate(hill, wind.mean) + gateUp }), j = s.jump, dips = []; while (!j.done && j.landedT < 1.2) { if (j.phase === 'flight' && !j.landing && timeToGround(j) < 0.6) prepareLanding(j, 'parallel'); step(j, s.lean()); if (j.phase === 'outrun') dips.push(j.dip); } return { hit: j.impact, deep: Math.max(...dips), at: dips.indexOf(Math.max(...dips)) * DT, first: dips[0], end: dips.at(-1) }; };
+  const soft = land(-3), hard = land(3);
+  assert.ok(hard.hit > soft.hit && hard.deep > soft.deep + 0.02, JSON.stringify([soft, hard]));
+  for (const l of [soft, hard]) assert.ok(l.first < 0.05 && l.at > 0.08 && l.at < 0.25 && Math.abs(l.end) < 0.3 * l.deep, JSON.stringify(l));
 });

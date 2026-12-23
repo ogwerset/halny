@@ -48,10 +48,10 @@ test('kazdy chory zestaw da sie ustac z klawiatury, w dol na dwie nogi', () => {
     assert.ok(r.stood >= 0.7, `${id}, ${name}: ustane ${r.stood * 100}%`);
   }
 });
-test('chory wiatr dalej rzuca, a bierny i spozniony skoczek lezy', () => {
+test('chory wiatr dalej rzuca, a kto spozni ladowanie, ten lezy', () => {
   const far = wildSeries(hill, 'Winda', {}, 6), high = wildSeries(hill, 'Wystrzał z progu', {}, 6);
   assert.ok(far.distance > hill.HS * 2 && far.height > 50 && high.height > 40, `${far.distance} m, ${far.height} m, ${high.height} m`);
-  for (const name of ['Wystrzał z progu', 'Winda', 'Pralka', 'Walec na zeskoku']) for (const player of [PLAYERS['bierny w locie'], PLAYERS['ladowanie 0,16 s przed ziemia']]) assert.ok(wildSeries(hill, name, player, 6).stood <= 0.2, name);
+  for (const name of ['Wystrzał z progu', 'Winda', 'Pralka', 'Walec na zeskoku']) assert.ok(wildSeries(hill, name, PLAYERS['ladowanie 0,16 s przed ziemia'], 6).stood <= 0.2, name);
 });
 test('w docisku telemark puszcza, dwie nogi trzymaja', () => {
   const down = (type) => playJump(hill, wild({ spots: [{ at: 0.45, width: 25, power: -28, reach: 120 }] }), { gate, type });

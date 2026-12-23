@@ -1,35 +1,50 @@
-// Przebieg upadku: przyczyna, kierunek, obrot, suniecie i hamowanie. Czysty stan, bez grafiki i bez losowania.
-import { DT, G } from './tuning.js';
+// Upadek: przyczyna, kierunek i chwila, w ktorej skok przejmuje cialo z ragdoll.js. Bez grafiki i bez losowania.
+import { createRagdoll, stepRagdoll } from './ragdoll.js';
+import { clamp, lerp } from './hill.js';
+import { DT, PRO_TUNING, RAD } from './tuning.js';
 
 // dir: -1 przez dzioby (do przodu), 1 na plecy (do tylu); null = tam, gdzie skoczek juz lecial
 const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, impact: 1, balance: null, blown: 1, side: null, trick: null };
+const STILL = 0.35, LONGEST = 16; // s bez ruchu, po ktorych cialo lezy, i najdluzsza wywrotka
 
-/** Zapisuje pierwsza przyczyne upadku. Zwraca true tylko wtedy, gdy upadek wlasnie sie zaczal. */
+/** Jak skoczek jest ulozony w chwili upadku; te same katy rysuje jumper/poses.js. */
+function figureOf(s) {
+  if (s.phase === 'outrun') { const a = -s.hill.floorSlope(s.x); return { ski: a, legs: a + (86 - 8 * s.balance) * RAD, reach: 0.74 - Math.min(0.24, s.dip), torso: a + (72 + 16 * s.balance) * RAD }; }
+  const ski = s.pitch + s.flap + s.turn, prep = s.landing ? clamp(s.landT / 0.35, 0, 1) : 0, up = s.body - 16 * RAD;
+  return { ski, legs: ski + lerp(Math.max(9 * RAD, s.body + RAD), 88 * RAD, prep), reach: 0.81, torso: ski + lerp(-4 * RAD + 0.3 * up, 58 * RAD, prep) };
+}
+
+/** Zapisuje pierwsza przyczyne upadku i oddaje cialo fizyce zderzen. Zwraca true tylko wtedy, gdy upadek wlasnie sie zaczal. */
 export function beginFall(s, cause) {
   if (s.fall) return false;
   s.fall = cause;
   s.fallDir = DIRECTION[cause] ?? (cause === 'trick' ? (s.trick.kind === 'back' ? 1 : -1) : s.balance < 0 ? -1 : 1);
   s.fallT = 0;
   s.fallSpin = s.spin;
-  s.roll = 0;
+  const riding = s.phase === 'outrun', a = s.hill.floorSlope(s.x), side = s.pro ? s.side : 0;
+  s.doll = createRagdoll({
+    hill: s.hill, x: s.x, y: s.y, vx: riding ? s.v * Math.cos(a) : s.vx, vy: riding ? -s.v * Math.sin(a) : s.vy, figure: figureOf(s),
+    spin: (riding ? 1.2 * s.spin + 1.6 * s.fallDir : s.spin) + (s.trick ? (s.trick.kind === 'back' ? 5 : s.trick.kind === 'front' ? -5 : 0) : 0),
+    bank: s.barrel + side * PRO_TUNING.bank, open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x), // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
+  });
+  if (s.distance < s.hill.distanceAt(s.hill.endX) - 20) s.doll.end = s.hill.endX - 2;
   return true;
 }
 
-/** Koziolkowanie w powietrzu: obrot rozpedza sie w strone upadku. */
-export function tumbleInAir(s) {
+/** Krok przewracajacego sie ciala. along: wiatr pod stok, up: prad w gore. Zwraca true w chwili pierwszego dotkniecia sniegu. */
+export function stepFall(s, along, up) {
+  const r = s.doll, { hill } = s, air = s.phase === 'flight', a = hill.floorSlope(s.x), { vx, vy } = r; // predkosc sprzed zderzenia
   s.fallT += DT;
-  s.fallSpin += (s.fallDir * 4.2 - s.fallSpin) * 1.6 * DT;
-  s.pitch += s.fallSpin * DT;
+  if (s.stopped === false) stepRagdoll(r, hill, air ? [-along * Math.cos(a), along * Math.sin(a) + up] : [0, 0]);
+  const k = air ? Math.exp(-s.fallT / 0.25) : 0; // tor prowadza najpierw stopy, a po chwili srodek ciala
+  if (air) { s.airTime += DT; s.x = r.com[0] - r.feet[0] * k; s.y = r.com[1] - r.feet[1] * k; s.vx = r.vx; s.vy = r.vy; } else { s.landedT += DT; s.slip *= Math.exp(-DT / 0.25); s.x = r.com[0] - s.slip; }
+  if (air && r.contact) { s.vx = vx; s.vy = vy; return true; }
+  if (air) return false;
+  const now = hill.floorSlope(s.x);
+  s.y = hill.floor(s.x); s.pitch = -now; s.bounce = Math.max(0, r.com[1] - s.y - 0.4);
+  s.v = Math.max(0, r.vx * Math.cos(now) - r.vy * Math.sin(now));
+  s.load += (1 + r.hit * 0.35 - s.load) * Math.min(1, (r.hit > 0 ? 200 : 9) * DT);
+  if (s.stopped === false && (r.calm > STILL || s.landedT > LONGEST)) { s.stopped = true; s.v = 0; }
+  if (s.stopped !== false) { s.v = 0; if (s.landedT > 2) s.done = true; }
+  return false;
 }
-
-/** Cialo na sniegu: najpierw toczy sie i mocno hamuje, potem sunie. Zwraca wspolczynnik tarcia. */
-export function tumbleOnSnow(s, flat) {
-  s.fallT += DT;
-  const rolling = Math.max(0, 1 - s.landedT / 1.6) * Math.min(1, s.v / 12);
-  s.fallSpin += (s.fallDir * rolling * Math.min(7, s.v * 0.3) - s.fallSpin) * 5 * DT;
-  s.roll += s.fallSpin * DT;
-  if (rolling === 0) { const lying = Math.round(s.roll / (2 * Math.PI)) * 2 * Math.PI; s.roll += (lying - s.roll) * 4 * DT; }
-  return 0.42 + 0.16 * rolling + (flat ? 0.2 : 0);
-}
-
-export const slideForce = (friction, angle) => friction * G * Math.cos(angle);

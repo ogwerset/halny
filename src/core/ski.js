@@ -1,9 +1,9 @@
 // Ugiecie nart w metrach wzgledem buta, plus w gore. Czyta stan skoku i nigdy w nim nie pisze.
 // Kazdy koniec to tlumiona sprezyna: sily podajemy od razu jako ugiecie, ktore by utrzymaly.
-import { DT, TUNING } from './tuning.js';
+import { DT, RAD } from './tuning.js';
 import { clamp } from './hill.js';
 
-const TAU = Math.PI * 2, FLOW = 26; // m/s, typowa predkosc lotu na duzej skoczni
+const TAU = Math.PI * 2, FLOW = 26, FULL = 34 * RAD; // m/s i kat natarcia ze zwyklego lotu na duzej skoczni
 
 export const SKI = {
   tip: { hz: 6.2, damping: 0.13, limit: 0.15 },  // Hz, ulamek tlumienia krytycznego, m
@@ -34,7 +34,7 @@ function pull(s, side, part) {
   const tip = part === 'tip', p = PHASE[side] + (tip ? 0 : 1.9), hz = SKI[part].hz;
   if (s.phase === 'flight') {
     const speed = Math.hypot(s.vx, s.vy), flow = (speed / FLOW) ** 2;
-    const angle = clamp(s.attack / TUNING.bestAttack, -0.8, 1.6);
+    const angle = clamp(s.attack / FULL, -0.8, 1.6);
     const air = SKI.airMax * Math.tanh((flow * angle) / SKI.airMax) * (0.55 + 0.45 * s.open);
     const lost = Math.min(1, Math.abs(s.balance)), off = Math.min(12, Math.abs(s.windNow - s.wind.mean) + Math.abs(s.windUp) * 0.3);
     const rough = (SKI.calm + SKI.shake * lost ** 2 + SKI.gust * off) * Math.min(1.6, speed / FLOW) * (tip ? 1 : 0.4);

@@ -22,7 +22,8 @@ const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na sni
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
 const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowaniem
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
-const EARLY = 1.2; // s przed progiem: wczesniejsze klikniecie albo puszczenie nie marnuje wybicia
+const EARLY = 1.2; // s przed progiem: wczesniejsze puszczenie spacji to jeszcze nie wybicie
+const LAND_FROM = 2; // s przed ziemia: wczesniejsze klikniecie nie zaczyna ladowania
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
 const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
@@ -88,13 +89,14 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       // odruch tuz za progiem zmienia ocene wybicia, dlatego takze push w locie
       if (mode === 'play' && (ev.type === 'takeoff' || (ev.type === 'push' && jump.phase === 'flight'))) ui.hud.takeoff(jump);
       if (mode === 'play' && ev.type === 'tricked') { ui.hud.trick(jump); excitement = Math.min(1, excitement + 0.35); }
+      if (mode === 'play' && ['takeoff', 'touchdown', 'trick', 'tricked'].includes(ev.type)) input.center(); // ster zaczyna od zera
       for (const m of modules()) m.event(ev);
     }
   }
   /** Rosnie, odkad skok jest rozstrzygniety: ustany za linia upadku albo lezy na sniegu. */
   const settle = (dt) => { if (jump.safe || jump.phase === 'crash') wait += dt; };
   function play(dt) {
-    simulate(dt, input.lean, input.steer);
+    simulate(dt, (d) => (jump.phase === 'flight' ? input.lever(d) : input.lean(d)), input.steer);
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
@@ -230,24 +232,24 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'restart' && !contest) return train();
     if (main && wait > 0.4) return finish(); // nie trzeba czekac, skok jest rozstrzygniety
     if (what === 'wind' && !contest && phase === 'gate') { paused = true; return ui.wind(save, hill, store, { back: train, jump: train }); }
-    if (what === 'let') { // puszczenie: w trudnym sterowaniu to jest wybicie
-      if (!jump.pro || jump.loadT === null) return;
-      if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > EARLY) return unload(jump);
-      return push(jump);
+    const toEdge = phase === 'inrun' ? jump.u / Math.max(jump.v, 1) : 0;
+    if (what === 'let') { // puszczenie spacji to wybicie, a wysoko na rozbiegu tylko wyjscie z przysiadu
+      if (jump.loadT === null || jump.pushT !== null) return;
+      if (toEdge > EARLY) unload(jump); else push(jump);
+      return;
     }
     if (what === 'gate' && phase === 'flight' && jump.arcade && !jump.pro) return trick(jump, v < 0 ? 'left' : 'right');
     if (what === 'gate' && !contest && phase === 'gate') {
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate + v));
       return startTraining(jump.wind, gate, jump.clock);
     }
-    if (main && phase === 'gate') { release(jump); contest?.started(); if (jump.pro) input.center(); }
-    else if (main && phase === 'inrun' && jump.pro) load(jump);
-    else if (main && phase === 'flight' && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) gust(jump);
-    else if (main && (phase === 'inrun' || (phase === 'flight' && jump.pushT === null && jump.airTime < 0.1))) {
-      // przypadkowe drugie klikniecie zaraz po starcie nie marnuje wybicia
-      if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > EARLY) return;
-      push(jump); input.center();
-    } else if (phase === 'flight' && ['main', 'telemark', 'parallel'].includes(what) && !(what === 'main' && jump.arcade && timeToGround(jump) > BLOW)) prepareLanding(jump, what === 'parallel' ? 'parallel' : 'telemark');
+    if (main && phase === 'gate') { release(jump); load(jump); input.center(); contest?.started(); }
+    // kto nie trzymal przysiadu, tuz przed progiem wybija sie samym wcisnieciem
+    else if (main && phase === 'inrun') { if (toEdge > EARLY || jump.loadT !== null) load(jump); else push(jump); }
+    else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < 0.1) push(jump);
+    else if (phase !== 'flight') return;
+    else if (main && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) gust(jump);
+    else if (['main', 'telemark', 'parallel'].includes(what) && timeToGround(jump) < LAND_FROM) prepareLanding(jump, what === 'parallel' ? 'parallel' : 'telemark');
   }
   const input = createInput(canvas, act);
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');

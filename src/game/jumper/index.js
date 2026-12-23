@@ -19,7 +19,7 @@ export function createJumper(assets, look = {}) {
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
   let body = null, folds = null, outfit = null, looks = { ...look }, last = null, face = [];
-  const at = new THREE.Vector3(), rest = new THREE.Vector3(), turn = new THREE.Quaternion(), back = new THREE.Quaternion();
+  const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const ready = assets.loadModel(FILE).then(({ scene }) => {
     outfit = dress(scene, looks);
@@ -39,26 +39,24 @@ export function createJumper(assets, look = {}) {
     AXIS.set(Math.cos(f.pitch), Math.sin(f.pitch), 0);
     root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn));
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
-    tumble.from(f, bank);
-  }
-  /** Wypiete narty jada po stoku same, reszta modelu zostaje przy ciele. */
-  function freeSkis() {
-    back.copy(root.quaternion).invert();
-    for (const l of body.legs) {
-      tumble.ski(l.side, at, turn);
-      l.q.ski.copy(back).multiply(turn); l.under.copy(at).sub(root.position).applyQuaternion(back);
-    }
-    body.moveSkis();
   }
   function place(frame, dt) {
-    last = frame;
+    const before = last; last = frame;
+    if (body && frame.fall) {
+      if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
+      tumble.place(root, body, frame, dt); folds.update(); attach();
+      return;
+    }
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();
     if (!body) { root.updateMatrixWorld(); return; }
     const { pose } = motion;
     body.solve(pose, frame.ski); folds.update();
-    if (frame.fall) { tumble.place(root, body, frame, dt); if (tumble.loose.L) freeSkis(); }
-    else if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
-    if (!frame.fall && frame.phase === 'flight') wheel(frame);
+    if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
+    if (frame.phase === 'flight') wheel(frame);
+    attach();
+  }
+  /** Punkty zaczepienia dla kamer, sniegu spod nart i oddechu. */
+  function attach() {
     head.position.copy(body.point('head', HEAD, at)); mouth.position.copy(body.point('head', MOUTH, at));
     for (const [side, s] of SIDES) for (const [key, [i, x, y]] of Object.entries(ENDS)) sockets[`${key}${side}`].position.copy(body.point(`ski_${side}_${i}`, rest.set(x, y, 0.12 * s), at));
     root.updateMatrixWorld();
@@ -69,10 +67,9 @@ export function createJumper(assets, look = {}) {
     get body() { return body; },
     setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
     setHeadVisible(on) { for (const o of face) o.visible = on; },
-    /** Stok potrzebny tylko wypietym nartom. */
-    setHill(hill) { tumble.setHill(hill); tumble.reset(); },
-    update(dt, frame) { if (!frame.fall) tumble.reset(); motion.update(dt, frame); place(frame, dt); },
-    snap(frame) { tumble.reset(); motion.snap(frame); place(frame, 0); },
+    setHill() { tumble.reset(); },
+    update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
+    snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},
     dispose() { disposeTree(root); },
   };

@@ -24,6 +24,7 @@ export const POSES = {
   stoi: pose({ hipY: 0.97, out: 36, fore: 0, bend: 0, torso: 90 }),
   belka: pose({ hipX: -0.5, hipY: 0.36, torso: 102, bend: -13, head: 98, arm: 2, fore: 12, out: 22, com: -0.3 }),
   dojazd: pose({ hipX: -0.2, hipY: 0.572, torso: 18, bend: -22, head: 63, arm: -5, fore: 26, out: 8, stance: 0.13, com: 0.07 }),
+  wysoko: pose({ hipX: -0.17, hipY: 0.66, torso: 32, bend: -18, head: 70, arm: -3, fore: 20, out: 12, stance: 0.13, com: 0.07 }), // rozbieg bez glebokiego przysiadu
   wybicie: pose({ hipX: 0.17, hipY: 0.93, torso: 46, bend: -2, head: 68, arm: 4, fore: 6, out: 13, com: 0.2 }),
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
   lot: pose({ torso: 13, bend: 9, head: 54, arm: 3, fore: -2, out: 19, stance: 0.25, v: 14.5, edge: 13, knees: 2 }),
@@ -35,9 +36,6 @@ export const POSES = {
   radosc: pose({ hipY: 0.95, split: 0.08, stance: 0.15, torso: 92, bend: 2, head: 96, arm: [8, 158], fore: [22, 20], out: [20, 24], com: 0.03 }),
   // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
   salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),
-  // upadki
-  machanie: pose({ hipX: -0.08, hipY: 0.86, stance: 0.22, torso: 64, bend: 6, head: 84, arm: [70, 40], fore: 24, out: 70, v: 10, edge: 6, com: 0 }),
-  lezy: pose({ hipX: 0.02, hipY: 0.93, stance: 0.2, split: 0.2, torso: 86, bend: 4, head: 88, arm: [120, 34], fore: [34, 40], out: [48, 60], v: 6, heel: [24, 10], com: 0 }),
 };
 export const KEYS = Object.keys(POSES.stoi);
 
@@ -48,18 +46,18 @@ export function mixPoses(a, b, k, out = {}) {
 }
 
 /** Nogi w locie: prawie proste (kolano ok. 168 stopni) i oparte o najwieksze zgiecie w kostce, wiec pieta schodzi z narty. */
-const STRAIGHT = 0.815, BENT = 6, DORSI = 50;
+const STRAIGHT = 0.815, BENT = 6, DORSI = 50, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
 /**
  * Lot: caly uklad ciala wynika z kata cialo-narty, ktory liczy fizyka i ktorym steruje gracz.
  * Zaraz po wybiciu cialo jest wyprostowane i wysoko, potem kladzie sie na nartach. body w stopniach, open: rozlozenie V 0..1.
  */
 export function flightPose(body, open, out = {}) {
-  const high = Math.max(0, body - 12);
   mixPoses(POSES.wybicie, POSES.lot, open, out);
-  out.legA = Math.max(18, 23 + body * 0.68); out.legR = STRAIGHT;
+  const up = body - LOW, high = Math.max(0, up);
+  out.legA = Math.max(9, body + 1); out.legR = STRAIGHT;
   out.heelL = out.heelR = Math.max(0, DORSI + BENT - out.legA);
-  out.torso = Math.max(3, 4 + body * 0.82 - high * 0.3);
+  out.torso = Math.max(-9, -4 + up * 0.3 + high * high * 0.0097); // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
   out.head = Math.min(80, 50 + out.torso * 0.36);
   return out;
 }
-Object.assign(POSES.lot, flightPose(12, 1));
+Object.assign(POSES.lot, flightPose(16, 1));

@@ -1,7 +1,6 @@
 // Kontakt ze sniegiem i odjazd do linii upadku. Wynik zawsze wynika ze stanu skoku, nigdy z losowania.
 import { clamp } from './hill.js';
 import { smooth } from './aero.js';
-import { tumbleOnSnow, slideForce } from './fall.js';
 import { trickDone } from './arcade.js';
 import { sideOnSnow } from './pro.js';
 import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RHO, TUNING } from './tuning.js';
@@ -30,7 +29,7 @@ export function touchDown(s) {
   s.y = s.hill.floor(s.x);
   s.distance = Math.round(s.hill.distanceAt(s.x) * 2) / 2;
   s.load = 1 + vn * 1.1;
-  s.pitch = -a;
+  s.dip = 0; s.dipV = 0.72 * vn; // reszte przejmuja kostki i wygiete narty
   if (s.fall) return null;
   if (s.trick && trickDone(s) < ARCADE_TUNING.done) return 'trick';
   if (!s.landing || s.landT < TUNING.minPrep) return 'unprepared';
@@ -40,35 +39,38 @@ export function touchDown(s) {
   s.strain = Math.min(strain, 1);
   if (strain >= 1) return 'impact';
   // im blizej granicy, tym mocniej rzuca skoczkiem; strona wynika z tego, jak lecial
-  const side = s.balance + 0.3 * s.spin >= 0 ? 1 : -1, kick = s.soft ? s.soft.kickback : 1;
-  s.balance = clamp(0.4 * s.balance + side * 0.3 * kick * strain ** 2, -0.8, 0.8);
-  s.spin = side * TUNING.landingKick * kick * strain ** 2;
+  // miekkie ladowanie nogi przejmuja w calosci
+  const side = s.balance + 0.3 * s.spin >= 0 ? 1 : -1, kick = (s.soft ? s.soft.kickback : 1) * clamp((strain - 0.3) / 0.7, 0, 1) ** 2;
+  s.balance = clamp(0.4 * s.balance + side * 0.3 * kick, -0.8, 0.8);
+  s.spin = side * TUNING.landingKick * kick;
   s.side *= 0.6; s.sideSpin *= 0.6;
   return null;
+}
+
+/** Nogi przejmuja predkosc uderzenia jak amortyzator: siad, lekkie odbicie i spokoj. */
+function bendLegs(s) {
+  const w = 2 * Math.PI * TUNING.legsHz;
+  s.dipV -= (w * w * s.dip + 2 * TUNING.legsDamping * w * s.dipV) * DT; s.dip += s.dipV * DT;
+  if (s.dip > TUNING.legsMax) { s.dip = TUNING.legsMax; s.dipV = Math.min(0, s.dipV); }
 }
 
 /** Zwraca true, gdy skoczek stracil rownowage na odjezdzie. */
 export function stepOutrun(s) {
   s.landedT += DT;
+  bendLegs(s);
   const { hill } = s, a = hill.floorSlope(s.x), flat = s.x > hill.flatX - 5;
-  const braking = s.fall ? tumbleOnSnow(s, flat) : flat ? 0.32 : 0.05;
+  const braking = flat ? 0.32 : 0.05;
   const before = s.v;
-  s.v += (G * Math.sin(a) - slideForce(braking, a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
+  s.v += (G * Math.sin(a) - braking * G * Math.cos(a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
   if (before > 0 && s.v <= 0.3) { s.v = 0; s.stopped = true; }
   // poza zbudowanym wybiegiem teren hamuje sam, wiec nikt nie jedzie w nieskonczonosc
   s.x += s.v * Math.cos(a) * DT;
   if (s.x > hill.endX - 3 && s.distance < hill.distanceAt(hill.endX) - 20) s.x = hill.endX - 3;
-  if (s.fall === 'blown' && s.x > -0.6) { // zatrzymuje sie na progu, nie spada z niego drugi raz
-    s.x = -0.6;
-    if (s.v > 0.3) s.stopped = true;
-    s.v = 0;
-  }
   s.y = hill.floor(s.x);
   const bend = (hill.floorSlope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
   s.load += (Math.cos(a) - (s.v * s.v * Math.min(0, Math.max(-0.05, bend))) / G - s.load) * Math.min(1, 9 * DT);
-  s.pitch = -a + (s.fall ? s.roll : 0);
+  s.pitch = -a;
   if ((s.v === 0 && s.landedT > 2) || s.landedT > 16) s.done = true;
-  if (s.fall) return false;
   if (!s.safe && s.x > hill.fallLine && s.landedT > 1.5) s.safe = true;
   return balanceOnSnow(s);
 }

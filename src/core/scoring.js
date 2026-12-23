@@ -44,7 +44,7 @@ export function judgeJump(s, rng, baseGate = s.gate) {
     style, ...p, wind,
     speed: s.takeoffSpeed * 3.6, takeoff: s.takeoff, tau: s.tau, landing: s.landing, fall: s.fall,
     airTime: s.airTime, height: s.maxHeight, impact: s.impact, landT: s.landT, sway: s.sway,
-    ...(s.pro ? { power: s.power, held: s.loadT === null || s.pushT === null ? 0 : s.pushT - s.loadT, ride: s.scrape } : {}), ...(tricks.length ? { tricks: [...tricks], trickPts } : {}),
+    ...(tricks.length ? { tricks: [...tricks], trickPts } : {}),
     total: r1(Math.max(0, p.distancePts + style + p.windPts + p.gatePts + trickPts)),
   };
 }

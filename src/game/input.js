@@ -1,7 +1,7 @@
-// Klawiatura, mysz i dotyk daja ten sam wynik: lean i steer (-1..1) oraz akcje. 'let' to puszczenie spacji, przycisku albo palca.
+// Klawiatura, mysz i dotyk daja ten sam wynik: lever (pochylenie w locie, zostaje tam, gdzie je zostawisz), lean (przeciwwaga na sniegu), steer (w bok) i akcje. 'let' to puszczenie spacji, przycisku albo palca.
 import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
-import { keyLean } from './keys.js';
+import { keyLean, keyLever } from './keys.js';
 
 export function createInput(canvas, act) {
   const held = new Set();
@@ -11,15 +11,15 @@ export function createInput(canvas, act) {
     let key = 0, dir = 0, since = 0;
     return {
       reset() { key = 0; },
-      read(dt) {
+      read(dt, move = keyLean) {
         const now = (plus.some((k) => held.has(k)) ? 1 : 0) - (minus.some((k) => held.has(k)) ? 1 : 0);
         since = now === dir ? since + dt : 0; dir = now;
-        return (key = keyLean(key, dir, since, dt));
+        return (key = move(key, dir, since, dt));
       },
     };
   };
   const along = axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']), across = axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']);
-  const pull = (d) => { const v = d / (innerHeight * 0.16); return clamp(Math.sign(v) * Math.max(0, Math.abs(v) - 0.04), -1, 1); };
+  const pull = (d) => { const v = d / (innerHeight * 0.2); return clamp(Math.sign(v) * Math.max(0, Math.abs(v) - 0.04), -1, 1); };
   addEventListener('keydown', (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -59,9 +59,10 @@ export function createInput(canvas, act) {
     get device() { return device; },
     /** Czy gracz trzyma spacje, Enter, przycisk myszy albo palec na ekranie. */
     get holding() { return pressed || held.has('Space') || held.has('Enter'); },
-    /** Punkt zerowy myszy ustawiamy w chwili wybicia. */
+    /** Dzwignia i mysz od zera: na progu, po figurze i po ladowaniu. */
     center() { originY = y; originX = x; along.reset(); across.reset(); },
     lean(dt) { const key = along.read(dt); return device === 'key' ? key : pull(y - originY); },
+    lever(dt) { const key = along.read(dt, keyLever); return device === 'key' ? key : pull(y - originY); },
     /** W bok: -1 lewo, 1 prawo. */
     steer(dt) { const key = across.read(dt); return device === 'key' ? key : pull(x - originX); },
   };

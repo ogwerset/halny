@@ -28,7 +28,7 @@ export const showSettings = (screen, save, change, back, picture) => {
     hints: (v) => { save.hints = v === 'true'; press(screen.root, 'hints', v); change(); },
   }, back);
   screen.pick($('[data-do=quality][aria-pressed=true]', screen.root));
-  const HOW = { simple: 'Proste: jedna oś balansu i wybicie jednym naciśnięciem.', hard: 'Trudne: balans w dwóch osiach przez cały skok, wybicie na trzymanie.', normal: 'Normalna: jak na prawdziwej skoczni.', arcade: 'Arcade: wyżej, salta zamiast upadków w locie i podmuch na spację.' };
+  const HOW = { simple: 'Proste: wybicie i pochylenie.', hard: 'Trudne: dochodzą boki, krótsze wybicie bez paska i ciaśniejsze granice.', normal: 'Normalna: jak na prawdziwej skoczni.', arcade: 'Arcade: wyżej, salta zamiast upadków w locie i podmuch na spację.' };
   function how() { $('#jak', screen.root).textContent = `${HOW[save.control]} ${HOW[save.physics]}`; $('#klawisze', screen.root).innerHTML = controls(modeOf(save)); }
   how();
   const out = () => { $('output', screen.root).textContent = `${Math.round(save.assist * 100)}%`; };

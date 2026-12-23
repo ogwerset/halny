@@ -109,21 +109,31 @@ async function selection() {
   await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z chorym wiatrem', !missed.length, missed.join());
   errors.push(...g.errors); await g.close();
 }
-/** Trudne sterowanie z prawdziwych klawiszy i myszy: trzymanie i puszczenie, dwie osie, a w arcade beczka i podmuch. */
+/** Nowe sterowanie z prawdziwych klawiszy i myszy: przysiad i puszczenie, dzwignia, ktora zostaje, boki w trudnym, a w arcade beczka i podmuch. */
 async function modes() {
-  const g = await openGame({ save: { control: 'hard' } }), { page } = g, jump = () => page.evaluate(() => { const j = __halny.jump; return { phase: j.phase, load: j.loadT, push: j.pushT, side: j.side, steer: j.steer, power: j.power, lean: j.lean, trick: j.trick?.kind ?? null, gusts: j.gusts, gustT: j.gustT, landing: j.landing }; });
-  await page.evaluate(() => __halny.setSeed(5)); await press(g, 'Enter'); await g.tick(3); await press(g, 'Space'); await g.tick(60);
-  await page.keyboard.down('ArrowRight'); await g.tick(12); let j = await jump(); check('strzalka w prawo przechyla na rozbiegu', j.steer > 0.3 && j.side > 0, j.side.toFixed(2)); await page.keyboard.up('ArrowRight');
-  await page.keyboard.down('Space'); await g.tick(6); j = await jump(); await page.keyboard.up('Space'); const early = await jump(); check('za wczesne puszczenie nie marnuje wybicia', j.load !== null && early.load === null && early.push === null);
-  await g.tick(4000, "j.phase==='inrun'&&j.u/Math.max(j.v,1)<0.95"); await page.keyboard.down('Space'); await g.tick(4000, "j.u/Math.max(j.v,1)<0.27"); await page.keyboard.up('Space'); await g.tick(30); j = await jump();
-  check('trzymanie i puszczenie daje pelne wybicie', j.phase === 'flight' && j.power > 0.95, j.power.toFixed(2));
-  await page.evaluate(() => { __halny.act('restart'); }); await g.tick(3); await page.mouse.click(600, 300); await g.tick(60); await page.mouse.move(700, 300, { steps: 4 }); await g.tick(5); j = await jump(); check('mysz w prawo tez', j.steer > 0.3, j.steer.toFixed(2));
-  errors.push(...g.errors); await g.close();
-  const a = await openGame({ save: { physics: 'arcade' } }), b = () => a.page.evaluate(() => { const j = __halny.jump; return { trick: j.trick?.kind ?? null, done: j.tricks.join(), gusts: j.gusts, landing: j.landing, x: j.x, phase: j.phase }; });
-  await a.page.evaluate(() => __halny.setSeed(5)); await press(a, 'Enter'); await a.tick(3); await press(a, 'Space'); await a.tick(4000, "j.phase==='inrun'&&j.u/Math.max(j.v,1)<0.27"); await press(a, 'Space'); await a.tick(4000, "j.airTime>0.8");
-  j = await b(); check('idealne wybicie w arcade daje podmuch', j.gusts === 1); await press(a, 'ArrowLeft'); await a.tick(2); j = await b(); check('strzalka w bok robi beczke', j.trick === 'left');
-  await a.tick(70); j = await b(); check('figura laduje podmuch', j.done === 'left' && j.gusts === 2, `${j.gusts}`); await press(a, 'Space'); j = await b(); check('spacja wysoko odpala podmuch, a nie laduje', j.gusts === 1 && j.landing === null);
-  errors.push(...a.errors); await a.close();
+  const jump = (g) => g.page.evaluate(() => { const j = __halny.jump; return { phase: j.phase, load: j.loadT, push: j.pushT, tau: j.tau, side: j.side, steer: j.steer, lean: j.lean, trick: j.trick?.kind ?? null, done: j.tricks.join(), gusts: j.gusts, landing: j.landing, takeoff: j.takeoff }; });
+  const start = async (g) => { await g.page.evaluate(() => __halny.setSeed(5)); await press(g, 'Enter'); await g.tick(3); await g.page.keyboard.down('Space'); await g.tick(30); };
+  const edge = (t) => `j.phase==='inrun'&&j.u/Math.max(j.v,1)<${t}`;
+  async function plain() {
+    const g = await openGame({}), k = g.page.keyboard; await start(g); let j = await jump(g); check('trzymana spacja: start i przysiad', j.phase === 'inrun' && j.load !== null);
+    await k.up('Space'); j = await jump(g); check('za wczesne puszczenie nie marnuje wybicia', j.load === null && j.push === null); await k.down('Space');
+    await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(30); j = await jump(g); check('puszczenie na progu to pelne wybicie', j.phase === 'flight' && j.takeoff > 0.9, j.takeoff.toFixed(2));
+    await k.down('ArrowUp'); await g.tick(18); await k.up('ArrowUp'); await g.tick(2); const a = await jump(g); await g.tick(30); const b = await jump(g); check('pochylenie zostaje po puszczeniu strzalki', a.lean < -0.25 && a.lean === b.lean, `${a.lean.toFixed(2)}`);
+    await press(g, 'Space'); await g.tick(2); j = await jump(g); check('spacja wysoko w locie nie zaczyna ladowania', j.landing === null);
+    await g.tick(4000, "j.phase==='flight'&&j.airTime>1&&(()=>{const a=j.hill.slope(Math.max(j.x,1)),c=-(j.vy+j.vx*Math.tan(a));return c>.2&&j.height/c<.6})()"); check('pasek ladowania widoczny', await g.page.isVisible('#h-timing')); await press(g, 'Space'); j = await jump(g); check('spacja przed ziemia to telemark', j.landing === 'telemark');
+    await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await g.page.mouse.move(600, 200); await g.page.mouse.down(); await g.tick(4000, edge(0.27)); await g.page.mouse.up(); await g.tick(30); j = await jump(g); await g.page.mouse.move(600, 150, { steps: 4 }); await g.tick(4); const m = await jump(g); check('mysz: przycisk to przysiad i wybicie, ruch to pochylenie', j.takeoff > 0.9 && m.lean < -0.3, `${j.takeoff.toFixed(2)}, ${m.lean.toFixed(2)}`);
+    errors.push(...g.errors); await g.close();
+  }
+  async function hard() {
+    const g = await openGame({ save: { control: 'hard' } }), k = g.page.keyboard; await start(g); await g.tick(4000, edge(0.24)); await k.up('Space'); await g.tick(40); check('trudne: bez paska wybicia', !(await g.page.isVisible('#h-timing')));
+    const from = (await jump(g)).side; await k.down('ArrowRight'); await g.tick(18); const j = await jump(g); await k.up('ArrowRight'); check('trudne: strzalka w prawo przechyla', j.steer > 0.3 && j.side > from + 0.1, `${from.toFixed(2)} -> ${j.side.toFixed(2)}`); errors.push(...g.errors); await g.close();
+  }
+  async function arcade() {
+    const g = await openGame({ save: { physics: 'arcade' } }), k = g.page.keyboard; await start(g); await g.tick(4000, edge(0.26)); await k.up('Space'); await g.tick(4000, 'j.airTime>0.8');
+    let j = await jump(g); check('idealne wybicie w arcade daje podmuch', j.gusts === 1); await press(g, 'ArrowLeft'); await g.tick(2); j = await jump(g); check('strzalka w bok robi beczke', j.trick === 'left');
+    await g.tick(70); j = await jump(g); check('figura laduje podmuch', j.done === 'left' && j.gusts === 2, `${j.gusts}`); await press(g, 'Space'); j = await jump(g); check('spacja wysoko odpala podmuch, a nie laduje', j.gusts === 1 && j.landing === null); errors.push(...g.errors); await g.close();
+  }
+  await Promise.all([plain(), hard(), arcade()]);
 }
 const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
 if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); }

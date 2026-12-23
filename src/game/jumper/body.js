@@ -129,9 +129,19 @@ export function createBody(rig) {
       for (const l of legs) for (const x of [SKI.tail, 0, SKI.tip - 0.3]) { a.set(x, 0, 0).applyQuaternion(l.q.ski).add(l.under); deep = Math.max(deep, -air - fall * a.x - a.y); }
       return deep;
     },
-    /** Narty odpiete od butow: wystarczy zmienic q.ski i under. */
-    moveSkis() {
-      for (const l of legs) { for (let i = 0; i < 8; i++) turns[`ski_${l.side}_${i}`] = l.q.ski; places[`ski_${l.side}_3`].copy(l.ski).applyQuaternion(l.q.ski).add(l.under); }
+    // wywrotka: cialo dostaje gotowe polozenia stawow z fizyki
+    rest: Object.fromEntries([['upperarm', 'forearm'], ['forearm', 'hand']].map(([a, b]) => [a, Object.fromEntries(SIDES.map(([s]) => [s, V().subVectors(at(`${b}_${s}`), at(`${a}_${s}`))]))])),
+    /** Obroty uda i golenia z trzech punktow; forward rozstrzyga, gdzie jest przod prostego kolana. */
+    legFrom(side, hip, knee, ankle, forward) {
+      const l = legs[side === 'L' ? 0 : 1];
+      a.subVectors(hip, ankle).normalize(); pole.copy(knee).sub(ankle).addScaledVector(a, -pole.dot(a)).addScaledVector(forward, 0.04); pole.addScaledVector(a, -pole.dot(a)).normalize(); l.hinge.crossVectors(pole, a);
+      l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = V().subVectors(hip, knee).angleTo(V().subVectors(ankle, knee)) * DEG;
+      return { thigh: bone(l, 'thigh', hip, knee).clone(), shin: bone(l, 'shin', knee, ankle).clone(), hinge: l.hinge };
+    },
+    skiPlace(side, q, under) { const l = legs[side === 'L' ? 0 : 1]; l.q.ski.copy(q); l.under.copy(under); return V().copy(l.ski).applyQuaternion(q).add(under); },
+    show(next, spots) {
+      Object.assign(turns, next); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
+      for (const b of chain) turns[b.name] = turns[`ski_${b.side}_3`];
       rig.turn(turns); rig.write(places);
     },
     /** Punkt ciala po ustawieniu, w ukladzie figury. */

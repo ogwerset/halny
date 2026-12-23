@@ -1,9 +1,10 @@
 // Komputerowy skoczek: steruje ta sama fizyka co gracz, bez zadnych ulatwien.
-import { TUNING, createJump, gust, release, push, prepareLanding, step, timeToGround, trick } from './physics.js';
+import { TUNING, createJump, gust, load, release, push, prepareLanding, roomAhead, roomBehind, step, timeToGround, trick } from './physics.js';
 import { calm } from './wind.js';
 import { clamp } from './hill.js';
 
 const LIMIT = 48000; // krokow, czyli 200 s
+export const BOLD = 0.62; // ulamek przedniej granicy, na ktorym leci wzorcowy skoczek
 const SPARE = 1.9;   // s do ziemi, od ktorych rywal w arcade odwazy sie na figure
 /** Figury rywala w arcade: im lepszy, tym wiecej, ale kazdy ma swoje. */
 const FIGURES = ['back', 'left', 'front', 'right'];
@@ -18,11 +19,11 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
   const g = () => (rng ? rng.gauss() : 0);
   const slack = 1 - skill;
   const tau = TUNING.pushIdeal + g() * (0.012 + slack * 0.08);
-  // stale odchylenie od najlepszej pozycji; na dlugich skoczniach ten sam blad kosztuje wiecej, wiec go skracamy
-  const aim = (g() * slack * 0.25 + slack * 0.3) * Math.sqrt(Math.min(1, 125 / hill.K));
+  // jak blisko przedniej granicy sie kladzie: lepszy smielej, slabszy zachowawczo, a czasem ktos przeszarzuje
+  const aim = clamp(BOLD - slack * 0.9 + g() * slack * 0.75, -0.3, 0.97);
   const landAt = clamp(0.56 + g() * (0.05 + slack * 0.3), 0.15, 0.95);
   const show = arcade && rng ? showFor(skill, rng) : [];
-  release(s);
+  release(s); load(s);
   return {
     jump: s,
     /** Ster na najblizszy krok. Po drodze sam sie wybija i przygotowuje ladowanie. */
@@ -36,7 +37,10 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
         if (next && !s.trick && left > SPARE) trick(s, next); else if (!s.trick && left < SPARE + 0.7 && left > 1) gust(s);
       }
       if (!s.trick && timeToGround(s) < landAt) prepareLanding(s, s.distance > hill.HS * 1.02 ? 'parallel' : 'telemark');
-      return clamp(-4.5 * (s.balance - aim) - 2 * s.spin, -1, 1);
+      const room = roomAhead(s);
+      if (wind.wild && !arcade) return clamp((roomBehind(s) - room) / 2 - 0.1 * aim, -1, 1);
+      if (room < 0.2) return clamp(0.45 - room, -1, 1); // wciska go na dzioby: caly do tylu
+      return clamp(-aim * (aim > 0 ? room : roomBehind(s)), -1, 1);
     },
   };
 }

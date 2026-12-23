@@ -3,17 +3,16 @@
 .hint { position:absolute; left:50%; top:var(--gora); transform:translateX(-50%); background:var(--pole); padding:.45em 1em; font-size:1.15em; font-weight:700; white-space:nowrap; } .hint kbd { margin-left:.95em; } .hint kbd:first-child { margin-left:0; } .hint .para { margin-left:.95em; } .hint .para kbd { margin-left:0; }
 .rywal .hint { left:var(--brzeg); transform:none; font-size:1em; }
 #hud > .wild { position:absolute; left:var(--brzeg); top:var(--gora); }
-/* wskaznik: szyna, zielone pole na srodku i poprzeczka. Ksztalt poprzeczki mowi to samo co kolor */
+/* wskaznik: przod na gorze, czerwone pola to granice, ktore przesuwa wiatr. Ksztalt poprzeczki mowi to samo co kolor */
 .gauge { position:absolute; left:calc(50% + 9.4em); top:50%; width:1.15em; height:13.5em; transform:translateY(-50%); background:var(--pole); }
-.gauge .rail { position:absolute; inset:.3em; background:var(--tor); overflow:hidden; } .gauge .ok { position:absolute; left:0; right:0; top:39%; height:22%; background:#2fbf82; }
+.gauge .rail { position:absolute; inset:.3em; background:var(--tor); overflow:hidden; } .gauge .rail i { position:absolute; left:0; right:0; background:var(--bad); } .gauge .gora { top:0; } .gauge .dol { bottom:0; }
 .gauge .pin { position:absolute; left:-.55em; right:-.55em; height:.42em; margin-top:-.21em; background:var(--tekst); box-shadow:0 0 0 .14em var(--pole); top:50%; transform:skewY(calc(var(--skos) / -2)); }
 .gauge[data-state=warn] .pin { background:var(--warn); left:-.9em; right:-.9em; height:.6em; margin-top:-.3em; } .gauge[data-state=danger] .pin { background:var(--bad); left:-1.25em; right:-1.25em; height:.9em; margin-top:-.45em; }
 .gauge span { position:absolute; left:2em; font-size:.9em; font-weight:700; white-space:nowrap; background:var(--pole); padding:.1em .5em; } .gauge span:first-of-type { top:0; } .gauge span:last-of-type { bottom:0; }
+/* trudne sterowanie: dochodza boki, wiec szyna robi sie polem */
+.gauge.pole { width:8.6em; } .gauge.pole .rail::before,.gauge.pole .rail::after { content:''; position:absolute; top:0; bottom:0; width:5%; background:var(--bad); z-index:1; } .gauge.pole .rail::before { left:0; } .gauge.pole .rail::after { right:0; } .gauge.pole span { left:9.6em; }
+.gauge.pole .pin, .gauge.pole[data-state] .pin { left:50%; right:auto; width:1.1em; height:1.1em; margin:-.55em 0 0 -.55em; transform:skewX(var(--skos)); } .gauge.pole[data-state=warn] .pin { width:1.4em; height:1.4em; margin:-.7em 0 0 -.7em; } .gauge.pole[data-state=danger] .pin { width:1.75em; height:1.75em; margin:-.87em 0 0 -.87em; }
 .timing { position:absolute; left:50%; bottom:18vh; transform:translateX(-50%) skewX(var(--skos)); width:22em; height:1.35em; background:var(--tor); box-shadow:0 0 0 .3em var(--pole); overflow:hidden; } .timing .zone { position:absolute; top:0; bottom:0; background:#2fbf82; } .timing .now { position:absolute; top:0; bottom:0; width:.4em; margin-left:-.2em; background:var(--tekst); }
-/* trudne sterowanie: pole widziane z gory, przod na gorze */
-.gauge.kolo { width:8.4em; height:8.4em; border-radius:50%; } .gauge.kolo::before { content:''; position:absolute; inset:.45em; border-radius:50%; background:var(--tor); } .gauge.kolo .ok { left:31%; top:31%; width:38%; height:38%; border-radius:50%; }
-.gauge.kolo .pin, .gauge.kolo[data-state] .pin { left:50%; right:auto; width:.95em; height:.95em; margin:-.47em 0 0 -.47em; transform:skewX(var(--skos)); } .gauge.kolo[data-state=warn] .pin { width:1.3em; height:1.3em; margin:-.65em 0 0 -.65em; } .gauge.kolo[data-state=danger] .pin { width:1.65em; height:1.65em; margin:-.82em 0 0 -.82em; }
-.timing.dlugi { width:30em; } .timing .trzymaj { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(90deg, var(--cichy) 0 .16em, transparent .16em .5em); } .timing .sila { position:absolute; top:28%; bottom:28%; background:var(--tekst); } .timing .sila[data-state=malo] { background:var(--cichy); } .timing .sila[data-state=dlugo] { background:var(--bad); }
 /* arcade */
 .podmuchy { position:absolute; left:50%; bottom:var(--dol); transform:translateX(-50%); display:flex; align-items:center; gap:.45em; background:var(--pole); padding:.5em .9em; font-weight:700; } .podmuchy b { margin-left:.4em; } .podmuchy i { width:1.5em; height:.95em; background:var(--tor); transform:skewX(var(--skos)); } .podmuchy i.pelny { background:var(--warn); }
 .plus { color:var(--warn); margin-left:.4em; }

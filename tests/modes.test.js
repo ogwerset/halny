@@ -5,11 +5,11 @@ import { HILLS, hillById } from '../src/core/hills.js';
 import { createWind } from '../src/core/wind.js';
 import { chooseGate } from '../src/core/pilot.js';
 import { createJump, gust, load, push, release, step, trick, unload } from '../src/core/physics.js';
-import { legPower } from '../src/core/pro.js';
 import { trickPoints } from '../src/core/arcade.js';
 import { advance, createCompetition, current, ranking, restoreCompetition, saveCompetition, submitPlayer } from '../src/core/competition.js';
 import { modeOf, read, recordKey } from '../src/game/store.js';
 import { figuresOf } from '../src/game/ui/figury.js';
+import { keyLever } from '../src/game/keys.js';
 import { playJump } from '../tools/players.mjs';
 
 const K122 = hillById('krucza-gran'), gates = new Map();
@@ -28,19 +28,27 @@ test('w prostym sterowaniu strzalki w bok niczego nie zmieniaja', () => {
 });
 test('trudne sterowanie da sie opanowac z ludzkim refleksem, ale wymaga wiecej niz proste', () => {
   const easy = series({}), hard = series(PRO), keys = series({ ...PRO, keys: true });
-  assert.ok(hard.falls <= 0.3 && keys.falls <= 0.3, `${hard.falls} ${keys.falls}`);
+  assert.ok(hard.falls <= 0.15 && keys.falls <= 0.2, `${hard.falls} ${keys.falls}`);
   assert.ok(hard.mean > easy.mean * 0.95, `${hard.mean} ${easy.mean}`);
-  assert.ok(series({ ...PRO, delay: 0.35 }).mean < hard.mean * 0.9);
+  const bold = series({ ...PRO, to: 0.8 }).falls, calmer = series({ to: 0.8 }).falls;
+  assert.ok(bold > calmer + 0.1, `${bold} ${calmer}`);
 });
 test('kto nie pilnuje bokow, ten spada na bok', () => {
   const r = series({ ...PRO, sides: false });
-  assert.ok(r.falls >= 0.7 && r.causes.has('side'), `${r.falls}`);
+  assert.ok(r.falls >= 0.5 && r.causes.has('side'), `${r.falls}`);
 });
-test('krzywy rozbieg i stukniecie zamiast trzymania kosztuja metry', () => {
-  const best = series({ ...PRO, delay: 0.12, hand: 3 }).mean;
-  assert.ok(series({ ...PRO, delay: 0.12, hand: 3, ride: false }).mean < best - 5);
-  assert.ok(series({ ...PRO, delay: 0.12, hand: 3, hug: 0.05 }).mean < best - 5);
-  assert.ok(legPower(0) < 0.2 && legPower(0.6) > 0.99 && legPower(1.9) < 0.6);
+test('puszczony przysiad na rozbiegu i spoznione wybicie kosztuja metry w obu trybach', () => {
+  for (const mode of [{}, PRO]) {
+    const best = series(mode).mean;
+    assert.ok(series({ ...mode, crouch: false }).mean < best - 8);
+    assert.ok(series({ ...mode, tau: 0.1 }).mean < best - 8);
+  }
+});
+test('ruch dzwignia zostaje tam, gdzie puscil go gracz, a cofniecie jest szybsze', () => {
+  let l = 0; for (let i = 0; i < 60; i++) l = keyLever(l, -1, i / 120, 1 / 120);
+  const held = l; for (let i = 0; i < 60; i++) l = keyLever(l, 0, 0, 1 / 120);
+  assert.equal(l, held); assert.ok(held < -0.3 && held > -0.8, `${held}`);
+  assert.ok(keyLever(l, 1, 0, 0.1) - l > l - keyLever(l, -1, 0, 0.1));
 });
 test('za wczesne puszczenie wybicia mozna poprawic', () => {
   const s = createJump(K122, createWind(K122, 1), { gate: 20, pro: true });

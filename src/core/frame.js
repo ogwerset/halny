@@ -1,8 +1,9 @@
 // Migawka skoku: jedyne, co widza skoczek, kamery, efekty, dzwiek, UI i powtorka.
 // Pola i jednostki opisuje docs/INTERFEJSY.md. Czego fizyka jeszcze nie liczy, dostaje wartosc neutralna.
-import { timeToGround } from './physics.js';
+import { roomAhead, roomBehind, timeToGround } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING } from './tuning.js';
+import { pointsFrom } from './ragdoll.js';
 
 const RIGID = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
 const FAR = 99;
@@ -14,18 +15,20 @@ export function frameOf(s, ski = RIGID) {
   const vx = gate ? 0 : landed ? s.v * Math.cos(slope) : s.vx, vy = gate ? 0 : landed ? -s.v * Math.sin(slope) : s.vy;
   return {
     t: s.t, phase, x: s.x, y: s.y, vx, vy, speed: Math.hypot(vx, vy),
-    pitch: s.pitch, spin: s.spin, body: s.body, vOpen: s.open, slope, attack: s.attack, gamma: s.gamma,
+    pitch: s.pitch + (flying ? s.flap : 0), spin: s.spin, body: s.body, vOpen: s.open, slope, attack: s.attack, gamma: s.gamma,
     lean: s.lean, balance: s.balance,
     pushed: s.pushT !== null, pushAge: s.pushT === null ? 0 : s.t - s.pushT, takeoff: s.takeoff,
     air: s.airTime, height: flying ? s.height : 0, ttg: flying ? timeToGround(s) : landed ? 0 : FAR,
     distance: s.distance, landing: s.landing, landAge: s.landT + s.landedT,
-    landedT: s.landedT, impact: s.impact, load: s.load, safe: s.safe,
+    landedT: s.landedT, impact: s.impact, dip: s.dip, load: s.load, safe: s.safe,
     wind: s.windNow, windUp: s.windUp,
     ski: { l: { ...ski.l }, r: { ...ski.r } },
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy) },
+    // upadek: polozenia wszystkich stawow wzgledem (x, y), free: wypiete narty, hit: predkosc uderzenia ciala w snieg w tym kroku, up: ile srodek ciala jest nad stokiem
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.hit, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], points: pointsFrom(s.doll, s.x, s.y) },
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
-    pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null, power: s.power,
+    pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
+    front: roomAhead(s), back: roomBehind(s),
     trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
   };
 }
@@ -42,6 +45,6 @@ export function mixFrames(a, b, k) {
   }
   const side = (p, q) => ({ tip: lerp(p.tip, q.tip, k), tail: lerp(p.tail, q.tail, k) });
   out.ski = { l: side(a.ski.l, b.ski.l), r: side(a.ski.r, b.ski.r) };
-  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k) } : { ...b.fall };
+  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)) } : { ...b.fall };
   return out;
 }
