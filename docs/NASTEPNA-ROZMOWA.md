@@ -1,48 +1,41 @@
 # Prompt na kolejną rozmowę
 
-Dopisz wynik pomiaru, jeśli go masz, i wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo.
+Uzupełnij nawiasy i wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo.
 
 ```text
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite).
 
 START
 - Aktualna wersja gry jest na main.
-- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md i zadania 27, 24, 25 i 26 w docs/zadania/. Te cztery robimy teraz, w tej kolejności.
+- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md i raporty 24-29 w docs/raporty/.
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
-MOJA OCENA
-1. Zawodnik ma dziwną i nienaturalną pozycję, szczególnie pośladki w najeździe i ramiona.
-2. Tekstury śniegu są brzydkie, źle działają i wyglądają nierealistycznie.
-3. Drzewa zasłaniają widok w niektórych kamerach.
-4. Drzewa dziwnie się glitchują podczas najazdu.
-5. Menu i belki z wynikami wyglądają zbyt AI-slopowo.
-6. Strzałka wiatru w niektórych widokach się glitchuje.
-7. Belka startowa do poprawy.
-8. Menu ma zjebane selektory.
-9. Zawodnik jest za mało pochylony na nartach i za mało się zmienia jego pozycja względem nart w locie. Fizyka wiatru i skoków ma być realistyczna, jak jest normalny wiatr.
-10. Jak jest wiatr chory, to ma być odklejka i więcej różnych animacji.
-11. Gra się zamula, nie działa tak płynnie, jak powinna.
-- Pomiar płynności z Maca (?pomiar=1): [wynik]
+MOJE DECYZJE
+- Styl menu i belek z wynikami: [A arkusz / B tablice / C telegazeta], uwagi: [...]
+- Odklejki do dopracowania (numery z docs/raporty/26-odklejki.jpg): [...], do wywalenia: [...]
+- Pomiar płynności z Ustawień: [wklej wynik]
+
+MOJA OCENA PO GRANIU
+- Sterowanie proste i trudne: [...]
+- Fizyka lotu, lądowania i upadków: [...]
+- Wygląd skoczka i skoczni: [...]
+- Dźwięk: [...]
 
 KOLEJNOŚĆ
-1. Płynność (zadanie 27).
-2. Zadanie 24, zaczynając od tego, co ma już znalezioną przyczynę: selektory, strzałka, drzewa przed kamerą, drzewa w najeździe. Potem pozycja w najeździe, śnieg razem z cieniem w paski i belka startowa, porównane ze zdjęciami z zawodów.
-3. Menu i belki z wynikami: 2-3 naprawdę różne plansze oparte na konkretnych wzorach. STOP, wybieram i mówię, czy reszta z punktów 1-2 jest ok.
-4. Lot jak w pomiarach (zadanie 25).
-5. Chory wiatr (zadanie 26): najpierw lista zachowań do wyboru, potem animacje.
-6. Pokaż przed i po, w ruchu, a nie tylko na zrzutach. STOP i czekasz na moją ocenę. Wywrotki (14) i ślady w śniegu (19) dopiero, gdy to przyjmę.
+1. Poprawki z mojej oceny. Jeśli pomiar pokazuje poniżej 60 klatek, płynność idzie pierwsza.
+2. Wybrany styl we wszystkich ekranach: menu, wynik, tabela, ustawienia, pauza, edytor wiatru. Zegary w trakcie skoku tylko tyle, żeby do niego pasowały.
+3. Wybrane odklejki dopracowane.
+4. Kibice (zadanie 18) i to, co zostało z 14, 19, 20 i 22.
+5. Pokaż przed i po, w ruchu. STOP i czekasz na moją ocenę.
 
 ZASADY
 - Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz. Sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zatrzymaj się i powiedz wprost, czego nie da się tak osiągnąć.
 - Halny to osobna gra. Deluxe Ski Jump 4 jest punktem odniesienia dla gatunku i wrażeń z gry, ale nie przenosimy z niego kodu, stałych fizyki, skoczni, modeli, tekstur, dźwięków, tekstów ani wyglądu ekranów. Zasoby tylko własne albo na licencji, która na to pozwala, ze spisem w docs/ZRODLA.md. Zdjęć referencyjnych nie wrzucaj do repo. Bez prawdziwych marek.
 - Nic nie kupuj i nie pobieraj modeli beze mnie. Robisz sam, bez dzielenia między agentów, dopóki się nie zgodzę.
-- src/core zmieniasz tylko w zadaniu 25, i tylko lot przy zwykłym wietrze. Testów nie wyłączaj ani nie rozluźniaj. Przed końcem: npm test, npm run build, npm run controls, npm run cup, npm run shots przed i po, npm run budget na wszystkich skoczniach.
-- Budżet na high: 200 wywołań rysowania, 1,5 mln trójkątów z cieniami. Ma działać płynnie na MacBooku M1.
+- Testów nie wyłączaj ani nie rozluźniaj. Przed końcem: npm test, npm run build, npm run controls, npm run cup, npm run budget na wszystkich skoczniach.
+- Budżet: na high 200 wywołań rysowania i 1,5 mln trójkątów z cieniami, na low 100 i 400 tys. Ma działać płynnie na MacBooku M1.
 - Commity i push na bieżąco, raport do docs/raporty/, roadmapa aktualna. Bez PR, dopóki nie poproszę.
-- Na koniec daj mi out/halny.html (npm run plik) i zaktualizuj grę pod tym samym linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
-
-PRZY OKAZJI
-- Przeliczniki za wiatr jak w FIS to zadanie 44. Przepisy i arkusze są już przeczytane i opisane, niczego ode mnie nie trzeba. Teraz tego nie rób.
+- Na koniec zaktualizuj grę pod tym samym linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
 Pisz po polsku, na „ty”, krótko i konkretnie.
 ```
@@ -61,4 +54,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Model „3D Male Base” z biblioteki Godota:** odpada, to prosta siatka low-poly. Szczegóły w ZRODLA.md.
 - **Wersja pod linkiem:** to `out/halny.html` z dopisanym `<meta name="claude:search">` po `<title>`. Strona blokuje `fetch()` i WebAssembly, dlatego `assets.js` czyta wbudowane pliki bez nich.
 - **Kupny model skoczka:** licencje sklepów wymagają zwykle, żeby gracz nie mógł wyjąć modelu z gry. W przeglądarce plik trafia do gracza, więc przed zakupem trzeba pisemnej zgody sprzedawcy.
-- **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to `?pomiar=1` na Macu Adama.
+- **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to „Zmierz płynność” w Ustawieniach na Macu Adama.
+- **Publikacje z PMC w paczce S3:** Adam odrzucił to pobranie. Nie ponawiaj, liczby do lotu są w ZRODLA.md i w `tests/flight.test.js`.
+- **Plansze menu:** kroje Arimo, Barlow Condensed i VT323 (wszystkie OFL) pobrane z npm tylko do plansz. W grze ich nie ma, wybrany trzeba dołożyć do `src/game/ui/pismo/` ze wpisem w `ZRODLA.json`.
+- **Budżet na niskiej jakości jest prawie wykorzystany:** 99 ze 100 wywołań. Nowe rzeczy sklejaj z istniejącymi siatkami.

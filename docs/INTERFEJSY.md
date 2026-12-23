@@ -20,7 +20,10 @@ src/core/
   frame.js        migawka skoku i mieszanie dwóch migawek
   ski.js          ugięcie nart (w 01 atrapa zwracająca zera)
   fall.js         przebieg upadku (w 01 obecne zachowanie)
-  physics.js hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
+  physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
+  ragdoll.js      ciało przy upadku: 19 punktów z masą, stawy, zderzenia
+  pro.js arcade.js   trudne sterowanie i figury
+  hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
   contest.js      przebieg konkursu i pucharu na ekranie
@@ -30,14 +33,17 @@ src/game/
   render.js       renderer, postprocess, poziomy jakości
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
-  cameras.js input.js store.js themes.js style.css
+  quality.js koszty.js   automat jakości i ile kosztuje każda część obrazu
+  looks.js clubs.js      wygląd skoczni jako dane, barwy klubów
+  cameras.js input.js store.js style.css
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
-  world/    index.js  kit.js  ground.js  anchors.js  snow.js  hill-build.js
-            forest.js  mountains.js  sky.js  lights.js  stadium.js  crowd.js
-  world/night/  nocna scena Kruczej Grani: masts.js (światło), lit.js (materiały), snow, inrun, arena, forest, people, sky, mountains
+            cloth.js (wygląd i ruch materiału)  moods.js (belka i reakcje po skoku)  wild.js (odklejki)
+  world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
+  world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
+            snow, inrun, arena, forest, sprites, people, sky, mountains
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
-  fx/       index.js
+  fx/       index.js  powder.js  flakes.js  tracks.js  points.js
   audio/    index.js
   ui/       zegary: tv.js  tv.css  wind-arrow.js  (tabelę rysuje standings.js)
             interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js  standings.js  hud.js  hud.css
@@ -79,12 +85,17 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `load` | nacisk na narty w wielokrotnościach ciężaru |
 | `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
 | `ski` | `{ l: { tip, tail }, r: { tip, tail } }`, ugięcie końców w metrach, plus w górę |
-| `fall` | `null` albo `{ cause, dir, t, spin, speed }` |
+| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
 | `u` | odległość do progu na rozbiegu |
+| `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |
+| `front`, `back` | ile miejsca zostało do przewrotu w przód i do zerwania na plecy |
+| `held` | ile sekund trwa przysiad na rozbiegu, `null` poza nim |
+| `pro`, `steer`, `side` | trudne sterowanie: czy włączone, ster na boki, przechył |
+| `arcade`, `trick`, `turn`, `barrel`, `tricks`, `gusts`, `boost` | arcade: czy włączona, trwająca figura, jej obrót, liczba udanych figur, zapas podmuchów i siła trwającego 0..1 |
 
 `fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe), `blown` (wiatr cofnął skoczka za próg). `fall.dir`: -1 przód, 1 tył.
 
-Pola, których fizyka jeszcze nie liczy (dziś tylko `ski`), `frameOf` wypełnia wartościami neutralnymi.
+Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi. Listę pól sprawdza `tests/frame.test.js`.
 
 ## JumpEvent
 
@@ -103,6 +114,9 @@ Pola, których fizyka jeszcze nie liczy (dziś tylko `ski`), `frameOf` wypełnia
 | `prepare` | `landing` |
 | `touchdown` | `impact`, `landing`, `distance` |
 | `fall` | `cause`, `dir` |
+| `load` | początek przysiadu |
+| `trick`, `tricked` | początek figury i figura dokręcona |
+| `boost` | podmuch pod narty |
 | `stop` | |
 
 `fall` przychodzi przed `touchdown`, także gdy upadek zaczyna się dopiero przy kontakcie. Moduł, który inaczej reaguje na upadek, zapamiętuje go i czyści przy `release`. `tau` w `push` na rozbiegu to przewidywany czas do progu.
@@ -138,7 +152,7 @@ createJumper(assets, look) -> {
   setLook({ suit, trim, number, place }),   // barwy klubu, numer startowy, nazwa skoczni na plastronie
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
-  setHill(hill),           // stok dla nart, które wypięły się przy upadku
+  setHill(hill, sick),     // stok i rozmiar skoczni dla reakcji; sick: chory wiatr, czyli wolno pokazywać odklejki
   update(dt, frame), event(ev), snap(frame), dispose()
 }
 ```
@@ -158,7 +172,7 @@ Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_t
 ## Świat
 
 ```js
-createWorld(hill, theme, assets) -> {
+createWorld(hill, look, assets, quality) -> {
   ready,                   // Promise: wszystkie pliki sceny wczytane
   wear(root),              // dopasowuje materiały skoczka do światła tej sceny
   scene, anchors, setGate(gate), setQuality(q),
@@ -170,12 +184,12 @@ Każda część świata ma tę samą formę i jest składana w `world/index.js`:
 
 ```js
 createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?(dt, c), event?(ev), setQuality?(q), dispose() }
-ctx = { hill, theme, assets, anchors, ground, rng, quality, scene }
+ctx = { hill, look, assets, anchors, ground, rng, quality, scene }
 ```
 
-- **Nocna scena:** motyw z `look: 'night'` buduje się z `world/night/`. Ma `ctx.masts`: jedno źródło światła dla śniegu, drzew, ludzi i skoczka. Materiał nocny powstaje przez `lit(material, masts)`. Scena, która wypełni `scene.userData.post`, idzie przez `post.js`.
+- **Światło:** `ctx.masts` to jedno źródło dla śniegu, drzew, ludzi i skoczka, z masztów albo ze słońca. Materiał sceny powstaje przez `lit(material, masts)`. Skoczek przechodzi między skoczniami w tych samych materiałach, więc `lit()` podmienia światło także w gotowym programie.
 - `ctx.scene` jest po to, żeby światła i niebo mogły ustawić mgłę, tło i mapę otoczenia. Bryły część oddaje w `object`, sama ich do sceny nie dodaje.
-- `world/kit.js`: wspólne klocki (`std`, `box`, `ribbon`, `strip`, `scatter`) i `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem. Pliku nie zmienia żadne zadanie z fali A i B.
+- `world/kit.js`: `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem.
 
 - `world/ground.js`: `groundHeight(hill, x, z)` oraz `slopeHalfWidth(hill, x)`. Jedyne źródło wysokości terenu dla świata, kamer i efektów.
 - `world/anchors.js`: `gate`, `table`, `masts[]`, `judges`, `stands[]`, `tv[]`, `coach`, `outrun`. Każdy punkt to `{ x, y, z, yaw }`, a trybuna ma jeszcze `length`. `yaw` 0 patrzy w kierunku skoku. `gate` przesuwa się razem z belką. Skoczek, lampy, trybuny i kamery biorą położenie stąd, a nie liczą go same.
@@ -211,10 +225,10 @@ Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flag�
 ## Render i jakość
 
 ```js
-createRender(canvas) -> { renderer, setQuality(q), resize(w, h), render(scene, camera, dt), info() }
+createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene, camera), resize(w, h), render(scene, camera, dt), info() }
 ```
 
-`q` to `low`, `medium` albo `high`. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
+`setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli. Wygląd `q` to `low`, `medium` albo `high`. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
 
 | Budżet na klatkę | low | medium | high |
 |---|---|---|---|

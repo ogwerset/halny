@@ -48,5 +48,9 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 19. **Zwykły wiatr: realizm** (zadanie 25). Skoczek mocniej pochylony na nartach, a jego pozycja zmienia się w locie. Fizyka wiatru i skoków realistyczna.
 20. **Chory wiatr: odklejka** (zadanie 26). Dużo różnych animacji.
 21. **Płynność** (zadanie 27). Gra się zamula, ma chodzić płynnie.
+22. **Tryby gry:** obecne sterowanie jako proste, do tego trudniejsze i bardziej wymagające. Fizyka do wyboru: normalna albo arcade. Więcej zabawy z samego grania.
+23. **Ciało skoczka** ma nie wyglądać jak zabawka, w dużo lepszej wersji niż po zadaniu 12.
+24. **Skok ma wyglądać jak prawdziwy:** reakcja skoczka i nart, a zderzenia z ziemią realistyczne.
+25. **Najwyższa jakość nie może mulić,** a sterowanie ma mieć sens.
 
 Mapa: [ROADMAP.md](ROADMAP.md).
