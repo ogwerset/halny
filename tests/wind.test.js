@@ -5,7 +5,7 @@ import { cleanWild, createCustomWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WI
 import { chooseGate, pilotJump } from '../src/core/pilot.js';
 import { HILLS } from '../src/core/hills.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
-import { wildJump } from '../tools/wild.mjs';
+import { wildJump, wildSeries } from '../tools/wild.mjs';
 
 const hill = hillById('krucza-gran');
 test('profil wiatru trafia dokladnie w punkty edytora', () => {
@@ -41,6 +41,21 @@ test('docisk na buli wgniata w zeskok przed 60 m', () => {
 });
 test('huragan pod narty cofa skoczka za prog', () => {
   assert.equal(playJump(hill, wild({ along: 40, up: 25 }), { gate }).distance, 0);
+});
+test('kazdy chory zestaw da sie ustac z klawiatury, w dol na dwie nogi', () => {
+  for (const id of ['krucza-gran', 'wielki-orlik']) for (const name of Object.keys(WILD_PRESETS)) {
+    const r = wildSeries(hillById(id), name, { keys: true, type: 'parallel' }, 10);
+    assert.ok(r.stood >= 0.7, `${id}, ${name}: ustane ${r.stood * 100}%`);
+  }
+});
+test('chory wiatr dalej rzuca, a bierny i spozniony skoczek lezy', () => {
+  const far = wildSeries(hill, 'Winda', {}, 6), high = wildSeries(hill, 'Wystrzał z progu', {}, 6);
+  assert.ok(far.distance > hill.HS * 2 && far.height > 50 && high.height > 40, `${far.distance} m, ${far.height} m, ${high.height} m`);
+  for (const name of ['Wystrzał z progu', 'Winda', 'Pralka', 'Walec na zeskoku']) for (const player of [PLAYERS['bierny w locie'], PLAYERS['ladowanie 0,16 s przed ziemia']]) assert.ok(wildSeries(hill, name, player, 6).stood <= 0.2, name);
+});
+test('w docisku telemark puszcza, dwie nogi trzymaja', () => {
+  const down = (type) => playJump(hill, wild({ spots: [{ at: 0.45, width: 25, power: -28, reach: 120 }] }), { gate, type });
+  assert.equal(down('telemark').fall, 'impact'); assert.equal(down('parallel').fall, null);
 });
 test('losowe chore ustawienia zawsze koncza skok bez zepsutych liczb', () => {
   for (const h of HILLS) for (let i = 0; i < 30; i++) assert.equal(wildJump(h, i).problem, null, `${h.name}, ustawienie ${i}`);

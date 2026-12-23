@@ -1,11 +1,12 @@
 // Losowe chore ustawienia wiatru: czy kazdy skok sie konczy i nic nie wychodzi poza skale.
 // npm run wild -- [--hill krucza-gran] [--n 500]
+// npm run wild -- --presets [--n 40]: ile skokow w kazdym chorym zestawie da sie ustac i co je konczy
 import { fileURLToPath } from 'node:url';
 import { HILLS, hillById } from '../src/core/hills.js';
 import { chooseGate, pilotJump } from '../src/core/pilot.js';
-import { createCustomWind, WILD_LIMITS } from '../src/core/wind.js';
+import { createCustomWind, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS } from '../src/core/wind.js';
 import { createRng } from '../src/core/rng.js';
-import { playJump } from './players.mjs';
+import { PLAYERS, playJump } from './players.mjs';
 
 const TIME_LIMIT = 180; // s
 const gates = new Map();
@@ -24,7 +25,26 @@ export function wildJump(hill, i) {
   return { jump: s, problem };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/** Udzial ustanych skokow w chorym zestawie dla jednego typu gracza. */
+export function wildSeries(hill, preset, player, n = 40) {
+  const out = [];
+  for (let seed = 1; seed <= n; seed++) {
+    const wind = createCustomWind(hill, { ...DEFAULT_WIND, base: 0, gust: 0.4, wild: { ...WILD_PRESETS[preset], on: true } }, seed);
+    out.push(playJump(hill, wind, { gate: gateFor(hill), ...player }));
+  }
+  const ends = {}, mean = (k) => out.reduce((a, s) => a + s[k], 0) / n;
+  for (const s of out) ends[s.fall ?? 'ustany'] = (ends[s.fall ?? 'ustany'] ?? 0) + 1;
+  return { stood: (ends.ustany ?? 0) / n, distance: mean('distance'), height: mean('maxHeight'), airTime: mean('airTime'), impact: mean('impact'), ends };
+}
+
+if (process.argv.includes('--presets')) {
+  const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
+  const who = { 'dobry': {}, 'klawisze': { keys: true }, 'klawisze+X': { keys: true, type: 'parallel' }, 'wolny+X': { delay: 0.35, type: 'parallel' }, '0,25 s': { land: 0.25 }, 'za pozno': { land: 0.16 }, 'bierny': { air: false } };
+  for (const id of arg('hill', null) ? [arg('hill')] : ['mglawy-zleb', 'krucza-gran', 'wielki-orlik', 'przepasc']) for (const preset of Object.keys(WILD_PRESETS)) {
+    const h = hillById(id), rows = Object.entries(who).map(([name, player]) => { const r = wildSeries(h, preset, player, +arg('n', 40)); return `${name} ${String(Math.round(r.stood * 100)).padStart(3)}%${r.stood < 0.5 ? ` ${Object.entries(r.ends).sort((a, b) => b[1] - a[1])[0][0]}` : ` ${r.distance.toFixed(0)}/${r.height.toFixed(0)} m`}`.padEnd(name.length + 14); });
+    console.log(`${h.name.padEnd(12)} ${preset.padEnd(17)} ${rows.join('  |  ')}`);
+  }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1]; };
   for (const h of arg('hill') ? [hillById(arg('hill'))] : HILLS) {
     const n = +(arg('n') ?? 500), ends = {}, max = { t: 0, maxHeight: 0, distance: 0 }, problems = [];

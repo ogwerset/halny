@@ -3,10 +3,10 @@ import { clamp, lerp } from './hill.js';
 import { aero, extension, smooth, takeoffQuality, takeoffSpin } from './aero.js';
 import { beginFall, tumbleInAir } from './fall.js';
 import { stepOutrun, touchDown } from './landing.js';
-import { DT, G, MASS, RAD, RHO, TUNING } from './tuning.js';
+import { DT, G, MASS, RAD, RHO, TUNING, WILD_TUNING } from './tuning.js';
 
 export { aero, takeoffQuality } from './aero.js';
-export { BASE_ASSIST, DT, TUNING } from './tuning.js';
+export { BASE_ASSIST, DT, TUNING, WILD_TUNING } from './tuning.js';
 
 const SHELTER = 25; // m za progiem w strone rozbiegu, na ktorych wiatr z zeskoku slabnie do zera
 const CALM_AFTER = 100, CALM_IN = 30; // s lotu, po ktorych chory wiatr cichnie, zeby kazdy skok sie skonczyl
@@ -25,7 +25,7 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0 } =
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
     windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, gusting: false,
-    wobble: 0, deviation: 0, sway: 0, impact: 0, strain: 0, landedT: 0, safe: false, stopped: false,
+    wobble: 0, deviation: 0, sway: 0, edgeT: 0, impact: 0, strain: 0, landedT: 0, safe: false, stopped: false,
     fall: null, fallDir: 0, fallT: 0, fallSpin: 0, roll: 0,
     done: false, events: [],
   };
@@ -156,15 +156,16 @@ function stepFlight(s) {
 
 /** Powietrze samo wytraca z rownowagi, zawodnik kontruje cialem, a narty odpowiadaja z opoznieniem. */
 function balanceInAir(s, speed, gust, prep) {
-  const T = TUNING, power = Math.min(T.powerMax, speed / 26.5);
+  const T = TUNING, W = s.wind.wild ? WILD_TUNING : null, power = Math.min(T.powerMax, speed / 26.5);
   const ref = lerp(s.edgeRef, T.bestAttack, s.open), path = Math.atan2(s.windUp - s.vy, Math.max(s.vx, 4));
   const off = s.attack - ref;
   const kick = T.kickMax * Math.tanh((gust * T.gustKick + (s.windUp - s.upMean) * 0.06) / T.kickMax);
   const help = -s.assist * (9 * off + 3 * s.spin);
-  s.spin += (power * (T.instability * off + T.control * s.shift) + kick + help - T.damping * s.spin) * DT * (1 - 0.5 * prep);
+  if (W) s.spin += wildTorque(s, off, power, kick, help) * DT;
+  else s.spin += (power * (T.instability * off + T.control * s.shift) + kick + help - T.damping * s.spin) * DT * (1 - 0.5 * prep);
   s.upMean += (s.windUp - s.upMean) * DT; // do stalego pradu skoczek sie przyzwyczaja, rzuca nim wejscie i wyjscie
   // narty same ukladaja sie za torem lotu, ale nie do konca: reszte musi zrobic zawodnik
-  s.pitch += s.spin * DT + (ref - s.ref) - (s.windUp < 0 ? T.followDown : T.follow) * (path - s.path);
+  s.pitch += s.spin * DT + (ref - s.ref) - (s.windUp < 0 ? (W ?? T).followDown : (W ?? T).follow) * (path - s.path);
   s.ref = ref; s.path = path;
   const lead = off + T.lookAhead * s.spin;
   s.balance = clamp(lead / (lead < 0 ? T.frontLimit : T.backLimit), -1, 1);
@@ -172,7 +173,14 @@ function balanceInAir(s, speed, gust, prep) {
     s.wobble += Math.abs(s.spin) * DT;
     s.deviation += Math.max(0, Math.abs(off) - 5 * RAD) * DT;
   }
-  if (Math.abs(s.balance) >= 1 && s.airTime > 0.35) fallFrom(s, s.balance < 0 ? 'tumble' : 'stall');
+  s.edgeT = Math.abs(s.balance) >= 1 && s.airTime > 0.35 ? s.edgeT + DT : 0;
+  if (s.edgeT > (W ? W.rescue : 0)) fallFrom(s, s.balance < 0 ? 'tumble' : 'stall');
+}
+
+/** Moment obracajacy w chorym wietrze: ster mocniejszy, a za granica rownowagi cialo odbija zamiast od razu koziolkowac. */
+function wildTorque(s, off, power, kick, help) {
+  const T = TUNING, W = WILD_TUNING, lead = off + T.lookAhead * s.spin, over = lead - clamp(lead, -T.frontLimit, T.backLimit);
+  return power * (T.instability * off + T.control * W.control * s.shift) + kick * W.kick + help - T.damping * W.damping * s.spin - W.wall * over;
 }
 
 export const averageWind = (s) => (s.airTime > 0 ? s.windSum / s.airTime : 0);

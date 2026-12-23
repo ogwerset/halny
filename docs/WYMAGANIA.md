@@ -37,5 +37,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 8. **Fizyka i wygląd skoczka** mają być realistyczne, nie zabawkowe.
 9. **Skoczek i narty ze zdjęć prawdziwych zawodników.** Dopasowany kombinezon, nie dres, i narty o prawdziwym kształcie.
 10. **Ocena po przebudowie skoczka:** wciąż bardzo daleko od realizmu.
+11. **Zoom:** każdą kamerę da się przybliżyć i oddalić.
+12. **Chory wiatr zręcznościowo:** skok ma się dać ustać, bardziej arcade, ale wiatr dalej ma działać.
 
 Mapa: [ROADMAP.md](ROADMAP.md).

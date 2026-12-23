@@ -33,3 +33,16 @@ export const TUNING = {
   // zdarzenie 'gust': m/s odchylki od sredniej i gotowosc na nastepne
   gustOn: 1, gustOff: 0.5,
 };
+
+/**
+ * Chory wiatr rzadzi sie zrecznosciowo: rzuca tak samo daleko i wysoko, ale skok da sie uratowac i ustac.
+ * Czyta to tylko skok z wind.wild. Zwykly wiatr, konkurs i puchar nigdy tu nie zagladaja.
+ */
+export const WILD_TUNING = {
+  control: 1.8, damping: 1.25, kick: 0.6, // mocniejszy ster i slabsze szarpniecia
+  follow: 0.92, followDown: 0.6, // narty szybciej ukladaja sie za pradem
+  wall: 26, rescue: 0.55,  // za granica rownowagi cialo sprezynuje, a upadek przychodzi dopiero po tylu sekundach
+  cushion: 1.8,            // m rownowaznego upadku, do ktorych puch zblizajaco splaszcza kazde uderzenie
+  offBalance: 0.5, kickback: 0.6, grip: 1.3, // krzywe ladowanie kosztuje mniej, a po twardym slabiej rzuca
+  slam: 20, slamCushion: 3.2, slamTelemark: 0.4, // m/s docisku: puch nie nadaza, telemark puszcza, dwie nogi jeszcze trzymaja
+};

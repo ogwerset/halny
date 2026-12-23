@@ -68,7 +68,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     screen.show(`<section class="sheet windsheet"><div><h2>Edytor wiatru</h2><p class="dim">Plus wieje pod narty i niesie, minus wieje w plecy. Działa w treningu i w konkursie. Puchar ma własną pogodę.</p></div>
       <div class="view"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i przewidywanym lotem"></canvas><p class="num" id="w-path"></p></div>
       <div class="row"><button data-do="toggle" aria-pressed="${w.on}" ${focus ? '' : 'autofocus'}>Używaj mojego wiatru</button><button data-do="wild" aria-pressed="${w.wild.on}">Chory wiatr</button><button class="primary" data-do="jump">Skocz</button><button data-do="back">Gotowe</button></div>
-      ${w.wild.on ? `<div class="wildbox"><p>Tu nic nie jest rozsądne. Komin wyrzuca w niebo, docisk wgniata w zeskok. Rekordy liczą się osobno.</p>
+      ${w.wild.on ? `<div class="wildbox"><p>Tu nic nie jest rozsądne. Komin wyrzuca w niebo, docisk wgniata w zeskok. Ustać da się każdy, w docisku na dwie nogi. Rekordy liczą się osobno.</p>
         <div class="row">${buttons('sick', Object.keys(WILD_PRESETS))}</div>
         <div>${sliders(wild)}</div>
         <div class="row">${spots.map((s, i) => `<button data-do="spot" data-v="${i}" aria-pressed="${i === model.selected}">${name(s, i)}</button>`).join('')}${spots.length < L.spots ? '<button data-do="add" data-v="25">Dodaj komin</button><button data-do="add" data-v="-25">Dodaj docisk</button>' : ''}</div>

@@ -2,13 +2,20 @@
 import { clamp } from './hill.js';
 import { smooth } from './aero.js';
 import { tumbleOnSnow, slideForce } from './fall.js';
-import { DT, G, MASS, RHO, TUNING } from './tuning.js';
+import { DT, G, MASS, RHO, TUNING, WILD_TUNING } from './tuning.js';
 
 /** Ile metrow rownowaznego upadku skoczek teraz wytrzyma: typ, czas przygotowania i rownowaga. */
 export function landingHold(s) {
   const telemark = s.landing === 'telemark', full = telemark ? 0.44 : 0.34;
   const ready = smooth((s.landT - 0.04) / (full - 0.04));
-  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * ready * Math.max(0.1, 1 - TUNING.offBalance * Math.abs(s.balance));
+  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * ready * Math.max(0.1, 1 - (s.wind.wild ? WILD_TUNING : TUNING).offBalance * Math.abs(s.balance));
+}
+
+/** Chory wiatr: ile z tego uderzenia dochodzi do nog. Z kazdej wysokosci da sie ustac, byle w rownowadze i na czas. */
+function wildStrain(s) {
+  const W = WILD_TUNING, slam = clamp(-s.windUp / W.slam, 0, 1), soft = W.cushion + (W.slamCushion - W.cushion) * slam;
+  const hold = landingHold(s) * (s.landing === 'telemark' ? 1 - (1 - W.slamTelemark) * slam : 1);
+  return (s.impact * soft) / (s.impact + soft) / Math.max(0.05, hold);
 }
 
 /** Zwraca przyczyne upadku albo null. Ustawia poczatek odjazdu. */
@@ -25,13 +32,13 @@ export function touchDown(s) {
   if (!s.landing || s.landT < TUNING.minPrep) return 'unprepared';
   // za malo czasu na wykrok: skoczek laduje na dwie nogi
   if (s.landing === 'telemark' && s.landT < TUNING.telemarkPrep) s.landing = 'parallel';
-  const strain = s.impact / Math.max(0.05, landingHold(s));
+  const strain = s.wind.wild ? wildStrain(s) : s.impact / Math.max(0.05, landingHold(s));
   s.strain = Math.min(strain, 1);
   if (strain >= 1) return 'impact';
   // im blizej granicy, tym mocniej rzuca skoczkiem; strona wynika z tego, jak lecial
-  const side = s.balance + 0.3 * s.spin >= 0 ? 1 : -1;
-  s.balance = clamp(0.4 * s.balance + side * 0.3 * strain ** 2, -0.8, 0.8);
-  s.spin = side * TUNING.landingKick * strain ** 2;
+  const side = s.balance + 0.3 * s.spin >= 0 ? 1 : -1, kick = s.wind.wild ? WILD_TUNING.kickback : 1;
+  s.balance = clamp(0.4 * s.balance + side * 0.3 * kick * strain ** 2, -0.8, 0.8);
+  s.spin = side * TUNING.landingKick * kick * strain ** 2;
   return null;
 }
 
@@ -63,11 +70,11 @@ export function stepOutrun(s) {
 
 function balanceOnSnow(s) {
   if (s.safe) { s.balance *= 1 - 3 * DT; s.spin *= 1 - 3 * DT; return false; }
-  const { basin, outrunPull, outrunControl, outrunDamping } = TUNING, b = s.balance, pace = clamp(s.v / 25, 0.4, 1.3);
+  const { basin, outrunPull, outrunControl, outrunDamping } = TUNING, grip = s.wind.wild ? WILD_TUNING.grip : 1, b = s.balance, pace = clamp(s.v / 25, 0.4, 1.3);
   const shake = TUNING.shake * s.strain * Math.exp(-s.landedT * 0.5) + 0.35 * Math.max(0, s.load - 1);
   const bumps = shake * (Math.sin(s.x * 0.43) + 0.6 * Math.sin(s.x * 1.07 + 1.3));
   const help = -s.assist * (16 * b + 4 * s.spin);
-  s.spin += (pace * (outrunPull * b * ((b / basin) ** 2 - 1) + bumps) + outrunControl * s.lean + help - outrunDamping * s.spin) * DT;
+  s.spin += (pace * (outrunPull * b * ((b / basin) ** 2 - 1) + bumps) + outrunControl * grip * s.lean + help - outrunDamping * s.spin) * DT;
   s.balance += s.spin * DT;
   s.sway = Math.max(s.sway, Math.abs(s.balance));
   return Math.abs(s.balance) >= 1;

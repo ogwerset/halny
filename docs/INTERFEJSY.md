@@ -111,7 +111,7 @@ Pola, których fizyka jeszcze nie liczy (dziś tylko `ski`), `frameOf` wypełnia
 
 `h` to wysokość nad zeskokiem. Brak `up` znaczy 0. `gateMean` to średnia bez chorej części, służy do wyboru belki. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`.
 
-Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
+Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 
 ## Narty
 
@@ -170,10 +170,10 @@ ctx = { hill, theme, assets, anchors, ground, rng, quality, scene }
 
 ```js
 CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, lag? } }
-createCameraRig(aspect) -> { camera, index, current, select(i), snap(), kick(v), event(ev), update(dt, frame, hill, anchors, head) }
+createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(factor | null), select(i), snap(), kick(v), event(ev), update(dt, frame, hill, anchors, head) }
 ```
 
-`view` jest czystą funkcją. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami.
+`view` jest czystą funkcją. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
 
 ## Efekty, dźwięk, UI
 

@@ -5,10 +5,10 @@
 - **Fizyka** (`src/core/physics.js`, `aero.js`, `landing.js`): stały krok 240 Hz, deterministyczna. Osobny kąt ciała i nart, otwieranie V, wybicie rozłożone na 0,3 s, balans w locie i na odjeździe.
 - **Upadki** (`src/core/fall.js`): sześć przyczyn, każda z wyjaśnieniem po skoku. Progi ryzyka pilnują testy.
 - **Osiem fikcyjnych skoczni** (`src/core/hills.js`): pięć zwykłych (K65–K200) i trzy giganty (K320, K560, K1000). Na K1000 wzorcowy lot trwa ok. 38 s.
-- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno.
+- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno. Chory skok liczy się zręcznościowo (`WILD_TUNING`): rzuca tak samo daleko i wysoko, ale da się go ustać. Bierny i spóźniony skoczek dalej leży, a w docisku telemark puszcza i trzeba lądować na dwie nogi.
 - **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz. Puchar wraca w połowie konkursu.
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę.
-- **Sześć kamer** i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
+- **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
 - **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Dźwięk** syntezowany w WebAudio.
 
