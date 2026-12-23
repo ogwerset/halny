@@ -1,6 +1,6 @@
 // Swiatlo, cien skoczka, mgla i maszty.
 import * as THREE from 'three';
-import { box, disposeTree, std } from './kit.js';
+import { disposeTree, scatter, std } from './kit.js';
 
 export function createLights({ hill, theme: th, anchors, scene }) {
   const object = new THREE.Group();
@@ -13,9 +13,9 @@ export function createLights({ hill, theme: th, anchors, scene }) {
   object.add(new THREE.HemisphereLight(th.sky ?? th.horizon, th.shade, th.amb), sun, sun.target);
 
   const dark = std(0x27303a), lamp = new THREE.MeshBasicMaterial({ color: 0xfff6da });
-  for (const { x, y, z } of anchors.masts) {
-    box(object, [0.45, 17, 0.45], dark, x, y + 8.5, z);
-    box(object, [2.6, 1.4, 0.4], lamp, x, y + 17, z);
+  for (const [size, material, up] of [[[0.45, 17, 0.45], dark, 8.5], [[2.6, 1.4, 0.4], lamp, 17]]) {
+    const many = scatter(anchors.masts.length, new THREE.BoxGeometry(...size), material, (i) => { const { x, y, z } = anchors.masts[i]; return { x, y: y + up, z, s: 1 }; });
+    many.castShadow = true; object.add(many);
   }
   return {
     object,

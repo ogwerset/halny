@@ -116,6 +116,7 @@ common.set_uv(shell, np.where(np.repeat(inner, 3)[:, None], .01, np.stack([round
 finish(shell, 'head')
 lens, (frame, strap) = glowa.goggles(solid)
 rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'boots', 'head'); rigid('strap', strap, 'black', 'head')
+tag, uv = glowa.labels(solid); o = common.obj('label', *tag, mats['helmet']); common.set_uv(o, uv, per_corner=True); finish(o, 'head')
 rigid('chinstrap', glowa.chinstrap(twarz.tree(*twarz.face(body, quads, weights)[:2])), 'black', 'head')
 
 # --- rece, nogi, narty

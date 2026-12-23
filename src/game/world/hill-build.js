@@ -1,18 +1,28 @@
 // Obiekt skoczni: rozbieg, prog, wieze, linie odleglosci, bandy i rekawy wiatrowe.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../../core/hill.js';
-import { box, disposeTree, ribbon, std, strip } from './kit.js';
+import { box, disposeTree, ribbon, scatter, std, strip } from './kit.js';
 
-function label(text, bg, fg) {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 64;
+/** Wszystkie tablice w jednym obrazie i jednej siatce: na Koncu Swiata jest ich ponad sto. signs: [{ text, bg, mesh }] */
+function hang(signs) {
+  const W = 128, H = 64, keys = [...new Set(signs.map((s) => s.text))], cols = 8, rows = Math.ceil(keys.length / cols), c = document.createElement('canvas');
+  c.width = W * cols; c.height = H * rows;
   const k = c.getContext('2d');
-  k.fillStyle = bg; k.fillRect(0, 0, 128, 64);
-  k.fillStyle = fg; k.font = '800 46px "Avenir Next", "Segoe UI", sans-serif';
-  k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, 64, 35);
+  k.font = '800 46px "Avenir Next", "Segoe UI", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+  for (const { text, bg } of signs) {
+    const n = keys.indexOf(text), x = (n % cols) * W, y = Math.floor(n / cols) * H;
+    k.fillStyle = bg; k.fillRect(x, y, W, H); k.fillStyle = '#ffffff'; k.fillText(text, x + W / 2, y + 35);
+  }
+  const parts = signs.map(({ text, mesh }) => {
+    const n = keys.indexOf(text), uv = mesh.geometry.attributes.uv;
+    // pol piksela od brzegu, zeby sasiednia tablica nie przeswitywala
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, ((n % cols) + 0.02 + uv.getX(i) * 0.96) / cols, 1 - (Math.floor(n / cols) + 0.98 - uv.getY(i) * 0.96) / rows);
+    mesh.updateMatrix(); return mesh.geometry.applyMatrix4(mesh.matrix);
+  });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide });
+  return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
 }
 
 export function createHillBuild({ hill, theme: th, anchors, ground }) {
@@ -31,10 +41,13 @@ export function createHillBuild({ hill, theme: th, anchors, ground }) {
       object.add(strip(run, z, z + Math.sign(z) * 0.18, 0.55, accent));
       object.add(ribbon(run.map(([x, y]) => [x, y + 0.55, z, x, y - 0.9, z]), pale));
     }
+    const legs = [];
     for (let u = 9; u < hill.maxU; u += 13) {
       const p = hill.inrunAt(u), base = groundHeight(hill, p.x, 0), h = p.y - 0.8 - base;
-      if (h > 0.5) for (const z of [-1.3, 1.3]) box(object, [0.5, h, 0.4], dark, p.x, base + h / 2, z);
+      if (h > 0.5) for (const z of [-1.3, 1.3]) legs.push({ x: p.x, y: base + h / 2, z, s: 1, h });
     }
+    const posts = scatter(legs.length, new THREE.BoxGeometry(0.5, 1, 0.4), dark, (i) => legs[i]);
+    posts.castShadow = true; object.add(posts);
     box(object, [0.5, hill.tableHeight, 3.5], dark, -0.45, -hill.tableHeight / 2 - 0.08, 0);
   }
 
@@ -49,23 +62,27 @@ export function createHillBuild({ hill, theme: th, anchors, ground }) {
     box(object, [5.1, 1.3, 6.1], std(0x20303c, { roughness: 0.15 }), x, y + 10.8, z + 0.1);
   }
 
+  const lines = new Map(), signs = [];
   function line(dist, color, width) {
     const x = hill.xAt(dist), half = aside(7, 13, x);
     const pts = [0, 1, 2].map((i) => { const q = x - width / 2 + (width * i) / 2; return [q, hill.surface(q)]; });
-    object.add(strip(pts, -half, half, 0.05, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+    if (!lines.has(color)) lines.set(color, []);
+    lines.get(color).push(strip(pts, -half, half, 0.05).geometry);
     return { x, half };
   }
   function boards({ x, half }, off, up, yaw, w, text, bg) {
     for (const z of [-half - off, half + off]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), label(text, bg, '#ffffff'));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2));
       m.position.set(x, groundHeight(hill, x, z) + up, z); m.rotation.y = z < 0 ? yaw : Math.PI - yaw;
-      object.add(m);
+      signs.push({ text, bg, mesh: m });
     }
   }
   function distances() {
     for (let d = Math.ceil((hill.K * 0.5) / 10) * 10; d <= hill.HS + 10; d += 10) boards(line(d, th.shade, 0.22), 1.2, 1.3, 0.5, 2.4, String(d), '#18222c');
     boards(line(hill.K, 0xe23b4e, 0.6), 2.6, 3.4, 0.4, 4, 'K', '#e23b4e');
     boards(line(hill.HS, 0x1fa97a, 0.6), 2.6, 3.4, 0.4, 4, 'HS', '#1fa97a');
+    for (const [color, parts] of lines) { const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })); m.receiveShadow = true; object.add(m); }
+    object.add(hang(signs));
   }
 
   function fences() {

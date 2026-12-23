@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const HEAD = new Set(['head', 'gaiter', 'helmet', 'goggles', 'visor', 'strap', 'chinstrap']); // czego nie widac jego oczami
-const FLAT = new Set(['visor', 'skin']); // zaslania je kask, wiec nie dokladaja nic do cienia
+const HEAD = new Set(['head', 'gaiter', 'helmet', 'goggles', 'visor', 'strap', 'label', 'chinstrap']); // czego nie widac jego oczami
+const FLAT = new Set(['visor', 'skin', 'ski_top']); // zaslania je kask albo slizg, wiec nie dokladaja nic do cienia
 const under = (o, names) => { for (let up = o; up; up = up.parent) if (names.has(up.name)) return true; return false; };
 
 /** Atrybut, ktorego czesc nie ma, a inne z jej grupy maja: kolor staje sie biela, uv zerem (tak samo widzi je shader bez atrybutu). */
@@ -37,7 +37,7 @@ export function pack(model) {
       return g;
     });
     const one = new THREE.SkinnedMesh(mergeGeometries(parts), (meshes.find((m) => m.material.vertexColors) ?? first).material);
-    one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = !FLAT.has(one.name);
+    one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = !FLAT.has(one.name) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
     if (folded) { one.morphTargetDictionary = folded.morphTargetDictionary; one.morphTargetInfluences = folded.morphTargetInfluences.slice(); }
     first.parent.add(one);
     for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }

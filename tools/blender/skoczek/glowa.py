@@ -142,6 +142,24 @@ def _limits(phi):
     return 0.043 - 0.018 * side - 0.017 * nose, 0.044 - 0.015 * side
 
 
+def labels(helmet):
+    """Napis na pasku gogli z obu stron: dwie latki tuz nad paskiem. -> (wierzcholki, trojkaty), uv na rog z pola LABEL w helmetTexture"""
+    vs, fs, uv = [], [], []
+    for i, mid in enumerate((108, 252)):
+        q, w = np.meshgrid(np.radians(mid + np.linspace(-25, 25, 17)), np.linspace(-.0165, .0165, 4), indexing='ij')
+        z = EYES + 0.006 + w + 0.008 * np.sin((q - np.radians(50)) / np.radians(260) * np.pi)
+        flat = np.stack([np.cos(q), np.sin(q), np.zeros_like(q)], -1)
+        p, n = onto(helmet, np.stack([np.zeros_like(q) + SHELL[0][0], np.zeros_like(q), z], -1), flat)
+        a = np.arange(q.size).reshape(q.shape); f = np.stack([a[:-1, :-1], a[1:, :-1], a[1:, 1:], a[:-1, 1:]], -1).reshape(-1, 4); f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])
+        s, t = np.meshgrid(np.linspace(0, 1, 17), np.linspace(0, 1, 4), indexing='ij')
+        at = np.stack([LABEL[0] + s * (LABEL[1] - LABEL[0]), LABEL[2] + t * (LABEL[3] - LABEL[2])], -1).reshape(-1, 2)
+        vs.append((p + n * .0042).reshape(-1, 3)); fs.append(f + i * q.size); uv.append(at[f].reshape(-1, 2))
+    return (np.concatenate(vs), np.concatenate(fs)), np.concatenate(uv)
+
+
+LABEL = (.42, .58, .06, .16)        # uv: miejsce otworu na twarz, w teksturze kasku nikt inny go nie uzywa
+
+
 def goggles(helmet):
     """-> szyba, (ramka, pasek). helmet: BVHTree kasku, pasek lezy na skorupie"""
     phi, v = np.meshgrid(np.linspace(-68, 68, 41), np.linspace(-1, 1, 11), indexing='ij')
