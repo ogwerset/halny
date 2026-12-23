@@ -19,6 +19,8 @@ export function createAnchors(hill, look = null) {
   // na gigantach stoi kilka wiez, realizator przelacza na najblizsza
   const count = Math.max(1, Math.round(hill.n / TV_SPACING)), gap = hill.n / count;
   const tv = Array.from({ length: count }, (_, i) => on(gap * (i + 0.55), 40, TO_LEFT, TV_HEIGHT));
+  // pierwsza oglada tez rozbieg: podnosi sie, az stok przestanie go zaslaniac
+  for (let i = 0; i < 40 && hidden(hill, tv[0]); i++) tv[0].y += 2;
 
   if (look === 'night') {
     // rozbieg z bliska znad schodow, lot z wysokiej wiezy przy buli, ladowanie z dolu. size: ile metrow wysokosci ma kadr przy skoczku, iris: przyslona (mniej = ciemniej), edge: przyslona przy samym progu, gdzie siegaja juz lampy zeskoku
@@ -42,8 +44,17 @@ export function createAnchors(hill, look = null) {
   return anchors;
 }
 
-/** Belka jest jedynym punktem, ktory zmienia miejsce. */
+/** Czy z punktu c teren zaslania ktorys kawalek rozbiegu. */
+function hidden(hill, c) {
+  for (let u = 0; u <= hill.maxU; u += 4) {
+    const p = hill.inrunAt(u);
+    for (let t = 0.05; t < 0.98; t += 0.02) if (groundHeight(hill, c.x + (p.x - c.x) * t, c.z * (1 - t)) > c.y + (p.y + 0.7 - c.y) * t) return true;
+  }
+  return false;
+}
+
+/** Belka jest jedynym punktem, ktory zmienia miejsce. tilt: pochylenie rozbiegu w tym miejscu (radiany, w dol). */
 export function moveGate(anchors, hill, gate) {
-  const { x, y } = hill.inrunAt(hill.gateU(gate));
-  Object.assign(anchors.gate, { x, y });
+  const { x, y, angle } = hill.inrunAt(hill.gateU(gate));
+  Object.assign(anchors.gate, { x, y, tilt: angle });
 }

@@ -8,15 +8,15 @@ const FREE = 1.4; // m wolnego miejsca wokol linii od kamery do skoczka
 
 /** Linie od kazdej kamery do skoczka przez caly zwykly skok: [[x, y, z, x, y, z], ...]. */
 export function sightLines(hill, anchors) {
-  const lines = [], add = (f) => {
+  const gap = Math.max(4, hill.n / 80), lines = [], add = (f) => {
     for (const c of CAMERAS) {
       const { pos } = c.view(f, hill, anchors, { x: f.x, y: f.y + 1, z: 0 });
       if (Math.hypot(pos.x - f.x, pos.z) > 4) lines.push([pos.x, pos.y, pos.z, f.x, f.y + 0.8, 0]);
     }
   };
   for (let u = hill.maxU; u >= 0; u -= 4) { const p = hill.inrunAt(u); add({ phase: 'inrun', x: p.x, y: p.y, vx: 20, vy: -12, height: 0 }); }
-  for (let x = 2; x < hill.n * 1.15; x += 4) { const y = hill.surface(x) + 5 * Math.sin(Math.PI * Math.min(1, x / hill.n)); add({ phase: 'flight', x, y, vx: 24, vy: -14, height: 3 }); }
-  for (let x = hill.n * 0.7; x < hill.endX; x += 4) add({ phase: 'outrun', x, y: hill.surface(x), vx: 22, vy: -3, height: 0 });
+  for (let x = 2; x < hill.n * 1.15; x += gap) { const y = hill.surface(x) + 5 * Math.sin(Math.PI * Math.min(1, x / hill.n)); add({ phase: 'flight', x, y, vx: 24, vy: -14, height: 3 }); }
+  for (let x = hill.n * 0.7; x < hill.endX; x += gap) add({ phase: 'outrun', x, y: hill.surface(x), vx: 22, vy: -3, height: 0 });
   return lines;
 }
 

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../../core/hill.js';
 import { box, disposeTree, ribbon, scatter, std, strip } from './kit.js';
+import { createStartBar } from './start-bar.js';
 
 /** Wszystkie tablice w jednym obrazie i jednej siatce: na Koncu Swiata jest ich ponad sto. signs: [{ text, bg, mesh }] */
 function hang(signs) {
@@ -36,7 +37,7 @@ export function createHillBuild({ hill, theme: th, anchors, ground }) {
     for (let u = 0; u <= hill.maxU; u += 1) { const p = hill.inrunAt(u); run.push([p.x, p.y]); }
     object.add(strip(run, -1.7, 1.7, -0.03, ice));
     const track = std(th.shade, { roughness: 0.2 });
-    for (const z of [-0.22, 0.22]) object.add(strip(run, z - 0.07, z + 0.07, -0.015, track));
+    for (const z of [-0.13, 0.13]) object.add(strip(run, z - 0.065, z + 0.065, -0.015, track)); // tam, gdzie stoja narty (`stance` w poses.js)
     for (const z of [-1.75, 1.75]) {
       object.add(strip(run, z, z + Math.sign(z) * 0.18, 0.55, accent));
       object.add(ribbon(run.map(([x, y]) => [x, y + 0.55, z, x, y - 0.9, z]), pale));
@@ -106,12 +107,13 @@ export function createHillBuild({ hill, theme: th, anchors, ground }) {
   }
 
   inrun(); towers(); distances(); fences();
-  const socks = windsocks(), bar = box(object, [0.16, 0.12, 3.3], accent, 0, 0, 0);
+  const socks = windsocks(), start = createStartBar({ hill, half: 1.75, sign: 0.36, material: (params) => new THREE.MeshStandardMaterial(params) });
+  object.add(start.bar, start.fixed);
   return {
     object,
     update(dt, { time, frame }) {
-      const { gate } = anchors, w = clamp(Math.abs(frame.wind) / 3, 0, 1);
-      bar.position.set(gate.x - 0.25, gate.y + 0.42, gate.z);
+      const w = clamp(Math.abs(frame.wind) / 3, 0, 1);
+      start.place(anchors.gate);
       socks.forEach((k, i) => {
         k.rotation.set(0, (frame.wind > 0 ? Math.PI : 0) + Math.sin(time * 2.1 + i) * 0.25, 0);
         k.rotation.z = -1.35 * (1 - w) + Math.sin(time * 7 + i) * 0.06 * w;

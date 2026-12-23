@@ -92,14 +92,37 @@ def shade(v, f, solid, rays=40, reach=.22, seed=1):
     return out / rays
 
 
+def loose(t, a, h, links, curl=(38, 46, 52, 56), split=.12, knuckle=.098, close=.75):
+    """Skan ma palce rozstawione i proste. Tu kazdy palec ustawia sie wzdluz dloni i zgina lukiem, a kciuk schodzi do dloni.
+    t: wzdluz dloni od nadgarstka, a: w strone kciuka, h: w strone grzbietu (m)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    step = lambda x, lo, hi: (lambda k: k * k * (3 - 2 * k))(np.clip((x - lo) / (hi - lo), 0, 1))
+    far = np.nonzero(t > split)[0]; keep = links[(t[links] > split).all(1)]; at = np.full(len(t), -1); at[far] = np.arange(len(far)); i, j = at[keep].T
+    count, label = connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(far), len(far))), directed=False)
+    fingers = sorted([far[label == k] for k in range(count) if (label == k).sum() > 40], key=lambda m: -a[m].mean())    # od wskazujacego
+    assert len(fingers) == 4, f'palce: {len(fingers)}'
+    lines = [np.polyfit(t[m], a[m], 1) for m in fingers]; base = [np.polyval(l, split) for l in lines]
+    spread = lambda values: np.interp(a, base[::-1], np.asarray(values, float)[::-1])
+    slope, bent = spread([l[0] for l in lines]), spread(curl)
+    for m, l, c in zip(fingers, lines, curl): slope[m], bent[m] = l[0], c
+    thumb = step(a - (.055 + .6 * (t - .063)), -.008, .014) * step(t, .015, .04) * (t < split)
+    # kciuk: obrot do dloni wokol nasady
+    r, p, q = np.radians(20) * thumb, t - .025, a - .035
+    t, a, h = .025 + p * np.cos(r) + q * np.sin(r), .035 - p * np.sin(r) + q * np.cos(r), h - .012 * thumb
+    s = np.maximum(t - knuckle, 0) * (1 - thumb); a = a - slope * close * s
+    k = np.radians(bent) / .085; o = k * s; mid = np.median(h[(t > .09) & (t < .115) & (thumb < .1)])
+    on = s > 0; k = np.maximum(k, 1e-6)
+    return np.where(on, knuckle + np.sin(o) / k + (h - mid) * np.sin(o), t), a, np.where(on, mid - (1 - np.cos(o)) / k + (h - mid) * np.cos(o), h)
+
+
 def glove(v, f, w, relax, target):
-    """Lewa rekawica: dlon ze skanu, palce troche blizej siebie, material 2,5 mm. -> wierzcholki, trojkaty, pole barwy (dodatnie = wierzch)"""
+    """Lewa rekawica: dlon ze skanu, palce rozluznione, material 2,5 mm. -> wierzcholki, trojkaty, pole barwy (dodatnie = wierzch)"""
     v, f, _ = hand(v, f, w)
     d = unit(WRIST - ELBOW); x = unit(V(1, 0, 0) - d * d[0]); up = np.cross(-d, x)
-    t, a = (v - WRIST) @ d, (v - WRIST) @ x
-    mid = np.median(a[t > .1])
-    v = v - np.outer((a - mid) * .22 * np.clip((t - .06) / .08, 0, 1), x)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
+    t, a, h = loose((v - WRIST) @ d, (v - WRIST) @ x, (v - WRIST) @ up, links)
+    v = WRIST + np.outer(t, d) + np.outer(a, x) + np.outer(h, up); t = (v - WRIST) @ d
     v = relax(v, links, np.full(len(v), .5), 5)
     v = v + normals(v, f) * (.0028 + .001 * np.clip(-(t - .02) / .02, 0, 1))[:, None]
     o = common.obj('dlon', v, f); common.apply(o, 'DECIMATE', ratio=target / len(f)); v, f = common.arrays(o); common.bpy.data.objects.remove(o)

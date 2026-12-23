@@ -1,6 +1,7 @@
 // Rozbieg: tory w lodzie, betonowe scianki z listwa swietlna, porecze, schody i konstrukcja. Na gorze domek startowy.
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
+import { createStartBar } from '../start-bar.js';
 import { batch, canvasTexture, extrude, later, relief, runPoints, scanned } from './build.js';
 import { lit } from './lit.js';
 import { NOISE } from './snow.js';
@@ -27,7 +28,8 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts, { glow: glowAt('.4') });
 
   // snieg na rozbiegu: ubity, przy sciankach nawiany, miedzy torami grzbiet
-  const snow = lit(new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.78, side: THREE.DoubleSide }), masts, {
+  // odrobine chlodniejszy niz na zeskoku, bo cieple lampy rozbiegu robily z niego beton
+  const snow = lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.93, 0.965, 1.03), roughness: 0.78, side: THREE.DoubleSide }), masts, {
     uniforms: { tRun: relief(assets, 'slady', [4, 4], 16, jobs), tGrain: later(assets.loadTexture('snieg/gladki-normal.webp', { srgb: false, repeat: 1 }), [128, 128, 255], jobs) }, soft: true,
     head: 'uniform sampler2D tRun, tGrain;',
     color: `vec2 ip = vWorld.xz; vec4 run = texture2D(tRun, ip / vec2(9., 4.)); vec2 fine = texture2D(tGrain, ip / 1.7).xy * 2. - 1.;
@@ -39,9 +41,9 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   });
   const a = TRACK.at, h = TRACK.half, top = 0.03, mound = [[-HALF, 0.16], [-HALF + 0.12, 0.1], [-HALF + 0.4, 0.055], [-0.9, 0.035], [-0.42, top], [-a - h - 0.035, top], [-a - h, top - 0.006]];
   const bank = extrude(run, mound, snow), bankR = extrude(run, [...mound].reverse().map(([z, y]) => [-z, y]), snow), ridge = extrude(run, [[-a + h, top - 0.006], [-a + h + 0.02, top], [a - h - 0.02, top], [a - h, top - 0.006]], snow);
-  // rowki: lod z polyskiem, dno ponizej sniegu
-  const ice = lit(new THREE.MeshStandardMaterial({ color: 0xe9f1f7, roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
-    head: NOISE, color: 'diffuseColor.rgb *= .84 + .2 * noise(vec2(vWorld.x * 2., vWorld.z * 60.));', rough: 'roughnessFactor = .16 + .25 * noise(vec2(vWorld.x * 1.3, vWorld.z * 40.));', glow: glowAt(LED.up.toFixed(2)), soft: true,
+  // rowki: szaroniebieski lod z polyskiem, dno ponizej sniegu; szron w cetkach i podluzne rysy od nart
+  const ice = lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.36, 0.5, 0.62), roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
+    head: NOISE, color: 'float rime = smoothstep(.52, .95, noise(vec2(vWorld.x * 3.1, vWorld.z * 22.))) * .55 + .3 * noise(vec2(vWorld.x * .6, vWorld.z * 150.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, .98), rime * .6);', rough: 'roughnessFactor = .1 + .35 * rime;', glow: glowAt(LED.up.toFixed(2)), soft: true,
   });
   const groove = (z) => extrude(run, [[z - h, top - 0.006], [z - h + 0.012, 0.002], [z + h - 0.012, 0.002], [z + h, top - 0.006]], ice);
   object.add(bank, bankR, ridge, groove(-a), groove(a));
@@ -94,7 +96,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   object.add(lamps.mesh(lamp), posts.mesh(dark), rails.mesh(steel), frame.mesh(dark), legs.mesh(concrete), braces.mesh(steel), planks.mesh(wood), windows.mesh(window), roof.mesh(white));
 
   // belka startowa: jedyna ruchoma czesc
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 2 * W + 0.3), lit(new THREE.MeshStandardMaterial({ color: 0xd9b13a, roughness: 0.5 }), masts));
-  object.add(bar);
-  return { object, ready: Promise.all(jobs), update() { const { gate } = anchors; bar.position.set(gate.x - 0.25, gate.y + 0.42, gate.z); }, dispose() { disposeTree(object); } };
+  const start = createStartBar({ hill, half: W, sign: 0.62, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });
+  object.add(start.bar, start.fixed);
+  return { object, ready: Promise.all(jobs), update() { start.place(anchors.gate); }, dispose() { disposeTree(object); } };
 }

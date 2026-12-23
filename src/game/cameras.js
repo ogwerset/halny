@@ -25,8 +25,9 @@ export const CAMERAS = [
     return { pos, look, fov: clamp(1050 / pos.distanceTo(look), 8, 52), fixed: true };
   } },
   { id: 'drone', name: 'Dron z boku', stiff: 5, view(f, h) {
-    const k = clamp(f.x / h.n, 0, 1);
-    const y = Math.max(f.y + 2.4, groundHeight(h, f.x + 3, 11) + 1.6);
+    // na rozbiegu wyzej, zeby patrzec nad banda i lampami, a nie w nie
+    const k = clamp(f.x / h.n, 0, 1), over = 2.6 * clamp((9 - f.x) / 14, 0, 1);
+    const y = Math.max(f.y + 2.4 + over, groundHeight(h, f.x + 3, 11) + 1.6);
     return { pos: V(f.x + lerp(5, 1.5, k), y, lerp(9, 12, k)), look: V(f.x + 1.2, f.y + 0.3, 0), fov: 50 };
   } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {

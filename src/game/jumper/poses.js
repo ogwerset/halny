@@ -1,7 +1,7 @@
 // Pozy skoczka jako dane. Strojone do zdjec z zawodow, sprawdza je tests/jumper.test.js.
 // Katy w stopniach wzgledem ukladu ciala phi (na sniegu to stok, w locie narty); 90 = prostopadle do nart.
 // hipX, hipY: biodra wzgledem punktu na sniegu miedzy stopami plasko (m); dalej liczy sie z nich dlugosc i kat nog od kostek. split: wykrok prawej nogi (m), stance: polowa rozstawu stop (m).
-// torso: pochylenie tulowia, bend: zaokraglenie plecow, head: kierunek kasku (90 = prosto).
+// torso: pochylenie tulowia, bend: wygiecie plecow (minus = zaokraglone, miednica podwinieta, plus = wypiete), head: kierunek kasku (90 = prosto).
 // arm: reka wzgledem tulowia (0 = wzdluz bokow, plus = do przodu), fore: zgiecie lokcia, out: odwiedzenie na bok, flare: przedramie jeszcze dalej na bok.
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
 // Pary [lewa, prawa] moga byc rozne.
@@ -22,16 +22,16 @@ function pose(values) {
 
 export const POSES = {
   stoi: pose({ hipY: 0.97, out: 36, fore: 0, bend: 0, torso: 90 }),
-  belka: pose({ hipX: -0.5, hipY: 0.36, torso: 112, bend: 14, head: 116, arm: 6, fore: 6, out: 24, com: -0.3 }),
-  dojazd: pose({ hipX: -0.17, hipY: 0.63, torso: 10, bend: 14, head: 66, arm: -3, fore: -5, out: 9, stance: 0.13, com: 0.07 }),
-  wybicie: pose({ hipX: 0.17, hipY: 0.93, torso: 44, bend: 8, head: 68, arm: -4, fore: 0, out: 13, com: 0.2 }),
+  belka: pose({ hipX: -0.5, hipY: 0.36, torso: 102, bend: -13, head: 98, arm: 2, fore: 12, out: 22, com: -0.3 }),
+  dojazd: pose({ hipX: -0.2, hipY: 0.572, torso: 18, bend: -22, head: 63, arm: -5, fore: 26, out: 8, stance: 0.13, com: 0.07 }),
+  wybicie: pose({ hipX: 0.17, hipY: 0.93, torso: 46, bend: -2, head: 68, arm: 4, fore: 6, out: 13, com: 0.2 }),
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
   lot: pose({ torso: 13, bend: 9, head: 54, arm: 3, fore: -2, out: 19, stance: 0.25, v: 14.5, edge: 13, knees: 2 }),
   siegniecie: pose({ hipX: 0.02, hipY: 0.94, torso: 58, bend: 8, head: 78, arm: [22, 24], fore: 14, out: 52, stance: 0.13, com: 0.02 }),
   telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [10, 14], fore: 6, out: [84, 82], flare: 4, heel: [30, 0], knees: 0, com: 0.1 }),
-  dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 58, bend: 9, head: 82, arm: [34, 38], fore: 16, out: 50, com: 0.05 }),
+  dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05 }),
   luz: pose({ hipY: 0.94, split: 0.1, stance: 0.14, torso: 85, bend: 6, head: 90, arm: 6, fore: 16, out: 18, com: 0.04 }),
-  hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 74, bend: 7, head: 88, arm: [20, 24], fore: 28, out: 30, com: -0.06 }),
+  hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
   radosc: pose({ hipY: 0.95, split: 0.08, stance: 0.15, torso: 92, bend: 2, head: 96, arm: [8, 158], fore: [22, 20], out: [20, 24], com: 0.03 }),
   // upadki
   machanie: pose({ hipX: -0.08, hipY: 0.86, stance: 0.22, torso: 64, bend: 6, head: 84, arm: [70, 40], fore: 24, out: 70, v: 10, edge: 6, com: 0 }),
