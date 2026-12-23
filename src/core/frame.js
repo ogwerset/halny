@@ -2,6 +2,7 @@
 // Pola i jednostki opisuje docs/INTERFEJSY.md. Czego fizyka jeszcze nie liczy, dostaje wartosc neutralna.
 import { timeToGround } from './physics.js';
 import { lerp } from './hill.js';
+import { ARCADE_TUNING } from './tuning.js';
 
 const RIGID = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
 const FAR = 99;
@@ -23,11 +24,14 @@ export function frameOf(s, ski = RIGID) {
     ski: { l: { ...ski.l }, r: { ...ski.r } },
     fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy) },
     u: s.u,
+    // trudne sterowanie i arcade; w zwyklym skoku zera
+    pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null, power: s.power,
+    trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
   };
 }
 
 // Pola liczbowe, ktore przy zmianie fazy skacza: wtedy nie ma czego mieszac
-const STEPPED = new Set(['distance', 'takeoff', 'impact', 'pitch', 'spin', 'slope', 'attack', 'gamma', 'vx', 'vy', 'speed', 'ttg', 'height', 'load', 'balance']);
+const STEPPED = new Set(['distance', 'takeoff', 'impact', 'pitch', 'spin', 'slope', 'attack', 'gamma', 'vx', 'vy', 'speed', 'ttg', 'height', 'load', 'balance', 'tricks', 'gusts']);
 
 /** Stan miedzy a i b, k 0..1. Przy zmianie fazy pola dyskretne i skokowe pochodza z b. */
 export function mixFrames(a, b, k) {

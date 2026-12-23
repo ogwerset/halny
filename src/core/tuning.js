@@ -46,3 +46,33 @@ export const WILD_TUNING = {
   offBalance: 0.5, kickback: 0.6, grip: 1.3, // krzywe ladowanie kosztuje mniej, a po twardym slabiej rzuca
   slam: 20, slamCushion: 3.2, slamTelemark: 0.4, // m/s docisku: puch nie nadaza, telemark puszcza, dwie nogi jeszcze trzymaja
 };
+
+/**
+ * Trudne sterowanie: ten sam skok, ale rownowaga ma dwie osie od belki do linii upadku, ster jest zywszy, a wybicie na trzymanie.
+ * Czyta to tylko skok z pro. Boki: + to prawo.
+ */
+export const PRO_TUNING = {
+  // rozbieg: kropka ucieka, a kazde zejscie ze srodka hamuje narty o tor
+  ridePull: 1.5, rideBumps: 1.5, rideWind: 0.7, rideCurve: 1.1, rideControl: 5.5, rideDamping: 2.6,
+  rideClean: 0.96, rideScrape: 1.7, // mnoznik oporu w srodku i dodatek na samej krawedzi
+  // wybicie: trzymanie laduje nogi, puszczenie odbija
+  loadFull: 0.5, loadTired: 1, loadLimp: 2, limp: 0.45, weak: 0.1, // s do pelnej sily, s do zmeczenia, s do najslabszych nog
+  sharp: 1.5,             // o tyle ostrzej liczy sie moment wybicia
+  aimLift: 0.1, aimSpin: 0.16, aimOpen: 0.3, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty
+  carry: 0.35,            // tyle zachwiania z rozbiegu wchodzi w lot
+  // lot
+  instability: 4.2, control: 3.6, damping: 2.4, bodyLag: 0.07,
+  sidePull: 4.4, sideControl: 6.4, sideDamping: 2.3, sideKick: 0.5, sideMax: 1.5,
+  bank: 38 * RAD,         // przechyl calego skoczka przy krawedzi; tyle samo traci nosnosc
+  // ladowanie i odjazd
+  offSide: 0.75, sideTelemark: 0.45, sideShake: 0.8,
+};
+
+/** Fizyka arcade: wyzej, dalej i bez upadkow w powietrzu. Za krawedzia rownowagi jest salto, a salto laduje podmuch. */
+export const ARCADE_TUNING = {
+  ...WILD_TUNING, wall: 0, rescue: 0,
+  push: 1.45, gravity: 0.96, lift: 1.03,
+  trickTime: 0.95, trickLift: 0.62, trickDrag: 0.12, done: 0.86, // s na obrot, ulamek nosnosci w obrocie, od tylu obrotu da sie wyladowac
+  gusts: 3, great: 0.93,  // najwiecej podmuchow naraz; wybicie od tej jakosci daje pierwszy
+  gustTime: 0.9, gustUp: 14, gustOn: 3, // s, m/s2 w gore i do przodu w szczycie podmuchu
+};

@@ -1,5 +1,6 @@
 // Edytor wiatru: na gorze skocznia z masztami, na sniegu pod nia gotowe wiatry i strojenie. Obsluga cala z klawiatury.
 import { DEFAULT_WILD, WIND_LIMITS, WIND_PRESETS, WILD_LIMITS, WILD_PRESETS, cleanWind, windCode, windFromCode } from '../../core/wind.js';
+import { modeOf } from '../store.js';
 import { $, esc, key, num } from './dom.js';
 import { createWindView } from './wind-view.js';
 
@@ -25,7 +26,7 @@ function glyph(w) {
 }
 
 export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
-  const w = save.wind, L = WILD_LIMITS, model = { wind: w, selected: 0 }, end = hill.xAt(hill.HS), spot = () => w.wild.spots[model.selected];
+  const w = save.wind, L = WILD_LIMITS, model = { wind: w, selected: 0, arcade: modeOf(save).arcade }, end = hill.xAt(hill.HS), spot = () => w.wild.spots[model.selected];
   let view = null;
   // [nazwa, od, do, krok, odczyt, zapis, napis, w lewo rosnie: strzalka na klawiaturze pokazuje wtedy, dokad wieje]
   const set = {
@@ -70,6 +71,8 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     $('#w-kominy').innerHTML = w.wild.on ? `<div class="row">${spots.map((s, i) => `<button data-do="spot" data-v="${i}" aria-pressed="${i === model.selected}">${title(s, i)}</button>`).join('')}</div>${spot() ? LOCAL.map(slide).join('') : '<p>Komin wyrzuca w niebo, docisk wgniata w zeskok. Postaw je, gdzie chcesz, i przeciągnij na obrazie.</p>'}
       <div class="row">${spots.length < L.spots ? '<button data-do="add" data-v="25">+ Komin</button><button data-do="add" data-v="-25">+ Docisk</button>' : ''}${spot() ? '<button data-do="drop">Usuń</button>' : ''}</div>`
       : '<p>Złap strzałkę na stoku i pociągnij. W górę stoku wieje pod narty i niesie, w dół wieje w plecy.</p><p>Twój wiatr działa w treningu i w konkursie. Puchar ma własną pogodę.</p>';
+    // suwak bierze strzalki w bok dla siebie, wiec z kolumny strojenia do kominow schodzi sie w dol, a wraca w gore
+    const last = $('#w-up'), first = $('#w-kominy button'); if (last && first) { last.dataset.dol = '#w-kominy button'; $('#w-kominy').querySelectorAll('.row:first-child button').forEach((b) => { b.dataset.gora = '#w-up'; }); }
     for (const id of shown()) $(`#w-${id}`).addEventListener('input', (e) => { set[id][5](+e.target.value); labels(); changed(); });
     masts.forEach((m, i) => { m.value = w.profile[i]; });
     $('#w-code').value = windCode(w); labels(); view?.changed();
@@ -100,7 +103,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
       ${MASTS.map((m, i) => `<input type="range" class="maszt" id="w-p${i}" data-name="${m}" aria-label="Wiatr: ${m}" min="${WIND_LIMITS.point[0]}" max="${WIND_LIMITS.point[1]}" step="0.1" dir="rtl" value="${w.profile[i]}" ${i ? `data-gora="#w-p${i - 1}"` : ''} ${i < 4 ? `data-dol="#w-p${i + 1}"` : ''}>`).join('')}
       <header><h2>Edytor wiatru</h2><p class="num" id="w-path"></p><p class="num" id="w-more"></p></header></div>
     <div class="snieg"><div class="lista" id="w-zwykle"></div><div class="lista" id="w-chore"></div><div class="stroje" id="w-stroje"></div><div class="stroje" id="w-kominy"></div></div>
-    <footer><div class="row"><input type="text" id="w-name" maxlength="24" placeholder="Nazwa zestawu" aria-label="Nazwa zestawu"><button data-do="keep">Zapisz</button></div><div class="row"><input type="text" id="w-code" spellcheck="false" aria-label="Kod wiatru, wklej tu kod od kogoś"><button data-do="copy">Kopiuj kod</button></div>
+    <footer><div class="row"><input type="text" id="w-name" maxlength="24" placeholder="Nazwa zestawu" aria-label="Nazwa zestawu"><button data-do="keep">Zapisz</button></div><div class="row"><input type="text" id="w-code" data-dol="[data-do=copy]" spellcheck="false" aria-label="Kod wiatru, wklej tu kod od kogoś"><button data-do="copy">Kopiuj kod</button></div>
       <p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> wiatr</p><div class="row koniec"><button data-do="back">Gotowe</button><button data-do="jump">Skocz</button></div></footer></section>`, on, back, () => view?.stop());
   const masts = [...screen.root.querySelectorAll('.maszt')];
   masts.forEach((m, i) => m.addEventListener('input', () => { w.profile[i] = +m.value; changed(); }));

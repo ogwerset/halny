@@ -2,13 +2,13 @@
 import { DT, G } from './tuning.js';
 
 // dir: -1 przez dzioby (do przodu), 1 na plecy (do tylu); null = tam, gdzie skoczek juz lecial
-const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, impact: 1, balance: null, blown: 1 };
+const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, impact: 1, balance: null, blown: 1, side: null, trick: null };
 
 /** Zapisuje pierwsza przyczyne upadku. Zwraca true tylko wtedy, gdy upadek wlasnie sie zaczal. */
 export function beginFall(s, cause) {
   if (s.fall) return false;
   s.fall = cause;
-  s.fallDir = DIRECTION[cause] ?? (s.balance < 0 ? -1 : 1);
+  s.fallDir = DIRECTION[cause] ?? (cause === 'trick' ? (s.trick.kind === 'back' ? 1 : -1) : s.balance < 0 ? -1 : 1);
   s.fallT = 0;
   s.fallSpin = s.spin;
   s.roll = 0;

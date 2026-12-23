@@ -1,0 +1,92 @@
+// Trudne sterowanie i fizyka arcade: co ma byc trudniejsze, co lagodniejsze i ze prosty skok o nich nie wie.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HILLS, hillById } from '../src/core/hills.js';
+import { createWind } from '../src/core/wind.js';
+import { chooseGate } from '../src/core/pilot.js';
+import { createJump, gust, load, push, release, step, trick, unload } from '../src/core/physics.js';
+import { legPower } from '../src/core/pro.js';
+import { trickPoints } from '../src/core/arcade.js';
+import { advance, createCompetition, current, ranking, restoreCompetition, saveCompetition, submitPlayer } from '../src/core/competition.js';
+import { modeOf, read, recordKey } from '../src/game/store.js';
+import { figuresOf } from '../src/game/ui/figury.js';
+import { playJump } from '../tools/players.mjs';
+
+const K122 = hillById('krucza-gran'), gates = new Map();
+const gateFor = (h, w) => { const k = h.id + Math.round(w.mean * 4); if (!gates.has(k)) gates.set(k, chooseGate(h, w.mean)); return gates.get(k); };
+function series(player, n = 60, h = K122) {
+  const out = Array.from({ length: n }, (_, i) => { const w = createWind(h, i + 1); return playJump(h, w, { gate: gateFor(h, w), type: 'auto', ...player }); });
+  return { falls: out.filter((s) => s.fall).length / n, mean: out.reduce((a, s) => a + s.distance, 0) / n, causes: new Set(out.map((s) => s.fall)), out };
+}
+const PRO = { pro: true }, ARCADE = { arcade: true };
+
+test('w prostym sterowaniu strzalki w bok niczego nie zmieniaja', () => {
+  const w = createWind(K122, 3), run = (steer) => { const s = createJump(K122, w, { gate: 20 }); release(s); for (let i = 0; i < 2600; i++) step(s, 0, steer); return s; };
+  const a = run(0), b = run(1);
+  for (const key of ['x', 'y', 'side', 'balance', 'distance']) assert.equal(a[key], b[key], key);
+  assert.equal(a.side, 0);
+});
+test('trudne sterowanie da sie opanowac z ludzkim refleksem, ale wymaga wiecej niz proste', () => {
+  const easy = series({}), hard = series(PRO), keys = series({ ...PRO, keys: true });
+  assert.ok(hard.falls <= 0.3 && keys.falls <= 0.3, `${hard.falls} ${keys.falls}`);
+  assert.ok(hard.mean > easy.mean * 0.95, `${hard.mean} ${easy.mean}`);
+  assert.ok(series({ ...PRO, delay: 0.35 }).mean < hard.mean * 0.9);
+});
+test('kto nie pilnuje bokow, ten spada na bok', () => {
+  const r = series({ ...PRO, sides: false });
+  assert.ok(r.falls >= 0.7 && r.causes.has('side'), `${r.falls}`);
+});
+test('krzywy rozbieg i stukniecie zamiast trzymania kosztuja metry', () => {
+  const best = series({ ...PRO, delay: 0.12, hand: 3 }).mean;
+  assert.ok(series({ ...PRO, delay: 0.12, hand: 3, ride: false }).mean < best - 5);
+  assert.ok(series({ ...PRO, delay: 0.12, hand: 3, hug: 0.05 }).mean < best - 5);
+  assert.ok(legPower(0) < 0.2 && legPower(0.6) > 0.99 && legPower(1.9) < 0.6);
+});
+test('za wczesne puszczenie wybicia mozna poprawic', () => {
+  const s = createJump(K122, createWind(K122, 1), { gate: 20, pro: true });
+  release(s); for (let i = 0; i < 240; i++) step(s);
+  load(s); assert.notEqual(s.loadT, null); unload(s); assert.equal(s.loadT, null); assert.equal(s.pushT, null);
+  load(s); push(s); unload(s); assert.notEqual(s.loadT, null);
+});
+test('w arcade nikt nie spada z powietrza: za krawedzia jest figura', () => {
+  for (const hold of [-1, 1]) {
+    const { out } = series({ ...ARCADE, hold }, 12);
+    for (const s of out) { assert.ok(!['tumble', 'stall', 'side'].includes(s.fall), s.fall); assert.ok(s.tricks.length + (s.fall === 'trick') >= 1); }
+  }
+});
+test('jedna i dwie figury z podmuchem oplacaja sie, lapczywosc konczy sie w sniegu', () => {
+  const plain = series({ ...ARCADE, blow: true }, 20), two = series({ ...ARCADE, blow: true, stunts: ['back', 'left'] }, 20), many = series({ ...ARCADE, blow: true, stunts: ['back', 'front', 'left', 'right', 'back', 'front'] }, 20);
+  assert.ok(two.falls <= 0.1 && two.mean > plain.mean, `${two.falls} ${two.mean} ${plain.mean}`);
+  assert.ok(many.falls >= 0.3 || many.mean < plain.mean, `${many.falls} ${many.mean}`);
+});
+test('arcade konczy kazdy skok na kazdej skoczni, takze przy ciaglych figurach', () => {
+  const many = Array.from({ length: 90 }, (_, i) => ['back', 'front', 'left', 'right'][i % 4]);
+  for (const h of HILLS) { const [s] = series({ ...ARCADE, blow: true, stunts: many, spare: 0.9 }, 1, h).out; assert.ok((s.safe || s.fall || s.done) && Number.isFinite(s.distance) && s.distance < h.HS * 2.2, `${h.id} ${s.distance}`); }
+});
+test('podmuch trzeba miec, a normalna fizyka nie zna ani figur, ani podmuchu', () => {
+  const w = createWind(K122, 3), fly = (o) => { const s = createJump(K122, w, { gate: 20, ...o }); release(s); while (s.phase !== 'flight') step(s); for (let i = 0; i < 120; i++) step(s); return s; };
+  const plain = fly({}); trick(plain, 'back'); assert.equal(plain.trick, null); assert.equal(gust(plain), false);
+  const s = fly(ARCADE); assert.equal(gust(s), false); // bez wybicia nie ma pierwszego podmuchu
+  trick(s, 'back'); for (let i = 0; i < 240; i++) step(s);
+  assert.deepEqual([s.tricks, s.gusts], [['back'], 1]); assert.equal(gust(s), true); assert.equal(s.gusts, 0);
+  assert.ok(Math.abs(s.turn - 2 * Math.PI) < 1e-6);
+});
+test('punkty za figury rosna, a powtorka jest warta polowe', () => {
+  assert.deepEqual([trickPoints([]), trickPoints(['back']), trickPoints(['back', 'left']), trickPoints(['back', 'back'])], [0, 10, 24, 17]);
+  assert.equal(figuresOf(['back', 'front', 'left']), '2 salta, 1 beczka');
+});
+test('konkurs arcade: rywale tez robia figury, a zapis wraca do tej samej fizyki', () => {
+  const c = createCompetition(K122, { name: 'x' }, 11, { arcade: true }); advance(c);
+  const w = playJump(K122, c.wind, { gate: c.gate, arcade: true, startTime: 0 }); submitPlayer(c, w);
+  const back = restoreCompetition(K122, { name: 'x' }, JSON.parse(JSON.stringify(saveCompetition(c))));
+  assert.equal(back.arcade, true); advance(c); advance(back);
+  assert.deepEqual(ranking(back).map((e) => [e.id, e.total]), ranking(c).map((e) => [e.id, e.total]));
+  assert.ok(ranking(c).some((e) => !e.player && e.jumps.some((j) => j.tricks?.length)));
+  assert.equal(saveCompetition(createCompetition(K122, { name: 'x' }, 11)).arcade, undefined);
+  assert.ok(current(c) || c.finished);
+});
+test('kazda para ustawien ma wlasny rekord, a stary zapis gra po staremu', () => {
+  const keys = [false, true].flatMap((wild) => [false, true].flatMap((pro) => [false, true].map((arcade) => recordKey('a', wild, { pro, arcade }))));
+  assert.equal(new Set(keys).size, 8); assert.equal(recordKey('a', false, { pro: false, arcade: false }), 'a');
+  assert.deepEqual(modeOf(read('{"name":"x"}')), { pro: false, arcade: false });
+});

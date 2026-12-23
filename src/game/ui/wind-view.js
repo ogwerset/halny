@@ -17,8 +17,8 @@ const PER_MS = 1.15; // o ile em wydluza strzalke kazdy m/s
 const blowing = (hill, wind) => (wind.on ? createCustomWind(hill, wind, SEED) : createWind(hill, SEED));
 
 /** Lot dobrego skoczka w tym wietrze. -> { points: [[x, y], ...] co 0,05 s, jump } */
-export function flyPath(hill, wind) {
-  const w = blowing(hill, wind), pilot = createPilot(hill, w, { gate: chooseGate(hill, w.gateMean ?? w.mean), skill: 0.95 }), s = pilot.jump, points = [];
+export function flyPath(hill, wind, arcade = false) {
+  const w = blowing(hill, wind), pilot = createPilot(hill, w, { gate: chooseGate(hill, w.gateMean ?? w.mean), skill: 0.95, arcade }), s = pilot.jump, points = [];
   for (let i = 0; i < 48000 && !settled(s) && s.phase !== 'outrun'; i++) {
     step(s, pilot.lean());
     if (s.phase !== 'inrun' && i % 12 === 0) points.push([s.x, s.y]);
@@ -36,7 +36,7 @@ export function createWindView(canvas, hill, model, masts, on) {
   let raf = 0, timer = 0, path = null, flown = 0, drag = null, last = performance.now(), storm = +model.wind.wild.on, box = null, W = 0, H = 0, em = 16, air = blowing(hill, model.wind), hovered = '';
   let perX = 1, perY = 1, X = (x) => x, Y = (y) => y, unX = (px) => px, unY = (py) => py;
   const flakes = Array.from({ length: FLAKES }, () => ({ x: 0, y: 0, age: 1, life: 0, tail: [] })), handles = [];
-  const recount = () => { air = blowing(hill, model.wind); clearTimeout(timer); timer = setTimeout(() => { path = flyPath(hill, model.wind); flown = 0; on.path(path.jump); if (still) settle(); }, PATH_DELAY); };
+  const recount = () => { air = blowing(hill, model.wind); clearTimeout(timer); timer = setTimeout(() => { path = flyPath(hill, model.wind, model.arcade); flown = 0; on.path(path.jump); if (still) settle(); }, PATH_DELAY); };
   const spots = () => (model.wind.on && model.wind.wild.on ? model.wind.wild.spots : []);
 
   /** Wycinek swiata w kadrze. Gdy skoczek leci dalej albo wyzej, kadr rozszerza sie plynnie. */

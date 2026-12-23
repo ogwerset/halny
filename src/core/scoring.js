@@ -1,5 +1,6 @@
 // Noty: odleglosc, styl, wiatr i belka.
 import { averageWind } from './physics.js';
+import { trickPoints } from './arcade.js';
 import { clamp } from './hill.js';
 
 export const FAIR_STYLE = 54; // 3 x 18: tyle zaklada odleglosc potrzebna do prowadzenia
@@ -24,7 +25,7 @@ export function distanceFor(hill, total, { wind = 0, gates = 0, style = FAIR_STY
 }
 
 export function judgeJump(s, rng, baseGate = s.gate) {
-  const { hill } = s;
+  const { hill, tricks = [] } = s;
   // chwianie liczy sie na sekunde lotu, wiec dlugi lot nie kosztuje wiecej tylko dlatego, ze trwa dluzej
   const flight = clamp((s.wobble * 9 + s.deviation * 24) / Math.max(s.airTime, 1), 0, 5);
   let landing = 0;
@@ -37,11 +38,13 @@ export function judgeJump(s, rng, baseGate = s.gate) {
   const notes = Array.from({ length: 5 }, () => clamp(half(19.6 - flight - landing + rng.gauss() * 0.3), 0, 20));
   const sorted = [...notes].sort((a, b) => a - b), style = sorted[1] + sorted[2] + sorted[3];
   const wind = averageWind(s), p = points(hill, { distance: s.distance, wind, gates: baseGate - s.gate });
+  const trickPts = s.fall ? 0 : trickPoints(tricks);
   return {
     distance: s.distance, notes, dropped: [notes.indexOf(sorted[0]), notes.lastIndexOf(sorted[4])],
     style, ...p, wind,
     speed: s.takeoffSpeed * 3.6, takeoff: s.takeoff, tau: s.tau, landing: s.landing, fall: s.fall,
     airTime: s.airTime, height: s.maxHeight, impact: s.impact, landT: s.landT, sway: s.sway,
-    total: r1(Math.max(0, p.distancePts + style + p.windPts + p.gatePts)),
+    ...(s.pro ? { power: s.power, held: s.loadT === null || s.pushT === null ? 0 : s.pushT - s.loadT, ride: s.scrape } : {}), ...(tricks.length ? { tricks: [...tricks], trickPts } : {}),
+    total: r1(Math.max(0, p.distancePts + style + p.windPts + p.gatePts + trickPts)),
   };
 }

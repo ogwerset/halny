@@ -1,6 +1,6 @@
 // Ruch: z migawki skoku liczy poze w kazdej chwili. Tam, gdzie fizyka zna ruch (wybicie, lot, kontakt), idzie on wprost z niej;
 // reszte prowadza sprezyny, wiec cialo ma bezwladnosc i nigdy nie przeskakuje. Bez losowania: powtorka wyglada tak samo.
-import { G, TUNING } from '../../core/tuning.js';
+import { G, PRO_TUNING, TUNING } from '../../core/tuning.js';
 import { KEYS, POSES, flightPose, mixPoses } from './poses.js';
 
 const DEG = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -25,13 +25,23 @@ export function dipAt(impact, t) {
 export function aim(f, out) {
   if (f.phase === 'gate') { mixPoses(POSES.belka, POSES.belka, 0, out); return 9; }
   if (f.phase === 'inrun') {
-    if (!f.pushed) { mixPoses(POSES.belka, POSES.dojazd, smooth(f.t / 0.75), out); return 12; }
-    mixPoses(POSES.dojazd, POSES.wybicie, clamp((f.body / TUNING.takeoffBody) * 1.02, 0, 1), out);
+    if (!f.pushed) { mixPoses(POSES.belka, POSES.dojazd, smooth(f.t / 0.75), out); if (f.pro) sway(f, out, smooth(f.t / 0.75)); return 12; }
+    mixPoses(POSES.dojazd, POSES.wybicie, clamp((f.body / TUNING.takeoffBody) * 1.02, 0, 1), out); sway(f, out, 1 - f.pushAge / 0.2);
     return 60; // odbicie jest wprost z fizyki
   }
   if (f.fall) return fallen(f, out);
   if (f.phase === 'flight') return flying(f, out);
   return riding(f, out);
+}
+
+/** Trudne sterowanie na sniegu: cialo ucieka nad nartami w te strone, w ktora leci kropka, a trzymane wybicie wciska nizej w kolana. */
+function sway(f, out, k) {
+  if (!f.pro || k <= 0) return;
+  out.com += f.balance * -0.07 * k; out.torso += f.balance * 9 * k; out.side += f.side * 0.07 * k; out.roll += f.side * 13 * k;
+  out.outL += (Math.max(0, f.side) * 26 + 6 * Math.abs(f.balance)) * k; out.outR += (Math.max(0, -f.side) * 26 + 6 * Math.abs(f.balance)) * k;
+  if (f.held === null) return;
+  const down = smooth(f.held / PRO_TUNING.loadFull), tired = clamp((f.held - PRO_TUNING.loadTired) / 0.8, 0, 1);
+  out.legR -= 0.06 * down; out.torso -= 4 * down; out.armL += 7 * down; out.armR += 7 * down; out.legR += 0.012 * tired * drift(f.t, 9, 0.4);
 }
 
 function flying(f, out) {
@@ -43,6 +53,8 @@ function flying(f, out) {
   const wide = Math.abs(f.lean) * 5 + lost * 34;
   out.outL += wide + live * (2.2 * side + 1.6 * quick); out.outR += wide - live * (2.2 * side - 1.4 * drift(f.t, 1.21, 0.8));
   out.armL += f.lean * 6 + live * 2 * quick; out.armR += f.lean * 6 - live * 2 * quick;
+  if (f.pro) { out.outL += Math.max(0, f.side) * 38 + Math.max(0, f.steer) * 10; out.outR += Math.max(0, -f.side) * 38 + Math.max(0, -f.steer) * 10; out.roll -= f.side * 10; out.skew += f.steer * 3; }
+  if (f.trick) { mixPoses(out, POSES.salto, 1, out); return 15; }
   if (f.landing) {
     const k = smooth(f.landAge / LANDING.prep);
     mixPoses(out, POSES.siegniecie, k, out);
@@ -67,6 +79,7 @@ function riding(f, out) {
   const b = f.safe ? 0 : f.balance, tilt = Math.abs(b);
   out.com -= b * 0.16; out.torso += b * 16; out.roll += b * 9 * drift(t, 0.8, 1); out.outL += tilt * (26 + 22 * drift(t, 1.5, 0.3)); out.outR += tilt * (26 + 22 * drift(t, 1.4, 2.6)); out.armL -= b * 40; out.armR -= b * 34;
   out.outL += 2.5 * drift(t, 0.7, 0.9); out.outR += 2.5 * drift(t, 0.63, 3.1); out.roll += 0.8 * drift(t, 0.5, 2);
+  if (f.pro && !f.safe) sway(f, out, 1.5);
   // radosc po linii upadku, tylko gdy skok sie udal
   if (f.safe) { const cheer = smooth((t - 3.4) / 0.5) * (1 - smooth((t - 6.2) / 0.7)); if (cheer > 0) for (const key of ['armL', 'armR', 'foreL', 'foreR', 'outL', 'outR', 'torso', 'head']) out[key] = mix(out[key], POSES.radosc[key] + (key === 'foreR' ? 26 * Math.sin(t * 9) : 0), cheer); }
   return t < 0.5 ? 24 : t < hold ? 15 : 7;

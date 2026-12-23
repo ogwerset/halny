@@ -1,12 +1,25 @@
-// Klawiatura, mysz i dotyk daja ten sam wynik: lean (-1..1) i akcje.
+// Klawiatura, mysz i dotyk daja ten sam wynik: lean i steer (-1..1) oraz akcje. 'let' to puszczenie spacji, przycisku albo palca.
 import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
 import { keyLean } from './keys.js';
 
 export function createInput(canvas, act) {
   const held = new Set();
-  let key = 0, dir = 0, since = 0, device = 'key', originY = 0, y = 0, pressed = false, active = () => false;
-  const FORWARD = ['ArrowUp', 'KeyW'], BACK = ['ArrowDown', 'KeyS'];
+  let device = 'key', originY = 0, originX = 0, y = 0, x = 0, pressed = false, active = () => false;
+  /** Jedna os steru z dwoch par klawiszy: minus i plus. */
+  const axis = (minus, plus) => {
+    let key = 0, dir = 0, since = 0;
+    return {
+      reset() { key = 0; },
+      read(dt) {
+        const now = (plus.some((k) => held.has(k)) ? 1 : 0) - (minus.some((k) => held.has(k)) ? 1 : 0);
+        since = now === dir ? since + dt : 0; dir = now;
+        return (key = keyLean(key, dir, since, dt));
+      },
+    };
+  };
+  const along = axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']), across = axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']);
+  const pull = (d) => { const v = d / (innerHeight * 0.16); return clamp(Math.sign(v) * Math.max(0, Math.abs(v) - 0.04), -1, 1); };
   addEventListener('keydown', (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -26,15 +39,15 @@ export function createInput(canvas, act) {
     else if (e.code === 'ArrowLeft' || e.code === 'KeyA') act('gate', -1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') act('gate', 1);
   });
-  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space' || e.code === 'Enter') act('let'); });
   addEventListener('blur', () => { held.clear(); pressed = false; act('blur'); });
-  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { pressed = false; });
-  addEventListener('pointermove', (e) => { if (e.movementY || e.pointerType === 'touch') y = e.clientY; });
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { if (pressed) act('let'); pressed = false; });
+  addEventListener('pointermove', (e) => { if (e.movementY || e.movementX || e.pointerType === 'touch') { y = e.clientY; x = e.clientX; } });
   canvas.addEventListener('pointerdown', (e) => {
     if (!active()) return;
-    y = e.clientY;
+    y = e.clientY; x = e.clientX;
     // przejscie z klawiatury na mysz w locie nie moze szarpnac skoczkiem
-    if (e.pointerType === 'touch' || device !== 'pointer') originY = y;
+    if (e.pointerType === 'touch' || device !== 'pointer') { originY = y; originX = x; }
     device = 'pointer'; pressed = e.button !== 2;
     act(e.button === 2 ? 'parallel' : e.pointerType === 'touch' ? 'touch' : 'main');
   });
@@ -47,14 +60,9 @@ export function createInput(canvas, act) {
     /** Czy gracz trzyma spacje, Enter, przycisk myszy albo palec na ekranie. */
     get holding() { return pressed || held.has('Space') || held.has('Enter'); },
     /** Punkt zerowy myszy ustawiamy w chwili wybicia. */
-    center() { originY = y; key = 0; },
-    lean(dt) {
-      const now = (BACK.some((k) => held.has(k)) ? 1 : 0) - (FORWARD.some((k) => held.has(k)) ? 1 : 0);
-      since = now === dir ? since + dt : 0; dir = now;
-      key = keyLean(key, dir, since, dt);
-      if (device === 'key') return key;
-      const d = (y - originY) / (innerHeight * 0.16);
-      return clamp(Math.sign(d) * Math.max(0, Math.abs(d) - 0.04), -1, 1);
-    },
+    center() { originY = y; originX = x; along.reset(); across.reset(); },
+    lean(dt) { const key = along.read(dt); return device === 'key' ? key : pull(y - originY); },
+    /** W bok: -1 lewo, 1 prawo. */
+    steer(dt) { const key = across.read(dt); return device === 'key' ? key : pull(x - originX); },
   };
 }

@@ -91,9 +91,11 @@ async function selection() {
   check('klik w tlo nie kasuje zaznaczenia', await now() === 'cup' && await lit() === 1);
   await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
-  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'wind');
+  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'physics');
+  await press(g, 'Enter', 'ArrowUp', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] small`).textContent).join()); check('sterowanie i fizyka przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'trudne,arcade', says);
+  await press(g, 'Enter', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp');
   await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
-  await press(g, 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
+  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
   await press(g, 'ArrowRight', 'Enter'); const picked = await page.evaluate(() => [...document.querySelectorAll('[data-do=quality]')].map((b) => b.ariaPressed).join()); const low = (await saved(g)).quality;
   await page.mouse.click(20, 300); await page.waitForTimeout(30); check('jakosc obrazu z klawiatury, zapamietana', low === 'low' && picked === 'false,true,false,false' && await now() === 'quality', `${low}, ${picked}`);
   await press(g, 'Escape'); check('powrot z ustawien na to samo miejsce', await now() === 'settings');
@@ -107,6 +109,23 @@ async function selection() {
   await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z chorym wiatrem', !missed.length, missed.join());
   errors.push(...g.errors); await g.close();
 }
-await Promise.all([keyboard(), windEditor(), pointer()]); await Promise.all([contest(), zoom(), selection()]);
+/** Trudne sterowanie z prawdziwych klawiszy i myszy: trzymanie i puszczenie, dwie osie, a w arcade beczka i podmuch. */
+async function modes() {
+  const g = await openGame({ save: { control: 'hard' } }), { page } = g, jump = () => page.evaluate(() => { const j = __halny.jump; return { phase: j.phase, load: j.loadT, push: j.pushT, side: j.side, steer: j.steer, power: j.power, lean: j.lean, trick: j.trick?.kind ?? null, gusts: j.gusts, gustT: j.gustT, landing: j.landing }; });
+  await page.evaluate(() => __halny.setSeed(5)); await press(g, 'Enter'); await g.tick(3); await press(g, 'Space'); await g.tick(60);
+  await page.keyboard.down('ArrowRight'); await g.tick(12); let j = await jump(); check('strzalka w prawo przechyla na rozbiegu', j.steer > 0.3 && j.side > 0, j.side.toFixed(2)); await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('Space'); await g.tick(6); j = await jump(); await page.keyboard.up('Space'); const early = await jump(); check('za wczesne puszczenie nie marnuje wybicia', j.load !== null && early.load === null && early.push === null);
+  await g.tick(4000, "j.phase==='inrun'&&j.u/Math.max(j.v,1)<0.95"); await page.keyboard.down('Space'); await g.tick(4000, "j.u/Math.max(j.v,1)<0.27"); await page.keyboard.up('Space'); await g.tick(30); j = await jump();
+  check('trzymanie i puszczenie daje pelne wybicie', j.phase === 'flight' && j.power > 0.95, j.power.toFixed(2));
+  await page.evaluate(() => { __halny.act('restart'); }); await g.tick(3); await page.mouse.click(600, 300); await g.tick(60); await page.mouse.move(700, 300, { steps: 4 }); await g.tick(5); j = await jump(); check('mysz w prawo tez', j.steer > 0.3, j.steer.toFixed(2));
+  errors.push(...g.errors); await g.close();
+  const a = await openGame({ save: { physics: 'arcade' } }), b = () => a.page.evaluate(() => { const j = __halny.jump; return { trick: j.trick?.kind ?? null, done: j.tricks.join(), gusts: j.gusts, landing: j.landing, x: j.x, phase: j.phase }; });
+  await a.page.evaluate(() => __halny.setSeed(5)); await press(a, 'Enter'); await a.tick(3); await press(a, 'Space'); await a.tick(4000, "j.phase==='inrun'&&j.u/Math.max(j.v,1)<0.27"); await press(a, 'Space'); await a.tick(4000, "j.airTime>0.8");
+  j = await b(); check('idealne wybicie w arcade daje podmuch', j.gusts === 1); await press(a, 'ArrowLeft'); await a.tick(2); j = await b(); check('strzalka w bok robi beczke', j.trick === 'left');
+  await a.tick(70); j = await b(); check('figura laduje podmuch', j.done === 'left' && j.gusts === 2, `${j.gusts}`); await press(a, 'Space'); j = await b(); check('spacja wysoko odpala podmuch, a nie laduje', j.gusts === 1 && j.landing === null);
+  errors.push(...a.errors); await a.close();
+}
+const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
+if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); }
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

@@ -1,6 +1,6 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
 import { hillById } from '../core/hills.js';
-import { DT, createJump, release, push, prepareLanding, step, timeToGround } from '../core/physics.js';
+import { DT, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick, unload } from '../core/physics.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
@@ -16,12 +16,14 @@ import { CAMERAS } from './cameras.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
 import { createReplay } from './replay.js';
-import { recordKey } from './store.js';
+import { modeOf, recordKey } from './store.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
 const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowaniem
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
+const EARLY = 1.2; // s przed progiem: wczesniejsze klikniecie albo puszczenie nie marnuje wybicia
+const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
 const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
 
@@ -54,10 +56,10 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
-  function begin(wind, gate, at, entry, info) {
-    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at }), gate, save, entry.bib);
-    ui.tv.jumper(entry, { hill, gate, wild: !!wind.wild, ...info });
-    ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest });
+  function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
+    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
+    ui.tv.jumper(entry, { hill, gate, wild: !!wind.wild, arcade, ...info });
+    ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade });
     mode = 'play'; rig.select(save.camera);
   }
   function train() {
@@ -67,15 +69,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: chooseGate(hill, usual) };
     startTraining(wind, trainGate[hill.id].gate, 0);
   }
-  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.wild)] });
+  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.wild, modeOf(save))] });
 
   /** Kroki symulacji mieszczace sie w dt, migawka miedzy dwoma ostatnimi krokami i zdarzenia z tej klatki. */
-  function simulate(dt, leanOf) {
+  function simulate(dt, leanOf, steerOf = () => 0) {
     acc += dt;
     while (acc >= DT) {
       acc -= DT;
       if (acc < DT) prev = frameOf(jump, ski);
-      step(jump, leanOf(DT));
+      step(jump, leanOf(DT), steerOf(DT));
       stepSki(ski, jump, DT);
     }
     frame = mixFrames(prev, frameOf(jump, ski), acc / DT);
@@ -85,13 +87,14 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (ev.type === 'fall') excitement = Math.min(excitement, 0.25);
       // odruch tuz za progiem zmienia ocene wybicia, dlatego takze push w locie
       if (mode === 'play' && (ev.type === 'takeoff' || (ev.type === 'push' && jump.phase === 'flight'))) ui.hud.takeoff(jump);
+      if (mode === 'play' && ev.type === 'tricked') { ui.hud.trick(jump); excitement = Math.min(1, excitement + 0.35); }
       for (const m of modules()) m.event(ev);
     }
   }
   /** Rosnie, odkad skok jest rozstrzygniety: ustany za linia upadku albo lezy na sniegu. */
   const settle = (dt) => { if (jump.safe || jump.phase === 'crash') wait += dt; };
   function play(dt) {
-    simulate(dt, input.lean);
+    simulate(dt, input.lean, input.steer);
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
@@ -106,13 +109,13 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       r = judgeJump(jump, createRng(seed + jump.t * 1000), jump.gate);
       shown = { total: r.total }; next = 'Kolejny skok'; on = train; seed++;
     }
-    const wild = !!jump.wind.wild, key = recordKey(hill.id, wild), record = !r.fall && r.distance > (save.best[key] ?? 0);
+    const wild = !!jump.wind.wild, key = recordKey(hill.id, wild, jump), record = !r.fall && r.distance > (save.best[key] ?? 0);
     if (record) { save.best[key] = r.distance; store(); }
     const shaky = (jump.wobble * 9 + jump.deviation * 24) / Math.max(jump.airTime, 1), hard = jump.strain > 0.5; // tak samo licza sedziowie
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, wild, shaky, hard }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
+      ui.result(r, { note, next, wild, shaky, hard, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
     };
     lastResult(!!contest);
   }
@@ -175,6 +178,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     ui.hud.hide(); ui.tv.hide(); backdrop();
     ui.menu(save, hill, {
       train, comp: () => startContest(false), cup: () => startContest(true),
+      set: () => store(),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
       settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu, picture),
@@ -183,7 +187,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function pause() {
     paused = true;
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
-    ui.pause({ resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu }, !contest, costs);
+    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu }, !contest, costs);
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames); frame = replay.first;
@@ -226,16 +230,24 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'restart' && !contest) return train();
     if (main && wait > 0.4) return finish(); // nie trzeba czekac, skok jest rozstrzygniety
     if (what === 'wind' && !contest && phase === 'gate') { paused = true; return ui.wind(save, hill, store, { back: train, jump: train }); }
+    if (what === 'let') { // puszczenie: w trudnym sterowaniu to jest wybicie
+      if (!jump.pro || jump.loadT === null) return;
+      if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > EARLY) return unload(jump);
+      return push(jump);
+    }
+    if (what === 'gate' && phase === 'flight' && jump.arcade && !jump.pro) return trick(jump, v < 0 ? 'left' : 'right');
     if (what === 'gate' && !contest && phase === 'gate') {
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate + v));
       return startTraining(jump.wind, gate, jump.clock);
     }
-    if (main && phase === 'gate') { release(jump); contest?.started(); }
-    else if (main && (phase === 'inrun' || (phase === 'flight' && jump.pushT === null))) {
+    if (main && phase === 'gate') { release(jump); contest?.started(); if (jump.pro) input.center(); }
+    else if (main && phase === 'inrun' && jump.pro) load(jump);
+    else if (main && phase === 'flight' && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) gust(jump);
+    else if (main && (phase === 'inrun' || (phase === 'flight' && jump.pushT === null && jump.airTime < 0.1))) {
       // przypadkowe drugie klikniecie zaraz po starcie nie marnuje wybicia
-      if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > 1.2) return;
+      if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > EARLY) return;
       push(jump); input.center();
-    } else if (phase === 'flight' && (what === 'main' || what === 'parallel')) prepareLanding(jump, what === 'main' ? 'telemark' : 'parallel');
+    } else if (phase === 'flight' && ['main', 'telemark', 'parallel'].includes(what) && !(what === 'main' && jump.arcade && timeToGround(jump) > BLOW)) prepareLanding(jump, what === 'parallel' ? 'parallel' : 'telemark');
   }
   const input = createInput(canvas, act);
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');

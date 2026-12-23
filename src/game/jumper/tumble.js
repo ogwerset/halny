@@ -14,7 +14,7 @@ const TOUCH = [['head', V(-0.01, 1.74, 0), 0.13], ['chest', V(0, 1.4, 0), 0.13],
 
 export function createTumble() {
   const q = new THREE.Quaternion(), at = V(), com = V(), loose = { L: null, R: null };
-  let hill = null, turned = null, carry = 0; // carry: obrot, z ktorym cialo uderzylo w snieg; fizyka liczy na sniegu od zera
+  let hill = null, turned = null, carry = 0, bank = 0; // carry: obrot, z ktorym cialo uderzylo w snieg; fizyka liczy na sniegu od zera
   /** Najglebszy punkt figury pod stokiem w okolicy; minus = ile brakuje do sniegu. */
   function deepest(root, body, f, skis) {
     const fall = Math.tan(f.slope), ground = f.y - (f.phase === 'flight' ? f.height : 0);
@@ -26,7 +26,9 @@ export function createTumble() {
   }
   return {
     setHill(h) { hill = h; },
-    reset() { loose.L = loose.R = null; turned = null; carry = 0; },
+    reset() { loose.L = loose.R = null; turned = null; carry = 0; bank = 0; },
+    /** Obrot i przechyl z ostatniej chwili lotu: od nich zaczyna sie wywrotka. */
+    from(f, roll) { turned = f.pitch + f.turn; bank = Math.atan2(Math.sin(roll), Math.cos(roll)); },
     get loose() { return loose; },
     place(root, body, f, dt) {
       const { dir, t } = f.fall, crash = f.phase === 'crash', since = crash ? f.landedT : 0, down = -f.slope;
@@ -35,7 +37,7 @@ export function createTumble() {
       const rest = carry ? carry + (dir * TURN - carry) * smooth(since / 0.9) : 0;
       // na sniegu kladzie sie w strone upadku, a potem obraca bokiem do stoku
       const lie = crash ? smooth(since / 0.7) * dir * 1.5 : 0, yaw = crash ? smooth(since / 2.4) * 0.95 : 0, over = Math.sin(Math.min(t, 1.6) * 2) * 0.5;
-      root.quaternion.setFromAxisAngle(Z, down).multiply(q.setFromAxisAngle(Y, yaw)).multiply(q.setFromAxisAngle(X, over * (crash ? 1 : 0.4))).multiply(q.setFromAxisAngle(Z, lie + rest - down));
+      root.quaternion.setFromAxisAngle(Z, down).multiply(q.setFromAxisAngle(Y, yaw)).multiply(q.setFromAxisAngle(X, over * (crash ? 1 : 0.4) + bank * (1 - smooth((crash ? since : t) / 0.9)))).multiply(q.setFromAxisAngle(Z, lie + rest - down));
       // srodek ciala trzyma sie toru z fizyki
       com.copy(body.com).applyQuaternion(root.quaternion);
       const k = smooth(t / 0.35), up = crash ? 0 : CENTRE;

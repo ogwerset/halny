@@ -33,6 +33,8 @@ export const POSES = {
   luz: pose({ hipY: 0.94, split: 0.1, stance: 0.14, torso: 85, bend: 6, head: 90, arm: 6, fore: 16, out: 18, com: 0.04 }),
   hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
   radosc: pose({ hipY: 0.95, split: 0.08, stance: 0.15, torso: 92, bend: 2, head: 96, arm: [8, 158], fore: [22, 20], out: [20, 24], com: 0.03 }),
+  // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
+  salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),
   // upadki
   machanie: pose({ hipX: -0.08, hipY: 0.86, stance: 0.22, torso: 64, bend: 6, head: 84, arm: [70, 40], fore: 24, out: 70, v: 10, edge: 6, com: 0 }),
   lezy: pose({ hipX: 0.02, hipY: 0.93, stance: 0.2, split: 0.2, torso: 86, bend: 4, head: 88, arm: [120, 34], fore: [34, 40], out: [48, 60], v: 6, heel: [24, 10], com: 0 }),

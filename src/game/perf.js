@@ -12,7 +12,7 @@ const TRIES = 14, DROPPED = 4, BUDGET = 60; // rysowan na jedna rzecz, ile pierw
 
 export const measuring = () => new URLSearchParams(location.search).get('pomiar') === '1';
 /** Zapis na czas pomiaru: pelna asysta, spokojny wiatr, czysty ekran. */
-export const measureSave = (save) => ({ ...save, assist: 1, hints: false, camera: 0, wind: { ...save.wind, on: false } });
+export const measureSave = (save) => ({ ...save, assist: 1, control: 'simple', physics: 'normal', hints: false, camera: 0, wind: { ...save.wind, on: false } });
 
 const at = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))] ?? 0;
 export function summary(times) {

@@ -49,13 +49,13 @@ export function createTv(root) {
     set('schowana', false);
     bar(`<b class="duza">${num(r.distance)} m</b>`, r.fall || who.fallen ? 'Upadek' : info.record ? 'Nowy rekord' : info.round === 2 && n > 2 ? pair('Nota za skok', num(r.total)) : '');
     $('.noty', root).innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}"><span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
-    if (n > 2) panel(`<strong>${info.place ? `${info.place}.` : 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>`); else panel('');
+    if (n > 2) panel(`<strong>${info.place ? `${info.place}.` : 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>${r.trickPts ? `<span>${pair('Figury', signed(r.trickPts))}</span>` : ''}`); else panel('');
   }
   return {
     /** info: { hill, round (brak w treningu), gate, goal, first, best, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       frame(info.hill);
-      who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild);
+      who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
       root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = '';
       const { goal, first, best, round, gate } = info;
       bar(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? 'Otwiera serię' : best ? pair('Rekord', `${num(best)} m`) : 'Jeszcze bez rekordu', `${round ? `${round}. seria` : 'Trening'}, belka <b>${gate}</b>`);

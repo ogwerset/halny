@@ -18,11 +18,11 @@ export const RIVALS = [
   ['Pavel Závějka', 'Orlik', 0.69], ['Wyatt Snowmere', 'Kojot', 0.66], ['Luc Congère', 'Lawa', 0.62],
 ].map(([name, club, skill], i) => ({ id: `r${i}`, name, club, skill }));
 
-export function createCompetition(hill, player, seed, { wind = createWind(hill, seed ^ 0x51ed) } = {}) {
+export function createCompetition(hill, player, seed, { wind = createWind(hill, seed ^ 0x51ed), arcade = false } = {}) {
   const rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
   const entries = RIVALS.map((r) => ({ ...r, form: Math.min(0.99, r.skill + rng.gauss() * 0.03), jumps: [], total: 0 }));
   entries.push({ id: 'player', name: player.name, club: 'Halny', player: true, jumps: [], total: 0 });
-  const comp = { hill, wind, seed, gate, baseGate: gate, entries, round: 1, order: [], index: 0, finished: false };
+  const comp = { hill, wind, seed, gate, baseGate: gate, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
   comp.order.splice(14, 0, entries.at(-1));
   comp.order.forEach((e, i) => { e.bib = i + 1; });
@@ -47,13 +47,13 @@ export function distanceToLead(comp) {
 const rngFor = (comp, entry, salt) => createRng((comp.seed ^ Math.imul(entry.bib * 2 + salt, 0x9e3779b1)) + comp.round * 7919);
 export const rivalPilot = (comp) => {
   const e = current(comp);
-  return createPilot(comp.hill, comp.wind, { gate: comp.gate, skill: e.form, rng: rngFor(comp, e, 0), startTime: startTime(comp) });
+  return createPilot(comp.hill, comp.wind, { gate: comp.gate, skill: e.form, rng: rngFor(comp, e, 0), startTime: startTime(comp), arcade: !!comp.arcade });
 };
 
 function record(comp, entry, result) {
   entry.jumps.push(result);
   entry.total = Math.round((entry.total + result.total) * 10) / 10;
-  if (result.distance > comp.hill.HS && comp.baseGate - comp.gate < MAX_LOWERED) comp.gate = Math.max(1, comp.gate - LOWER_BY);
+  if (!comp.arcade && result.distance > comp.hill.HS && comp.baseGate - comp.gate < MAX_LOWERED) comp.gate = Math.max(1, comp.gate - LOWER_BY);
   comp.index++;
   if (comp.index < comp.order.length) return;
   if (comp.round === 2) { comp.finished = true; return; }
@@ -96,10 +96,10 @@ export function isHighlight(comp) {
 
 // --- zapis w polowie konkursu ---
 /** started: gracz ruszyl z belki i jeszcze nie ma wyniku. */
-export const saveCompetition = (comp, started = false) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps, ...(started ? { started } : {}) });
+export const saveCompetition = (comp, started = false) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps, ...(comp.arcade ? { arcade: true } : {}), ...(started ? { started } : {}) });
 /** Odtwarza konkurs z ziarna i skokow gracza. Rywale wychodza tacy sami, bo zalezy to tylko od ziarna. */
-export function restoreCompetition(hill, player, { seed, jumps, started = false }) {
-  const comp = createCompetition(hill, player, seed);
+export function restoreCompetition(hill, player, { seed, jumps, started = false, arcade = false }) {
+  const comp = createCompetition(hill, player, seed, { arcade });
   for (const result of started ? [...jumps, FORFEIT] : jumps) {
     advance(comp);
     if (comp.finished) return comp;

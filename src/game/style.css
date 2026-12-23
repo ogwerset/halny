@@ -71,7 +71,7 @@ input[type=text] { background:var(--klawisz); border:0; padding:.5em .9em; width
   .tabela { bottom:calc(var(--dol) + 16em); } .sheet.bok { left:var(--brzeg); width:auto; } .sheet.bok .keys { display:none; }
   .card { bottom:calc(var(--dol) + 13.4em); } .dalej { bottom:calc(var(--dol) + 9.8em); } .replaybar span:not(:last-child) { display:none; }
 }
-.perf { position:fixed; left:50%; top:16px; transform:translateX(-50%); max-width:calc(100% - 24px); background:var(--pole); color:var(--tekst); padding:14px 18px; display:grid; gap:10px; justify-items:start; } .perf pre { margin:0; font:14px/1.5 ui-monospace,Menlo,monospace; white-space:pre-wrap; }
+.perf { position:fixed; left:50%; top:16px; transform:translateX(-50%); width:max-content; max-width:min(1100px, calc(100% - 24px)); max-height:calc(100% - 32px); background:var(--pole); color:var(--tekst); padding:14px 18px; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; justify-items:start; } .perf pre { margin:0; max-height:100%; overflow:auto; font:14px/1.5 ui-monospace,Menlo,monospace; white-space:pre-wrap; }
 
 /* pasek trybu zatrzymanych kadrow (kadr.js) */
 .kadr { position:fixed; left:50%; bottom:max(12px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:5; display:flex; gap:8px; font-size:15px; }

@@ -7,6 +7,7 @@ import { createMotion } from './motion.js';
 import { pack } from './pack.js';
 import { createRig, SIDES } from './rig.js';
 import { createTumble } from './tumble.js';
+import { PRO_TUNING } from '../../core/tuning.js';
 import { disposeTree } from '../world/kit.js';
 
 const FILE = 'skoczek/skoczek.glb', LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
@@ -30,6 +31,16 @@ export function createJumper(assets, look = {}) {
     if (last) place(last, 0);
   });
 
+  const AXIS = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion();
+  /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow. */
+  function wheel(f) {
+    const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0);
+    if (!bank && !f.turn) return;
+    AXIS.set(Math.cos(f.pitch), Math.sin(f.pitch), 0);
+    root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn));
+    root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
+    tumble.from(f, bank);
+  }
   /** Wypiete narty jada po stoku same, reszta modelu zostaje przy ciele. */
   function freeSkis() {
     back.copy(root.quaternion).invert();
@@ -47,6 +58,7 @@ export function createJumper(assets, look = {}) {
     body.solve(pose, frame.ski); folds.update();
     if (frame.fall) { tumble.place(root, body, frame, dt); if (tumble.loose.L) freeSkis(); }
     else if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
+    if (!frame.fall && frame.phase === 'flight') wheel(frame);
     head.position.copy(body.point('head', HEAD, at)); mouth.position.copy(body.point('head', MOUTH, at));
     for (const [side, s] of SIDES) for (const [key, [i, x, y]] of Object.entries(ENDS)) sockets[`${key}${side}`].position.copy(body.point(`ski_${side}_${i}`, rest.set(x, y, 0.12 * s), at));
     root.updateMatrixWorld();
