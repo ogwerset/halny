@@ -24,7 +24,7 @@ export function createAnchors(hill, look = null) {
     // rozbieg z bliska znad schodow, lot z wysokiej wiezy przy buli, ladowanie z dolu. size: ile metrow wysokosci ma kadr przy skoczku
     const p = hill.inrunAt(31.5);
     tv.splice(0, tv.length,
-      { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3.4 },
+      { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3 },
       { x: hill.n * 0.7, y: 1, z: 52, yaw: TO_LEFT, from: 0, size: 3.4 },
       { ...on(hill.n * 1.35, 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5 });
   }

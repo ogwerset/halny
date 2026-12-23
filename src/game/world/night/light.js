@@ -22,7 +22,7 @@ function surroundings() {
 export function createNightLight({ masts, scene }) {
   const object = new THREE.Group(), env = surroundings();
   scene.environment = env; scene.environmentIntensity = 1;
-  scene.userData.post = { masts, fogColor: new THREE.Color(0.021, 0.025, 0.031), fog: 0.0016, haze: 0.000007, exposure: 0.62, focus: 10 };
+  scene.userData.post = { masts, fogColor: new THREE.Color(0.021, 0.025, 0.031), fog: 0.0016, haze: 0.000007, exposure: 0.52, focus: 10 };
 
   // te dwa swiatla nie swieca (robi to lit.js), tylko rzucaja cien skoczka z lewej i z prawej
   const shades = [-1, 1].map(() => {

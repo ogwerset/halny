@@ -17,7 +17,7 @@ const GLOW = /* glsl */`
 
 export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const object = new THREE.Group(), jobs = [], run = runPoints(hill), glowAt = (up) => GLOW.replace('LEDUP', up);
-  const concrete = lit(scanned(assets, 'beton', 2.6, jobs, { color: 0xb4aca4, bump: 0.9 }), masts, {
+  const concrete = lit(scanned(assets, 'beton', 2.6, jobs, { color: 0xf0ece6, bump: 0.9 }), masts, {
     // stropodachy lane w plytach co 2,5 m: spoina i lekko inny odcien kazdej
     head: `${NOISE}\n#ifdef USE_MAP\n#define PLATE vMapUv\n#else\n#define PLATE vWorld.xy\n#endif`,
     color: 'float plate = PLATE.x * 1.04; diffuseColor.rgb *= .9 + .2 * hash(vec2(floor(plate), 3.)); diffuseColor.rgb *= 1. - .55 * smoothstep(.012, .004, abs(fract(plate) - .5));',

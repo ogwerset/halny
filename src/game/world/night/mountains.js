@@ -21,7 +21,7 @@ export function createNightMountains({ hill, rng }) {
   const at = [], tint = [];
   for (let i = 0; i < 170; i++) {
     const a = 0.29 + (rng.next() + rng.next() - 1) * 0.55, d = rng.range(560, 860), warm = rng.next() < 0.8;
-    at.push(hill.n + Math.cos(a) * d, y0 + 14 + rng.next() ** 2.5 * 42, Math.sin(a) * d);
+    at.push(hill.n + Math.cos(a) * d, y0 + 4 + rng.next() ** 2.5 * 30, Math.sin(a) * d);
     const k = rng.range(0.5, 2.4); tint.push(k, k * (warm ? 0.72 : 0.95), k * (warm ? 0.4 : 0.9));
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const LEVELS = 5;
-const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 } };
+const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 18, haze: 1 } };
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 const DOWN = /* glsl */`
@@ -23,6 +23,15 @@ const UP = /* glsl */`
     vec3 s = vec3(0.);
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture2D(wide, uv0 + vec2(x, y) * px).rgb * float((2 - abs(x)) * (2 - abs(y)));
     gl_FragColor = vec4(mix(texture2D(src, uv0).rgb, s / 16., mixIn), 1.);
+  }`;
+
+/** Tlo bez skoczka w polowie rozdzielczosci: z niego biora sie dlugie smugi, wiec nie widac w nich pojedynczych probek. */
+const BACK = /* glsl */`
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px;
+  void main(){
+    vec4 s = vec4(0.);
+    for (int i = 0; i < 4; i++) { vec4 c = texture2D(src, uv0 + (vec2(i % 2, i / 2) - .5) * px * 2.); float a = clamp(c.a, 0., 1.); s += vec4(min(c.rgb, vec3(12.)) * a, a); }
+    gl_FragColor = s / 4.;
   }`;
 
 const FINAL = (masts) => /* glsl */`
@@ -57,11 +66,12 @@ const FINAL = (masts) => /* glsl */`
       float reach = length(v * size); v *= min(1., 90. / max(reach, 1e-3));
       float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
       if (reach > .7 || off > .6) {
-        vec3 s = vec3(0.); float n = 0.;
+        vec3 s = vec3(0.); float n = 0.; bool far = max(reach, off * 2.) > 7.;
         for (int i = 0; i < BLUR; i++) {
           float t = (float(i) + grain) / float(BLUR), a = (float(i) + grain) * 2.39996;
-          vec4 k = texture2D(src, uv0 + v * (t - .5) + vec2(cos(a), sin(a)) * sqrt(t) * off / size);
-          float w = clamp(k.a, 0., 1.) + 1e-4; k.rgb = min(k.rgb, vec3(12.)); s += k.rgb * w; n += w;
+          vec2 at = uv0 + v * (t - .5) + vec2(cos(a), sin(a)) * sqrt(t) * off / size;
+          if (far) { vec4 k = texture2D(soft, at); s += k.rgb + 1e-4 * sharp.rgb; n += k.a + 1e-4; }
+          else { vec4 k = texture2D(src, at); float w = clamp(k.a, 0., 1.) + 1e-4; s += min(k.rgb, vec3(12.)) * w; n += w; }
         }
         c = mix(s / n, sharp.rgb, self);
       }
@@ -95,16 +105,18 @@ export function createPost(renderer) {
   quad.frustumCulled = false; stage.add(quad);
   const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
   const down = shader(DOWN, { src: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+  const back = shader(BACK, { src: { value: null }, px: { value: new THREE.Vector2() } });
   const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let main = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let main = null, behind = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
-  function free() { main?.depthTexture?.dispose(); main?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = null; downs = []; ups = []; }
+  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = null; downs = []; ups = []; }
   function build(w, h) {
     free();
     main = target(w, h, { depthBuffer: true, samples: q.samples });
     main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
+    if (q.blur) behind = target(w >> 1, h >> 1);
     for (let i = 0; i < LEVELS; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
   }
   function draw(material, to) { quad.material = material; renderer.setRenderTarget(to); renderer.render(stage, flat); }
@@ -131,18 +143,19 @@ export function createPost(renderer) {
         }, { BLUR: q.blur, HAZE: q.haze });
       }
       renderer.setRenderTarget(main); renderer.render(scene, camera);
+      if (behind) { back.uniforms.src.value = main.texture; back.uniforms.px.value.set(1 / size.x, 1 / size.y); draw(back, behind); }
       let from = main.texture;
       down.uniforms.first.value = 1;
       for (const t of downs) { down.uniforms.src.value = from; down.uniforms.px.value.set(1 / (t.width * 2), 1 / (t.height * 2)); draw(down, t); from = t.texture; down.uniforms.first.value = 0; }
       for (let i = LEVELS - 2; i >= 0; i--) { up.uniforms.src.value = downs[i].texture; up.uniforms.wide.value = from; up.uniforms.px.value.set(1 / downs[i + 1].width, 1 / downs[i + 1].height); draw(up, ups[i]); from = ups[i].texture; }
       toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
       const u = final.uniforms;
-      u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = downs[0].texture;
+      u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = behind?.texture ?? null;
       camera.getWorldPosition(u.eye.value); u.exposure.value = look.exposure; u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
       u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
       draw(final, null);
     },
-    dispose() { free(); final?.dispose(); down.dispose(); up.dispose(); },
+    dispose() { free(); final?.dispose(); down.dispose(); up.dispose(); back.dispose(); },
   };
 }

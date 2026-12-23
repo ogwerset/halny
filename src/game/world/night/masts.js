@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const HEAD = 29, INRUN_HEAD = 15; // m nad terenem
-const COOL = new THREE.Color(1, 0.985, 0.955), WARM = new THREE.Color(1, 0.86, 0.72);
+const COOL = new THREE.Color(1, 0.985, 0.955), WARM = new THREE.Color(1, 0.85, 0.74);
 const SNOW_LEVEL = 3.5; // natezenie na srodku zeskoku, od ktorego liczy sie cala ekspozycja
 const SPILL = 0.006; // tyle lampa swieci poza swoim stozkiem
 
@@ -15,9 +15,9 @@ export function createMasts({ hill, anchors, ground }) {
       cone: [0.66, 0.88] });
   }
   // przy rozbiegu nizsze i cieplejsze, po trzy na strone
-  for (const u of [18, 52, 86]) for (const side of [-1, 1]) {
+  for (const u of [16, 64, 100]) for (const side of [-1, 1]) {
     const p = hill.inrunAt(u), z = side * 15, foot = ground.groundHeight(hill, p.x, z), at = V(p.x, p.y + INRUN_HEAD, z);
-    list.push({ at, side, foot, aim: V(p.x - 1, p.y, 0).sub(at).normalize(), power: WARM.clone().multiplyScalar(0.34), cone: [0.42, 0.8] });
+    list.push({ at, side, foot, aim: V(p.x - 1, p.y, 0).sub(at).normalize(), power: WARM.clone().multiplyScalar(0.5), cone: [0.42, 0.8] });
   }
   const count = list.length, d = V(0, 0, 0);
   const lit = (m, p) => {

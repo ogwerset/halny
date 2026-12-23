@@ -51,6 +51,7 @@ const COLOR = /* glsl */`
   gSlope = mix(wild, slope, gGroom);
   float streak = noise(vec2(p.x * .03, p.y * 2.2)) * .5 + noise(vec2(p.x * .1, p.y * 7.)) * .5 * wide(.3, w) + .25 * (1. - wide(.3, w));
   gTone = mix(.92 + .12 * (field - .6), .90 + .13 * (streak - .5) + .10 * (field - .62) + .06 * (field2 - .62), gGroom);
+  gTone = mix(gTone, gTone * (1. + 1.7 * (h0 - .062)), gGroom);              // zaglebienia sa ciemniejsze, bo swiatlo idzie z obu stron naraz
   gTone *= 1. - .10 * churn;
   gTone *= 1. - .35 * exp(-max(out_, 0.) * 1.6) * (1. - gGroom) * step(0., p.x) * .6;
   // w lesie spod sniegu wychodzi sciolka
@@ -64,6 +65,9 @@ const COLOR = /* glsl */`
   float k = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.x)), hs = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.y));
   snowColor = mix(snowColor, vec3(.55, .035, .045), k * edge * grainy * .86);
   snowColor = mix(snowColor, vec3(.03, .30, .12), hs * edge * grainy * .86);
+  // za bandami swiatlo masztow odcinaja oslony i las
+  float veil = p.x > 0. ? smoothstep(.2, 4.5, out_) : smoothstep(-3., 1.5, out_ + 5.);
+  snowColor *= mix(1., .2, veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4));
   gRough = mix(.92, mix(.62, .8, field2), gGroom);
   diffuseColor.rgb *= snowColor;
 `;

@@ -5,7 +5,7 @@ import { sprites } from './sprites.js';
 import atlas from './swierki.json';
 
 const COUNT = { low: 2600, medium: 5200, high: 8000 };
-const EDGE = 9; // m od bandy do pierwszych drzew
+const EDGE = 5; // m od bandy do pierwszych drzew
 const TALL = [0, 1], YOUNG = [2, 3, 4];
 
 export function createNightForest({ hill, ground, rng, masts, assets, quality }) {
@@ -23,20 +23,21 @@ export function createNightForest({ hill, ground, rng, masts, assets, quality })
     const side = Math.abs(z), half = ground.slopeHalfWidth(hill, x);
     if (x < 2) return side > 13 || x < left + 25; // rozbieg stoi na przecince
     if (x > hill.flatX - 40 && x < hill.endX + 26) return side > half + 34; // trybuny i plac za bandami
+    if (x > hill.endX + 170) return true; // doline za wybiegiem zamyka las, blizej laduje sie z chorym wiatrem
     if (x > hill.endX + 26) return side > 30 + (x - hill.endX) * 0.12;
     return side > half + EDGE;
   };
   // najpierw obwodka lasu, najblizej swiatla, potem reszta coraz rzadziej w glab
   for (let i = 0; spots.length / 4 < COUNT.high && i < COUNT.high * 6; i++) {
     const near = i < 1500, x = rng.range(left, near ? hill.endX + 60 : right), s = rng.next() < 0.5 ? -1 : 1;
-    const half = ground.slopeHalfWidth(hill, x), z = s * (near ? half + EDGE + rng.next() ** 1.4 * 16 : half + 14 + rng.next() ** 1.35 * 190);
+    const half = ground.slopeHalfWidth(hill, x), z = s * (x > hill.endX + 170 ? rng.next() * 150 : near ? half + EDGE + rng.next() ** 1.4 * 16 : half + 14 + rng.next() ** 1.35 * 190);
     if (!clear(x, z)) continue;
     // wieza TV i wieza sedziowska potrzebuja wolnego widoku
     if (z > 0 && Math.abs(x - hill.n * 0.55) < 14 && z < 54) continue;
     if (z < 0 && Math.abs(x - hill.xAt(hill.K * 0.86)) < 9 && z > -36) continue;
     if (masts.list.some((m) => Math.hypot(m.at.x - x, m.at.z - z) < 2.5)) continue;
     const young = rng.next() < (near ? 0.62 : 0.4);
-    add(x, z, young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), rng.range(0.75, 1.1));
+    add(x, z, young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), rng.range(0.38, 0.6));
   }
   const load = (name, srgb) => assets.loadTexture(`las/${name}.webp`, { srgb }).then((t) => { t.anisotropy = 4; return t; });
   const trees = sprites({ masts, spots, kinds, sizes: atlas.trees, cols: atlas.sides, color: later(load('swierki', true), [10, 14, 8, 0], jobs), normal: later(load('swierki-normal', false), [128, 128, 128], jobs) });
