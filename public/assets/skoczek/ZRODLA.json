@@ -3,7 +3,20 @@
     "pliki": [
       "skoczek.glb"
     ],
-    "pochodzenie": "własny model, zbudowany skryptem od zera",
+    "czesc": "ciało, twarz i dłonie",
+    "autor": "Dan Ulrich, Blender Studio",
+    "pochodzenie": "Human Base Meshes 1.4.1, obiekt Body Male - Realistic",
+    "zrodlo": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+    "licencja": "CC0",
+    "data": "2026-12-23",
+    "zmiany": "wyszczuplone, dopasowane do szkieletu gry, zostały tylko widoczne części, a na ciele ułożony jest kombinezon"
+  },
+  {
+    "pliki": [
+      "skoczek.glb"
+    ],
+    "czesc": "kombinezon, plastron, kask, gogle, rękawice, buty, narty",
+    "pochodzenie": "własne, zbudowane skryptem",
     "licencja": "własna",
     "narzedzie": "tools/blender/skoczek.py"
   }

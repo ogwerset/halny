@@ -56,7 +56,7 @@ Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych ele
 | Mixamo | własna Adobe | nie używamy |
 | Freesound | różne | do sprawdzenia |
 
-- **MakeHuman (nieużywany):** ciało skoczka powstaje od zera, bo paczka jest w środowisku pracy zablokowana. Paczka npm `ara3d-data` 1.4.0 zawiera w `assets/LICENSE.txt` oświadczenie o przekazaniu siatki, szkieletu i skór na CC0. [Opis na stronie projektu](https://static.makehumancommunity.org/about/license.html). Animacje CMU z tej samej paczki mają inne warunki, więc ich nie bierzemy.
+- **MakeHuman (nieużywany):** paczka jest w środowisku pracy zablokowana, a ciało mamy z Human Base Meshes. Paczka npm `ara3d-data` 1.4.0 zawiera w `assets/LICENSE.txt` oświadczenie o przekazaniu siatki, szkieletu i skór na CC0. [Opis na stronie projektu](https://static.makehumancommunity.org/about/license.html). Animacje CMU z tej samej paczki mają inne warunki, więc ich nie bierzemy.
 - **Poly Haven, ambientCG:** potwierdzone w ich dokumentacji widocznej w wynikach wyszukiwania ([Poly Haven](https://docs.polyhaven.com/en/faq), [ambientCG](https://docs.ambientcg.com/license)).
 - **Mixamo:** [FAQ](https://helpx.adobe.com/be_en/creative-cloud/faq/mixamo-faq.html) pozwala na użycie w grach. Według wpisów na forum Adobe surowych plików nie wolno rozdawać osobno.
 - **Freesound:** licencję ma każde nagranie z osobna. Bierzemy tylko CC0, sprawdzone na stronie konkretnego pliku.
@@ -70,7 +70,8 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 | `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | CC0 |
 | `skocznia` | Poly Haven: [concrete_wall_006](https://polyhaven.com/a/concrete_wall_006), [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02), [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | CC0 |
 | `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
-| `skoczek` | własny model | własna |
+| `skoczek` | ciało, twarz i dłonie: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, autor Dan Ulrich. Kombinezon i sprzęt własne | CC0 i własna |
+| `src/game/ui/pismo` | [Fira Sans Condensed](https://www.npmjs.com/package/@fontsource/fira-sans-condensed) 5.3.1, Carrois i Edenspiekermann dla Mozilli | OFL 1.1 |
 
 Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 
@@ -90,11 +91,14 @@ Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana 
 
 ## Ciało skoczka CC0
 
-Adam zdecydował 23.12.2026: darmowy model CC0. Nic jeszcze nie jest pobrane, a opisy niżej pochodzą z wyników wyszukiwania.
+**Human Base Meshes 1.4.1, Blender Studio, CC0.** Pobrane 23.12.2026 za zgodą Adama z `download.blender.org/demo/asset-bundles/human-base-meshes/`.
 
-- **Wybrane: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, CC0.** Ma realistyczne męskie ciało z czystą siatką i UV ([opis](https://www.cgchannel.com/2023/06/download-blender-studios-free-human-base-meshes/)). Plik `human-base-meshes-bundle-v1.4.1.zip` (51 MB) leży na `download.blender.org/demo/asset-bundles/human-base-meshes/`, dostępnym ze środowiska pracy. Bez szkieletu i bez tekstur skóry. Licencję w paczce trzeba sprawdzić po pobraniu.
-- **Uwaga na podobny plik:** starsze męskie ciało na stronie Blender Studio jest na CC-BY, a nie CC0.
-- **Odpada: [3D Male Base](https://godotengine.org/asset-library/asset/3690) z biblioteki Godota.** Też CC0, ale autor opisuje go jako prostą siatkę low-poly, więc byłby krokiem w tył.
+- **Co wzięliśmy:** jedną siatkę, „Body Male - Realistic”, autor Dan Ulrich. Wyciąga ją `tools/blender/skoczek/czlowiek_wyjmij.py` do `czlowiek.npz`.
+- **Licencja sprawdzona w pliku:** tekst README w środku mówi, że wszystkie zasoby paczki są na CC0, a sam obiekt ma wpisaną licencję CC0 i autora.
+- **Uwaga:** w tym samym pliku został tekst „License” o CC-BY 4.0. Dotyczy innej postaci (Rain Rig), której nie używamy.
+- **Czego nie sprawdziłem:** strony blender.org, bo jest zablokowana w środowisku pracy. Licencję znam tylko z pliku.
+- **Plik:** `human-base-meshes-bundle-v1.4.1.zip`, 50 643 039 B, sha256 `811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515`.
+- **Podobny plik:** starsze męskie ciało na stronie Blender Studio jest na CC-BY, a nie CC0. Nie używamy go.
 
 ## Kadry z transmisji do kadru wzorcowego
 

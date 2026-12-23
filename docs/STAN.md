@@ -11,7 +11,8 @@
 - **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
 - **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Krucza Grań nocą:** osobna scena ze skanów (śnieg, beton, świerki), światło z masztów, obraz jak z kamery. Trzy kadry wzorcowe pod `?kadr=1..3`. [Raport](raporty/kadr-wzorcowy.md).
-- **Skoczek:** jeden model na wszystkich skoczniach, ruch liczony z fizyki skoku, uginające się narty, upadki tym samym modelem.
+- **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 i fałdami w stawach. Ruch liczony z fizyki skoku, uginające się narty, upadki tym samym modelem. [Raport](raporty/12.md).
+- **Zegary i interfejs gry:** dwie osobne warstwy, na komputer i telefon. Interfejs ma dwie skórki do wyboru, `?ui=a` i `?ui=b`. [Raport](raporty/21.md).
 - **Dźwięk** syntezowany w WebAudio.
 
 Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
@@ -29,9 +30,9 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 ## Znane braki
 
 - **Realizm jest tylko na Kruczej Grani**, przyjęty przez Adama. Siedem pozostałych skoczni jest dalej low-poly.
-- **Skoczek jest tymczasowy:** rusza się, ale z bliska widać model gry. Następna wersja stanie na darmowym ciele CC0 ([źródła](ZRODLA.md#ciało-skoczka-cc0)).
+- **Skoczek czeka na ocenę Adama.** Najbardziej odstają: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
-- Interfejs działa, ale nie ma jeszcze stylu zegarów z transmisji. [Plansza](raporty/21-plansza.jpg) jest przyjęta, w grze ma być bardziej płaska.
+- Interfejs gry ma tymczasowo skórkę B, bo Adam jeszcze nie wybrał. Na telefonie w pionie karta po skoku zasłania nogi skoczka.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
@@ -77,6 +78,8 @@ Przy domyślnej asyście 0,35 na K65 i K122:
 Porównania i ich pewność opisuje [ZRODLA.md](ZRODLA.md).
 
 ### Koszt obrazu
+
+Po sklejeniu tablic, linii i masztów wszystkie osiem skoczni ma do 97 wywołań na belce i do 380 tys. trójkątów. Poniżej stan sprzed zmian:
 
 - **W skoku:** ok. 95 wywołań rysowania, 67–199 tys. trójkątów.
 - **W menu:** 147–272 wywołania.

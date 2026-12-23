@@ -31,7 +31,7 @@ src/game/
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
   cameras.js input.js store.js themes.js style.css
-  jumper/   index.js  motion.js  poses.js  body.js  tumble.js  rig.js  graphics.js  pack.js
+  jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
   world/    index.js  kit.js  ground.js  anchors.js  snow.js  hill-build.js
             forest.js  mountains.js  sky.js  lights.js  stadium.js  crowd.js
   world/night/  nocna scena Kruczej Grani: masts.js (światło), lit.js (materiały), snow, inrun, arena, forest, people, sky, mountains
@@ -39,8 +39,9 @@ src/game/
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js
   audio/    index.js
-  ui/       index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js
-            standings.js  hud.js  hud.css  tv.js
+  ui/       zegary: tv.js  tv.css  wind-arrow.js  (tabelę rysuje standings.js)
+            interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js  standings.js  hud.js  hud.css
+            pismo/  Fira Sans Condensed (OFL)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera
 docs/raporty/NN.md       raport z każdego zadania
@@ -134,7 +135,7 @@ createJumper(assets, look) -> {
   root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
-  setLook({ suit, trim, helmet, skis }),
+  setLook({ suit, trim, number, place }),   // barwy klubu, numer startowy, nazwa skoczni na plastronie
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
   setHill(hill),           // stok dla nart, które wypięły się przy upadku
@@ -142,13 +143,17 @@ createJumper(assets, look) -> {
 }
 ```
 
-Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` obraca figurę przy upadku. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
+Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` obraca figurę przy upadku. `folds.js` dokłada fałdy kombinezonu tam, gdzie staw się zgina. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
 
 Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 
 `hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Korzeniem łańcucha jest kość 3: jedna gałąź idzie do tyłu, druga do dziobu. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
 
-Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`, `bib` (plastron i naszywki). Kolor wierzchołków to zacienienie zagłębień. Nadruki, fakturę i barwy klubu nakłada `dress(model, { number, place, suit, trim, env })` z `jumper/graphics.js`, a `env` to `skyLight(renderer)` z `render.js`.
+Kombinezon, plastron i naszywki mają sześć kluczy kształtu: `kolano_L`, `biodro_L`, `bark_L` i to samo z `_R`. Zero to lot, jedynka to dojazd (kolano, biodro) albo telemark (bark). Pozy, w których liczone są fałdy, wypisuje z gry `tools/pozy.mjs` do `tools/blender/skoczek/pozy.json`. **Po zmianie póz w `poses.js` trzeba puścić `pozy.mjs`, `faldy.py` i `skoczek.py`**, inaczej fałdy nie będą pasować.
+
+Skrypty w `tools/blender/skoczek/`: `czlowiek.py` ciało, `stroj.py` bryła kombinezonu, `faldy.py` układanie materiału (`--kroj` od nowej siatki, `--wygladz` samo wyrównanie), `ubranie.py` cięcie na kolory i naszywki, `normalne.py` kierunki powierzchni w fałdach.
+
+Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`, `bib` (plastron i naszywki), `black` (czarne wykończenia, golf, paski). Części do podmiany mają stałe nazwy: `suit`, `helmet`, `goggles`, `visor`, `strap`, `label` (napis na pasku gogli), `ski_L_*`, `ski_R_*`. Kolor wierzchołków to zacienienie zagłębień. Nadruki, fakturę i barwy klubu nakłada `dress(model, { number, place, suit, trim, env })` z `jumper/graphics.js`, a `env` to `skyLight(renderer)` z `render.js`.
 
 ## Świat
 
@@ -193,9 +198,9 @@ createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, r
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
 
-`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total })`, `event` i `hide`. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
+`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
-Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie skoku.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany interfejsu gry (`.gra`), `ui/hud.css` nakładkę w trakcie skoku. Warstwy nie dzielą kolorów. Skórkę interfejsu wybiera `<html data-ui="a|b">`. Pomarańczowe jest zawsze jedno miejsce: to, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 
