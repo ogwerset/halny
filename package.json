@@ -15,8 +15,8 @@
     "shots": "node tools/shots.mjs",
     "cup": "node tools/cup.mjs",
     "controls": "node tools/controls.mjs",
-    "budget": "node tools/budget.mjs"
-    "model": "node tools/model.mjs",
+    "budget": "node tools/budget.mjs",
+    "model": "node tools/model.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
