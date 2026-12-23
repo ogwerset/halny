@@ -81,20 +81,29 @@ export function fabricTexture(size = 256) {
   return t;
 }
 
-/** Ubiera wczytany model: nadruki, faktura pianki, barwy klubu i odbicia nieba. env: skyLight() z render.js, reflect: ich sila. */
-export function dress(model, { number = 1, place, suit, trim, env = null, reflect = 0.6 } = {}) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture();
-  const colors = { suit, trim }, done = new Set();
+/**
+ * Ubiera wczytany model: nadruki, faktura pianki, barwy klubu i odbicia nieba. env: skyLight() z render.js, reflect: ich sila.
+ * Zwraca recolor(look), ktore zmienia barwy bez skladania modelu od nowa.
+ */
+export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
+  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture(), mats = {};
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
     const m = o.material;
-    if (done.has(m)) return;
-    done.add(m);
+    if (mats[m.name]) return;
+    mats[m.name] = m;
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
-    if (colors[m.name]) m.color.set(colors[m.name]);
     if (m.name === 'suit' || m.name === 'trim') { m.normalMap = fabric; m.normalScale.set(0.35, 0.35); }
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
+  let helmet = trim;
+  const recolor = (look) => {
+    for (const key of ['suit', 'trim']) if (look[key]) mats[key]?.color.set(look[key]);
+    if (!look.trim || look.trim === helmet || !mats.helmet) return;
+    helmet = look.trim; mats.helmet.map.dispose(); mats.helmet.map = helmetTexture({ color: helmet });
+  };
+  recolor({ suit, trim });
+  return { recolor };
 }

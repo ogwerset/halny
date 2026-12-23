@@ -64,13 +64,13 @@ function resize() {
 addEventListener('resize', resize);
 addEventListener('pointerdown', () => audio.unlock());
 
-const asked = kadrAsked(), kadr = asked ? createKadr({ flow, assets, jumper }) : null;
+const asked = kadrAsked(), kadr = asked ? createKadr({ flow }) : null;
 resize(); perf?.start(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);
 
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
-    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return kadr ? kadr.ready : flow.world.ready; },
+    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
     rig, view, setQuality, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }

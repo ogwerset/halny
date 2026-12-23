@@ -38,7 +38,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     const theme = THEMES[hill.theme];
     world = createWorld(hill, theme, assets, quality);
     fx = createFx({ hill, theme, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality, scene: world.scene });
-    world.scene.add(jumper.root, fx.object); world.wear(jumper.root);
+    world.scene.add(jumper.root, fx.object); jumper.setHill(hill); world.wear(jumper.root);
     rig.snap();
   }
 
@@ -227,6 +227,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');
 
   setHill(hill); menu();
+  jumper.ready.then(() => world.wear(jumper.root)); // model wczytuje sie w tle, a swiatlo dostaje od swiata
   return {
     get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
     get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; },
