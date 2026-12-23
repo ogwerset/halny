@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { createStartBar } from '../start-bar.js';
-import { batch, canvasTexture, extrude, later, relief, runPoints, scanned } from './build.js';
+import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse } from './build.js';
 import { lit } from './lit.js';
 import { NOISE } from './snow.js';
 
@@ -50,8 +50,8 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
 
   // scianki, oblodzony wierzch, spod
   const W = HALF, T = 0.16;
-  object.add(extrude(run, [[-W - T, -0.7], [-W - T, WALL], [-W, WALL], [-W, 0]], concrete), extrude(run, [[W, 0], [W, WALL], [W + T, WALL], [W + T, -0.7]], concrete));
-  for (const s of [-1, 1]) { const p = [[-W - T - 0.02, WALL], [-W - T - 0.01, WALL + 0.045], [-W + 0.0, WALL + 0.05], [-W + 0.03, WALL]]; object.add(extrude(run, s < 0 ? p : [...p].reverse().map(([z, y]) => [-z, y]), white)); }
+  object.add(fuse([extrude(run, [[-W - T, -0.7], [-W - T, WALL], [-W, WALL], [-W, 0]], concrete), extrude(run, [[W, 0], [W, WALL], [W + T, WALL], [W + T, -0.7]], concrete)]));
+  object.add(fuse([-1, 1].map((s) => { const p = [[-W - T - 0.02, WALL], [-W - T - 0.01, WALL + 0.045], [-W + 0.0, WALL + 0.05], [-W + 0.03, WALL]]; return extrude(run, s < 0 ? p : [...p].reverse().map(([z, y]) => [-z, y]), white); })));
   object.add(extrude(run, [[W + T, -0.7], [-W - T, -0.7]], dark));
 
   // listwa swietlna po prawej: kawalek 2,3 m, przerwa 0,3 m
@@ -78,7 +78,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
     for (const z of [-1.5, 1.5]) legs.box([0.55, high + 1, 0.42], p.x, floor + high / 2 - 0.5, z);
     if (high > 3) { braces.tube([p.x, floor + 0.4, -1.5], [p.x, p.y - 1.1, 1.5], 0.06, 6); braces.tube([p.x, floor + 0.4, 1.5], [p.x, p.y - 1.1, -1.5], 0.06, 6); }
   }
-  for (const z of [-1.5, 1.5]) object.add(extrude(run, [[z - 0.12, -1.35], [z - 0.12, -0.7], [z + 0.12, -0.7], [z + 0.12, -1.35]], steel));
+  object.add(fuse([-1.5, 1.5].map((z) => extrude(run, [[z - 0.12, -1.35], [z - 0.12, -0.7], [z + 0.12, -0.7], [z + 0.12, -1.35]], steel))));
   // czolo progu
   const t = hill.tableHeight;
   legs.box([1.2, t + 1.4, 2 * (W + T)], -0.62, -t / 2 - 0.75, 0);

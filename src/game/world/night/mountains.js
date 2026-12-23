@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later } from './build.js';
 
-const TURN = 512, RINGS = 64, NEAR = 120, FAR = 3300;
+const TURN = 416, RINGS = 60, NEAR = 120, FAR = 3300;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Szum wartosci o gladkich przejsciach, zawsze taki sam dla tego samego ziarna. */

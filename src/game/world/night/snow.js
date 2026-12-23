@@ -87,7 +87,9 @@ const SHADE = /* glsl */`
 export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
   const x0 = hill.inrunAt(hill.maxU).x - 90, x1 = hill.endX + 60, xs = [], jobs = [];
   for (let x = x0; x < -1.5; x += 3) xs.push(x);
-  for (let x = 0; x < x1; x += 1.5) xs.push(x);
+  // rzedy tak geste, zeby luk stoku nie odstawal od siatki o wiecej niz 3 mm: na gigantach wystarcza znacznie rzadsze
+  const bend = (x) => Math.abs(hill.floorSlope(x + 1.5) - hill.floorSlope(x)) / 1.5;
+  for (let x = 0; x < x1; x += Math.min(6, Math.max(1.5, Math.sqrt(0.024 / Math.max(1e-4, bend(x), bend(x + 1.5), bend(x + 4)))))) xs.push(x);
   for (let x = x1, gap = 1.5; x < hill.xAt(hill.HS * 2.2 + 250); x += gap = Math.min(40, gap * 1.2)) xs.push(x);
   const cols = [];
   for (const o of [...OUTSIDE].reverse()) cols.push([-1, o]);
