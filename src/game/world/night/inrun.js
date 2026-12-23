@@ -6,7 +6,7 @@ import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse 
 import { lit } from './lit.js';
 import { NOISE } from './snow.js';
 
-const HALF = 1.62, WALL = 0.86, LED = { z: 1.8, up: 1.32 };
+const HALF = 1.62, WALL = 0.62, LED = { z: 1.8, up: 1.32 };
 export const TRACK = { at: 0.135, half: 0.068 }; // os i polowa szerokosci rowka; tak stoja narty na rozbiegu
 
 const GLOW = /* glsl */`

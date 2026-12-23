@@ -1,7 +1,9 @@
 // Ruch: z migawki skoku liczy poze w kazdej chwili. Tam, gdzie fizyka zna ruch (wybicie, lot, kontakt), idzie on wprost z niej;
 // reszte prowadza sprezyny, wiec cialo ma bezwladnosc i nigdy nie przeskakuje. Bez losowania: powtorka wyglada tak samo.
 import { TUNING } from '../../core/tuning.js';
+import { cheer, idle, shove } from './moods.js';
 import { KEYS, POSES, flightPose, mixPoses } from './poses.js';
+import { createWild } from './wild.js';
 
 const DEG = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
@@ -15,17 +17,17 @@ export const LANDING = {
   tails: 5,         // stopnie, o tyle tyly nart dotykaja pierwsze
   hold: { telemark: 1.35, parallel: 0.95 }, // s trzymania pozycji po ladowaniu
 };
-/** Poza, do ktorej cialo dazy, i sprezystosc (1/s, wieksza = szybciej). */
-export function aim(f, out) {
-  if (f.phase === 'gate') { mixPoses(POSES.belka, POSES.belka, 0, out); return 9; }
+/** Poza, do ktorej cialo dazy, i sprezystosc (1/s, wieksza = szybciej). rest: ile juz siedzi na belce, glad: ile minelo od linii upadku, hill: do reakcji po skoku. */
+export function aim(f, out, { rest = 0, glad = 0, hill = null } = {}) {
+  if (f.phase === 'gate') { mixPoses(POSES.belka, POSES.belka, 0, out); idle(rest, out); return 9; }
   if (f.phase === 'inrun') {
     const sit = smooth(f.t / 0.75);
-    if (!f.pushed) { mixPoses(POSES.belka, f.held === null ? POSES.wysoko : POSES.dojazd, sit, out); sway(f, out, sit); return 12; }
+    if (!f.pushed) { mixPoses(POSES.belka, f.held === null ? POSES.wysoko : POSES.dojazd, sit, out); shove(f.t, out); sway(f, out, sit); return 12; }
     mixPoses(POSES.dojazd, POSES.wybicie, clamp((f.body / TUNING.takeoffBody) * 1.02, 0, 1), out); sway(f, out, 1 - f.pushAge / 0.2);
     return 60; // odbicie jest wprost z fizyki
   }
   if (f.phase === 'flight') return flying(f, out);
-  return riding(f, out);
+  return riding(f, out, hill, glad);
 }
 
 /** Trudne sterowanie na sniegu: cialo ucieka nad nartami w te strone, w ktora ciagnie je gracz. */
@@ -55,7 +57,7 @@ function flying(f, out) {
   return f.air < 0.25 ? mix(60, 20, f.air / 0.25) : 20;
 }
 
-function riding(f, out) {
+function riding(f, out, hill, glad) {
   const t = f.landedT, telemark = f.landing === 'telemark', hold = LANDING.hold[f.landing] ?? 0.9;
   const landed = POSES[telemark ? 'telemark' : 'dwieNogi'];
   mixPoses(landed, POSES.luz, smooth((t - hold) / 0.75), out);
@@ -71,8 +73,8 @@ function riding(f, out) {
   out.com -= b * 0.16; out.torso += b * 16; out.roll += b * 9 * drift(t, 0.8, 1); out.outL += tilt * (26 + 22 * drift(t, 1.5, 0.3)); out.outR += tilt * (26 + 22 * drift(t, 1.4, 2.6)); out.armL -= b * 40; out.armR -= b * 34;
   out.outL += 2.5 * drift(t, 0.7, 0.9); out.outR += 2.5 * drift(t, 0.63, 3.1); out.roll += 0.8 * drift(t, 0.5, 2);
   if (f.pro && !f.safe) sway(f, out, 1.5);
-  // radosc po linii upadku, tylko gdy skok sie udal
-  if (f.safe) { const cheer = smooth((t - 3.4) / 0.5) * (1 - smooth((t - 6.2) / 0.7)); if (cheer > 0) for (const key of ['armL', 'armR', 'foreL', 'foreR', 'outL', 'outR', 'torso', 'head']) out[key] = mix(out[key], POSES.radosc[key] + (key === 'foreR' ? 26 * Math.sin(t * 9) : 0), cheer); }
+  // reakcja po linii upadku, tylko gdy skok sie udal
+  if (f.safe) cheer(glad, f, hill, out);
   return t < 0.5 ? 24 : t < hold ? 15 : 7;
 }
 
@@ -87,7 +89,8 @@ function axes(f) {
 
 export function createMotion() {
   const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, dip: 0, grip: 0 };
-  let phase = null, tails = 0, phiSpeed = 0; // tails: o ile stopni narty odstaja jeszcze od docelowego kata
+  const wild = createWild(), info = { rest: 0, glad: 0, hill: null };
+  let phase = null, tails = 0, phiSpeed = 0, sick = false; // tails: o ile stopni narty odstaja jeszcze od docelowego kata
   for (const key of KEYS) speed[key] = 0;
   /** Sprezyna z tlumieniem krytycznym, dokladna dla kazdego dt. */
   const spring = (x, v, to, w, dt) => { const d = x - to, e = Math.exp(-w * dt), j = (v + w * d) * dt; return [to + (d + j) * e, (v - w * j) * e]; };
@@ -119,12 +122,17 @@ export function createMotion() {
   return {
     pose,
     update(dt, f) {
-      const w = aim(f, goal);
+      info.rest = f.phase === 'gate' ? info.rest + dt : 0; info.glad = f.safe ? info.glad + dt : 0;
+      let w = aim(f, goal, info);
+      if (sick && wild.apply(f, dt, goal)) w = 11;
       if (dt > 0) for (const key of KEYS) [pose[key], speed[key]] = spring(pose[key], speed[key], goal[key], w, dt);
       return finish(f, dt);
     },
+    /** hill: do reakcji po skoku, sick: chory wiatr, wtedy wolno odlatywac. */
+    set({ hill = info.hill, sick: on = false }) { info.hill = hill; sick = on; wild.clear(); },
+    get stunt() { return wild.now; }, show: wild.show,
     snap(f) {
-      aim(f, goal);
+      info.rest = info.glad = 0; wild.rewind(); aim(f, goal, info);
       for (const key of KEYS) { pose[key] = goal[key]; speed[key] = 0; }
       const { phi, ski } = axes(f);
       pose.phi = phi; pose.ski = ski; phiSpeed = 0; tails = 0; phase = f.phase;

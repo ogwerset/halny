@@ -2,7 +2,15 @@
 // Wszystko liczy sie z polozenia na kroju (przed ugieciem), wiec wzor trzyma sie ciala i nie potrzebuje dodatkowych tekstur.
 import * as THREE from 'three';
 
-const PASS = 'varying vec3 vRest;\n', VERTEX = 'vRest = position;\n';
+const VERTEX = 'vRest = position;\n', PASS = /* glsl */`varying vec3 vRest;
+  uniform vec2 uAir; // jak mocno wieje po kombinezonie (0..1) i czas skoku
+  /** Luzny material trzepocze w pedzie powietrza: fala biegnie od przodu do tylu po nogawkach, plecach i rekawach. -> m */
+  float flap(vec3 p){
+    float side = abs(p.z), arm = smoothstep(.24, .34, side) * smoothstep(.95, 1.05, p.y), leg = smoothstep(.95, .75, p.y) * smoothstep(.09, .2, p.y), back = smoothstep(.03, -.06, p.x);
+    float loose = leg * (.35 + .65 * back) * (.6 + .4 * smoothstep(.5, .25, p.y)) + arm * .55 + (1. - leg) * (1. - arm) * back * .45, t = uAir.y;
+    return uAir.x * loose * .0032 * (sin(p.y * 62. + t * 88. + p.z * 21.) + .7 * sin(p.y * 37. - p.z * 48. + t * 61. + p.x * 40.) + .5 * sin(p.y * 118. + t * 137.));
+  }
+`;
 const TOOLS = /* glsl */`
   uniform vec4 uBend; // zgiecie: kolano L i P, biodro L i P
   float hash3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -57,7 +65,7 @@ const SUIT = (front) => ({
       c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.56, .8, noise3(rest * 150.) * .6 + noise3(rest * 34.) * .4) * .55);
       diffuseColor.rgb = c * (1. - .3 * min(deep, 1.) * smoothstep(.0035, .0, wrinkle)); }
   `,
-  normal: 'normal = dent(normal, wrinkle - .0011 * bell(seam, .0022) + weave(rest) * .00005);\n', glow: FUZZ,
+  normal: 'normal = dent(normal, wrinkle + flap(rest) - .0011 * bell(seam, .0022) + weave(rest) * .00005);\n', glow: FUZZ,
   rough: 'roughnessFactor = clamp(.8 + .12 * noise3(vRest * 60.) - .1 * step(vRest.y, .2), .5, 1.);\n',
 });
 // plastron: cienka siatka, ktora marszczy sie skosnie od pach i zbiera nad pasem
@@ -74,7 +82,7 @@ const BIB = {
     { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .88) * (.93 + .12 * noise3(rest * 30.));
       c *= 1. - .22 * smoothstep(.32, .2, length(vec2(hole.y, hole.x + hole.z))) * seen(.0024); diffuseColor.rgb = c; }
   `,
-  normal: 'normal = dent(normal, cloth);\n', glow: FUZZ, rough: 'roughnessFactor = .74;\n',
+  normal: 'normal = dent(normal, cloth + flap(rest) * .8);\n', glow: FUZZ, rough: 'roughnessFactor = .74;\n',
 };
 // skora: zaczerwieniona od mrozu na nosie i policzkach, cien zarostu, pory; polysk tylko na czole i nosie
 const SKIN = {
@@ -114,12 +122,16 @@ const SKI = {
 };
 const WEAR = { suit: SUIT(true), trim: SUIT(false), bib: BIB, skin: SKIN, gloves: GLOVES, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
-/** -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), colors(suit, trim) } */
+const LOOSE = new Set(['suit', 'trim', 'bib']); // co trzepocze
+
+/** -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), colors(suit, trim), blow(migawka) } */
 export function createCloth() {
-  const uniforms = { uBend: { value: new THREE.Vector4() }, uOther: { value: [new THREE.Color(), new THREE.Color()] } };
+  const uniforms = { uBend: { value: new THREE.Vector4() }, uOther: { value: [new THREE.Color(), new THREE.Color()] }, uAir: { value: new THREE.Vector2() } };
   return {
-    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, pass: PASS, vertex: VERTEX } : null),
+    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, pass: PASS, vertex: VERTEX, shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
     colors(suit, trim) { uniforms.uOther.value[0].set(suit); uniforms.uOther.value[1].set(trim); },
+    /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci. */
+    blow(f) { uniforms.uAir.value.set(Math.min(1.2, (f.speed / 27) ** 2) * (f.phase === 'flight' ? 1 : f.phase === 'inrun' ? 0.6 : 0.5), f.t % 60); },
     bend(amount) { uniforms.uBend.value.set(amount.kolano_L ?? 0, amount.kolano_R ?? 0, amount.biodro_L ?? 0, amount.biodro_R ?? 0); },
   };
 }

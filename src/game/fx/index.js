@@ -7,6 +7,8 @@ import { createFlakes } from './flakes.js';
 import { createPowder } from './powder.js';
 import { createTracks } from './tracks.js';
 
+/** Migawka trzyma stawy jednym ciagiem: x, y, z, x, y, z... */
+const joint = (fall, i) => fall.points.slice(i * 3, i * 3 + 3);
 const TOUCH = 0.07; // m: tak blisko sniegu czesc ciala juz go orze
 const PLOUGH = { pelvis: 0.2, neck: 0.17, head: 0.1, kneeL: 0.07, kneeR: 0.07, shoulderL: 0.09, shoulderR: 0.09, handL: 0.04, handR: 0.04, tailL: 0.05, tailR: 0.05, tipL: 0.05, tipR: 0.05 }; // polowa szerokosci bruzdy
 
@@ -43,15 +45,15 @@ export function createFx({ hill, look, rng, quality }) {
   /** Kazda czesc ciala, ktora sunie po sniegu, zostawia bruzde i wyrzuca snieg. */
   function falling(f, dt) {
     const { fall } = f, old = before?.fall;
-    if (fall.hit > 1.2) {
-      const k = Math.min(2.4, fall.hit / 4), p = fall.points[INDEX.pelvis], spot = [f.x + p[0], floor(f.x + p[0]) + 0.08, p[2]];
+    if (fall.hit > 1.2 && fall.hit > (old?.hit ?? 0) + 0.3) {
+      const k = Math.min(2.4, fall.hit / 4), p = joint(fall, INDEX.pelvis), spot = [f.x + p[0], floor(f.x + p[0]) + 0.08, p[2]];
       powder.puff(many(30 * k), spot, 0.5, [f.vx * 0.6, f.vy * 0.6, 0], 2 * k, 3 * k, { size: 0.45, grow: 2, life: 1.6, alpha: 0.65 }); powder.chunk(many(44 * k), spot, 0.45, [f.vx * 0.5, f.vy * 0.5, 0], 2.4 * k, 3.4 * k);
     }
     for (const [name, half] of Object.entries(PLOUGH)) {
-      const i = INDEX[name], p = fall.points[i], x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH;
+      const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH;
       tracks.draw(name, on, x, z, half, 0.16);
       if (!on || !old) continue;
-      const q = old.points[i], vx = (x - before.x - q[0]) / dt, vy = (y - before.y - q[1]) / dt, vz = (z - q[2]) / dt, v = Math.hypot(vx, vy, vz); if (v < 1.5 || v > 60) continue;
+      const q = joint(old, i), vx = (x - before.x - q[0]) / dt, vy = (y - before.y - q[1]) / dt, vz = (z - q[2]) / dt, v = Math.hypot(vx, vy, vz); if (v < 1.5 || v > 60) continue;
       const n = many(half * v * dt * 60);
       powder.puff(n, [x, floor(x) + 0.05, z], half, [vx * 0.6, vy * 0.6, vz * 0.6], 1, 1.4 + v * 0.09, { size: 0.28, grow: 1.4, life: 1.15, alpha: 0.5 }); powder.chunk(n * 2, [x, floor(x) + 0.04, z], half, [vx * 0.6, vy * 0.6, vz * 0.6], 1.2, 1.5 + v * 0.08);
     }

@@ -100,5 +100,5 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
-  return { recolor, bend: cloth.bend };
+  return { recolor, bend: cloth.bend, blow: cloth.blow };
 }

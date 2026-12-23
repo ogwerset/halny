@@ -53,7 +53,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = null; wait = 0; excitement = 0; paused = false; rival = null;
     world.setGate(gate);
-    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill, !!jump.wind.wild); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */

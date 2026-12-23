@@ -23,8 +23,8 @@ export function frameOf(s, ski = RIGID) {
     landedT: s.landedT, impact: s.impact, dip: s.dip, load: s.load, safe: s.safe,
     wind: s.windNow, windUp: s.windUp,
     ski: { l: { ...ski.l }, r: { ...ski.r } },
-    // upadek: polozenia wszystkich stawow wzgledem (x, y), free: wypiete narty, hit: predkosc uderzenia ciala w snieg w tym kroku, up: ile srodek ciala jest nad stokiem
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.hit, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], points: pointsFrom(s.doll, s.x, s.y) },
+    // upadek: polozenia wszystkich stawow wzgledem (x, y), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], points: pointsFrom(s.doll, s.x, s.y) },
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
     pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,

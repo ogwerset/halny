@@ -9,7 +9,7 @@ const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.
 export const CAMERAS = [
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
-    return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0.9 + air * 0.4), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 };
+    return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0.9 + air * 0.4), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + f.boost * 9 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
     const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), 0);
@@ -54,7 +54,7 @@ function zoomed(v, f, zoom, away) {
 export function createCameraRig(aspect, zoom = {}) {
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.08, 4000);
   const look = V(0, 0, 0), last = V(0, 0, 0);
-  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1;
+  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1, felt = 0;
   return {
     camera,
     /** Prawda w klatce, w ktorej kamera przeskoczyla zamiast plynac. */
@@ -70,9 +70,12 @@ export function createCameraRig(aspect, zoom = {}) {
     event(ev) {
       if (ev.type === 'release') fell = false;
       if (ev.type === 'fall') fell = true;
-      if (ev.type === 'touchdown') this.kick(fell ? 0.5 : 0.12 + ev.impact * 0.04);
+      if (ev.type === 'touchdown') this.kick(fell ? 0.3 : 0.12 + ev.impact * 0.04);
+      if (ev.type === 'boost') this.kick(0.14);
     },
     update(dt, f, hill, anchors, head) {
+      const hit = f.fall?.hit ?? 0; if (hit > 2.5 && hit > felt + 0.3) this.kick(Math.min(0.42, f.fall.hit * 0.035)); // kazde uderzenie ciala o snieg
+      felt = hit;
       const c = CAMERAS[index], seen = c.view(f, hill, anchors, head);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
       const v = zoomed(seen, f, near, !seen.fixed && c.id !== 'visor');

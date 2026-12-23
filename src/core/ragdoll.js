@@ -7,6 +7,7 @@ import { clamp } from './hill.js';
 const MIDDLE = [['pelvis', 0, 0.99, 0, 12, 0.12], ['neck', -0.012, 1.487, 0, 15, 0.1], ['head', 0.01, 1.7, 0, 5.5, 0.13]];
 const SIDE = [['hip', 0, 0.972, 0.094, 4, 0.11], ['knee', 0.012, 0.552, 0.108, 5.5, 0.065], ['ankle', -0.012, 0.152, 0.12, 3.4, 0.08], ['shoulder', -0.014, 1.493, 0.198, 4, 0.08], ['elbow', -0.014, 1.256, 0.362, 1.8, 0.05], ['hand', 0.016, 1, 0.54, 0.9, 0.05], ['tail', -0.92, 0, 0.12, 1.6, 0.012], ['tip', 1.45, 0, 0.12, 1.6, 0.012]];
 export const POINTS = [...MIDDLE, ...['L', 'R'].flatMap((s) => SIDE.map(([n, x, y, z, m, r]) => [n + s, x, y, s === 'L' ? -z : z, m, r]))];
+const FADING = Math.exp(-1 / 240 / 0.05); // uderzenie cichnie w 0,05 s
 export const INDEX = Object.fromEntries(POINTS.map(([n], i) => [n, i]));
 export const RADIUS = POINTS.map((p) => p[5]);
 const N = POINTS.length, INV = POINTS.map((p) => 1 / p[4]), MASS = POINTS.reduce((a, p) => a + (/tip|tail/.test(p[0]) ? 0 : p[4]), 0);
@@ -157,7 +158,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
   const [kinetic, height] = energyOf(p, v), left = energy[0] + energy[1] - height;
   if (kinetic > left) { const k = Math.sqrt(Math.max(0, left) / kinetic); for (let i = 0; i < N * 3; i++) v[i] *= k; }
   for (const k of [0, 1]) if (!r.free[k] && load[k] > TIED) r.free[k] = true;
-  const was = r.com; r.com = centre(p); r.contact = touched; r.hit = hit;
+  const was = r.com; r.com = centre(p); r.contact = touched; r.hit = hit; r.felt = Math.max(hit, (r.felt ?? 0) * FADING); // slad uderzenia, zeby nie zginelo miedzy klatkami obrazu
   r.vx = (r.com[0] - was[0]) / dt; r.vy = (r.com[1] - was[1]) / dt; r.vz = (r.com[2] - was[2]) / dt; r.speed = Math.hypot(r.vx, r.vy, r.vz);
   r.calm = touched && r.speed < 0.4 ? r.calm + dt : 0;
 }

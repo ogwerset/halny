@@ -32,17 +32,19 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 /**
  * Przerabia material na nocny. options:
  * uniforms, head (deklaracje i funkcje), color / normal / rough (kod po odpowiednim kroku), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
+ * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
-export function lit(material, masts, { uniforms = {}, pass = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
-  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}`;
+export function lit(material, masts, { uniforms = {}, pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}|${shape}`;
   material.needsUpdate = true;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, masts.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${pass}${soft ? `${SOFT}${masts.glsl}` : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${shape}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 wp = vec4(transformed, 1.);
         #ifdef USE_INSTANCING

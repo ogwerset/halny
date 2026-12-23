@@ -41,7 +41,7 @@ export function createJumper(assets, look = {}) {
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
   }
   function place(frame, dt) {
-    const before = last; last = frame;
+    const before = last; last = frame; outfit?.blow(frame);
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame, dt); folds.update(); outfit.bend(folds.amount); attach();
@@ -67,7 +67,8 @@ export function createJumper(assets, look = {}) {
     get body() { return body; },
     setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
     setHeadVisible(on) { for (const o of face) o.visible = on; },
-    setHill() { tumble.reset(); },
+    /** hill: skocznia, sick: czy wieje chory wiatr. */
+    setHill(hill, sick = false) { tumble.reset(); motion.set({ hill, sick }); },
     update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
     snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},

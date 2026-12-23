@@ -69,14 +69,14 @@ export function createBody(rig) {
       const lean = p.torso - 90 + p.phi, { roll, twist } = p;
       turns.hips = turn(lean - p.bend * 0.6, roll * 0.5, -twist * 0.5); turns.spine = turn(lean, roll * 0.8); turns.chest = turn(lean + p.bend, roll, twist);
       const look = p.head - 90 + p.phi;
-      turns.neck = turn((lean + p.bend + look) / 2, roll * 0.6); turns.head = turn(look, roll * 0.25);
+      turns.neck = turn((lean + p.bend + look) / 2, roll * 0.6, (twist + p.yaw) * 0.45); turns.head = turn(look, roll * 0.25, p.yaw);
       for (const [side, s] of SIDES) {
         const out = p[`out${side}`], arm = lean + p.bend + p[`arm${side}`], fore = arm + p[`fore${side}`], drop = -s * (out - 36); // rece w pozie stojacej sa odwiedzione o ok. 36 stopni
         turns[`shoulder_${side}`] = turns.chest.clone().multiply(turn(p[`arm${side}`] * 0.12, -s * (out - 20) * 0.16));
         turns[`upperarm_${side}`] = turn(arm).multiply(turn(0, drop)); turns[`forearm_${side}`] = turn(fore).multiply(turn(0, drop - s * p[`flare${side}`])); turns[`hand_${side}`] = turn(fore + 2).multiply(turn(0, drop - s * p[`flare${side}`]));
       }
       for (const l of legs) {
-        turn(p.ski, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
+        turn(p.ski + l.s * p.kick, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
         l.under.set(l.s * p.split * 0.5, 0, l.s * p.stance).applyAxisAngle(Z, p.ski * RAD);
         turns[`ski_${l.side}_3`] = l.q.ski; turns[`toe_${l.side}`] = l.q.ski;
       }

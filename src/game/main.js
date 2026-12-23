@@ -96,6 +96,6 @@ resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, as
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    get scene() { return flow.world.scene; }, parts: () => costs({ view, world: flow.world, jumper }), rig, view, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }
