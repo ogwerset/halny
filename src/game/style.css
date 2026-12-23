@@ -2,7 +2,7 @@
    Zasada: pomaranczowe jest zawsze to jedno miejsce, w ktore trafi Enter. */
 :root { --ink:#16191d; --akcent:#ff6a3d; --good:#53d8a1; --bad:#ff7d72; --warn:#f7d94c; font-family:'Halny Pismo','Arial Narrow',sans-serif; font-weight:500; font-variant-numeric:tabular-nums; }
 /* B, Skos: grafit i przyciski sciete pod katem zeskoku */
-:root { --pole:#16191d; --tekst:#fff; --cichy:#b6c0ca; --klawisz:#323941; --klawisz-na:#434c56; --linia:#4a535d; --tor:#4a535d; --skos:-14deg; --zaokr:0; --pole-zaokr:0; --odstep:.45em; }
+:root { --pole:#252b33; --tekst:#fff; --cichy:#bcc6cf; --klawisz:#414a55; --klawisz-na:#525d69; --linia:#59646f; --tor:#59646f; --skos:-14deg; --zaokr:0; --pole-zaokr:0; --odstep:.45em; }
 /* A, Snieg: biale tabliczki i pigulki */
 :root[data-ui=a] { --pole:#fff; --tekst:#16191d; --cichy:#4f5a65; --klawisz:#e3e8ed; --klawisz-na:#d2d9e0; --linia:#c4ccd4; --tor:#c4ccd4; --skos:0deg; --zaokr:99em; --pole-zaokr:1.3em; --odstep:.4em; }
 
