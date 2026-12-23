@@ -38,14 +38,14 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   // --- kolejka ---
   function turn() {
     if (comp.finished || comp.round > seenRound) return standings();
-    const entry = current(comp), first = leader(comp), title = `${hill.name}, seria ${comp.round}`;
-    if (!entry.player) return showRival(entry);
-    const goal = distanceToLead(comp);
-    begin(comp.wind, comp.gate, startTime(comp), title, `Belka ${comp.gate}. ${first ? `Prowadzi ${first.name}: ${num(first.total)}. Do prowadzenia: ${num(goal)} m` : 'Otwierasz serię'}`);
+    const entry = current(comp);
+    if (entry.player) begin(comp.wind, comp.gate, startTime(comp), entry, clocks()); else showRival(entry);
   }
+  /** Co zegary pisza na belce przed skokiem. */
+  const clocks = () => ({ hill, round: comp.round, gate: comp.gate, goal: distanceToLead(comp), first: leader(comp) });
   function showRival(entry) {
     const full = isHighlight(comp) && !hill.giant;
-    ui.tv.jumper(entry, { hill, round: comp.round, gate: comp.gate, goal: distanceToLead(comp) });
+    ui.tv.jumper(entry, clocks());
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
     watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], full, falls: !!flyOut(rivalPilot(comp)).fall });
@@ -71,8 +71,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function submit(jump) {
     const { round } = comp, r = submitPlayer(comp, jump);
     if (cup) keep();
-    const left = comp.round === round && !comp.finished ? comp.order.length - comp.index : 0, place = placeOf(comp, me());
-    return { r, title: `${me().name}, ${left ? 'na razie ' : ''}${place}. miejsce${left ? `, do końca serii ${left}` : ''}`, next: left ? 'Dalej' : 'Wyniki' };
+    const left = comp.round === round && !comp.finished ? comp.order.length - comp.index : 0;
+    return { r, shown: { place: placeOf(comp, me()), total: me().total }, note: left ? `Do końca serii: ${left}` : 'Koniec serii', next: left ? 'Dalej' : 'Wyniki' };
   }
 
   // --- tabele ---
@@ -82,21 +82,22 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const rows = ranking(comp).map((e) => ({ ...e, place: placeOf(comp, e), detail: e.jumps.map((j) => (j.quit ? 'brak' : num(j.distance))).join(' / '), points: num(e.total) }));
     if (!comp.finished) {
       const go = () => { seenRound = comp.round; turn(); }, end = () => { advance(comp); seenRound = comp.round; standings(); };
-      return ui.standings(`${hill.name}, po 1. serii`, `Jesteś na ${place}. miejscu. Do drugiej serii wchodzi ${comp.order.length}.`, rows,
+      return ui.standings({ hill: hill.name, state: 'po 1. serii', title: `${place}. miejsce`, sub: out ? `Do drugiej serii wchodzi ${comp.order.length}. Tym razem bez Ciebie.` : `Do drugiej serii wchodzi ${comp.order.length}, Ty też.` }, rows,
         { next: out ? 'Wyniki końcowe' : 'Druga seria', watch: out ? 'Oglądaj finał' : null }, { next: out ? end : go, watch: go, menu }, comp.order.length);
     }
     if (cup && !comp.scored) { comp.scored = true; scoreCup(save.cup, comp); store(); }
     if (place === 1) audio.play('chime');
-    ui.standings(place === 1 ? 'Wygrywasz!' : `${place}. miejsce`, `${hill.name}, wyniki końcowe`, rows,
+    const best = ranking(comp), gap = Math.abs(me().total - best[place === 1 ? 1 : 0].total);
+    ui.standings({ hill: hill.name, state: 'wyniki końcowe', title: place === 1 ? 'Wygrywasz!' : `${place}. miejsce`, sub: me().jumps.length < 2 ? 'Bez drugiej serii.' : place === 1 ? `Przewaga nad drugim: ${num(gap)} pkt.` : `Do zwycięstwa zabrakło ${num(gap)} pkt.` }, rows,
       { next: cup ? 'Klasyfikacja pucharu' : 'Jeszcze raz' }, { next: cup ? cupTable : () => start(hill), menu });
   }
   function cupTable() {
     const { round, points } = save.cup, all = cupRanking(save.cup, save.name), over = round >= CUP_HILLS.length;
     const rows = all.map((e) => ({ ...e, place: 1 + all.filter((o) => o.points > e.points).length, detail: '' })), place = rows.find((e) => e.player).place;
     if (over) { save.cup = null; store(); }
-    const title = !over ? 'Klasyfikacja pucharu' : place === 1 ? 'Puchar jest Twój!' : `Puchar: ${place}. miejsce`;
-    const sub = over ? 'Koniec sezonu' : `Po ${round} z ${CUP_HILLS.length} konkursów. Masz ${points.player} pkt. Dalej: ${CUP_HILLS[round].name}`;
-    ui.standings(title, sub, rows, { next: over ? 'Menu' : 'Następny konkurs' }, { next: over ? menu : startCup, menu });
+    const title = over && place === 1 ? 'Puchar jest Twój!' : `${place}. miejsce w pucharze`;
+    const sub = over ? 'Koniec sezonu.' : `Masz ${points.player} pkt. Dalej: ${CUP_HILLS[round].name}.`;
+    ui.standings({ hill: 'Puchar', state: `po ${round} z ${CUP_HILLS.length} konkursów`, title, sub }, rows, { next: over ? 'Menu' : 'Następny konkurs' }, { next: over ? menu : startCup, menu });
   }
   return {
     start, startCup, started, turn, submit, skip, skipAll, rivalDone,

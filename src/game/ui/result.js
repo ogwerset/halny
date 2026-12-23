@@ -1,10 +1,10 @@
-// Karta po skoku i pasek powtorki.
+// Interfejs po skoku: co wyszlo, co poprawic i co dalej. Wynik pokazuja zegary (tv.js).
 import { TUNING } from '../../core/physics.js';
-import { esc, num, signed } from './dom.js';
+import { esc, key, num } from './dom.js';
 
 const ms = (s) => `${Math.round(s * 1000)} ms`;
 const takeoff = (r) => {
-  if (r.tau === null) return 'brak wybicia';
+  if (r.tau === null) return 'brak';
   if (r.takeoff > 0.93) return 'idealne';
   const off = r.tau - TUNING.pushIdeal;
   return `${ms(Math.abs(off))} za ${off > 0 ? 'wcześnie' : 'późno'}`;
@@ -18,17 +18,16 @@ const FALLS = {
   balance: () => ['Upadek na odjeździe', 'Po lądowaniu balansujesz dalej. Kontruj ↑ i ↓ małymi ruchami aż za linię na dole.'],
   blown: () => ['Zdmuchnięcie za próg', 'Wiatr wygrał jeszcze przed bulą. Zejdź z siłą w edytorze, jeśli chcesz dolecieć niżej.'],
 };
+const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejny' : 'chwiejny'); // punkty stylu stracone w locie
 
 export const showResult = (screen, r, info, on) => {
-  const [head, why] = r.fall ? FALLS[r.fall](r) : [r.landing === 'telemark' ? 'Telemark' : 'Na dwie nogi', ''];
-  const record = info.record ? (info.wild ? '. Rekord chorego wiatru!' : '. Nowy rekord!') : '';
-  screen.show(`<section class="card"><div><p>${esc(info.title)}${info.wild ? ' <em class="wild">Chory wiatr</em>' : ''}</p><div class="big num">${num(r.distance)} m</div><p class="how ${r.fall ? 'bad' : 'good'}">${head}${record}</p>${why ? `<p class="dim">${why}</p>` : ''}</div>
-    <div class="notes">${r.notes.map((n, i) => `<span class="${r.dropped.includes(i) ? 'out' : ''}">${num(n)}</span>`).join('')}</div>
-    <dl><dt>Wybicie</dt><dd>${takeoff(r)}</dd><dt>Prędkość na progu</dt><dd>${num(r.speed)} km/h</dd>${info.wild ? `<dt>Najwyżej nad zeskokiem</dt><dd>${num(r.height, 0)} m</dd>` : ''}<dt>Odległość</dt><dd>${num(r.distancePts)}</dd><dt>Wiatr (${signed(r.wind)} m/s)</dt><dd>${signed(r.windPts)}</dd>${r.gatePts ? `<dt>Belka</dt><dd>${signed(r.gatePts)}</dd>` : ''}<dt class="sum">Nota</dt><dd class="sum">${num(r.total)}</dd></dl>
-    <div class="row"><button class="primary grow" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div></section>`, on, on.menu);
+  const [head, why] = r.fall ? FALLS[r.fall](r) : ['', ''];
+  const rows = [['Wybicie', takeoff(r)], ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
+  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}">${info.note || info.wild ? `<p class="stan">${info.wild ? '<em class="wild">Chory wiatr</em> ' : ''}${esc(info.note ?? '')}</p>` : ''}${head ? `<h2>${head}</h2><p>${why}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>
+    <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);
 };
 
 export const showReplayBar = (screen) => {
-  screen.show(`<div class="card" style="width:auto"><p><b>Powtórka</b> <span class="dim"><kbd>C</kbd> kamera, <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Spacja</kbd> tempo, <kbd>Esc</kbd> koniec</span></p></div>`);
+  screen.show(`<div class="replaybar gra"><b>Powtórka</b><span>${key('C')} kamera</span><span>${key('+')}${key('−')} zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
   document.activeElement?.blur();
 };

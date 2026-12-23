@@ -1,0 +1,42 @@
+/* Zegary: grafika transmisji. Plasko: jednolite kolory, katy proste, zadnych cieni, gradientow, kresek na krawedziach i zaokraglen.
+   Granat, niebieski i dwupietrowe belki naleza tylko do tej warstwy. */
+.zegar { --granat:#2f29a3; --niebieski:#3169ab; --ciemny:#27528a; --biel:#fff; --blady:#cbd9ec; --halny:#ff6a3d;
+  --brzeg:max(3.6vw, env(safe-area-inset-left), env(safe-area-inset-right)); --dol:max(3.4vh, env(safe-area-inset-bottom));
+  font:500 clamp(12.5px, min(1.5625vw, 2.78vh), 40px)/1 'Halny Pismo','Arial Narrow',sans-serif; color:var(--biel); font-variant-numeric:tabular-nums; }
+#tv { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+.zegar b, .zegar strong { font-weight:700; }
+.zegar .gora, .zegar .dol { display:flex; align-items:center; gap:.6em; padding:0 .7em; white-space:nowrap; min-width:0; }
+.zegar .gora { height:2.05em; background:var(--granat); } .zegar .dol { height:1.85em; background:var(--niebieski); justify-content:space-between; }
+.zegar .gora > :last-child:not(:first-child) { margin-left:auto; }
+.znak { width:1.9em; height:1.1em; flex:none; } .znak path { fill:none; stroke:var(--halny); stroke-width:4.5; }
+.nazwisko { font-size:1.2em; font-weight:700; overflow:hidden; text-overflow:ellipsis; line-height:1.4; } .numer { font-size:1.2em; }
+.klub { display:inline-flex; align-items:center; gap:.4em; flex:none; } .klub b { font-size:.85em; } .klub i { width:1.5em; height:1em; background:var(--g); border-bottom:.5em solid var(--d); }
+
+.tvbar { position:absolute; left:var(--brzeg); right:var(--brzeg); bottom:var(--dol); display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:.35em; transition:transform .28s ease-out, visibility 0s; }
+.tvbar .belka > .dol { padding-left:3.2em; } .tvbar .duza { font-size:1.45em; } .tvbar strong { font-size:1.45em; } .suma { font-size:1.45em; }
+.schowana .tvbar { transform:translateY(calc(100% + var(--dol))); visibility:hidden; transition:transform .28s ease-in, visibility 0s .28s; }
+
+.wiatr { position:absolute; right:var(--brzeg); top:max(4.6vh, env(safe-area-inset-top)); width:6em; text-align:center; background:var(--granat); }
+.wiatr .pole { position:relative; height:5em; background:var(--niebieski); } .wiatr svg { position:absolute; display:block; overflow:visible; }
+.profil { left:.55em; bottom:.5em; width:4.9em; height:2.9em; } .profil path { vector-effect:non-scaling-stroke; } .profil .stok { fill:none; stroke:#fff; stroke-width:.13em; } .profil .wieza { fill:#6d97c8; }
+.strzalka { left:2.75em; top:.35em; width:2.7em; height:2.7em; } .odwrocony .strzalka { left:.55em; } .odwrocony .profil { transform:scaleX(-1); } .strzalka path { fill:#fff; stroke:var(--ciemny); stroke-width:1.1; paint-order:stroke; } .wiatr[data-way=pod] .strzalka path { fill:#4ff08f; } .wiatr[data-way=plecy] .strzalka path { fill:#ff8a80; }
+.wiatr > b { display:block; padding:.42em 0; } .wiatr .pion { background:#fff; color:var(--granat); }
+.bezwiatru .wiatr { visibility:hidden; }
+
+.predkosc { position:absolute; right:var(--brzeg); bottom:var(--dol); min-width:8.6em; visibility:hidden; } .wlocie .predkosc { visibility:visible; }
+.predkosc b { display:block; padding:.4em .75em; } .predkosc .nazwa { background:#fff; color:#c23a12; font-size:.85em; } .predkosc .ile { background:var(--granat); font-size:1.3em; padding:.38em .58em; } .predkosc .nad { background:var(--niebieski); font-weight:500; }
+
+.noty { position:absolute; right:var(--brzeg); bottom:calc(var(--dol) + 4.6em); margin:0; padding:0; list-style:none; width:6em; }
+.noty li { display:flex; justify-content:space-between; padding:.36em .7em; background:var(--niebieski); } .noty li span { font-weight:700; } .noty .skreslona { background:var(--ciemny); color:var(--blady); } .noty .skreslona b { font-weight:500; }
+
+/* tabela wynikow: jeden granatowy naglowek i niebieskie wiersze */
+.tabela { position:absolute; left:var(--brzeg); top:max(4.6vh, env(safe-area-inset-top)); bottom:var(--dol); width:min(41em, calc(100% - 2 * var(--brzeg))); display:flex; flex-direction:column; }
+.tabela .gora { flex:none; height:2.5em; } .tabela .gora .nazwisko { font-size:1.3em; }
+.tabela .wiersze { overflow:auto; scrollbar-width:none; min-height:0; }
+.tabela table { border-collapse:collapse; width:100%; font-size:1em; } .tabela tr { background:var(--niebieski); } .tabela tr:nth-child(even) { background:#2b5f9d; }
+.tabela td { padding:0 .55em; height:1.98em; text-align:left; white-space:nowrap; } .tabela td.r { text-align:right; } .tabela td:first-child { width:2.6em; padding-left:.9em; } .tabela td:last-child { width:4.6em; padding-right:.9em; }
+.tabela tr.me { background:#fff; color:var(--granat); } .tabela tr.cut td { box-shadow:inset 0 -.24em var(--granat); }
+.tabela .imie { font-weight:700; width:99%; overflow:hidden; text-overflow:ellipsis; max-width:0; }
+
+@media (max-width:620px) and (orientation:portrait) { .tvbar { grid-template-columns:1fr; } .noty { bottom:calc(var(--dol) + 8.8em); } .predkosc { bottom:20vh; } }
+@media (prefers-reduced-motion:reduce) { .tvbar, .schowana .tvbar { transition:none; } }

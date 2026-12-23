@@ -1,7 +1,9 @@
 // Start strony: sklada moduly i prowadzi petle klatki. Zasady gry sa w flow.js.
 import * as THREE from 'three';
+import './ui/pismo.css';
 import './style.css';
 import './ui/hud.css';
+import './ui/tv.css';
 import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
@@ -15,6 +17,8 @@ import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
 
+// dwie wersje wygladu interfejsu do wyboru: ?ui=a (Snieg) albo ?ui=b (Skos)
+document.documentElement.dataset.ui = new URLSearchParams(location.search).get('ui') === 'a' ? 'a' : 'b';
 const perfOn = measuring(), save = perfOn ? measureSave(load()) : load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -46,9 +50,10 @@ function tick(now) {
   world.update(dt, { time, frame, camera, excitement });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
-  const ctx = { camera: rig.current.name, heading: camera.getWorldDirection(facing), paused: rate === 0, training: flow.training };
-  if (mode === 'play') ui.hud.update(frame, ctx);
-  else if (mode === 'watch') ui.tv.update(frame, ctx);
+  if (mode === 'play' || mode === 'watch' || mode === 'result') {
+    ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0 });
+  }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
   const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;
   if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();

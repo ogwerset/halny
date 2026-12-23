@@ -1,19 +1,33 @@
-// Menu glowne i pauza.
+// Menu glowne i pauza. Skocznia stoi na calym ekranie: strzalki w bok zmieniaja ja, w gore i w dol wybieraja tryb.
 import { HILLS } from '../../core/hills.js';
-import { num } from './dom.js';
+import { $, key, num } from './dom.js';
+import { hillProfile } from './tv.js';
 
-export const showMenu = (screen, save, hill, on, focusHill) => {
-  const item = (h) => `<button data-do="hill" data-v="${h.id}" aria-current="${h.id === hill.id}" ${focusHill && h.id === hill.id ? 'autofocus' : ''}><span>${h.name}</span><small class="num">K${h.K} / HS${h.HS}</small></button>`;
-  const best = save.best[hill.id];
-  screen.show(`<nav class="menu"><header><h1>Halny</h1><p>Skoki narciarskie. Reszta to wiatr.</p></header>
-    <div class="row"><button class="primary grow" data-do="train" ${focusHill ? '' : 'autofocus'}>Trening</button><button class="grow" data-do="comp">Konkurs</button><button class="grow" data-do="cup">${save.cup ? `Puchar ${save.cup.round + 1}/5` : 'Puchar'}</button></div>
-    <div class="hills"><h3>Skocznie</h3>${HILLS.filter((h) => !h.giant).map(item).join('')}<h3>Giganty</h3>${HILLS.filter((h) => h.giant).map(item).join('')}</div>
-    <div class="row"><button class="grow" data-do="wind">Edytor wiatru${save.wind.on ? ': włączony' : ''}</button><button class="grow" data-do="settings">Ustawienia</button></div>
-    <p class="keys"><kbd>Spacja</kbd> start, wybicie, telemark <br><kbd>↑</kbd> <kbd>↓</kbd> balans &nbsp; <kbd>X</kbd> dwie nogi <br><kbd>C</kbd> kamera &nbsp; <kbd>+</kbd> <kbd>−</kbd> zoom <br><kbd>←</kbd> <kbd>→</kbd> belka &nbsp; <kbd>R</kbd> od nowa <br>Mysz: klik, ruch góra i dół, prawy klik, kółko</p></nav>
-    <section class="about"><h2>${hill.name}</h2><p>${hill.place}. ${best ? `Twój rekord: <b class="num">${num(best)} m</b>` : 'Jeszcze bez rekordu.'}</p></section>`, on);
+const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
+
+/** Sciaga klawiszy: w ustawieniach i w pauzie. */
+export const CONTROLS = `<dl class="sciaga"><dt>${key('Spacja')}</dt><dd>start, wybicie, telemark</dd><dt>${key('X')}</dt><dd>lądowanie na dwie nogi</dd><dt>${key('↑')}${key('↓')}</dt><dd>balans w locie i na odjeździe</dd><dt>${key('←')}${key('→')}</dt><dd>belka przed startem</dd><dt>${key('C')}</dt><dd>kamera, także ${key('1')}-${key('6')}</dd><dt>${key('+')}${key('−')}</dt><dd>zoom, ${key('0')} zwykły kadr</dd><dt>${key('R')}</dt><dd>od nowa</dd><dt>${key('M')}</dt><dd>dźwięk</dd></dl><p class="dim">Mysz: klik to start, wybicie i telemark, ruch góra i dół to balans, prawy klik to dwie nogi, kółko to zoom.</p>`;
+
+export const showMenu = (screen, save, hill, on) => {
+  let at = HILLS.indexOf(hill), timer = 0;
+  const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
+  const go = (what) => () => { flush(); on[what](); };
+  function name() {
+    const h = HILLS[at], best = save.best[h.id];
+    $('#m-hill').innerHTML = `<p class="gdzie">${h.place}${h.giant ? ', gigant' : ''}</p><h2>${h.name}</h2><p class="dane num"><b>K ${h.K}</b><b>HS ${h.HS}</b><span>${best ? `Twój rekord ${num(best)} m` : 'Jeszcze bez rekordu'}</span></p>`;
+    $('#m-which').textContent = `${at + 1} / ${HILLS.length}`;
+    $('#m-line').setAttribute('d', hillProfile(h).line);
+  }
+  const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
+  const mode = (what, label, more = '') => `<button data-do="${what}" ${what === 'train' ? 'autofocus' : ''}><span>${label}</span>${more ? `<small>${more}</small>` : ''}</button>`;
+  screen.show(`<nav class="menu gra"><h1>Halny</h1><section class="skocznia"><div id="m-hill"></div><div class="wybor"><button data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">${key('←')}</button><svg viewBox="-3 -3 106 68" aria-hidden="true"><path id="m-line"/></svg><button data-do="turn" data-v="1" aria-label="Następna skocznia">${key('→')}</button><span id="m-which" class="num"></span></div></section>
+    <div class="tryby">${mode('train', 'Trening')}${mode('comp', 'Konkurs', '24 zawodników')}${mode('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni')}${mode('wind', 'Edytor wiatru', save.wind.on ? 'włączony' : '')}${mode('settings', 'Ustawienia')}</div></nav>`,
+  { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), turn }, null, () => clearTimeout(timer),
+  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) }, '.tryby button');
+  name();
 };
 
 /** costs: skok w pucharze trwa, wiec wyjscie zapisze za niego 0 punktow */
 export const showPause = (screen, on, canRestart, costs = false) => {
-  screen.show(`<section class="sheet" style="width:min(360px,calc(100% - 24px))"><h2>Pauza</h2><button class="primary" data-do="resume" autofocus>Wróć do skoku</button>${canRestart ? '<button data-do="restart">Skacz od nowa</button><button data-do="wind">Edytor wiatru</button>' : ''}${costs ? '<p class="dim">Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.</p>' : ''}<button data-do="menu">${costs ? 'Oddaj skok i wróć do menu' : 'Zakończ i wróć do menu'}</button></section>`, on, on.resume);
+  screen.show(`<section class="sheet gra pauza"><h2>Pauza</h2><div class="stos"><button class="primary" data-do="resume" autofocus>Wróć do skoku</button>${canRestart ? '<button data-do="restart">Skacz od nowa</button><button data-do="wind">Edytor wiatru</button>' : ''}<button data-do="menu">${costs ? 'Oddaj skok i wróć do menu' : 'Zakończ i wróć do menu'}</button></div>${costs ? '<p class="dim">Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.</p>' : ''}<details><summary>Sterowanie</summary>${CONTROLS}</details></section>`, on, on.resume);
 };

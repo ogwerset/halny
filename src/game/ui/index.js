@@ -13,7 +13,7 @@ export function createUi() {
   let toastT = 0;
   const toast = (t) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1500); };
   return {
-    hud: createHud($('#hud')), tv: createTv($('#hud')),
+    hud: createHud($('#hud')), tv: createTv($('#tv')),
     menu: (...a) => showMenu(screen, ...a),
     settings: (...a) => showSettings(screen, ...a),
     wind: (...a) => showWind(screen, toast, ...a),

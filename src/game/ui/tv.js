@@ -1,27 +1,102 @@
-// Belka z rywalem w trakcie konkursu: kto skacze, ile leci i co mu to dalo. Oprawa graficzna dochodzi w zadaniu 21.
-import { esc, num } from './dom.js';
+// Zegary: grafika transmisji nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
+import { CLUBS } from '../themes.js';
+import { $, esc, num, signed } from './dom.js';
+import { windArrow } from './wind-arrow.js';
+
+const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc
+const STEPS = [0, 0.5, 1.5]; // s od konca skoku: odleglosc, noty, miejsce
+const JUDGES = 'ABCDE';
+const UPDRAFT = 0.5; // m/s wiatru w pionie, od ktorego go pokazujemy
+
+/** Znak Halnego: kreska stoku. */
+export const MARK = '<svg class="znak" viewBox="0 0 34 20" aria-hidden="true"><path d="M2 3C13 3 14 15 32 17"/></svg>';
+/** Skrot i barwy klubu obok siebie. */
+export const club = (name) => { const c = CLUBS[name]; return `<span class="klub"><b>${name.slice(0, 3).toUpperCase()}</b><i style="--g:${c.suit};--d:${c.trim}"></i></span>`; };
+
+/** Profil skoczni w polu 100 x 62: rozbieg wypelniony, zeskok sama kreska. */
+export function hillProfile(hill) {
+  const from = hill.inrunAt(hill.baseInrun), to = hill.n * 1.35, points = [], low = hill.surface(to);
+  for (let i = 0; i <= 12; i++) { const p = hill.inrunAt(hill.baseInrun * (1 - i / 12)); points.push([p.x, p.y]); }
+  const edge = points.length;
+  for (let i = 0; i <= 24; i++) { const x = (to * i) / 24; points.push([x, hill.surface(x)]); }
+  const k = 100 / (to - from.x), rise = 62 / (from.y - low), at = ([x, y]) => `${((x - from.x) * k).toFixed(1)} ${((from.y - y) * rise).toFixed(1)}`;
+  return { line: `M${points.map(at).join('L')}`, tower: `M${points.slice(0, edge).map(at).join('L')}V62H0Z` };
+}
 
 export function createTv(root) {
-  const box = document.createElement('div');
-  box.className = 'tvbar'; box.hidden = true;
-  root.after(box);
-  let live = null, done = false;
+  let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, side = 1, shownHill = null;
+  const set = (name, on) => root.classList.toggle(name, on);
+
+  function frame(hill) {
+    if (shownHill === hill) return;
+    shownHill = hill;
+    const p = hillProfile(hill);
+    root.innerHTML = `<div class="wiatr" role="img"><div class="pole"><svg class="profil" viewBox="-3 -3 106 68" preserveAspectRatio="none"><path class="wieza" d="${p.tower}"/><path class="stok" d="${p.line}"/></svg><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-10 -2.3H1V-6.5L10 0L1 6.5V2.3H-10Z"/></svg></div><b class="ile"></b><b class="pion" hidden></b></div>
+      <div class="predkosc"><b class="nazwa">HALNY</b><b class="ile"></b><b class="nad" hidden></b></div>
+      <ol class="noty"></ol><div class="tvbar"><div class="belka"></div><div class="panel"></div></div>`;
+  }
+  /** Rozjezdza belke na dole. right: prawa polowa dolnego pasa */
+  function bar(left, right) {
+    $('.belka', root).innerHTML = `<div class="gora">${MARK}${who.entry.bib ? `<b class="numer">${who.entry.bib}</b>` : ''}<span class="nazwisko">${esc(who.entry.name)}</span>${club(who.entry.club)}</div><div class="dol"><span>${left}</span><span>${right}</span></div>`;
+  }
+  const panel = (top, bottom) => { $('.panel', root).innerHTML = top ? `<div class="gora">${top}</div><div class="dol">${bottom}</div>` : ''; };
+  const pair = (name, value) => `${name} <b>${value}</b>`;
+  /** Odslania kolejne kroki po skoku: 1 odleglosc, 2 noty, 3 miejsce. */
+  function show(n) {
+    const { r, info } = who; step = n;
+    set('schowana', false);
+    bar(`<b class="duza">${num(r.distance)} m</b>`, r.fall || who.fallen ? 'Upadek' : info.record ? 'Nowy rekord' : info.round === 2 && n > 2 ? pair('Nota za skok', num(r.total)) : '');
+    $('.noty', root).innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}"><span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
+    if (n > 2) panel(`<strong>${info.place ? `${info.place}.` : 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>`); else panel('');
+  }
   return {
-    jumper(entry, { hill, round, gate, goal }) {
-      done = false; box.hidden = false;
-      box.innerHTML = `<div class="who"><b class="num">${entry.bib}</b><span>${esc(entry.name)}</span><small>${entry.club}</small></div>
-        <div class="live num"></div><p>${hill.name}, seria ${round}, belka ${gate}${goal === null ? '' : `. Do prowadzenia: ${num(goal)} m`}</p><p class="dim"><kbd>Spacja</kbd> następny, przytrzymaj: do Twojej kolejki</p>`;
-      live = box.querySelector('.live');
+    /** info: { hill, round (brak w treningu), gate, goal, first, best, wild, short: rywal pokazany dopiero przed ladowaniem } */
+    jumper(entry, info) {
+      frame(info.hill);
+      who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; long = !!(info.hill.giant || info.wild);
+      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = '';
+      const { goal, first, best, round, gate } = info;
+      bar(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? 'Otwiera serię' : best ? pair('Rekord', `${num(best)} m`) : 'Jeszcze bez rekordu', `${round ? `${round}. seria` : 'Trening'}, belka <b>${gate}</b>`);
+      if (first) panel(`<span class="nazwisko">Prowadzi</span><b class="suma">${num(first.total)}</b>`, `<span>${esc(first.name)}</span>${club(first.club)}`); else panel('');
     },
-    update(f) {
-      if (box.hidden || done) return;
-      live.textContent = f.phase === 'inrun' ? `${num(f.speed * 3.6, 0)} km/h` : f.phase === 'gate' ? '' : `${num(f.distance)} m`;
+    event(e) {
+      if (!who || root.hidden) return;
+      if (e.type === 'release' && !e.quiet) set('schowana', true);
+      if (e.type === 'takeoff') { speedLeft = SPEED_TIME; $('.predkosc .ile', root).textContent = `${num(e.speed * 3.6)} km/h`; }
+      if (e.type === 'fall') { who.fallen = true; if (step === 1) show(1); }
+      if (e.type === 'touchdown') { speedLeft = 0; who.r = { distance: e.distance, notes: [], dropped: [] }; show(1); }
     },
-    result(r, { place, total }) {
-      done = true;
-      live.innerHTML = `${num(r.distance)} m <em>${r.fall ? 'upadek, ' : ''}${num(total)} pkt</em> <strong>${place}. miejsce</strong>`;
+    /** info: { place, total, round, record }. slow: noty i miejsce wchodza po kolei. */
+    result(r, info, slow = false) {
+      if (!who) return;
+      root.hidden = false; who.r = r; who.info = { ...who.info, ...info }; steps = slow; since = 0; speedLeft = 0;
+      show(slow ? 1 : 3);
     },
-    event() {},
-    hide() { box.hidden = true; },
+    /** Pokazuje od razu wszystko, co zostalo. -> czy bylo co pokazywac */
+    skip() { if (!steps || step >= 3) return false; steps = false; show(3); return true; },
+    update(dt, f, { heading, mode }) {
+      if (root.hidden) return;
+      if (steps && step < 3 && (since += dt) >= STEPS[step]) show(step + 1);
+      const flying = f.phase === 'flight' && mode !== 'result', live = flying && long && speedLeft <= 0 && f.air > 1;
+      speedLeft -= dt;
+      set('wlocie', flying && (speedLeft > 0 || live));
+      if (live) {
+        $('.predkosc .ile', root).textContent = `${num(f.distance, 0)} m`; $('.predkosc .nad', root).textContent = `${num(Math.max(0, f.height), 0)} m nad zeskokiem`;
+      }
+      $('.predkosc .nad', root).hidden = !live;
+      set('bezwiatru', mode === 'result');
+      if (mode === 'result') return;
+      const wind = windArrow(f, heading), box = $('.wiatr', root), up = f.windUp ?? 0;
+      // profil patrzy w te sama strone co kamera, zeby nie klocil sie ze strzalka
+      if (Math.abs(heading.z) > 0.35) side = heading.z < 0 ? 1 : -1;
+      box.classList.toggle('odwrocony', side < 0);
+      $('.strzalka path', box).setAttribute('transform', `matrix(${wind.matrix.map((v) => v.toFixed(3)).join(' ')} 0 0)`);
+      box.dataset.way = wind.label === 'cisza' ? '' : f.wind > 0 ? 'pod' : 'plecy';
+      box.ariaLabel = `Wiatr ${wind.label}, ${signed(f.wind)} m/s`;
+      $('.ile', box).textContent = `${signed(f.wind)} m/s`;
+      const pion = $('.pion', box); pion.hidden = Math.abs(up) < UPDRAFT;
+      if (!pion.hidden) pion.textContent = `${up > 0 ? '↑' : '↓'} ${num(Math.abs(up), 0)} m/s`;
+    },
+    hide() { root.hidden = true; },
   };
 }

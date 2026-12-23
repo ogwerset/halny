@@ -1,6 +1,6 @@
 // Edytor wiatru: zwykly i chory wiatr, zestawy, kod do wyslania. Obsluga cala z klawiatury.
 import { WIND_LIMITS, WIND_PRESETS, WILD_LIMITS, WILD_PRESETS, cleanWind, windCode, windFromCode } from '../../core/wind.js';
-import { $, esc, num, signed, slider } from './dom.js';
+import { $, esc, key, num, signed, slider } from './dom.js';
 import { createWindView } from './wind-view.js';
 
 const FALL = { tumble: 'przewrót przez dzioby', stall: 'zerwanie na plecy', unprepared: 'lądowanie bez przygotowania', impact: 'nieustane lądowanie', balance: 'upadek na odjeździe', blown: 'zdmuchnięcie za próg' };
@@ -65,7 +65,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
 
   function render(focus) {
     const scroll = $('.sheet', screen.root)?.scrollTop ?? 0, { spots } = w.wild;
-    screen.show(`<section class="sheet windsheet"><div><h2>Edytor wiatru</h2><p class="dim">Plus wieje pod narty i niesie, minus wieje w plecy. Działa w treningu i w konkursie. Puchar ma własną pogodę.</p></div>
+    screen.show(`<section class="sheet gra windsheet"><div><h2>Edytor wiatru</h2><p class="dim">Plus wieje pod narty i niesie, minus wieje w plecy. Działa w treningu i w konkursie. Puchar ma własną pogodę.</p></div>
       <div class="view"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i przewidywanym lotem"></canvas><p class="num" id="w-path"></p></div>
       <div class="row"><button data-do="toggle" aria-pressed="${w.on}" ${focus ? '' : 'autofocus'}>Używaj mojego wiatru</button><button data-do="wild" aria-pressed="${w.wild.on}">Chory wiatr</button><button class="primary" data-do="jump">Skocz</button><button data-do="back">Gotowe</button></div>
       ${w.wild.on ? `<div class="wildbox"><p>Tu nic nie jest rozsądne. Komin wyrzuca w niebo, docisk wgniata w zeskok. Ustać da się każdy, w docisku na dwie nogi. Rekordy liczą się osobno.</p>
@@ -79,7 +79,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
       <div><h3>Moje zestawy</h3><div class="row sets">${save.windSets.map((s, i) => `<span><button data-do="mine" data-v="${i}">${esc(s.name)}</button><button data-do="forget" data-v="${i}" aria-label="Usuń zestaw ${esc(s.name)}">×</button></span>`).join('')}</div>
         <div class="row"><input type="text" id="w-name" maxlength="24" placeholder="Nazwa zestawu" aria-label="Nazwa zestawu"><button data-do="keep">Zapisz zestaw</button></div>
         <div class="row"><input type="text" id="w-code" spellcheck="false" aria-label="Kod wiatru" value="${windCode(w)}"><button data-do="copy">Kopiuj kod</button></div><p class="dim">Wklej tu kod od kogoś, żeby wczytać jego wiatr.</p></div>
-      <p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> wybór &nbsp; <kbd>←</kbd> <kbd>→</kbd> wartość &nbsp; <kbd>PageUp</kbd> <kbd>PageDown</kbd> duży krok &nbsp; <kbd>Enter</kbd> na suwaku: skok &nbsp; <kbd>Esc</kbd> gotowe</p></section>`, on, back, () => view?.stop());
+      <p class="keys">${key('↑')}${key('↓')} wybór ${key('←')}${key('→')} wartość ${key('PageUp')}${key('PageDown')} duży krok ${key('Enter')} na suwaku: skok ${key('Esc')} gotowe</p></section>`, on, back, () => view?.stop());
     const sheet = $('.sheet', screen.root);
     sheet.scrollTop = scroll;
     if (focus) $(focus, sheet)?.focus({ preventScroll: false });

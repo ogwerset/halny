@@ -3,7 +3,7 @@ import { args, openGame } from './page.mjs';
 import { WILD_PRESETS } from '../src/core/wind.js';
 
 const o = args(), hill = o.hill ?? 'krucza-gran', out = o.out ?? 'out/kadry', width = +(o.width ?? 960), height = +(o.height ?? 540);
-const open = (save = {}, query = '') => openGame({ query, save: { hill, ...save }, width, height, scale: +(o.scale ?? 1) });
+const open = (save = {}, query = '') => openGame({ query: query + (o.ui ? `&ui=${o.ui}` : ''), save: { hill, ...save }, width, height, scale: +(o.scale ?? 1), touch: !!o.touch });
 const landed = "j.phase==='outrun'||j.phase==='crash'";
 const SPOT = (power) => ({ on: true, base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0], wild: { on: true, along: 0, up: 0, spots: [{ at: 0.2, width: 25, power, reach: 200 }] } });
 
@@ -41,7 +41,7 @@ const SETS = {
     await game.bot(); await game.click('[data-do=comp]');
     await game.tick(20); await shot('1-rywal'); await game.tick(3000, "document.querySelector('.tvbar strong')"); await game.tick(5); await shot('2-wynik-rywala');
     await game.tick(20000, "m==='play'"); await game.tick(3); await shot('3-twoja-kolej');
-    await game.tick(9000, "m==='result'"); await game.tick(5); await shot('4-twoj-wynik');
+    await game.tick(9000, "m==='result'"); await game.tick(110); await shot('4-twoj-wynik');
     await game.click('[data-do=next]'); await game.tick(20000, "m==='table'"); await shot('5-tabela');
   },
   async wiatr(game, shot) {
@@ -49,7 +49,7 @@ const SETS = {
     await game.click('[data-do=wild]'); await game.click('[data-v="Pralka"]'); await game.page.waitForTimeout(400); await game.tick(3); await shot('2-chory');
     await game.page.evaluate(() => { document.querySelector('.sheet').scrollTop = 9999; }); await shot('3-dol');
   },
-  async menu(game, shot) { await game.tick(60); await shot('menu'); await game.click('[data-do=settings]'); await game.tick(2); await shot('ustawienia'); },
+  async menu(game, shot) { await game.tick(60); await shot('menu'); if (o.krotko) return; await game.click('[data-do=settings]'); await game.tick(2); await shot('ustawienia'); },
   /** Szesc kadrow lotu w chorym wietrze, rowno co kawalek czasu, i wynik. */
   async chory(game, shot) {
     await game.click('[data-do=train]'); await game.bot({ land: 0.6 });

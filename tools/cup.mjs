@@ -7,7 +7,7 @@ const g = await openGame({ save: { hill, ...(wind ? { wind } : {}) }, width: 640
 const state = () => page.evaluate(() => {
   const q = (s) => document.querySelector(s)?.innerText ?? '';
   const rows = [...document.querySelectorAll('tbody tr')].map((r) => ({ me: r.classList.contains('me'), place: +r.children[0].innerText, points: +r.lastElementChild.innerText.replace(',', '.') }));
-  return { mode: __halny.mode, title: q('.sheet h2'), sub: q('.sheet .dim'), card: q('.card p'), focus: document.activeElement?.innerText ?? '', rows };
+  return { mode: __halny.mode, title: q('.sheet h2'), sub: `${q('.tabela .gora')} ${q('.sheet .dim')}`.replace(/\s+/g, ' '), card: q('.tvbar').replace(/\s+/g, ' '), focus: document.activeElement?.innerText ?? '', rows };
 });
 /** Przytrzymana spacja przewija do kolejki gracza, chyba ze ogladamy wszystko. */
 async function next(until) {
@@ -18,7 +18,7 @@ async function next(until) {
   return frames / 60;
 }
 await g.bot();
-await page.keyboard.press('ArrowRight'); if (mode === 'cup') await page.keyboard.press('ArrowRight');
+await page.keyboard.press('ArrowDown'); if (mode === 'cup') await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 let reloaded = !o.reload, waits = [];
 for (let i = 0; i < 90; i++) {
@@ -26,7 +26,7 @@ for (let i = 0; i < 90; i++) {
   if (s.mode === 'watch') { waits.push(await next("m !== 'watch'")); continue; }
   if (s.mode === 'play') { await g.tick(9000, "m !== 'play'"); if ((await state()).mode === 'play') { bad.push('skok sie nie skonczyl'); break; } continue; }
   if (s.mode === 'menu') { log.push(`menu, fokus: ${s.focus}`); break; }
-  log.push(`${s.mode}: ${s.card || s.title} | ${s.sub} | dalej: ${s.focus}`);
+  log.push(`${s.mode}: ${s.mode === 'result' ? s.card : s.title} | ${s.sub} | dalej: ${s.focus}`);
   if (s.mode === 'table') {
     if (s.rows.some((r, k) => k && s.rows[k - 1].points < r.points)) bad.push(`zla kolejnosc: ${s.title}`);
     const me = s.rows.find((r) => r.me), said = /(\d+)\. miejsc/.exec(`${s.title} ${s.sub}`)?.[1];
@@ -38,7 +38,7 @@ for (let i = 0; i < 90; i++) {
     const before = await page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).cup);
     await g.reload(); await g.tick(3); await g.bot();
     const label = await page.evaluate(() => document.querySelector('[data-do=cup]').innerText);
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
     await g.tick(3);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).cup);
     log.push(`przeladowanie: ${label}, zapis ten sam: ${JSON.stringify(before) === JSON.stringify(after)}`);

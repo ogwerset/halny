@@ -1,9 +1,14 @@
-// Tabela wynikow konkursu i pucharu.
-import { $, esc } from './dom.js';
+// Tabela wynikow konkursu i pucharu: sama tabela to zegary, podsumowanie i przyciski to interfejs gry.
+import { $, esc, key } from './dom.js';
+import { club, MARK } from './tv.js';
 
-/** labels: { next, watch? } napisy przyciskow; cut: ilu pierwszych przechodzi dalej */
-export const showStandings = (screen, title, sub, rows, labels, on, cut) => {
-  screen.show(`<section class="sheet"><div><h2>${esc(title)}</h2><p class="dim">${sub}</p></div><div class="scroll"><table><thead><tr><th class="r">#</th><th>Zawodnik</th><th>Klub</th><th class="r">Skoki</th><th class="r">Punkty</th></tr></thead><tbody>${rows.map((e, i) => `<tr class="${e.player ? 'me' : ''} ${cut === i + 1 ? 'cut' : ''}"><td class="r">${e.place}</td><td>${esc(e.name)}</td><td>${e.club}</td><td class="r">${e.detail}</td><td class="r"><b>${e.points}</b></td></tr>`).join('')}</tbody></table></div>
-    <div class="row"><button class="primary" data-do="next" autofocus>${labels.next}</button>${labels.watch ? `<button data-do="watch">${labels.watch}</button>` : ''}<button data-do="menu">Menu</button></div></section>`, on, on.menu);
-  $('tr.me', screen.root)?.scrollIntoView({ block: 'center' });
+/** info: { hill, state (naglowek tabeli), title, sub }; labels: { next, watch? } napisy przyciskow; cut: ilu pierwszych przechodzi dalej */
+export const showStandings = (screen, info, rows, labels, on, cut) => {
+  screen.show(`<section class="tabela zegar"><div class="gora">${MARK}<span class="nazwisko">${esc(info.hill)}</span><span>${esc(info.state)}</span></div><div class="wiersze"><table><tbody>${rows.map((e, i) => `<tr class="${e.player ? 'me' : ''} ${cut === i + 1 ? 'cut' : ''}"><td class="r">${e.place}</td><td class="imie">${esc(e.name)}</td><td>${club(e.club)}</td>${e.detail ? `<td class="r">${e.detail}</td>` : ''}<td class="r"><b>${e.points}</b></td></tr>`).join('')}</tbody></table></div></section>
+    <section class="sheet gra bok"><h2>${esc(info.title)}</h2><p class="dim">${esc(info.sub)}</p><div class="stos"><button class="primary" data-do="next" autofocus>${labels.next}</button>${labels.watch ? `<button data-do="watch">${labels.watch}</button>` : ''}<button data-do="menu">Menu</button></div><p class="keys">${key('↑')}${key('↓')} przyciski ${key('←')}${key('→')} przewija tabelę</p></section>`,
+  on, on.menu, null, { ArrowLeft: () => scroll(-1), ArrowRight: () => scroll(1) });
+  const list = $('.wiersze', screen.root), scroll = (by) => list.scrollBy({ top: by * list.clientHeight / 2 });
+  // cale wiersze: nic nie jest uciete w polowie, a gracz stoi na srodku
+  const me = $('tr.me', list), row = me.offsetHeight, fits = Math.floor(list.clientHeight / row);
+  list.style.maxHeight = `${fits * row}px`; list.scrollTop = Math.round(me.offsetTop / row - fits / 2) * row;
 };
