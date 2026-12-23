@@ -73,6 +73,14 @@ export function band(rows, material, flip = false) {
   return o;
 }
 
+/** Kilka siatek o tym samym materiale jako jedna. */
+export function fuse(meshes) {
+  const [{ material }] = meshes, o = new THREE.Mesh(mergeGeometries(meshes.map((m) => { m.updateMatrix(); return m.geometry.applyMatrix4(m.matrix); })), material);
+  for (const m of meshes) m.geometry.dispose();
+  o.receiveShadow = true;
+  return o;
+}
+
 export function canvasTexture(w, h, draw, options = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);

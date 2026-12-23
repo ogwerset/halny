@@ -86,13 +86,14 @@ export function fabricTexture(size = 256) {
  * Zwraca recolor(look), ktore zmienia barwy bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture(), mats = {};
+  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
     const m = o.material;
-    if (mats[m.name]) return;
-    mats[m.name] = m;
+    const same = (mats[m.name] ??= []);
+    if (same.includes(m)) return;
+    same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
     if (m.name === 'suit' || m.name === 'trim') { m.normalMap = fabric; m.normalScale.set(0.35, 0.35); }
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
@@ -100,9 +101,11 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
   });
   let helmet = trim;
   const recolor = (look) => {
-    for (const key of ['suit', 'trim']) if (look[key]) mats[key]?.color.set(look[key]);
+    for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
     if (!look.trim || look.trim === helmet || !mats.helmet) return;
-    helmet = look.trim; mats.helmet.map.dispose(); mats.helmet.map = helmetTexture({ color: helmet });
+    helmet = look.trim; mats.helmet[0].map.dispose();
+    const map = helmetTexture({ color: helmet });
+    for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim });
   return { recolor };

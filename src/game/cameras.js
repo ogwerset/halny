@@ -93,6 +93,7 @@ export function createCameraRig(aspect, zoom = {}) {
       camera.position.y += Math.sin(t * 61) * buzz; camera.position.z += Math.sin(t * 47) * buzz;
       camera.lookAt(look);
       camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
+      camera.near = v.fixed ? 1 : 0.08; // z daleka liczy sie dokladnosc glebi: nadruki leza 1 mm nad materialem
       camera.updateProjectionMatrix();
       snap = false;
     },

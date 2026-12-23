@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp } from '../../../core/hill.js';
 import { disposeTree } from '../kit.js';
-import { band, batch, canvasTexture, scanned } from './build.js';
+import { band, batch, canvasTexture, fuse, scanned } from './build.js';
 import { lit } from './lit.js';
 import { STAND } from './people.js';
 
@@ -22,7 +22,8 @@ const print = () => canvasTexture(4096, 80, (g, w, h) => {
   const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.55, 'rgba(200,205,210,0)'); k.addColorStop(1, 'rgba(210,214,220,.55)'); g.fillStyle = k; g.fillRect(0, 0, w, h);
 }, { wrapS: THREE.RepeatWrapping });
 
-const sign = (text, back, ink) => canvasTexture(256, 128, (g, w, h) => { g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = ink; g.font = `800 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 7); });
+/** Wszystkie tablice na jednym obrazie, jedna pod druga. */
+const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = ink; g.font = `800 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 7); }));
 
 export function createNightArena({ hill, anchors, ground, masts, assets }) {
   const object = new THREE.Group(), jobs = [], on = (x, z) => ground.groundHeight(hill, x, z);
@@ -31,7 +32,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets }) {
 
   // --- bandy ---
   const board = lit(new THREE.MeshStandardMaterial({ map: print(), roughness: 0.55, side: THREE.DoubleSide }), masts), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
-  const poles = batch();
+  const poles = batch(), boards = [], caps = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
     for (let x = 2.5; x <= hill.endX; x += 1.5) {
@@ -39,23 +40,28 @@ export function createNightArena({ hill, anchors, ground, masts, assets }) {
       inner.push([x, y - 0.12, z, up(x), z]); outer.push([x, Math.min(y, on(x, out)) - 0.3, out, up(x), out]); cap.push([x, up(x) + 0.03, z - s * 0.03, up(x) + 0.03, out + s * 0.03]);
       if (x > hill.n * 0.5 && x < hill.flatX + 30) mesh.push([x, up(x), out, up(x) + 1.5, out + s * 0.1]);
     }
-    for (const [rows, flip] of [[inner, s > 0], [outer, s < 0]]) { const m = band(rows, board, flip), uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / PRINT); object.add(m); }
-    object.add(band(cap, white));
-    const fence = band(mesh, net), uv = fence.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.2, uv.getY(i) * 3.3); object.add(fence);
+    for (const [rows, flip] of [[inner, s > 0], [outer, s < 0]]) { const m = band(rows, board, flip), uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / PRINT); boards.push(m); }
+    caps.push(band(cap, white));
+    const fence = band(mesh, net), uv = fence.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.2, uv.getY(i) * 3.3); nets.push(fence);
     for (let x = 4; x <= hill.endX; x += 4.5) { const z = s * (ground.slopeHalfWidth(hill, x) + 0.17), y = on(x, z), tall = x > hill.n * 0.5 && x < hill.flatX + 30; poles.tube([x, y - 0.3, z], [x, up(x) + (tall ? 1.55 : 0.02), z], 0.03, 6); if (!tall) continue; poles.tube([x, y, z + s * 1.1], [x, up(x) + 0.4, z], 0.022, 5); }
   }
 
+  object.add(fuse(boards), fuse(caps), fuse(nets));
+
   // --- tablice odleglosci ---
-  const plate = (text, back, ink, x, w) => {
-    const m = lit(new THREE.MeshStandardMaterial({ map: sign(text, back, ink), roughness: 0.6, side: THREE.DoubleSide }), masts);
-    for (const s of [-1, 1]) {
-      const z = s * (ground.slopeHalfWidth(hill, x) + 0.45), y = hill.surface(x) + HEIGHT + 0.25 + w / 4, o = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), m);
-      o.position.set(x, y, z); o.rotation.y = s < 0 ? -0.95 : -Math.PI + 0.95 + Math.PI / 2 - 0.62; o.rotation.y = s < 0 ? -0.6 : -2.54; object.add(o);
-      poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
-    }
-  };
+  const plates = [];
+  const plate = (text, back, ink, x, w) => plates.push({ text, back, ink, x, w });
+  const hang = ({ x, w }, k, list) => [-1, 1].map((s) => {
+    const z = s * (ground.slopeHalfWidth(hill, x) + 0.45), y = hill.surface(x) + HEIGHT + 0.25 + w / 4, o = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), face), uv = o.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (list.length - 1 - k + uv.getY(i)) / list.length);
+    o.position.set(x, y, z); o.rotation.y = s < 0 ? -0.6 : -2.54;
+    poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
+    return o;
+  });
   for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
   plate('K', '#a3231b', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#12603a', '#f4f4f2', hill.xAt(hill.HS), 1.7);
+  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6, side: THREE.DoubleSide }), masts);
+  object.add(fuse(plates.flatMap(hang)));
 
   // --- wieza sedziowska i trybuny ---
   const walls = batch(), glass = batch(), base = batch(), roof = batch(), clad = batch();
@@ -74,18 +80,23 @@ export function createNightArena({ hill, anchors, ground, masts, assets }) {
   object.add(walls.mesh(wood), glass.mesh(pane), base.mesh(concrete), roof.mesh(white), clad.mesh(tin));
 
   // --- rekawy wiatrowe ---
-  const socks = [], cloth = lit(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(4, 64, (g) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#eceff1' : '#c8391f'; g.fillRect(0, i * 11, 4, 11); } }) }), masts), cone = new THREE.CylinderGeometry(0.12, 0.27, 1.9, 12, 1, true).rotateZ(-Math.PI / 2).translate(0.95, 0, 0);
+  const socks = [], sock = new THREE.Object3D(), cloth = lit(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(4, 64, (g) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#eceff1' : '#c8391f'; g.fillRect(0, i * 11, 4, 11); } }) }), masts), cone = new THREE.CylinderGeometry(0.12, 0.27, 1.9, 12, 1, true).rotateZ(-Math.PI / 2).translate(0.95, 0, 0);
   for (const d of [8, hill.K * 0.45, hill.K * 0.9]) for (const s of [-1, 1]) {
     const x = hill.xAt(d), z = s * (ground.slopeHalfWidth(hill, x) + 1.4), y = on(x, z);
     poles.tube([x, y - 0.4, z], [x, y + 4.1, z], 0.04, 6);
-    const sock = new THREE.Mesh(cone, cloth); sock.position.set(x, y + 4, z); object.add(sock); socks.push(sock);
+    socks.push([x, y + 4, z]);
   }
-  object.add(poles.mesh(steel));
+  const flags = new THREE.InstancedMesh(cone, cloth, socks.length); flags.frustumCulled = false;
+  object.add(poles.mesh(steel), flags);
   return {
     object, ready: Promise.all(jobs),
     update(dt, { time, frame }) {
       const w = clamp(Math.abs(frame.wind) / 3, 0, 1);
-      socks.forEach((k, i) => k.rotation.set(0, (frame.wind > 0 ? Math.PI : 0) + Math.sin(time * 2.1 + i) * 0.25, -1.35 * (1 - w) + Math.sin(time * 7 + i) * 0.06 * w));
+      socks.forEach((at, i) => {
+        sock.position.set(...at); sock.rotation.set(0, (frame.wind > 0 ? Math.PI : 0) + Math.sin(time * 2.1 + i) * 0.25, -1.35 * (1 - w) + Math.sin(time * 7 + i) * 0.06 * w);
+        sock.updateMatrix(); flags.setMatrixAt(i, sock.matrix);
+      });
+      flags.instanceMatrix.needsUpdate = true;
     },
     dispose() { disposeTree(object); },
   };
