@@ -66,6 +66,21 @@ async function contest() {
   await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
   errors.push(...g.errors); await g.close();
 }
-await Promise.all([keyboard(), windEditor(), pointer(), contest()]);
+/** Kazda kamera w obie strony: kolkiem i klawiszami. Miara to wysokosc skoczka na ekranie. */
+async function zoom() {
+  const g = await openGame({}), { page } = g; await g.click('[data-do=train]'); await g.bot(); await g.tick(3000, "j.phase==='flight'&&j.x>j.hill.n*0.3");
+  const seen = () => page.evaluate(() => { const c = __halny.rig.camera, f = __halny.frame, d = Math.hypot(c.position.x - f.x, c.position.y - f.y, c.position.z); return 1 / (d * Math.tan((c.fov * Math.PI) / 360)); });
+  await page.mouse.move(400, 200);
+  for (let i = 1; i <= 6; i++) {
+    await press(g, `Digit${i}`); await g.tick(2); const name = (await look(g)).toast, usual = await seen();
+    await page.mouse.wheel(0, 400); await g.tick(1); await page.waitForTimeout(30); await g.tick(25); const far = await seen();
+    await press(g, 'Digit0'); await g.tick(25); await press(g, 'Equal', 'Equal', 'Equal', 'Equal'); await g.tick(25); const close = await seen();
+    check(`zoom: ${name}`, far < usual * 0.85 && close > usual * 1.3, `${(far / usual).toFixed(2)}x i ${(close / usual).toFixed(2)}x`);
+    await page.evaluate(() => __halny.act('restart')); await g.tick(3000, "j.phase==='flight'&&j.x>j.hill.n*0.3");
+  }
+  await press(g, 'Digit0'); const z = (await saved(g)).zoom; check('kazda kamera pamieta swoj zoom', z.chase > 1.5 && z.tower > 1.5 && z.director === 1, JSON.stringify(z));
+  errors.push(...g.errors); await g.close();
+}
+await Promise.all([keyboard(), windEditor(), pointer(), contest(), zoom()]);
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

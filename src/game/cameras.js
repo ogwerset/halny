@@ -37,15 +37,32 @@ export const CAMERAS = [
   } },
 ];
 
-export function createCameraRig(aspect) {
+export const ZOOM = { min: 0.35, max: 5, step: 1.18 };
+
+/** Zblizenie wydluza ogniskowa. Oddalenie kamery, ktora jedzie za skoczkiem, odsuwa ja, bo sam szeroki kat krzywilby obraz. */
+function zoomed(v, f, zoom, away) {
+  if (zoom < 1 && away) {
+    const to = V(f.x, f.y + 0.6, 0);
+    return { ...v, pos: v.pos.clone().sub(to).divideScalar(zoom).add(to) };
+  }
+  return { ...v, fov: clamp((360 / Math.PI) * Math.atan(Math.tan((v.fov * Math.PI) / 360) / zoom), 1.5, 125) };
+}
+
+/** zoom: { idKamery: krotnosc }, kazda kamera pamieta swoja. Obiekt moze pochodzic z zapisu gry. */
+export function createCameraRig(aspect, zoom = {}) {
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.08, 4000);
   const look = V(0, 0, 0), last = V(0, 0, 0);
-  let index = 0, lastCut = null, shake = 0, snap = true, fell = false;
+  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1;
   return {
     camera,
+    /** Prawda w klatce, w ktorej kamera przeskoczyla zamiast plynac. */
+    get cut() { return cut; },
     get index() { return index; },
     get current() { return CAMERAS[index]; },
     select(i) { index = (i + CAMERAS.length) % CAMERAS.length; snap = true; },
+    get zoom() { return clamp(+zoom[CAMERAS[index].id] || 1, ZOOM.min, ZOOM.max); },
+    /** factor: ile razy blizej niz teraz; null wraca do zwyklego kadru. */
+    zoomBy(factor) { const z = factor === null ? 1 : clamp(this.zoom * factor, ZOOM.min, ZOOM.max); return (zoom[CAMERAS[index].id] = Math.abs(z - 1) < 0.04 ? 1 : z); },
     snap() { snap = true; },
     kick(v) { shake = Math.max(shake, v); },
     event(ev) {
@@ -54,8 +71,11 @@ export function createCameraRig(aspect) {
       if (ev.type === 'touchdown') this.kick(fell ? 0.5 : 0.12 + ev.impact * 0.04);
     },
     update(dt, f, hill, anchors, head) {
-      const c = CAMERAS[index], v = c.view(f, hill, anchors, head);
+      const c = CAMERAS[index], seen = c.view(f, hill, anchors, head);
+      near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
+      const v = zoomed(seen, f, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }
+      cut = snap;
       const k = snap ? 1 : 1 - Math.exp(-c.stiff * dt);
       // Kamera najpierw przesuwa sie razem ze skoczkiem, wiec wygladzanie nie zostaje za nim w tyle
       if (!snap && !v.fixed) { const dx = f.x - last.x, dy = f.y - last.y; camera.position.x += dx; camera.position.y += dy; look.x += dx; look.y += dy; }

@@ -1,5 +1,6 @@
 // Klawiatura, mysz i dotyk daja ten sam wynik: lean (-1..1) i akcje.
 import { clamp } from '../core/hill.js';
+import { ZOOM } from './cameras.js';
 import { keyLean } from './keys.js';
 
 export function createInput(canvas, act) {
@@ -9,6 +10,9 @@ export function createInput(canvas, act) {
   addEventListener('keydown', (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    // zoom sprawdzamy przed sterem: nie zabiera sterowania myszy i dziala przy przytrzymanym klawiszu
+    const zoom = { Equal: ZOOM.step, NumpadAdd: ZOOM.step, Minus: 1 / ZOOM.step, NumpadSubtract: 1 / ZOOM.step, Digit0: null, Numpad0: null }[e.code];
+    if (zoom !== undefined) { e.preventDefault(); act('zoom', zoom); return; }
     held.add(e.code); device = 'key';
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return;
     if (e.code === 'Space' || e.code === 'Enter') act('main');
@@ -34,6 +38,8 @@ export function createInput(canvas, act) {
     device = 'pointer'; pressed = e.button !== 2;
     act(e.button === 2 ? 'parallel' : e.pointerType === 'touch' ? 'touch' : 'main');
   });
+  // kolko myszy i szczypanie na gladziku; gladzik wysyla drobne kroki, wiec liczy sie dlugosc ruchu
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (active()) act('zoom', ZOOM.step ** clamp(-e.deltaY / (e.deltaMode ? 3 : e.ctrlKey ? 12 : 100), -2, 2)); }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   return {
     when(fn) { active = fn; },

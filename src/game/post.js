@@ -1,0 +1,148 @@
+// Obrobka obrazu jak w transmisji: poswiata lamp, mgla podswietlona masztami, rozmycie ruchu tla, krzywa barw, ziarno.
+// Wlacza ja swiat przez scene.userData.post = { masts, fog, haze, exposure }. Sceny bez tego pola rysuja sie po staremu.
+import * as THREE from 'three';
+
+const LEVELS = 5;
+const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 } };
+const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+
+const DOWN = /* glsl */`
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px; uniform float first;
+  vec3 at(vec2 o){ return min(texture2D(src, uv0 + o * px).rgb, vec3(24.)); }
+  float w(vec3 c){ return first > .5 ? 1. / (1. + max(c.r, max(c.g, c.b))) : 1.; }
+  void main(){
+    vec3 s = vec3(0.); float n = 0.;
+    vec3 c = at(vec2(0.)); float k = w(c) * 4.; s += c * k; n += k;
+    for (int i = 0; i < 4; i++) { vec2 o = vec2(i % 2 == 0 ? -1. : 1., i < 2 ? -1. : 1.); c = at(o); k = w(c) * 2.; s += c * k; n += k; }
+    for (int i = 0; i < 4; i++) { vec2 o = i < 2 ? vec2(i == 0 ? -2. : 2., 0.) : vec2(0., i == 2 ? -2. : 2.); c = at(o); k = w(c); s += c * k; n += k; }
+    gl_FragColor = vec4(s / n, 1.);
+  }`;
+const UP = /* glsl */`
+  varying vec2 uv0; uniform sampler2D src, wide; uniform vec2 px; uniform float mixIn;
+  void main(){
+    vec3 s = vec3(0.);
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture2D(wide, uv0 + vec2(x, y) * px).rgb * float((2 - abs(x)) * (2 - abs(y)));
+    gl_FragColor = vec4(mix(texture2D(src, uv0).rgb, s / 16., mixIn), 1.);
+  }`;
+
+const FINAL = (masts) => /* glsl */`
+  varying vec2 uv0;
+  uniform sampler2D src, depth, soft, glow;
+  uniform mat4 toWorld, before; uniform vec3 eye, fogColor; uniform vec2 size;
+  uniform float exposure, fog, haze, shutter, focus, defocus, seed, mask;
+  ${masts.glsl}
+  vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
+  float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+  float atanFast(float x){ float a = abs(x); float r = a > 1. ? 1.5708 - 1. / (a + .28 / a) : a / (1. + .28 * a * a); return x < 0. ? -r : r; }
+  /** Krzywa jak w kamerze: lekko ugniecione czernie, miekkie biele. */
+  vec3 curve(vec3 x){
+    const float a = 1.02, m = .2, l = .34, c = 1.22;
+    float l0 = (1. - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a / (1. - S1);
+    vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(S0, x), w1 = 1. - w0 - w2;
+    return m * pow(max(x, 0.) / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (1. - (1. - S1) * exp(-C2 * (x - S0))) * w2;
+  }
+  void main(){
+    vec4 sharp = texture2D(src, uv0);
+    float d = texture2D(depth, uv0).x;
+    vec3 p = worldAt(uv0, d), ray = p - eye; float len = length(ray); ray /= len;
+    bool sky = d > .999999; if (sky) len = 900.;
+    float self = 1. - clamp(sharp.a, 0., 1.);
+
+    vec3 c = sharp.rgb;
+    float grain = noise(gl_FragCoord.xy + seed);
+    #if BLUR > 0
+      // tlo rozmyte ruchem kamery i glebia ostrosci; skoczek zostaje ostry
+      vec4 old = before * vec4(sky ? eye + ray * 900. : p, 1.);
+      vec2 v = (uv0 - (old.xy / old.w * .5 + .5)) * shutter;
+      float reach = length(v * size); v *= min(1., 90. / max(reach, 1e-3));
+      float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
+      if (reach > .7 || off > .6) {
+        vec3 s = vec3(0.); float n = 0.;
+        for (int i = 0; i < BLUR; i++) {
+          float t = (float(i) + grain) / float(BLUR), a = (float(i) + grain) * 2.39996;
+          vec4 k = texture2D(src, uv0 + v * (t - .5) + vec2(cos(a), sin(a)) * sqrt(t) * off / size);
+          float w = clamp(k.a, 0., 1.) + 1e-4; k.rgb = min(k.rgb, vec3(12.)); s += k.rgb * w; n += w;
+        }
+        c = mix(s / n, sharp.rgb, self);
+      }
+    #endif
+
+    // mgla: wygasza dal i swieci tam, gdzie wpadaja w nia lampy
+    float thick = 1. - exp(-fog * len * .6);
+    if (!sky) c = mix(c, fogColor, thick);
+    #if HAZE
+      vec3 beam = vec3(0.);
+      for (int i = 0; i < MASTS; i++) {
+        vec3 q = uMastAt[i].xyz - eye; float b = dot(q, ray), h = sqrt(max(dot(q, q) - b * b, 0.) + 1.4);
+        float s = (atanFast((len - b) / h) + atanFast(b / h)) / h;
+        beam += uMastPower[i].rgb * s;
+      }
+      c += beam * haze;
+    #endif
+    c += (texture2D(glow, uv0).rgb - c * .0) * .055;
+
+    c = curve(max(c, 0.) * exposure);
+    // szum kamery: najmocniejszy w cieniach
+    float l = dot(c, vec3(.2126, .7152, .0722));
+    vec2 e = uv0 - .5; c *= 1. - dot(e, e) * .28;
+    c = pow(max(c, 0.), vec3(1. / 2.2));
+    c += (noise(gl_FragCoord.xy * 1.7 + seed * 3.1) + noise(gl_FragCoord.yx * 1.3 + seed) - 1.) * mix(.02, .008, sqrt(l));
+    gl_FragColor = vec4(c, 1.);
+  }`;
+
+export function createPost(renderer) {
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), stage = new THREE.Scene(), flat = new THREE.Camera();
+  quad.frustumCulled = false; stage.add(quad);
+  const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
+  const down = shader(DOWN, { src: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+  const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
+  const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
+  const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
+  let main = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+
+  function free() { main?.depthTexture?.dispose(); main?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = null; downs = []; ups = []; }
+  function build(w, h) {
+    free();
+    main = target(w, h, { depthBuffer: true, samples: q.samples });
+    main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
+    for (let i = 0; i < LEVELS; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
+  }
+  function draw(material, to) { quad.material = material; renderer.setRenderTarget(to); renderer.render(stage, flat); }
+
+  return {
+    setQuality(name) { q = QUALITY[name]; free(); final?.dispose(); final = null; },
+    /** Kazda klatka gry, takze ta, ktorej nie rysujemy: rozmycie potrzebuje polozenia kamery z poprzedniej. */
+    follow(camera) {
+      camera.updateMatrixWorld();
+      before.copy(now); now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (fresh) { before.copy(now); fresh = false; }
+      seed = (seed + 7.13) % 97;
+    },
+    cut() { fresh = true; },
+    render(scene, camera, look) {
+      renderer.getDrawingBufferSize(size);
+      if (!main || main.width !== size.x || main.height !== size.y) build(size.x, size.y);
+      if (!final || shown !== look) {
+        final?.dispose(); shown = look;
+        final = shader(FINAL(look.masts), {
+          ...look.masts.uniforms, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
+          eye: { value: new THREE.Vector3() }, fogColor: { value: new THREE.Color(look.fogColor) }, size: { value: size }, exposure: { value: 1 }, fog: { value: 0 }, haze: { value: 0 },
+          shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 }, mask: { value: 0 },
+        }, { BLUR: q.blur, HAZE: q.haze });
+      }
+      renderer.setRenderTarget(main); renderer.render(scene, camera);
+      let from = main.texture;
+      down.uniforms.first.value = 1;
+      for (const t of downs) { down.uniforms.src.value = from; down.uniforms.px.value.set(1 / (t.width * 2), 1 / (t.height * 2)); draw(down, t); from = t.texture; down.uniforms.first.value = 0; }
+      for (let i = LEVELS - 2; i >= 0; i--) { up.uniforms.src.value = downs[i].texture; up.uniforms.wide.value = from; up.uniforms.px.value.set(1 / downs[i + 1].width, 1 / downs[i + 1].height); draw(up, ups[i]); from = ups[i].texture; }
+      toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
+      const u = final.uniforms;
+      u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = downs[0].texture;
+      camera.getWorldPosition(u.eye.value); u.exposure.value = look.exposure; u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
+      // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
+      u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
+      draw(final, null);
+    },
+    dispose() { free(); final?.dispose(); down.dispose(); up.dispose(); },
+  };
+}

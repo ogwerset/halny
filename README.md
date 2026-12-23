@@ -32,6 +32,7 @@ Dwie ostatnie komendy potrzebują modelu, którego nie ma w repo. Buduje go `pyt
 | Telemark | Spacja | klik |
 | Lądowanie na dwie nogi | X lub Shift | prawy klik |
 | Kamera | C lub 1–6 | |
+| Zoom kamery, każda pamięta swój | + i −, 0 wraca | kółko |
 | Belka (trening) | ← → | |
 | Edytor wiatru (na belce) | V | |
 | Od nowa, pauza, dźwięk | R, Esc lub P, M | |

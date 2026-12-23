@@ -176,6 +176,10 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
       if (mode === 'play') { save.camera = rig.index; store(); }
       return ui.toast(rig.current.name);
     }
+    if (what === 'zoom') {
+      const z = rig.zoomBy(v); store();
+      return ui.toast(z === 1 ? 'Zwykły kadr' : `Zoom ${z.toFixed(1).replace('.', ',')}x`);
+    }
     const main = what === 'main' || what === 'touch';
     if (mode === 'replay') {
       if (main) ui.toast(replay.toggleSlow() ? 'Zwolnione tempo' : 'Normalne tempo');

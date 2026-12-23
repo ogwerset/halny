@@ -29,6 +29,6 @@ export const showResult = (screen, r, info, on) => {
 };
 
 export const showReplayBar = (screen) => {
-  screen.show(`<div class="card" style="width:auto"><p><b>Powtórka</b> <span class="dim"><kbd>C</kbd> kamera, <kbd>Spacja</kbd> tempo, <kbd>Esc</kbd> koniec</span></p></div>`);
+  screen.show(`<div class="card" style="width:auto"><p><b>Powtórka</b> <span class="dim"><kbd>C</kbd> kamera, <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Spacja</kbd> tempo, <kbd>Esc</kbd> koniec</span></p></div>`);
   document.activeElement?.blur();
 };

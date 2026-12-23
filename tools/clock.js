@@ -14,11 +14,11 @@
       now += 1000 / 60;
       const run = queue; queue = [];
       for (const [, f] of run) f(now);
-      const r = window.__halny?.renderer;
-      if (r && !r.__real) { r.__real = r.render; r.render = (...x) => { last = x; if (window.__draw) r.__real(...x); }; }
+      const v = window.__halny?.view;
+      if (v && !v.__real) { v.__real = v.render; v.render = (...x) => { last = x; if (window.__draw) v.__real(...x); }; }
       if (until?.()) return true;
     }
     return false;
   };
-  window.__paint = () => { if (last) window.__halny.renderer.__real(...last); };
+  window.__paint = () => { if (last) window.__halny.view.__real(...last); };
 })();

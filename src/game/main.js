@@ -15,7 +15,7 @@ import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
 
 const perfOn = measuring(), save = perfOn ? measureSave(load()) : load(), canvas = document.querySelector('#stage');
-const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight), jumper = createJumper(assets, save);
+const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;
 const flow = createFlow({ canvas, save, store: () => { if (!perfOn) persist(save); }, ui, audio, rig, jumper, touch });
 
@@ -50,6 +50,7 @@ function tick(now) {
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
   const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;
   if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
+  view.follow(camera, rig.cut);
   const js = performance.now() - began;
   view.render(world.scene, camera, dt);
   perf?.frame(delta, js);
