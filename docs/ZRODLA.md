@@ -79,6 +79,14 @@ Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera ż
 
 Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana w środowisku pracy). Szerokość 11 cm to pomiar ze zdjęć, do potwierdzenia.
 
+## Ciało skoczka CC0
+
+Adam zdecydował 23.12.2026: darmowy model CC0. Nic jeszcze nie jest pobrane, a opisy niżej pochodzą z wyników wyszukiwania.
+
+- **Wybrane: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, CC0.** Ma realistyczne męskie ciało z czystą siatką i UV ([opis](https://www.cgchannel.com/2023/06/download-blender-studios-free-human-base-meshes/)). Plik `human-base-meshes-bundle-v1.4.1.zip` (51 MB) leży na `download.blender.org/demo/asset-bundles/human-base-meshes/`, dostępnym ze środowiska pracy. Bez szkieletu i bez tekstur skóry. Licencję w paczce trzeba sprawdzić po pobraniu.
+- **Uwaga na podobny plik:** starsze męskie ciało na stronie Blender Studio jest na CC-BY, a nie CC0.
+- **Odpada: [3D Male Base](https://godotengine.org/asset-library/asset/3690) z biblioteki Godota.** Też CC0, ale autor opisuje go jako prostą siatkę low-poly, więc byłby krokiem w tył.
+
 ## Kadry z transmisji do kadru wzorcowego
 
 Obejrzane i zmierzone (jasność śniegu, cienia, lasu, układ kadru). Kadrów nie ma w repo ani w grze.

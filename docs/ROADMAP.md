@@ -1,23 +1,22 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr wzorcowy czeka na ocenę Adama.
+Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr wzorcowy przyjęty.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
-- **Zrobione na Kruczej Grani, do oceny:** 15, 16, 17 ([kadr wzorcowy](raporty/kadr-wzorcowy.md)), 13 (ruch skoczka z fizyki, na wszystkich skoczniach).
-- **Zaczęte:** 12 (model w grze jako tymczasowy, baza do wyboru), 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka), 21 (plansza zegarów czeka na decyzję).
+- **Zrobione na Kruczej Grani, przyjęte przez Adama („reszta zajebiście”):** 15, 16, 17 ([kadr wzorcowy](raporty/kadr-wzorcowy.md)), 13 (ruch skoczka z fizyki, na wszystkich skoczniach).
+- **Zaczęte:** 12 (model w grze jako tymczasowy, baza wybrana: ciało CC0), 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka), 21 (plansza zegarów przyjęta, w grze ma być jeszcze bardziej płaska).
 - **Nie zaczęte:** 18, 19, 22, 23, 41-43, 50-52, 60-62.
 
 **Diagnoza.** Scena Kruczej Grani ma już jasność i kolory zbliżone do transmisji. Teraz najbardziej odstaje skoczek: budowany z brył matematycznych ma dobre proporcje, ale z bliska zawsze będzie trochę manekinem.
 
-## Następny krok: kadr wzorcowy
+## Następny krok: zegary i skoczek
 
 1. **Kadr na Kruczej Grani: gotowy**, [raport](raporty/kadr-wzorcowy.md).
-2. **Stop na decyzję Adama. Jesteśmy tutaj.** Dopóki ten kadr nie wygląda dla niego jak transmisja, nie robimy nic więcej w obrazie.
-3. **Reszta 15, 16, 17** do poziomu kadru, na całej Kruczej Grani.
-4. **Skoczek (12):** decyzja, czy bazą zostaje własna bryła, czy kupiony albo wolny model człowieka, który ubieramy po swojemu. Potem 14 (wywrotki).
-5. **21 (interfejs)**, 18, 19, 20, 22 i odbiór w 23.
+2. **Zegary (21):** plansza przeniesiona do gry na płasko. **Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md).
+3. **Skoczek (12):** ciało z paczki CC0, ubrane w nasz kombinezon i sprzęt, z obecnym ruchem. Potem 14 (wywrotki).
+4. **Reszta Kruczej Grani:** 18, 19, 20, 22 i odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -25,7 +24,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 
 - **Silnik: zostaje Three.js z `WebGLRenderer`.** O zabawkowym wyglądzie decyduje brak tekstur, modeli i światła, a nie silnik. Zmiana kosztowałaby przepisanie całego `src/game` bez zysku w obrazie. WebGPU odkładamy: wymaga przepisania shaderów na TSL. Wracamy do tego tylko, gdy pomiar pokaże, że blokuje nas liczba wywołań rysowania.
 - **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
-- **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. **Do ponownej decyzji:** ta droga nie dała jeszcze realizmu, więc po kadrze wzorcowym wybieramy między nią a gotowym modelem człowieka.
+- **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. **Decyzja Adama z 23.12.2026:** bazą będzie darmowe ciało człowieka na licencji CC0, ubrane w nasz kombinezon. Kandydat i powody: [źródła](ZRODLA.md#ciało-skoczka-cc0).
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
 - **Tekstury:** Poly Haven (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
@@ -91,7 +90,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
 - **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
 
-**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - zaczęte: sylwetka ze zdjęć, według Adama wciąż daleko od realizmu, [raport](raporty/12.md)
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - zaczęte: własny model jest tymczasowy, teraz ciało CC0, [raport](raporty/12.md)
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
 - **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`
@@ -99,7 +98,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** wygląda jak człowiek w kombinezonie z 3 m i z 30 m, mieści się w budżecie
 - **Sprawdzenie:** Plansza podglądów: przód, bok, tył, pięć skrajnych póz, trzy wersje szczegółowości. Wczytanie w Three.js na pustej stronie testowej i lista kości oraz materiałów zgodna z umową.
 
-**[15. Śnieg, tory i obiekt skoczni](zadania/15-snieg-tory-obiekt.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
+**[15. Śnieg, tory i obiekt skoczni](zadania/15-snieg-tory-obiekt.md)** - na Kruczej Grani, przyjęte: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Zamienić gładką plamę w prawdziwy zeskok i rozbieg: śnieg z fakturą, ratrak, tory w lodzie, konstrukcja z materiałów.
 - **Pliki:** `src/game/world/snow.js`, `src/game/world/ground.js`, `src/game/world/hill-build.js`, `public/assets/snieg/`, `public/assets/skocznia/`
@@ -107,7 +106,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** prędkość i wysokość czuć bez HUD, śnieg ma fakturę z każdej odległości
 - **Sprawdzenie:** `npm run shots` i `npm run budget` przed i po. Zbliżenia: kamera 1 m, 10 m i 100 m od śniegu.
 
-**[16. Las, góry i niebo](zadania/16-las-gory-niebo.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
+**[16. Las, góry i niebo](zadania/16-las-gory-niebo.md)** - na Kruczej Grani, przyjęte: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Otoczyć skocznię wiarygodnym górskim lasem, graniami i zimowym niebem zamiast stożków i ostrosłupów.
 - **Pliki:** `src/game/world/forest.js`, `src/game/world/mountains.js`, `src/game/world/sky.js`, `tools/blender/swierk.py`, `public/assets/las/`, `public/assets/gory/`
@@ -115,7 +114,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** las i góry wyglądają naturalnie z każdej kamery i mieszczą się w budżecie
 - **Sprawdzenie:** `npm run shots` i `npm run budget` na K122 i K1000. Film lotu kamery wzdłuż zeskoku, 10 s.
 
-**[17. Światło, mgła i jakość obrazu](zadania/17-swiatlo-mgla-jakosc.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
+**[17. Światło, mgła i jakość obrazu](zadania/17-swiatlo-mgla-jakosc.md)** - na Kruczej Grani, przyjęte: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Zbudować nastrój wieczornego konkursu: maszty zalewające zeskok, ciepłe trybuny, mgła w dolinie i czytelny skoczek.
 - **Pliki:** `src/game/world/lights.js`, `src/game/render.js`, `src/game/themes.js`, `public/assets/swiatlo/`
@@ -141,7 +140,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)** - zrobione, do oceny: [raport](raporty/kadr-wzorcowy.md)
+**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)** - zrobione, przyjęte: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Ożywić model: belka, rozbieg, wybicie, przejście do V, stabilny lot, telemark i odjazd, z żywymi korektami i uginającymi się nartami.
 - **Pliki:** `src/game/jumper/`, `tests/jumper.test.js`
@@ -165,7 +164,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
 - **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
 
-**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - zaczęte: [plansza zegarów](raporty/21-plansza.jpg) czeka na decyzję
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - zaczęte: [plansza zegarów](raporty/21-plansza.jpg) przyjęta, w grze bardziej płasko
 
 - **Cel:** Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`

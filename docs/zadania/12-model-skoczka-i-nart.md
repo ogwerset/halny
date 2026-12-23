@@ -19,7 +19,7 @@ Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzę
 ## Co wiadomo
 
 - Dziś skoczek to kapsuły. To najbardziej zabawkowy element gry i najtrudniejsze zadanie etapu.
-- Ciało budujesz sam, skryptem w Blenderze. Paczka npm z danymi MakeHuman jest w środowisku pracy zablokowana. Nie szukaj obejścia.
+- **Baza (decyzja Adama):** darmowe ciało człowieka CC0, ubrane w nasz kombinezon i sprzęt. Kandydat jest w ZRODLA.md, rozdział „Ciało skoczka CC0”. Paczka npm z danymi MakeHuman jest w środowisku pracy zablokowana. Nie szukaj obejścia.
 - Pod kombinezonem, kaskiem, goglami i rękawicami widać tylko dolną część twarzy i szyję, więc pełna anatomia nie jest potrzebna.
 
 ## Twoje pliki

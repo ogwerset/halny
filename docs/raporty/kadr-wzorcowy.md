@@ -1,6 +1,6 @@
 # Kadr wzorcowy: Krucza Grań wieczorem
 
-Trzy ujęcia prawdziwej sceny gry, po lewej przed, po prawej po. **Czeka na ocenę Adama.** Zdjęć z transmisji, z którymi były porównywane, nie ma w repo ([źródła](../ZRODLA.md)).
+Trzy ujęcia prawdziwej sceny gry, po lewej przed, po prawej po. **Przyjęte przez Adama 23.12.2026.** Do wymiany został skoczek. Zdjęć z transmisji, z którymi były porównywane, nie ma w repo ([źródła](../ZRODLA.md)).
 
 ![Przed i po](kadr-wzorcowy.jpg)
 

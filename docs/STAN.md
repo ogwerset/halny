@@ -28,10 +28,10 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- **Realizm jest tylko na Kruczej Grani** i czeka na ocenę Adama. Siedem pozostałych skoczni jest dalej low-poly.
-- **Skoczek jest tymczasowy:** rusza się, ale z bliska widać model gry. Baza do wyboru: własna bryła albo gotowy model człowieka.
+- **Realizm jest tylko na Kruczej Grani**, przyjęty przez Adama. Siedem pozostałych skoczni jest dalej low-poly.
+- **Skoczek jest tymczasowy:** rusza się, ale z bliska widać model gry. Następna wersja stanie na darmowym ciele CC0 ([źródła](ZRODLA.md#ciało-skoczka-cc0)).
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
-- Interfejs działa, ale nie ma jeszcze stylu zegarów z transmisji. Plansza czeka na decyzję Adama.
+- Interfejs działa, ale nie ma jeszcze stylu zegarów z transmisji. [Plansza](raporty/21-plansza.jpg) jest przyjęta, w grze ma być bardziej płaska.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.

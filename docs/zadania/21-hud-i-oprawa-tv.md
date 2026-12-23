@@ -19,7 +19,7 @@ Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: b
 - Dziś wielka odległość leży na środku dołu, wskaźnik balansu wchodzi na zeskok, a karta wyniku zasłania ćwierć ekranu.
 - Wskaźnik pokazuje już prawdziwe `balance`, w locie i na odjeździe. Belka rywala w `ui/tv.js` działa, ale ma tymczasowy wygląd.
 - **Styl wybrał Adam:** „klasyczne zegary w transmisjach FIS 2000-2005”, czyli belki z nazwiskiem, prędkością, odległością, notami i miejscem. Menu: skocznia na cały ekran, ← → zmienia skocznię, tryby na dole.
-- **Plansza stylu** jest w `docs/raporty/21-plansza.jpg`: menu, belka, lot, wynik, tabela. Przeróbka dopiero po akceptacji Adama.
+- **Plansza stylu** jest w `docs/raporty/21-plansza.jpg`: menu, belka, lot, wynik, tabela. **Przyjęta przez Adama z uwagą „jeszcze bardziej płaskie”:** układ z planszy, a wykończenie bez gradientów, cieni, połysku, kresek na krawędziach i zaokrągleń. Na planszy skrót klubu nachodzi na jego barwy, w grze ma stać obok.
 - **W locie:** prędkość wyskakuje na progu i znika, odległość pojawia się po lądowaniu. Wskaźnik równowagi należy do wskazówek i znika razem z nimi.
 - Własny układ. Bez logo FIS, nadawców i firm od pomiaru czasu. Krój Fira Sans Condensed (OFL).
 - Kolejność informacji po skoku: KIERUNEK.md, rozdział „Interfejs”.
