@@ -16,6 +16,7 @@ Doprowadzić grę do stanu, w którym naprawdę działa w internecie: 60 FPS na 
 
 ## Co wiadomo
 
+- Automatyczną jakość i przełącznik w ustawieniach robi wcześniej zadanie 27, na Kruczej Grani. Tu zostaje reszta skoczni, telefony i wczytywanie z linku.
 - W chmurze nie ma karty graficznej. Bez wyników z prawdziwych komputerów to zadanie jest niedokończone.
 - Zadania 23 i 32 zostawiły pomiary K122 i K1000.
 - Po kadrze wzorcowym cały build waży 7,6 MB, z czego 6,8 MB to zasoby jednej skoczni. Bez doczytywania według potrzeb osiem skoczni przekroczy limit.

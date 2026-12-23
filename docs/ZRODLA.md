@@ -25,6 +25,14 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 
 **Fizyka z `src/core/tuning.js`:** publikacji nie dało się otworzyć ze środowiska pracy, więc stałe siły nośnej, oporu, równowagi i lądowania są decyzją projektową, dobraną do prędkości na progu, długości i wysokości prawdziwych skoków. Nie są przepisane z żadnego źródła ani gry.
 
+## Pozycja w locie
+
+Do zadania 25. Przeczytane w oryginale 23.12.2026.
+
+- **Pomiar 15 m za progiem:** 29 zawodników słoweńskiej czołówki, po siedem skoków, HS95, prawie bez wiatru. Średnio: tułów do poziomu 21 stopni, nogi do poziomu 51, nogi do nart 38, biodro 152, narty do poziomu 15. Odchylenia 5-8 stopni: [Kinematic Structure at the Early Flight Position, PMC3588694](https://pmc.ncbi.nlm.nih.gov/articles/PMC3588694/)
+- **Jak ma się zmieniać:** kąt natarcia rośnie przez cały lot, kąt ciało-narty jak najszybciej spada do minimum, biodro ok. 160 stopni, rozwarcie nart ok. 35. Prędkość wybicia 2-3 m/s. W tunelu badano kąt natarcia 20-45 i kąt ciało-narty 0-20: [Jung, Staat, Müller 2014](https://congress.cimne.com/iacm-eccomas2014/admin/files/filePaper/p584.pdf)
+- **Nie przeczytane:** Schmölzer i Müller 2005, pomiary z igrzysk 2002, znane tylko ze streszczenia. `cds.cern.ch` oddał zamiast pliku stronę sprawdzającą przeglądarkę.
+
 ## Przeliczniki za wiatr i belkę
 
 Do zadania 44. Przeczytane w oryginale 23.12.2026: regulamin, norma budowy skoczni i dwa arkusze wyników.

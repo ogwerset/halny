@@ -1,24 +1,24 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona. Po pierwszym graniu Adam zgłosił siedem poprawek, są w zadaniu 24 i idą jako pierwsze.
+Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona. Po pierwszym graniu Adam zgłosił poprawki. Idą jako pierwsze, w zadaniach 27, 24, 25 i 26.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
-- **W grze, do poprawy po testach Adama:** 12 i 13 (skoczek w najeździe), 15 (śnieg, belka startowa), 16 (drzewa), 21 (menu, belki z wynikami, strzałka wiatru). Wszystkie poprawki zbiera **24**.
+- **W grze, do poprawy po testach Adama:** 12 i 13 (skoczek w najeździe i w locie), 15 (śnieg, belka startowa), 16 (drzewa), 21 (menu, selektory, belki z wynikami, strzałka wiatru). Poprawki zbierają **27, 24, 25 i 26**.
 - **Zaczęte:** 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka).
-- **Nie zaczęte:** 18, 19, 22, 23, 24, 41-44, 50-52, 60-62.
+- **Nie zaczęte:** 18, 19, 22, 23, 24-27, 41-44, 50-52, 60-62.
 
-**Diagnoza.** Krucza Grań jest zbliżona do transmisji, skoczek ma ludzkie ciało, twarz i fałdy, a gra własną grafikę wyników. Teraz najbardziej odstają: pozycja w najeździe, śnieg, szablonowe menu, a dalej siedem starych, low-poly skoczni, puste emocjonalnie trybuny i wywrotki bez śladów w śniegu.
+**Diagnoza.** Krucza Grań jest zbliżona do transmisji, skoczek ma ludzkie ciało, twarz i fałdy, a gra własną grafikę wyników. Teraz najbardziej odstają: płynność, pozycja w najeździe i w locie, śnieg, szablonowe menu, a dalej siedem starych, low-poly skoczni, puste emocjonalnie trybuny i wywrotki bez śladów w śniegu.
 
 ## Następny krok: poprawki po testach, potem reszta Kruczej Grani
 
 1. **Kadr na Kruczej Grani: gotowy**, [raport](raporty/kadr-wzorcowy.md).
 2. **Zegary i interfejs (21): w grze**, [raport](raporty/21.md).
 3. **Skoczek (12): w grze**, [raport](raporty/12.md).
-4. **Testy Adama:** siedem uwag z 23.12.2026. Brakuje jeszcze pomiaru `?pomiar=1` na Macu.
-5. **Poprawki (24). Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md).
+4. **Testy Adama:** uwagi z 23.12.2026. Brakuje jeszcze pomiaru `?pomiar=1` na Macu.
+5. **Poprawki, jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md): płynność (27), osiem poprawek (24), lot jak w pomiarach (25), odklejka w chorym wietrze (26).
 6. **Reszta Kruczej Grani:** 14 (wywrotki), 18, 19, 20, 22 i odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
@@ -31,7 +31,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
 - **Tekstury:** Poly Haven (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
-- **Sprzęt odniesienia:** MacBook M1, 60 FPS w 1080p. Słabsze laptopy dostają automatycznie niższą jakość.
+- **Sprzęt odniesienia:** MacBook M1, 60 FPS w 1080p. Słabsze laptopy mają dostawać automatycznie niższą jakość, robi to zadanie 27.
 - **Skocznia wzorcowa:** Krucza Grań K122, wieczór pod reflektorami.
 
 ## Budżet wydajności
@@ -176,11 +176,20 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** nic nie zasłania skoczka, stan równowagi czytelny kątem oka
 - **Sprawdzenie:** `npm run shots` w dwóch rozdzielczościach. Przejście: menu, trening, skok, wynik, powtórka, wyłącznie z klawiatury.
 
-### Teraz: uwagi Adama
+### Teraz: uwagi Adama, po kolei
 
-**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - następne w kolejce
+**[27. Płynność na Macu](zadania/27-plynnosc.md)** - pierwsze w kolejce
 
-- **Cel:** Naprawić siedem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
+- **Cel:** Stałe 60 klatek na MacBooku M1 i jakość, która na słabszym sprzęcie sama schodzi w dół.
+- **Uwaga Adama:** gra się zamula. Zawsze chodzi na najwyższej jakości i rysuje ok. dwa razy więcej pikseli, niż zakładał cel.
+- **Pliki:** `src/game/render.js`, `src/game/post.js`, `src/game/perf.js`, `src/game/main.js`, `src/game/store.js`, `src/game/ui/settings.js`, `src/game/world/night/`, `tools/budget.mjs`, `docs/POMIAR.md`
+- **Zależy od:** 15, 16, 17, 21
+- **Odbiór:** 60 klatek w pomiarze Adama, bez widocznej różnicy w obrazie
+- **Sprawdzenie:** `npm test`, `npm run budget` na trzech poziomach jakości, `npm run shots` przed i po, pomiar Adama przed i po.
+
+**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - po 27
+
+- **Cel:** Naprawić osiem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
 - **Uwagi:**
   1. Nienaturalna pozycja w najeździe: pośladki i ramiona.
   2. Śnieg brzydki i nierealistyczny, cień skoczka rozpada się na nim na paski.
@@ -189,10 +198,29 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
   5. Menu i belki z wynikami wyglądają zbyt AI-slopowo.
   6. Strzałka wiatru znika, przeskakuje i odwraca się.
   7. Belka startowa to jeden żółty klocek.
+  8. Selektory w menu gubią się i świecą podwójnie.
 - **Pliki:** `src/game/jumper/`, `tools/blender/skoczek.py`, `tools/blender/skoczek/`, `public/assets/skoczek/`, `src/game/world/night/`, `src/game/world/hill-build.js`, `src/game/world/anchors.js`, `src/game/post.js`, `src/game/cameras.js`, `src/game/ui/`, `src/game/style.css`, `tests/jumper.test.js`, `tests/cameras.test.js`
-- **Zależy od:** 12, 13, 15, 16, 17, 21
-- **Odbiór:** wszystkie siedem punktów przyjęte przez Adama w ruchu, a nie na zrzutach
+- **Zależy od:** 12, 13, 15, 16, 17, 21, 27
+- **Odbiór:** wszystkie osiem punktów przyjęte przez Adama w ruchu, a nie na zrzutach
 - **Sprawdzenie:** `npm test`, `npm run controls`, `npm run cup`, `npm run shots` przed i po, `npm run budget` na wszystkich skoczniach. Film najazdu zza skoczka i całego skoku z Wieży TV.
+
+**[25. Lot jak w pomiarach](zadania/25-lot-jak-w-pomiarach.md)** - po 24
+
+- **Cel:** Przy zwykłym wietrze skoczek kładzie się na nartach, a jego pozycja żyje przez cały lot.
+- **Uwaga Adama:** za mało pochylony na nartach i za mało się zmienia. Zmierzone: tułów o 11 stopni za wysoko, a po pierwszej sekundzie poza stoi w miejscu.
+- **Pliki:** `src/core/aero.js`, `src/core/physics.js`, `src/core/tuning.js`, `src/core/pilot.js`, `src/game/jumper/poses.js`, `src/game/jumper/motion.js`, `tests/physics.test.js`, `tests/risk.test.js`, `tests/jumper.test.js`, `tests/balance-report.js`, `docs/ZRODLA.md`
+- **Zależy od:** 24
+- **Odbiór:** kąty zgodne z pomiarami prawdziwych skoczków, wiatr dalej zgodny z arkuszami FIS
+- **Sprawdzenie:** `npm test`, `npm run balance`, `npm run risk`, `npm run cup` przed i po. Film lotu z boku i zza skoczka.
+
+**[26. Odklejka w chorym wietrze](zadania/26-odklejka-w-chorym-wietrze.md)** - po 25
+
+- **Cel:** Dużo różnych, śmiesznych animacji przy chorym wietrze zamiast jednej sztywnej pozy.
+- **Uwaga Adama:** przy chorym wietrze ma być odklejka i więcej różnych animacji.
+- **Pliki:** `src/game/jumper/motion.js`, `src/game/jumper/wild.js`, `src/game/jumper/index.js`, `src/game/flow.js`, `tests/jumper.test.js`
+- **Zależy od:** 25
+- **Odbiór:** co najmniej trzy różne zachowania w każdym zestawie chorego wiatru, zwykły lot bez zmian
+- **Sprawdzenie:** `npm test`, `npm run shots`, `npm run budget`. Film sześciu zestawów chorego wiatru.
 
 ### Fala C, po kolei
 
@@ -200,7 +228,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 - **Cel:** Realistyczne upadki, różne w zależności od błędu: koziołkowanie, wypięte narty, sunięcie po śniegu, wstawanie albo leżenie.
 - **Pliki:** `src/game/jumper/tumble.js`, `tests/tumble.test.js`
-- **Zależy od:** 10, 13, 24
+- **Zależy od:** 10, 13, 24, 26
 - **Odbiór:** pięć różnych upadków, bez przenikania przez teren, wynik bez zmian
 - **Sprawdzenie:** `npm test`. Plansza: pięć przyczyn po sześć klatek, plus film dwóch upadków z dwóch kamer. `npm run budget` w trakcie upadku.
 
@@ -208,7 +236,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 - **Cel:** Połączyć wszystkie części w jedną spójną skocznię, usunąć zgrzyty i przygotować ją Adamowi do grania.
 - **Pliki:** `src/`, `tests/`, `docs/STAN.md`, `docs/INTERFEJSY.md`, `docs/KIERUNEK.md`, `docs/ODCZUCIA.md`, `docs/zadania/`
-- **Zależy od:** 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24
+- **Zależy od:** 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27
 - **Odbiór:** Krucza Grań zaakceptowana przez Adama jako wzór dla reszty gry
 - **Sprawdzenie:** Komplet kadrów przed (stan z E0) i po, obok siebie. Film całego konkursowego skoku i jednego upadku. Test Adama. Bez niego etap nie jest zamknięty.
 
@@ -369,7 +397,7 @@ Kierunek od Adama z 23.12.2026, świadomie „za wcześnie na razie”. **Żaden
 
 ## Co z listy braków gdzie trafia
 
-- **Siedem uwag Adama po testach z 23.12.2026:** 24.
+- **Uwagi Adama po testach z 23.12.2026:** 27, 24, 25, 26.
 - **Grafika, śnieg, pył, ślady:** 15, 16, 17, 19.
 - **Sztywne narty:** 11, 13.
 - **Skoczek z kapsuł:** 12, 13.

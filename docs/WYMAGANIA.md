@@ -44,6 +44,9 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 15. **Skoczek:** darmowy model na licencji CC0 jako baza.
 16. **Wydajność:** sprawdzić i dokręcić tak, żeby gra naprawdę mogła działać w internecie (zadanie 60).
 17. **Kierunek na później, jeszcze nie teraz:** multiplayer z ludźmi przez sieć, przełomowe arcade'owe sterowanie, które utrzyma ludzi w grze, mikropłatności za elementy stroju, lepsze narty, smary albo trenera. Opis: [Perspektywa](ROADMAP.md#perspektywa).
-18. **Po graniu 23.12.2026, siedem poprawek** (zadanie 24): pozycja w najeździe, brzydki śnieg, drzewa zasłaniające kamery, drzewa glitchujące się w najeździe, zbyt AI-slopowe menu i belki, glitchująca się strzałka wiatru, belka startowa.
+18. **Po graniu 23.12.2026, wygląd i interfejs** (zadanie 24): selektory w menu, pozycja w najeździe, brzydki śnieg, drzewa zasłaniające kamery, drzewa glitchujące się w najeździe, zbyt AI-slopowe menu i belki, glitchująca się strzałka wiatru, belka startowa.
+19. **Zwykły wiatr: realizm** (zadanie 25). Skoczek mocniej pochylony na nartach, a jego pozycja zmienia się w locie. Fizyka wiatru i skoków realistyczna.
+20. **Chory wiatr: odklejka** (zadanie 26). Dużo różnych animacji.
+21. **Płynność** (zadanie 27). Gra się zamula, ma chodzić płynnie.
 
 Mapa: [ROADMAP.md](ROADMAP.md).

@@ -7,7 +7,7 @@ Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (
 
 START
 - Aktualna wersja gry jest na main.
-- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md i zadanie docs/zadania/24-poprawki-po-testach.md. To zadanie robimy teraz.
+- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md i zadania 27, 24, 25 i 26 w docs/zadania/. Te cztery robimy teraz, w tej kolejności.
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
 MOJA OCENA
@@ -18,20 +18,25 @@ MOJA OCENA
 5. Menu i belki z wynikami wyglądają zbyt AI-slopowo.
 6. Strzałka wiatru w niektórych widokach się glitchuje.
 7. Belka startowa do poprawy.
+8. Menu ma zjebane selektory.
+9. Zawodnik jest za mało pochylony na nartach i za mało się zmienia jego pozycja względem nart w locie. Fizyka wiatru i skoków ma być realistyczna, jak jest normalny wiatr.
+10. Jak jest wiatr chory, to ma być odklejka i więcej różnych animacji.
+11. Gra się zamula, nie działa tak płynnie, jak powinna.
 - Pomiar płynności z Maca (?pomiar=1): [wynik]
 
 KOLEJNOŚĆ
-1. Jeśli pomiar na Macu pokazał mniej niż 60 FPS, najpierw to napraw.
-2. Zadanie 24, zaczynając od tego, co ma już znalezioną przyczynę: strzałka, drzewa przed kamerą, drzewa w najeździe.
-3. Potem pozycja w najeździe, śnieg razem z cieniem w paski i belka startowa, porównane ze zdjęciami z zawodów.
-4. Menu i belki z wynikami: najpierw 2-3 naprawdę różne plansze oparte na konkretnych wzorach. STOP, wybieram.
-5. Pokaż przed i po, wszystkie siedem punktów, w ruchu, a nie tylko na zrzutach. STOP i czekasz na moją ocenę. Wywrotki (14) i ślady w śniegu (19) dopiero, gdy to przyjmę.
+1. Płynność (zadanie 27).
+2. Zadanie 24, zaczynając od tego, co ma już znalezioną przyczynę: selektory, strzałka, drzewa przed kamerą, drzewa w najeździe. Potem pozycja w najeździe, śnieg razem z cieniem w paski i belka startowa, porównane ze zdjęciami z zawodów.
+3. Menu i belki z wynikami: 2-3 naprawdę różne plansze oparte na konkretnych wzorach. STOP, wybieram i mówię, czy reszta z punktów 1-2 jest ok.
+4. Lot jak w pomiarach (zadanie 25).
+5. Chory wiatr (zadanie 26): najpierw lista zachowań do wyboru, potem animacje.
+6. Pokaż przed i po, w ruchu, a nie tylko na zrzutach. STOP i czekasz na moją ocenę. Wywrotki (14) i ślady w śniegu (19) dopiero, gdy to przyjmę.
 
 ZASADY
 - Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz. Sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zatrzymaj się i powiedz wprost, czego nie da się tak osiągnąć.
 - Halny to osobna gra. Deluxe Ski Jump 4 jest punktem odniesienia dla gatunku i wrażeń z gry, ale nie przenosimy z niego kodu, stałych fizyki, skoczni, modeli, tekstur, dźwięków, tekstów ani wyglądu ekranów. Zasoby tylko własne albo na licencji, która na to pozwala, ze spisem w docs/ZRODLA.md. Zdjęć referencyjnych nie wrzucaj do repo. Bez prawdziwych marek.
 - Nic nie kupuj i nie pobieraj modeli beze mnie. Robisz sam, bez dzielenia między agentów, dopóki się nie zgodzę.
-- Mechanika jest skończona: src/core bez zmian, a testów nie wyłączaj ani nie rozluźniaj. Przed końcem: npm test, npm run build, npm run controls, npm run cup, npm run shots przed i po, npm run budget na wszystkich skoczniach.
+- src/core zmieniasz tylko w zadaniu 25, i tylko lot przy zwykłym wietrze. Testów nie wyłączaj ani nie rozluźniaj. Przed końcem: npm test, npm run build, npm run controls, npm run cup, npm run shots przed i po, npm run budget na wszystkich skoczniach.
 - Budżet na high: 200 wywołań rysowania, 1,5 mln trójkątów z cieniami. Ma działać płynnie na MacBooku M1.
 - Commity i push na bieżąco, raport do docs/raporty/, roadmapa aktualna. Bez PR, dopóki nie poproszę.
 - Na koniec daj mi out/halny.html (npm run plik) i zaktualizuj grę pod tym samym linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
@@ -47,6 +52,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Wikimedia:** API i pobieranie zdjęć z Commons odmawiają z tego środowiska (za dużo zapytań). Działają miniatury filmów z `i.ytimg.com`. Same filmy na YouTube proszą o logowanie, nie obchodź tego.
 - **ambientCG:** serwer z plikami jest zablokowany przez sieć środowiska. Poly Haven działa.
 - **Przepisy FIS:** `assets.fis-ski.com` i załączniki z `www.fis-ski.com/DB/v2/download/` działają z tego środowiska. `medias4.fis-ski.com` i starsze adresy `www.fis-ski.com/DB/pdf/` oddawały błąd 502.
+- **Publikacje o skokach:** `pmc.ncbi.nlm.nih.gov` i `congress.cimne.com` działają. `cds.cern.ch` oddaje stronę sprawdzającą przeglądarkę zamiast pliku, nie obchodź tego. Najważniejsze liczby są już w ZRODLA.md.
 - **MakeHuman:** paczka npm `ara3d` została zablokowana zabezpieczeniem. Nie szukaj obejścia. Jeśli baza MakeHuman miałaby wrócić, najpierw zgoda Adama.
 - **Blender:** `pip install -r tools/blender/requirements.txt` w osobnym środowisku Pythona, potem `python tools/blender/skoczek.py`, ok. 10 s. Po zmianie póz w grze najpierw `node tools/pozy.mjs` i `python tools/blender/skoczek/faldy.py`, ok. 35 s.
 - **Paczka Human Base Meshes:** nie trzeba jej pobierać drugi raz, ciało leży w `tools/blender/skoczek/czlowiek.npz`. Licencja CC0 sprawdzona w środku pliku.

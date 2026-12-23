@@ -1,6 +1,6 @@
 # 24. Poprawki po testach Adama
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 12, 13, 15, 16, 17, 21.
+**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 12, 13, 15, 16, 17, 21, 27 (Płynność na Macu).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 
@@ -12,7 +12,7 @@ Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs
 
 ## Cel
 
-Naprawić siedem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
+Naprawić osiem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
 
 ## Co wiadomo
 
@@ -41,6 +41,12 @@ Uwagi Adama są w cudzysłowie. Przy każdej jest to, co widać w grze i w kodzi
 7. **Belka startowa:** „belkę trzeba poprawić”.
    - To jeden żółty klocek na całą szerokość rozbiegu, bez mocowań i bez numerów, położony jak deska na bandach. Taki sam jest na siedmiu starych skoczniach (`hill-build.js`).
    - Przyjęliśmy, że chodzi o belkę, na której siedzi skoczek. Belki z wynikami są w punkcie 5.
+8. **Selektory w menu:** „menu ma zjebane selektory”. Sprawdzone po kolei klawiaturą i myszą:
+   - Klik obok przycisków kasuje zaznaczenie. Potem Enter nie robi nic.
+   - Klik w strzałkę zmiany skoczni przenosi zaznaczenie na nią, a strzałka w dół wraca na „Trening”, a nie tam, gdzie gracz był.
+   - Klawiatura i mysz mają osobne podświetlenia, więc naraz świecą dwie pozycje.
+   - Powrót z ustawień i z edytora wiatru zawsze ląduje na „Trening”.
+   - Ustawienia otwierają się na przycisku „Wskazówki w skoku” w połowie listy, a włączony od wyłączonego różni się tylko małym kwadratem.
 
 ## Twoje pliki
 
@@ -69,6 +75,7 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 - **Najazd:** poza, a jeśli trzeba, także kształt bioder i kombinezonu. Porównaj z boku, z tyłu i z przodu ze zdjęciami z zawodów. Potem obejrzyj też wybicie i siedzenie na belce, bo pozy przechodzą jedna w drugą.
 - **Śnieg:** ziarno i grudki z bliska, nieregularny ratrak z oddali, jeden ciągły cień, lodowe tory na rozbiegu. Kolor rozbiegu ma być śniegiem w ciepłym świetle, nie betonem.
 - **Belka startowa:** prawdziwa konstrukcja według zdjęć: wąska ława, uchwyty po bokach, numery belek przy rozbiegu.
+- **Selektory:** jedno zaznaczenie wspólne dla klawiatury i myszy, którego nie da się zgubić i które pamięta miejsce po powrocie. Włączone i wyłączone czytelne z daleka.
 - **Menu i belki z wynikami:** najpierw dwie lub trzy naprawdę różne plansze, oparte na konkretnych wzorach (oprawa TV z lat 2000-2005, druk, tablice na skoczniach). Adam wybiera, dopiero potem kod.
 
 ## Kryteria odbioru
@@ -79,13 +86,14 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 - Test: przez cały wzorcowy skok na linii kamera-skoczek nie stoi żadne drzewo, w każdej z sześciu kamer.
 - W najeździe zero skokowych zmian obrazu drzewa.
 - Test: strzałka między dwiema klatkami tej samej kamery nie obraca się o więcej niż 12 stopni, nie znika i nie pojawia się nagle.
+- Test: po dowolnym kliknięciu i powrocie z każdego ekranu dokładnie jedna pozycja jest zaznaczona, a Enter ją uruchamia.
 - Styl menu i belek z wynikami wybrany przez Adama z plansz.
 - Adam ogląda całość w ruchu i ją przyjmuje.
 
 ## Sprawdzenie
 
 - `npm test`, `npm run controls`, `npm run cup`, `npm run shots` przed i po, `npm run budget` na wszystkich skoczniach.
-- Plansza przed i po: siedem punktów, każdy obok prawdziwego zdjęcia, jeśli takie jest.
+- Plansza przed i po: osiem punktów, każdy obok prawdziwego zdjęcia, jeśli takie jest.
 - Film najazdu zza skoczka i całego skoku z Wieży TV.
 
 ## Zasady

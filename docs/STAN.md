@@ -29,7 +29,10 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- **Uwagi Adama po graniu z 23.12.2026, wszystkie w [zadaniu 24](zadania/24-poprawki-po-testach.md):** pozycja w najeździe, śnieg i cień w paski, drzewa przed Wieżą TV, drzewa przeskakujące w najeździe, szablonowe menu i belki z wynikami, skacząca strzałka wiatru, belka startowa z jednego klocka.
+- **Gra się zamula** (Adam, 23.12.2026). Zawsze chodzi na najwyższej jakości, bez automatu i bez przełącznika. [Zadanie 27](zadania/27-plynnosc.md).
+- **Lot przy zwykłym wietrze:** tułów o 11 stopni za wysoko wobec pomiarów, a po pierwszej sekundzie poza stoi w miejscu. [Zadanie 25](zadania/25-lot-jak-w-pomiarach.md).
+- **Chory wiatr** obraca skoczka, ale nie ma własnych animacji. [Zadanie 26](zadania/26-odklejka-w-chorym-wietrze.md).
+- **Pozostałe uwagi Adama są w [zadaniu 24](zadania/24-poprawki-po-testach.md):** gubiące się selektory w menu, pozycja w najeździe, śnieg i cień w paski, drzewa przed Wieżą TV, drzewa przeskakujące w najeździe, szablonowe menu i belki z wynikami, skacząca strzałka wiatru, belka startowa z jednego klocka.
 - **Realizm jest tylko na Kruczej Grani.** Siedem pozostałych skoczni jest dalej low-poly.
 - **Skoczek** poza pozycją w najeździe najbardziej odstaje od zdjęć w trzech miejscach: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
