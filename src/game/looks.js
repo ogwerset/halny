@@ -90,4 +90,3 @@ const OWN = {
 const merge = (a, b) => Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, b?.[k] === undefined ? a[k] : a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? merge(a[k], b[k]) : b[k]]));
 /** Pelny opis wygladu. Skocznia bez wlasnego opisu wyglada jak wieczor pod masztami. */
 export const lookOf = (hill) => merge(BASE, OWN[hill.id] ?? {});
-export const LOOKED = Object.keys(OWN);

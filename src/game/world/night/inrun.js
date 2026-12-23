@@ -96,7 +96,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   object.add(lamps.mesh(lamp), posts.mesh(dark), rails.mesh(steel), frame.mesh(dark), legs.mesh(concrete), braces.mesh(steel), planks.mesh(wood), windows.mesh(window), roof.mesh(white));
 
   // belka startowa: jedyna ruchoma czesc
-  const start = createStartBar({ hill, half: W, sign: 0.62, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });
+  const start = createStartBar({ hill, half: W, sign: WALL - 0.25, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });
   object.add(start.bar, start.fixed);
   return { object, ready: Promise.all(jobs), update() { start.place(anchors.gate); }, dispose() { disposeTree(object); } };
 }
