@@ -1,9 +1,10 @@
 // Obrobka obrazu jak w transmisji: poswiata lamp, mgla podswietlona masztami, rozmycie ruchu tla, krzywa barw, ziarno.
+// Swiatlo lamp we mgle liczymy w polowie rozdzielczosci: to petla po wszystkich masztach w kazdym pikselu, a wynik i tak jest gladki.
 // Wlacza ja swiat przez scene.userData.post = { masts, fog, haze, exposure }. Sceny bez tego pola rysuja sie po staremu.
 import * as THREE from 'three';
 
-const LEVELS = 5;
-const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 18, haze: 1 } };
+const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
+const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 } };
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 const DOWN = /* glsl */`
@@ -34,16 +35,30 @@ const BACK = /* glsl */`
     gl_FragColor = s / 4.;
   }`;
 
-const FINAL = (masts) => /* glsl */`
-  varying vec2 uv0;
-  uniform sampler2D src, depth, soft, glow;
-  uniform mat4 toWorld, before; uniform vec3 eye, fogColor; uniform vec2 size;
-  uniform float exposure, fog, haze, shutter, focus, defocus, seed, mask;
+/** Ile swiatla lamp wpada w mgle po drodze od kamery do piksela; w alfie ta droga, zeby krawedzie nie przeciekaly. */
+const BEAMS = (masts) => /* glsl */`
+  varying vec2 uv0; uniform sampler2D depth; uniform mat4 toWorld; uniform vec3 eye;
   ${masts.glsl}
+  float atanFast(float x){ float a = abs(x); float r = a > 1. ? 1.5708 - 1. / (a + .28 / a) : a / (1. + .28 * a * a); return x < 0. ? -r : r; }
+  void main(){
+    float d = texture2D(depth, uv0).x; vec4 p = toWorld * vec4(vec3(uv0, d) * 2. - 1., 1.); vec3 ray = p.xyz / p.w - eye;
+    float len = length(ray); ray /= len; if (d > .999999) len = 900.;
+    vec3 beam = vec3(0.);
+    for (int i = 0; i < MASTS; i++) {
+      vec3 q = uMastAt[i].xyz - eye; float b = dot(q, ray), h = inversesqrt(max(dot(q, q) - b * b, 0.) + 1.4);
+      beam += uMastPower[i].rgb * (atanFast((len - b) * h) + atanFast(b * h)) * h;
+    }
+    gl_FragColor = vec4(beam * 1e-3, len);
+  }`;
+
+const FINAL = () => /* glsl */`
+  varying vec2 uv0;
+  uniform sampler2D src, depth, soft, glow, beams;
+  uniform mat4 toWorld, before; uniform vec3 eye, fogColor; uniform vec2 size;
+  uniform float exposure, fog, haze, shutter, focus, defocus, seed;
   vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
   float white(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  float atanFast(float x){ float a = abs(x); float r = a > 1. ? 1.5708 - 1. / (a + .28 / a) : a / (1. + .28 * a * a); return x < 0. ? -r : r; }
   /** Krzywa jak w kamerze: lekko ugniecione czernie, miekkie biele. */
   vec3 curve(vec3 x){
     const float a = 1.02, m = .2, l = .34, c = 1.22;
@@ -84,12 +99,13 @@ const FINAL = (masts) => /* glsl */`
     float thick = 1. - exp(-fog * len * .6);
     if (!sky) c = mix(c, fogColor, thick);
     #if HAZE
-      vec3 beam = vec3(0.);
-      for (int i = 0; i < MASTS; i++) {
-        vec3 q = uMastAt[i].xyz - eye; float b = dot(q, ray), h = sqrt(max(dot(q, q) - b * b, 0.) + 1.4);
-        float s = (atanFast((len - b) / h) + atanFast(b / h)) / h;
-        beam += uMastPower[i].rgb * s;
+      // cztery sasiednie piksele malego obrazu, wazone tym, czy leza rownie daleko
+      vec2 half_ = size * .5, g = uv0 * half_ - .5, f = fract(g), at0 = (floor(g) + .5) / half_; vec3 beam = vec3(0.); float total = 0.;
+      for (int i = 0; i < 4; i++) {
+        vec2 o = vec2(i % 2, i / 2); vec4 k = texture2D(beams, at0 + o / half_);
+        float w = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) * (1e-3 + max(0., 1. - 6. * abs(k.a - len) / len)) + 1e-5; beam += k.rgb * w; total += w;
       }
+      beam *= 1e3 / total;
       c += beam * haze;
     #endif
     c += (texture2D(glow, uv0).rgb - c * .0) * .055;
@@ -112,15 +128,16 @@ export function createPost(renderer) {
   const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let name = 'high', main = null, behind = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let name = 'high', main = null, behind = null, rays = null, light = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
-  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = null; downs = []; ups = []; }
+  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = null; downs = []; ups = []; }
   function build(w, h) {
     free();
     main = target(w, h, { depthBuffer: true, samples: q.samples });
     main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     if (q.blur) behind = target(w >> 1, h >> 1);
-    for (let i = 0; i < LEVELS; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
+    if (q.haze) rays = target(w >> 1, h >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    for (let i = 0; i < LEVELS; i++) { w = Math.max(2, i ? w >> 1 : Math.round(w / FIRST)); h = Math.max(2, i ? h >> 1 : Math.round(h / FIRST)); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
   }
   function draw(material, to) { quad.material = material; renderer.setRenderTarget(to); renderer.render(stage, flat); }
 
@@ -142,11 +159,12 @@ export function createPost(renderer) {
     render(scene, camera, look) {
       this.aim();
       if (!final || shown !== look) {
-        final?.dispose(); shown = look;
-        final = shader(FINAL(look.masts), {
-          ...look.masts.uniforms, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
+        final?.dispose(); light?.dispose(); shown = look;
+        light = shader(BEAMS(look.masts), { ...look.masts.uniforms, depth: { value: null }, toWorld: { value: toWorld }, eye: { value: new THREE.Vector3() } });
+        final = shader(FINAL(), {
+          beams: { value: null }, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
           eye: { value: new THREE.Vector3() }, fogColor: { value: new THREE.Color(look.fogColor) }, size: { value: size }, exposure: { value: 1 }, fog: { value: 0 }, haze: { value: 0 },
-          shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 }, mask: { value: 0 },
+          shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 },
         }, { BLUR: q.blur, HAZE: q.haze });
       }
       renderer.render(scene, camera);
@@ -158,11 +176,13 @@ export function createPost(renderer) {
       toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
       const u = final.uniforms;
       u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = behind?.texture ?? null;
-      camera.getWorldPosition(u.eye.value); u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
+      camera.getWorldPosition(u.eye.value);
+      if (rays) { light.uniforms.eye.value.copy(u.eye.value); light.uniforms.depth.value = main.depthTexture; draw(light, rays); u.beams.value = rays.texture; }
+      u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
       u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
       draw(final, null);
     },
-    dispose() { free(); final?.dispose(); down.dispose(); up.dispose(); back.dispose(); },
+    dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); },
   };
 }

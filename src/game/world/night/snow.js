@@ -95,10 +95,10 @@ export function createNightSnow({ hill, ground, masts, assets }) {
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const load = (name, srgb = false) => assets.loadTexture(`snieg/${name}.webp`, { srgb, repeat: 1 }).then((t) => { t.anisotropy = 8; return t; });
+  const load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = sharp; return t; });
   const material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
     uniforms: {
-      tFine: later(load('gladki-normal'), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal'), [128, 128, 255], jobs), tField: later(load('pole'), [158, 158, 158], jobs),
+      tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs),
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector3(hill.xAt(hill.K), hill.xAt(hill.HS), 0) },
     },

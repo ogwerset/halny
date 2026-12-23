@@ -14,7 +14,7 @@ import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createPerf, measureSave, measuring } from './perf.js';
-import { FIXED, START, STEPS, createGovernor, ratioFor } from './quality.js';
+import { RANGE, START, STEPS, createGovernor, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
@@ -25,12 +25,12 @@ const touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n) { if (view.setStep(n)) flow.setQuality(STEPS[n].look); }
 let governor = null, perf = null;
-/** Wybor gracza: staly szczebel albo automat, ktory zaczyna tam, gdzie skonczyl ostatnio. */
+/** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
-  const fixed = FIXED[save.quality], full = ratioFor(STEPS.length - 1, innerWidth, innerHeight, devicePixelRatio);
-  const top = STEPS.findIndex((s, i) => s.look === 'high' && ratioFor(i, innerWidth, innerHeight, devicePixelRatio) >= full - 0.01); // wyzej na tym ekranie nic sie juz nie zmienia
-  governor = fixed === undefined ? createGovernor({ step: save.step ?? START, top, apply: (n) => { setStep(n); save.step = n; persist(save); } }) : null;
-  setStep(governor ? governor.step : fixed);
+  const [bottom, most] = RANGE[save.quality] ?? RANGE.auto, ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
+  let top = most; while (top > bottom && STEPS[top - 1].look === STEPS[top].look && ratio(top - 1) >= ratio(top) - 0.01) top--; // wyzej na tym ekranie nic sie juz nie zmienia
+  governor = createGovernor({ step: save.step ?? START, bottom, top, apply: (n) => { setStep(n); save.step = n; persist(save); } });
+  setStep(governor.step);
 }
 /** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */
 function measure() {
@@ -96,6 +96,6 @@ resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, as
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    get scene() { return flow.world.scene; }, parts: () => costs({ view, world: flow.world, jumper }), rig, view, setQuality: (q) => { governor = null; setStep(FIXED[q]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, parts: () => costs({ view, world: flow.world, jumper }), rig, view, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }

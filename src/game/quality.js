@@ -5,15 +5,15 @@ export const STEPS = [
   { look: 'low', mpx: 0.9 },
   { look: 'medium', mpx: 1.2 },
   { look: 'medium', mpx: 1.7 },
-  { look: 'high', mpx: 2.1 },
-  { look: 'high', mpx: 3.0 },
-  { look: 'high', mpx: 4.6 },
+  { look: 'high', mpx: 1.6 },
+  { look: 'high', mpx: 2.2 },
+  { look: 'high', mpx: 3.1 },
 ];
-/** Wybor gracza w ustawieniach -> szczebel. */
-export const FIXED = { low: 0, medium: 2, high: 5 };
+/** Wybor gracza -> najnizszy i najwyzszy szczebel. Wybor ustala wyglad, a liczbe pikseli i tak pilnuje automat, zeby gra nie zwalniala. */
+export const RANGE = { auto: [0, 5], low: [0, 0], medium: [1, 2], high: [3, 5] };
 export const CHOICES = [['auto', 'Automatyczna'], ['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka']];
 export const START = 3;
-const DENSEST = 1.75; // wiecej pikseli na punkt ekranu juz nie widac w ruchu
+const DENSEST = 1.5; // wiecej pikseli na punkt ekranu juz nie widac w ruchu
 
 /** Ile pikseli na punkt ekranu przy tym szczeblu. */
 export const ratioFor = (step, width, height, screen) => Math.min(screen, DENSEST, Math.sqrt((STEPS[step].mpx * 1e6) / Math.max(1, width * height)));
@@ -24,12 +24,12 @@ const PROVEN = 900, FORGIVE = 5400; // tyle dobrych klatek, zanim sprobujemy lep
 const HELPS = 0.93; // zmiana ma skrocic klatke chociaz o tyle, inaczej to nie obraz hamuje
 
 /**
- * apply(step): przestawia obraz. top: najwyzszy szczebel, ktory cos zmienia na tym ekranie.
+ * apply(step): przestawia obraz. bottom: ponizej tego szczebla nie schodzi. top: najwyzszy szczebel, ktory cos zmienia na tym ekranie.
  * frame(ms, calm): po kazdej klatce; calm = teraz zmiany nikt nie zauwazy (menu, belka, wynik).
  */
-export function createGovernor({ step = START, top = STEPS.length - 1, apply }) {
+export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 1, apply }) {
   let times = [], skip = SKIP, good = 0, ceiling = top, before = 0, useless = 0, raised = false, forgive = FORGIVE;
-  step = Math.min(step, top);
+  step = Math.max(bottom, Math.min(step, top));
   /** Srednia bez 5% najgorszych: pojedyncze zaciecie nie jest powodem do zmiany. */
   const usual = (list) => { const s = [...list].sort((a, b) => a - b).slice(0, Math.ceil(list.length * 0.95)); return s.reduce((a, b) => a + b, 0) / s.length; };
   const move = (to) => { step = to; times = []; skip = SKIP; good = 0; apply(step); };
@@ -48,8 +48,8 @@ export function createGovernor({ step = START, top = STEPS.length - 1, apply }) 
         if (useless >= 2) { ceiling = Math.min(top, step + 2); useless = -Infinity; return move(ceiling); }
       }
       if (useless === -Infinity) return;
-      if (now > SLOW && step > 0 && (calm || hurry) && (hurry || times.length >= WINDOW)) {
-        const to = hurry && !raised ? Math.max(0, step - 2) : step - 1; // po nieudanej probie wracamy tam, gdzie bylo dobrze
+      if (now > SLOW && step > bottom && (calm || hurry) && (hurry || times.length >= WINDOW)) {
+        const to = hurry && !raised ? Math.max(bottom, step - 2) : step - 1; // po nieudanej probie wracamy tam, gdzie bylo dobrze
         if (raised) forgive *= 4; else before = now;
         ceiling = step - 1; raised = false; return move(to);
       }

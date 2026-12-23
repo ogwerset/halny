@@ -25,7 +25,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
     glow: glowAt('.75'),
   });
   const wood = lit(scanned(assets, 'deski', 1.6, jobs, { color: 0xc9b9a6, bare: true }), masts), steel = lit(new THREE.MeshStandardMaterial({ color: 0x5c6670, roughness: 0.42, metalness: 0.75, side: THREE.DoubleSide }), masts), dark = lit(new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide }), masts);
-  const white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts, { glow: glowAt('.4') });
+  const white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts, { glow: glowAt('.4'), soft: true });
 
   // snieg na rozbiegu: ubity, przy sciankach nawiany, miedzy torami grzbiet
   // odrobine chlodniejszy niz na zeskoku, bo cieple lampy rozbiegu robily z niego beton

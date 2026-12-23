@@ -8,7 +8,7 @@ import { controls } from './menu.js';
 export const showSettings = (screen, save, change, back, picture) => {
   screen.show(`<section class="sheet gra ustawienia"><h2>Ustawienia</h2><div class="dwie"><div>
     ${choice('quality', 'Jakość obrazu', CHOICES, save.quality)}
-    <p class="dim">Automatyczna sama pilnuje, żeby gra szła płynnie.</p>
+    <p class="dim">Automatyczna sama dobiera wygląd. Przy pozostałych gra zmienia tylko ostrość, gdy brakuje klatek.</p>
     ${choice('control', 'Sterowanie', [['simple', 'Proste'], ['hard', 'Trudne']], save.control)}
     ${choice('physics', 'Fizyka', [['normal', 'Normalna'], ['arcade', 'Arcade']], save.physics)}
     <p class="dim" id="jak"></p>
