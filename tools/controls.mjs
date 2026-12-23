@@ -4,7 +4,7 @@ import { openGame } from './page.mjs';
 const out = [], errors = [];
 const check = (name, ok, more = '') => { out.push(`${ok ? 'ok ' : 'ZLE'} ${name}${more ? ` (${more})` : ''}`); };
 const saved = (g) => g.page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')));
-const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2')?.innerText ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
+const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2, .pogoda h2')?.innerText ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
 const press = async (g, ...keys) => { for (const k of keys) await g.page.keyboard.press(k); };
 const finish = (g) => g.tick(12000, "m === 'result'");
 
@@ -32,6 +32,9 @@ async function windEditor() {
   await g.click('[data-do=train]'); await g.tick(2); await press(g, 'KeyV'); await g.tick(2);
   let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Edytor wiatru');
   await press(g, 'ArrowRight', 'Enter'); await g.tick(2); let w = (await saved(g)).wind; check('chory wiatr wlacza sie z klawiatury', w.on && w.wild.on);
+  const masts = await page.locator('#windview').boundingBox(), handle = await page.evaluate(() => { const r = document.querySelector('#w-p2').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 2]; });
+  await page.mouse.move(...handle); await page.mouse.down(); await page.mouse.move(handle[0] - 40, handle[1] - 14, { steps: 5 }); await page.mouse.up(); const pulled = (await saved(g)).wind.profile; check('maszt przeciagniety w gore stoku wieje pod narty', pulled[2] > 0.5 && pulled[1] === 0 && (await look(g)).focus === 'w-p2' && masts.width > 900, pulled.join());
+  await press(g, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'); const keyed = (await saved(g)).wind.profile; check('strzalka w lewo dodaje wiatru w lewo, w dol to nastepny maszt', keyed[2] < pulled[2] && keyed[3] > 0, keyed.join());
   await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
   await press(g, 'PageUp', 'ArrowRight', 'ArrowDown', 'PageUp', 'ArrowLeft'); w = (await saved(g)).wind.wild.spots[0]; check('klawisze przesuwaja komin i sile', w.at > 0.31 && w.power !== 25, `miejsce ${w.at}, sila ${w.power}`);
   await page.waitForTimeout(500); check('podglad liczy lot', /Dobry skoczek: \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
@@ -81,6 +84,29 @@ async function zoom() {
   await press(g, 'Digit0'); const z = (await saved(g)).zoom; check('kazda kamera pamieta swoj zoom', z.chase > 1.5 && z.tower > 1.5 && z.director === 1, JSON.stringify(z));
   errors.push(...g.errors); await g.close();
 }
-await Promise.all([keyboard(), windEditor(), pointer(), contest(), zoom()]);
+/** Zaznaczenie: zawsze jedno, wspolne dla myszy i klawiatury, i pamieta miejsce po powrocie. */
+async function selection() {
+  const g = await openGame({}), { page } = g, now = async () => (await look(g)).focus, lit = () => page.evaluate(() => document.querySelectorAll('#screen :focus').length);
+  await press(g, 'ArrowDown', 'ArrowDown'); await page.mouse.move(700, 200); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(30);
+  check('klik w tlo nie kasuje zaznaczenia', await now() === 'cup' && await lit() === 1);
+  await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
+  await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
+  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'wind');
+  await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
+  await press(g, 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
+  await press(g, 'ArrowRight', 'Enter'); const picked = await page.evaluate(() => [...document.querySelectorAll('[data-do=quality]')].map((b) => b.ariaPressed).join()); const low = (await saved(g)).quality;
+  await page.mouse.click(20, 300); await page.waitForTimeout(30); check('jakosc obrazu z klawiatury, zapamietana', low === 'low' && picked === 'false,true,false,false' && await now() === 'quality', `${low}, ${picked}`);
+  await press(g, 'Escape'); check('powrot z ustawien na to samo miejsce', await now() === 'settings');
+  const reach = () => page.evaluate(() => { // czy strzalkami da sie dojsc do kazdej rzeczy na ekranie
+    const all = [...document.querySelectorAll('#screen button:not([data-quiet]),#screen input,#screen summary')].filter((x) => x.offsetParent), seen = new Set([document.activeElement]), queue = [...seen];
+    while (queue.length) { const from = queue.pop(); for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { from.focus(); from.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true })); const to = document.activeElement; if (!seen.has(to)) { seen.add(to); queue.push(to); } } }
+    return all.filter((x) => !seen.has(x)).map((x) => x.id || x.dataset.do + (x.dataset.v ?? ''));
+  });
+  check('strzalki siegaja wszedzie w menu', (await reach()).join() === ''); await page.focus('[data-do=settings]'); await press(g, 'Enter'); let missed = await reach(); check('strzalki siegaja wszedzie w ustawieniach', !missed.length, missed.join());
+  await press(g, 'Escape'); await page.focus('[data-do=wind]'); await press(g, 'Enter'); await page.waitForTimeout(100); missed = await reach(); check('strzalki siegaja wszedzie w edytorze wiatru', !missed.length, missed.join());
+  await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z chorym wiatrem', !missed.length, missed.join());
+  errors.push(...g.errors); await g.close();
+}
+await Promise.all([keyboard(), windEditor(), pointer()]); await Promise.all([contest(), zoom(), selection()]);
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

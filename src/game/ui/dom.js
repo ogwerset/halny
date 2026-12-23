@@ -1,4 +1,6 @@
 // Wspolne drobiazgi ekranow: szukanie elementow, liczby po polsku, suwak, obsluga jednego ekranu naraz.
+import { toward } from './toward.js';
+
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');
@@ -9,35 +11,60 @@ export const key = (k) => `<kbd>${k in ARROWS ? `<svg viewBox="0 0 12 12" role="
 export const slider = (id, name, min, max, stepBy, value) =>
   `<label class="f"><span>${name}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${stepBy}" value="${value}"><output for="${id}"></output></label>`;
 
-/** Jeden ekran naraz. Kazdy da sie obsluzyc strzalkami, Enterem i Esc. */
+/** Wybor z kilku mozliwosci: wszystkie widac, wybrana jest wypelniona. options: [[wartosc, napis], ...] */
+export const choice = (act, name, options, value) =>
+  `<div class="f" role="group" aria-label="${name}"><span>${name}</span><div class="wybory">${options.map(([v, label]) => `<button data-do="${act}" data-v="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`).join('')}</div></div>`;
+export const press = (root, act, value) => root.querySelectorAll(`[data-do=${act}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(value)));
+
+const ITEM = 'button:not([data-quiet]),input,summary';
+
+/**
+ * Jeden ekran naraz. Zaznaczenie jest jedno, wspolne dla myszy i klawiatury, i nie da sie go zgubic:
+ * najechanie mysza je przenosi, klik w tlo go nie zdejmuje, a przyciski data-quiet (np. zmiana skoczni) go nie zabieraja.
+ */
 export function createScreen(root) {
-  let onBack = null, onClose = null, keys = {}, among = '';
+  let onBack = null, onClose = null, keys = {}, acts = {}, held = null, mouse = '';
+  const items = () => [...root.querySelectorAll(ITEM)].filter((x) => x.offsetParent && !x.disabled);
+  const pick = (el) => { el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'nearest' }); };
+  const chosen = () => (root.contains(document.activeElement) ? document.activeElement : null);
   const close = () => { onClose?.(); onClose = null; };
+  /** Wraca do ostatniego zaznaczenia, a gdy juz go nie ma, do pierwszej rzeczy na ekranie. */
+  const restore = () => pick(held?.isConnected && held.offsetParent ? held : $('[autofocus]', root) ?? items()[0]);
+
+  root.addEventListener('focusin', (e) => { held = e.target; });
+  root.addEventListener('focusout', () => setTimeout(() => { if (items().length && document.hasFocus() && document.activeElement === document.body) restore(); }));
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b.dataset.v, b); });
+  root.addEventListener('pointermove', (e) => {
+    const at = `${e.clientX} ${e.clientY}`, moved = at !== mouse; mouse = at; // przewiniecie listy pod mysza to nie ruch mysza
+    if (!moved || e.pointerType !== 'mouse' || e.buttons) return;
+    const el = e.target.closest(ITEM) ?? e.target.closest('label')?.control, now = document.activeElement;
+    if (el && el !== now && el.type !== 'text' && now?.type !== 'text') el.focus({ preventScroll: true });
+  });
+  addEventListener('mousedown', (e) => { if (root.firstChild && !e.target.closest?.(`${ITEM},label,.perf`)) e.preventDefault(); });
   addEventListener('keydown', (e) => {
     if (!root.firstChild) return;
     // to samo nacisniecie nie moze trafic do input.js, bo otworzyloby od razu pauze
     if (e.code === 'Escape' && onBack) { e.preventDefault(); e.stopImmediatePropagation(); onBack(); return; }
-    const el = document.activeElement, range = el?.type === 'range', text = el?.type === 'text';
+    if (!chosen() && items().length) restore();
+    const el = chosen(), sideways = ['ArrowLeft', 'ArrowRight'].includes(e.code);
     if (keys[e.code]) { e.preventDefault(); keys[e.code](); return; }
-    const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.code];
-    if (!d || ((range || text) && ['ArrowLeft', 'ArrowRight'].includes(e.code))) return;
-    const all = [...root.querySelectorAll(among || 'button,input,summary')].filter((x) => x.offsetParent);
+    if (!e.code.startsWith('Arrow') || !el || (sideways && ['range', 'text'].includes(el.type))) return;
     e.preventDefault();
-    const next = all[(all.indexOf(el) + d + all.length) % all.length];
-    next?.focus(); next?.scrollIntoView({ block: 'nearest' });
+    // data-gora i data-dol: droga ustalona recznie tam, gdzie polozenie na ekranie by zmylilo
+    const by = { ArrowUp: el.dataset.gora, ArrowDown: el.dataset.dol }[e.code], set = by && root.querySelector(by);
+    if (set) return pick(set);
+    const all = items(), rects = all.map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+    pick(all[toward(rects[all.indexOf(el)], rects, e.code)]);
   });
   return {
-    root,
-    /** handlers: akcje przyciskow data-do; back: co robi Esc; closed: sprzatanie przy zmianie ekranu;
-     *  own: klawisze z wlasnym znaczeniem na tym ekranie; focusable: po czym chodza strzalki */
-    show(html, handlers = {}, back = null, closed = null, own = {}, focusable = '') {
+    root, pick,
+    /** handlers: akcje przyciskow data-do; back: co robi Esc; closed: sprzatanie przy zmianie ekranu; own: klawisze z wlasnym znaczeniem na tym ekranie */
+    show(html, handlers = {}, back = null, closed = null, own = {}) {
       close();
       root.innerHTML = html;
-      onBack = back; onClose = closed; keys = own; among = focusable;
-      root.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => handlers[b.dataset.do]?.(b.dataset.v, b)));
-      ($('[autofocus]', root) ?? $('button', root))?.focus({ preventScroll: true });
-      $('[aria-current=true][autofocus]', root)?.scrollIntoView({ block: 'nearest' });
+      onBack = back; onClose = closed; keys = own; acts = handlers;
+      pick($('[autofocus]', root) ?? items()[0]);
     },
-    clear() { close(); root.innerHTML = ''; onBack = null; keys = {}; among = ''; document.activeElement?.blur(); },
+    clear() { close(); root.innerHTML = ''; onBack = null; keys = {}; acts = {}; held = null; document.activeElement?.blur(); },
   };
 }

@@ -3,6 +3,7 @@ import { HILLS } from '../../core/hills.js';
 import { $, key, num } from './dom.js';
 import { hillProfile } from './tv.js';
 
+let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
 const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
 
 /** Sciaga klawiszy: w ustawieniach i w pauzie. */
@@ -11,7 +12,7 @@ export const CONTROLS = `<dl class="sciaga"><dt>${key('Spacja')}</dt><dd>start, 
 export const showMenu = (screen, save, hill, on) => {
   let at = HILLS.indexOf(hill), timer = 0;
   const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
-  const go = (what) => () => { flush(); on[what](); };
+  const go = (what) => () => { last = what; flush(); on[what](); };
   function name() {
     const h = HILLS[at], best = save.best[h.id];
     $('#m-hill').innerHTML = `<p class="gdzie">${h.place}${h.giant ? ', gigant' : ''}</p><h2>${h.name}</h2><p class="dane num"><b>K ${h.K}</b><b>HS ${h.HS}</b><span>${best ? `Twój rekord ${num(best)} m` : 'Jeszcze bez rekordu'}</span></p>`;
@@ -19,11 +20,11 @@ export const showMenu = (screen, save, hill, on) => {
     $('#m-line').setAttribute('d', hillProfile(h).line);
   }
   const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
-  const mode = (what, label, more = '') => `<button data-do="${what}" ${what === 'train' ? 'autofocus' : ''}><span>${label}</span>${more ? `<small>${more}</small>` : ''}</button>`;
-  screen.show(`<nav class="menu gra"><h1>Halny</h1><section class="skocznia"><div id="m-hill"></div><div class="wybor"><button data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">${key('←')}</button><svg viewBox="-3 -3 106 68" aria-hidden="true"><path id="m-line"/></svg><button data-do="turn" data-v="1" aria-label="Następna skocznia">${key('→')}</button><span id="m-which" class="num"></span></div></section>
+  const mode = (what, label, more = '') => `<button data-do="${what}" ${what === last ? 'autofocus' : ''}><span>${label}</span>${more ? `<small>${more}</small>` : ''}</button>`;
+  screen.show(`<nav class="menu gra"><h1>Halny</h1><section class="skocznia"><div id="m-hill"></div><div class="wybor"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">${key('←')}</button><svg viewBox="-3 -3 106 68" aria-hidden="true"><path id="m-line"/></svg><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">${key('→')}</button><span id="m-which" class="num"></span></div></section>
     <div class="tryby">${mode('train', 'Trening')}${mode('comp', 'Konkurs', '24 zawodników')}${mode('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni')}${mode('wind', 'Edytor wiatru', save.wind.on ? 'włączony' : '')}${mode('settings', 'Ustawienia')}</div></nav>`,
   { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), turn }, null, () => clearTimeout(timer),
-  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) }, '.tryby button');
+  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) });
   name();
 };
 

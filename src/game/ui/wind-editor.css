@@ -1,8 +1,33 @@
-/* Edytor wiatru. Wspolne style ekranow sa w style.css */
-.windsheet .view { position:sticky; top:-1.5em; z-index:1; background:var(--pole); } .windsheet #windview { height:clamp(110px,30vh,18em); touch-action:none; }
-.windsheet .view p { padding:.4em 0 .5em; min-height:2em; }
-.windsheet .row + .row, .windsheet .row + p { margin-top:.6em; } .windsheet button { padding:.42em 1.05em; }
-.windsheet input[type=text] { flex:1; width:auto; min-width:150px; } .windsheet label.f span, .windsheet output { white-space:nowrap; } .windsheet label.f { grid-template-columns:9em 1fr 5.4em; }
-.wildbox { display:grid; gap:.9em; border-left:.28em solid var(--warn); padding-left:1em; } .wildbox .row + .row { margin-top:0; }
-.sets span { display:inline-flex; gap:.2em; } .sets span button:last-child { padding:.42em .8em; }
-@media (max-width:620px) and (orientation:portrait) { .windsheet label.f { grid-template-columns:1fr auto; gap:.1em .6em; } .windsheet label.f input { grid-column:1 / -1; grid-row:2; } .windsheet .wildbox { padding-left:.6em; } }
+/* Edytor wiatru: powiekszona grafika wiatru z oprawy TV. Niebo i skocznia rysuje wind-view.js, snieg z przekroju przechodzi w pole z ustawieniami. */
+.pogoda { --snieg:#e8eef1; --tekst:#16191d; --cichy:#52616c; --klawisz:#cbd6dc; --pole:#fff; --tor:#b4c1c9; --linia:#b4c1c9; --skos:0deg; position:absolute; inset:0; overflow:auto; scroll-padding:calc(54vh + 1em) 0 6em; display:grid; grid-template-rows:auto 1fr auto; background:var(--snieg); }
+.widok { position:sticky; top:0; z-index:2; height:54vh; overflow:hidden; } #windview { display:block; width:100%; height:100%; touch-action:none; }
+.maszt { position:absolute; left:0; top:0; opacity:0; pointer-events:none; } .pogoda .maszt { width:3em; height:3em; }
+.widok header { position:absolute; right:var(--brzeg); top:var(--gora); text-align:right; color:#fff; pointer-events:none; display:grid; gap:.3em; } .widok h2 { font-size:1.1em; font-weight:500; } #w-path { font-size:2.1em; font-weight:700; line-height:1; } #w-more { min-height:1.3em; }
+.snieg { display:grid; grid-template-columns:13fr 13fr 16fr 19fr; gap:0 2.2em; padding:.9em var(--brzeg) .6em; align-items:start; min-height:0; }
+
+/* listy: zwykly tekst, bo wybrany i zaznaczony wiersz maja byc jedynymi plamami */
+.lista { display:grid; margin:0 -.7em; } .pogoda .lista button { display:flex; align-items:center; justify-content:space-between; gap:.8em; width:100%; padding:.27em .7em; font-weight:500; } .lista button::before { background:none; } .lista button::after { display:none; }
+.lista button[aria-pressed=true]::before { background:var(--tekst); } .lista button[aria-pressed=true] { color:#fff; font-weight:700; } .lista button:focus::before { background:var(--akcent); } .pogoda .lista button:focus { color:var(--ink); }
+.lista small { font-size:.86em; opacity:.75; } .lista span { overflow:hidden; text-overflow:ellipsis; } .moj { display:flex; overflow:visible !important; } .pogoda .moj button:last-child { width:auto; }
+.znaczek { height:.95em; width:4.9em; flex:none; } .znaczek circle { fill:currentColor; opacity:.45; } .znaczek .pod { fill:#12874d; } .znaczek .plecy { fill:#d2402c; } button[aria-pressed=true] .znaczek .pod { fill:#5fe39a; } button[aria-pressed=true] .znaczek .plecy { fill:#ff7a68; } button:focus .znaczek path { fill:currentColor !important; }
+
+/* suwaki: nazwa i wartosc nad torem */
+.stroje { display:grid; grid-template-columns:1fr 1fr; gap:.55em 1.4em; } .stroje > * { grid-column:1 / -1; min-width:0; } .stroje .gust, .stroje .tempo, .stroje .at, .stroje .power, .stroje .width, .stroje .reach { grid-column:auto; }
+.s { display:grid; grid-template-columns:auto 1fr; gap:0 .6em; white-space:nowrap; cursor:pointer; } .s span { color:var(--cichy); } .s output { font-weight:700; } .s input { grid-column:1 / -1; } .s:focus-within span { color:var(--tekst); }
+.pogoda input[type=range]:focus-visible { outline:none; } .s input:focus::-webkit-slider-runnable-track { background:var(--tekst); } .s input:focus::-moz-range-track { background:var(--tekst); }
+.stroje p { color:var(--cichy); } .stroje button { padding:.32em .9em; } .stroje button[aria-pressed]::after { display:none; }
+
+.pogoda footer { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:.6em 1.6em; padding:.7em var(--brzeg) var(--dol); background:var(--snieg); } .pogoda footer .row { flex-wrap:nowrap; }
+.pogoda input[type=text] { background:#fff; padding:.42em .8em; width:12em; } .pogoda .keys { margin-left:auto; white-space:nowrap; } .pogoda .keys kbd { background:none; }
+.koniec button { font-size:1.12em; } .koniec [data-do=jump]::before { background:var(--tekst); } .koniec [data-do=jump] { color:#fff; } .koniec [data-do=jump]:focus::before { background:var(--akcent); } .koniec [data-do=jump]:focus { color:var(--ink); }
+
+@media (max-width:1100px) { .pogoda .keys { display:none; } .koniec { margin-left:auto; } }
+@media (max-height:520px) { .widok { height:50vh; } #w-path { font-size:1.6em; } }
+@media (max-width:940px) { .snieg { grid-template-columns:1fr 1fr; gap:1.3em 2em; } }
+@media (max-width:760px) and (orientation:portrait) {
+  .widok { height:38vh; } #w-path { font-size:1.5em; } .snieg { grid-template-columns:1fr; gap:1.4em; } .koniec button { flex:1; text-align:center; }
+}
+/* telefon: na dole zostaja tylko dwa przyciski, zapis i kod przewijaja sie z reszta */
+@media (max-height:520px), (max-width:760px) and (orientation:portrait) {
+  .pogoda { display:block; scroll-padding-bottom:4.5em; } .pogoda footer { display:contents; } .pogoda footer .row { padding:.3em var(--brzeg); } .pogoda footer input { flex:1; } .pogoda .koniec { position:sticky; bottom:0; z-index:2; justify-content:flex-end; padding:.6em var(--brzeg) var(--dol); background:var(--snieg); }
+}

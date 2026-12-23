@@ -177,7 +177,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       train, comp: () => startContest(false), cup: () => startContest(true),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
-      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu),
+      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu, picture),
     });
   }
   function pause() {

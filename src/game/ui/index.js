@@ -22,6 +22,8 @@ export function createUi() {
     standings: (...a) => showStandings(screen, ...a),
     replayBar: () => showReplayBar(screen),
     toast,
+    /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */
+    get covers() { return !!screen.root.firstElementChild?.dataset.pelny; },
     clear: () => screen.clear(),
   };
 }

@@ -75,6 +75,7 @@ function tick(now) {
   if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   view.follow(camera, rig.cut);
   const js = performance.now() - began;
+  if (ui.covers) return;
   view.render(world.scene, camera, dt);
   if (ready !== world) { ready = world; Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
   if (perf.on) perf.frame(delta, js);

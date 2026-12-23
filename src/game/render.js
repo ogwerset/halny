@@ -3,7 +3,14 @@ import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, STEPS, ratioFor } from './quality.js';
 
-const COPY = { vertexShader: 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 uv0; uniform sampler2D src; void main(){ gl_FragColor = texture2D(src, uv0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' };
+const COPY = { vertexShader: 'varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 at; uniform sampler2D src; void main(){ gl_FragColor = texture2D(src, at); }' };
+
+/** Obraz, w ktorym materialy koncza barwy same, tak jak przy rysowaniu wprost na ekran. */
+function screenlike(w, h, samples) {
+  const t = new THREE.WebGLRenderTarget(w, h, { samples, internalFormat: 'RGBA8' });
+  t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 export function createRender(canvas) {
   // wygladzanie krawedzi robimy w swoim obrazie, wiec samo okno go nie potrzebuje
@@ -17,11 +24,13 @@ export function createRender(canvas) {
   const copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...COPY, uniforms: { src: { value: null } }, depthTest: false, depthWrite: false }));
   copy.frustumCulled = false; stage.add(copy);
   let step = START, plain = null;
-  /** Skocznie bez obrobki obrazu: wygladzony obraz posredni, a potem ta sama krzywa barw co zawsze. */
+  /** Skocznie bez obrobki obrazu: rysujemy je w wygladzonym obrazie posrednim i przepisujemy na ekran. */
   function simple(scene, camera) {
     const samples = post.level.samples;
     renderer.getDrawingBufferSize(size);
-    if (!plain || plain.width !== size.x || plain.height !== size.y || plain.samples !== samples) { plain?.dispose(); plain = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples }); }
+    if (!plain || plain.width !== size.x || plain.height !== size.y || plain.samples !== samples) {
+      plain?.dispose(); plain = screenlike(size.x, size.y, samples);
+    }
     renderer.setRenderTarget(plain); renderer.render(scene, camera);
     copy.material.uniforms.src.value = plain.texture; renderer.setRenderTarget(null); renderer.render(stage, flat);
   }
@@ -41,7 +50,7 @@ export function createRender(canvas) {
     },
     /** Rysuje raz wszystko, takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
     warm(scene, camera) {
-      const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }), changed = [];
+      const small = scene.userData.post ? new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }) : screenlike(32, 32, 0), changed = [];
       scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; changed.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
       renderer.setRenderTarget(small); renderer.render(scene, camera); renderer.setRenderTarget(null); small.dispose();
       for (const [o, visible, culled] of changed) { o.visible = visible; o.frustumCulled = culled; }
