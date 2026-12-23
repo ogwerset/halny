@@ -1,36 +1,10 @@
-"""Glowa, kask i gogle. Widac tylko dol twarzy i szyje, wiec czubek glowy jest uproszczony."""
+"""Kask, gogle, pasek i zapiecie pod broda. Twarz jest w twarz.py."""
 import numpy as np
 
 from sdf import V, ball, box, mesh, tube, turn, unit
 from cialo import flip
 
 EYES = 1.664
-
-
-def head(step=0.0035):
-    half = [
-        (ball((0.056, 0.04, 1.632), (0.03, 0.022, 0.022)), .025),              # policzek
-        (ball((0.101, 0.0105, 1.6205), (0.0095, 0.0075, 0.0075)), .008),        # skrzydelko nosa
-        (tube((0.012, 0.056, 1.605), (0.06, 0.028, 1.566), [[0, .014, .014, .014, .014], [1, .013, .013, .013, .013]], front=(0, 0, 1)), .03),  # zuchwa
-        (tube((-0.03, 0.05, 1.6), (0.012, 0.012, 1.485), [[0, .012, .012, .012, .012], [1, .009, .009, .009, .009]]), .03),                      # miesien szyi
-    ]
-    parts = [
-        (ball((-0.012, 0, 1.69), (0.098, 0.077, 0.084)), 0),
-        (ball((0.03, 0, 1.635), (0.062, 0.06, 0.085)), .03),
-        (ball((0.04, 0, 1.588), (0.05, 0.046, 0.034)), .03),
-        (ball((0.077, 0, 1.564), (0.017, 0.02, 0.0145)), .022),
-        (tube((0.084, 0, 1.672), (0.109, 0, 1.6235), [[0, .008, .012, .0085, .0085], [.6, .0085, .014, .0085, .0085], [1, .0095, .012, .01, .01]]), .012),
-        (tube((0.0885, -0.021, 1.6), (0.0885, 0.021, 1.6), [[0, .003, .008, .003, .003], [.5, .0075, .01, .0045, .005], [1, .003, .008, .003, .003]]), .006),
-        (tube((0.0865, -0.018, 1.589), (0.0865, 0.018, 1.589), [[0, .003, .008, .003, .003], [.5, .0078, .01, .0055, .0055], [1, .003, .008, .003, .003]]), .006),
-        (tube((-0.026, 0, 1.44), (-0.004, 0, 1.6), [[0, .058, .062, .062, .062], [.5, .052, .058, .056, .056], [1, .05, .06, .056, .056]]), .035),
-        (ball((0.031, 0, 1.522), (0.012, 0.011, 0.014)), .02),                  # krtan
-    ]
-    for part in half:
-        parts += [part, flip(part)]
-    slit = (tube((0.0965, -0.024, 1.5948), (0.0965, 0.024, 1.5948), [[0, .004, .008, .0008, .0008], [1, .004, .008, .0008, .0008]]), .003)
-    return mesh(parts, step, carve=[slit])
-
-
 SHELL = V(-0.008, 0, 1.694), V(0.136, 0.113, 0.125)
 
 
@@ -47,28 +21,10 @@ def helmet(step=0.003):
     return mesh(parts, step, carve=carve)
 
 
-def complexion(p):
-    """Kolor skory jako mnoznik rgb: usta, zarost, policzki czerwone od mrozu."""
-    x, y, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
-    spot = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2))
-    out = np.ones((len(p), 3))
-    beard = np.clip((1.61 - z) / .02, 0, 1) * np.clip((x + .0) / .03, 0, 1)
-    out *= 1 - beard[:, None] * V(.17, .13, .1)
-    out *= 1 - spot((.094, 0, 1.594), (.02, .02, .0085))[:, None] * V(.12, .3, .27)
-    out *= 1 - spot((.06, .045, 1.63), (.04, .022, .02))[:, None] * V(.0, .14, .13)
-    out *= 1 - .3 * np.clip((z - 1.635) / .02, 0, 1)[:, None]
-    return out
-
-
 def paint(p):
     """UV kasku: obwod i wysokosc, przod w u = 0,5."""
     c, r = SHELL
     return np.arctan2(p[:, 1] - c[1], p[:, 0] - c[0]) / (2 * np.pi) + .5, (p[:, 2] - 1.55) / (c[2] + r[2] + .002 - 1.55)
-
-
-def cover():
-    """Kask jako jedna bryla, do zacienienia karku i barkow."""
-    return ball(*SHELL)
 
 
 def lining(v, f):

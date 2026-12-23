@@ -1,8 +1,8 @@
-"""Buty, rekawice, narty i wiazania. Lewa strona; prawa to odbicie."""
+"""Buty, narty i wiazania. Lewa strona; prawa to odbicie."""
 import numpy as np
 
-from sdf import V, ball, box, join, mesh, tube, turn, unit
-from cialo import ANKLE, ELBOW, WRIST
+from sdf import box, mesh, tube
+from cialo import ANKLE
 
 LIFT = 0.047          # podeszwa buta nad slizgiem narty
 SKI = {'tail': -0.925, 'tip': 1.575, 'side': 0.12}   # 2,5 m, czubek buta ok. 57% dlugosci od dziobu
@@ -24,34 +24,7 @@ def boot(step=0.0042):
     return v, f
 
 
-def glove(step=0.0042):
-    """Dlon budowana wzdluz -Z (palce w dol, kciuk do przodu), potem obracana w osi przedramienia."""
-    finger = lambda x, y, l, r: (tube((x, y, -.088), (x * 1.06, y - .02, -.088 - l), [[0, r, r, r, r], [.55, r * .95, r * .95, r, r], [1, r * .8, r * .8, r * .8, r * .8]]), .007)
-    parts = [
-        (tube((0, 0, .05), (0, 0, -.02), [[0, .045, .046, .046, .046], [.55, .041, .042, .039, .039], [1, .037, .036, .027, .027]], cap=.2), 0),
-        (tube((0, .001, -.012), (0, -.001, -.1), [[0, .035, .034, .021, .021], [.4, .043, .041, .019, .02], [1, .044, .041, .0145, .0155]], n=2.6, cap=.6), .02),
-        finger(.032, 0, .068, .0112), finger(.0105, .001, .076, .0116), finger(-.0112, 0, .07, .0112), finger(-.031, -.002, .054, .0102),
-        (tube((.028, -.008, -.022), (.058, -.022, -.07), [[0, .017, .017, .016, .016], [.6, .013, .013, .0125, .0125], [1, .011, .011, .011, .011]]), .016),
-    ]
-    v, f = mesh(parts, step)
-    d = unit(WRIST - ELBOW)
-    x = unit(V(1, 0, 0) - d * d[0])
-    y = np.cross(-d, x)
-    return v @ np.stack([x, y, -d]) + WRIST, f
-
-
-def _hand(p):
-    s = np.where(p[:, 1] > 0, 1, -1)[:, None]
-    q = p * np.concatenate([np.ones_like(s), s, np.ones_like(s)], 1)
-    d = unit(WRIST - ELBOW)
-    x = unit(V(1, 0, 0) - d * d[0])
-    t = (q - WRIST) @ d
-    return t, (q - WRIST) @ np.cross(-d, x) + .28 * np.maximum(t - .088, 0)      # palce sa lekko zgiete
-
-
 # Ciecia na dwa kolory: lista linii ciecia i regula dla srodka trojkata.
-PALM = ([lambda p: _hand(p)[0] + .024, lambda p: _hand(p)[0] + .004, lambda p: _hand(p)[1] + .006],
-        lambda p: np.where(_hand(p)[0] < .0, np.abs(_hand(p)[0] + .014) < .01, _hand(p)[1] < -.006))
 _instep = lambda p: p[:, 0] - (p[:, 2] - .07) * .55
 SOLE = ([lambda p: p[:, 2] - .019] + [lambda p, c=c: _instep(p) - c for c in (.04, .062, .1, .118)],
         lambda p: (p[:, 2] < .019) | (p[:, 2] > .03) & ((np.abs(_instep(p) - .051) < .011) | (np.abs(_instep(p) - .109) < .009)))

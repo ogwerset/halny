@@ -3,7 +3,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-from cialo import ANKLE, ELBOW, HIP, KNEE, WRIST, flip
+from cialo import ANKLE, ELBOW, HIP, WRIST, flip
 from krawiec import normals
 from sdf import V, ball, mesh, tube, unit
 
