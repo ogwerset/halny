@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hillById } from '../src/core/hills.js';
-import { createCustomWind, windProfile, WIND_PRESETS } from '../src/core/wind.js';
+import { cleanWild, createCustomWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
 import { chooseGate, pilotJump } from '../src/core/pilot.js';
+import { HILLS } from '../src/core/hills.js';
+import { playJump } from '../tools/players.mjs';
+import { wildJump } from '../tools/wild.mjs';
 
 const hill = hillById('krucza-gran');
 test('profil wiatru trafia dokladnie w punkty edytora', () => {
@@ -24,4 +27,33 @@ test('na gigantach lepszy pilot leci dalej', () => {
     const h = hillById(id), gate = chooseGate(h, 0), d = (skill) => pilotJump(h, { mean: 0, at: () => 0 }, { gate, skill }).distance;
     assert.ok(d(1) > d(0.85) && d(0.85) > d(0.6), `${id}: ${d(1)} ${d(0.85)} ${d(0.6)}`);
   }
+});
+
+const wild = (cfg, seed = 5) => createCustomWind(hill, { ...DEFAULT_WIND, base: 0, gust: 0.4, wild: { along: 0, up: 0, spots: [], ...cfg, on: true } }, seed);
+const gate = chooseGate(hill, 0);
+test('komin na buli wystrzeliwuje skoczka co najmniej 25 m nad zeskok', () => {
+  const s = playJump(hill, wild({ spots: [{ at: 0.2, width: 20, power: 25, reach: 150 }] }), { gate });
+  assert.ok(s.maxHeight > 25 && s.distance > hill.HS + 30, `${s.maxHeight} m w gore, ${s.distance} m`);
+});
+test('docisk na buli wgniata w zeskok przed 60 m', () => {
+  const s = playJump(hill, wild({ spots: [{ at: 0.2, width: 25, power: -25, reach: 150 }] }), { gate });
+  assert.ok(s.distance < 60 && s.fall, `${s.distance} m, ${s.fall}`);
+});
+test('huragan pod narty cofa skoczka za prog', () => {
+  assert.equal(playJump(hill, wild({ along: 40, up: 25 }), { gate }).distance, 0);
+});
+test('losowe chore ustawienia zawsze koncza skok bez zepsutych liczb', () => {
+  for (const h of HILLS) for (let i = 0; i < 30; i++) assert.equal(wildJump(h, i).problem, null, `${h.name}, ustawienie ${i}`);
+});
+test('wylaczony chory wiatr nie zmienia zwyklego', () => {
+  const plain = createCustomWind(hill, DEFAULT_WIND, 3), off = createCustomWind(hill, { ...DEFAULT_WIND, wild: { on: false, along: 40, up: 30, spots: [{}] } }, 3);
+  assert.equal(off.up, undefined);
+  for (let t = 0; t < 9; t++) assert.equal(off.at(t, t * 9), plain.at(t, t * 9));
+});
+test('zepsuty zapis chorego wiatru daje bezpieczne wartosci', () => {
+  const w = cleanWild({ on: 1, along: 1e9, up: 'x', spots: [null, { at: NaN, power: -999, width: 0, reach: Infinity }, ...Array(9).fill({})] });
+  assert.deepEqual([w.on, w.along, w.up, w.spots.length], [true, WILD_LIMITS.along, 0, WILD_LIMITS.spots]);
+  for (const s of w.spots) for (const v of Object.values(s)) assert.ok(Number.isFinite(v));
+  assert.equal(w.spots[1].power, -WILD_LIMITS.power);
+  for (const [name, p] of Object.entries(WILD_PRESETS)) assert.deepEqual(cleanWild({ ...p, on: true }), { on: true, ...p }, name);
 });

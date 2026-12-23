@@ -68,9 +68,17 @@ export function buildHill(def) {
     return lerp(table[Math.floor(i)], table[Math.floor(i) + 1], i % 1);
   };
   const scale = K / raw(n);
-  const distanceAt = (x) => raw(x) * scale;
+  // za wybiegiem teren jest plaski, wiec odleglosc rosnie dalej bez konca
+  const last = (table.length - 1) * STEP;
+  const distanceAt = (x) => (raw(x) + Math.max(0, x - last)) * scale;
+  /** Wysokosc rozbiegu nad punktem x < 0: potrzebna, gdy wiatr cofnie skoczka za prog. */
+  function inrunHeight(x) {
+    let lo = 0, hi = gateU(def.gates) + 6;
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (inrunAt(mid).x > x) lo = mid; else hi = mid; }
+    return inrunAt(lo).y;
+  }
   function xAt(distance) {
-    let lo = 0, hi = endX;
+    let lo = 0, hi = Math.max(endX, (distance / scale) * 1.05);
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
       if (distanceAt(mid) < distance) lo = mid; else hi = mid;
@@ -79,8 +87,11 @@ export function buildHill(def) {
   }
   const gateU = (gate) => def.baseInrun + (gate - 1) * def.gateStep;
 
+  // linia upadku: za nia skok jest ustany
+  const fallLine = def.giant ? Math.min(flatX + 8, xAt(HS) + 90) : flatX + 8;
+
   return {
-    ...def, K, HS, n, flatX, flatY, endX, inrunAt, surface, slope, distanceAt, xAt, gateU,
+    ...def, K, HS, fallLine, inrunHeight, n, flatX, flatY, endX, inrunAt, surface, slope, distanceAt, xAt, gateU,
     maxU: gateU(def.gates) + 6, landingAngleRad: beta,
   };
 }

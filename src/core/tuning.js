@@ -1,0 +1,35 @@
+// Wszystkie stale fizyki w jednym miejscu. Jednostki SI, katy w radianach.
+// Zrodla i to, co jest decyzja projektowa, opisuje docs/ZRODLA.md.
+export const RAD = Math.PI / 180;
+export const DT = 1 / 240;
+export const G = 9.81;
+export const RHO = 1.2;
+export const MASS = 64;
+export const BASE_ASSIST = 0.12;
+
+export const TUNING = {
+  // rozbieg i wybicie
+  inrunFriction: 0.02, crouchArea: 0.2, standArea: 0.55,
+  pushSpeed: 2.6,      // m/s prostopadle do progu przy pelnym wybiciu
+  pushBase: 0.5,       // czesc, ktora zostaje bez wybicia: samo zejscie z progu
+  pushTime: 0.3,       // s, tyle trwa prostowanie
+  pushIdeal: 0.26,     // s przed progiem: ruch konczy sie rowno z progiem
+  pushEarly: 0.13,     // jak szybko traci sie na zbyt wczesnym wybiciu
+  // lot
+  bestAttack: 31 * RAD, bestBody: 12 * RAD, takeoffBody: 62 * RAD,
+  bodyRange: 11 * RAD, // o tyle gracz odchyla cialo od nart
+  bodyLag: 0.15,       // s opoznienia miedzy sterem a cialem
+  openTime: 0.75,      // s od progu do pelnego V
+  liftArea: 1.0, dragBase: 0.28, dragGain: 0.4, dragBody: 0.7,
+  // rownowaga w locie
+  instability: 5, control: 5.4, damping: 2.2, follow: 0.8,
+  gustKick: 0.6, kickMax: 1.4, powerMax: 1.3,
+  followDown: 0.3,   // przy wietrze z gory narty nie nadazaja, wiec traca nosnosc
+  frontLimit: 26 * RAD, backLimit: 32 * RAD, lookAhead: 0.25,
+  // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek
+  minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.4, parallelHold: 3.1, offBalance: 0.85,
+  // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac
+  outrunPull: 6, basin: 0.34, outrunControl: 7, outrunDamping: 2.2, landingKick: 2.5, shake: 2.4,
+  // zdarzenie 'gust': m/s odchylki od sredniej i gotowosc na nastepne
+  gustOn: 1, gustOff: 0.5,
+};

@@ -1,0 +1,69 @@
+// Kontakt ze sniegiem i odjazd do linii upadku. Wynik zawsze wynika ze stanu skoku, nigdy z losowania.
+import { clamp } from './hill.js';
+import { smooth } from './aero.js';
+import { tumbleOnSnow, slideForce } from './fall.js';
+import { DT, G, MASS, RHO, TUNING } from './tuning.js';
+
+/** Ile metrow rownowaznego upadku skoczek teraz wytrzyma: typ, czas przygotowania i rownowaga. */
+export function landingHold(s) {
+  const telemark = s.landing === 'telemark', full = telemark ? 0.44 : 0.34;
+  const ready = smooth((s.landT - 0.04) / (full - 0.04));
+  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * ready * Math.max(0.1, 1 - TUNING.offBalance * Math.abs(s.balance));
+}
+
+/** Zwraca przyczyne upadku albo null. Ustawia poczatek odjazdu. */
+export function touchDown(s) {
+  const a = s.hill.slope(s.x);
+  const vn = Math.max(0, -(s.vx * Math.sin(a) + s.vy * Math.cos(a)));
+  s.impact = (vn * vn) / (2 * G); // rownowazna wysokosc upadku
+  s.v = Math.max(0, s.vx * Math.cos(a) - s.vy * Math.sin(a));
+  s.y = s.hill.surface(s.x);
+  s.distance = Math.round(s.hill.distanceAt(s.x) * 2) / 2;
+  s.load = 1 + vn * 1.1;
+  s.pitch = -a;
+  if (s.fall) return null;
+  if (!s.landing || s.landT < TUNING.minPrep) return 'unprepared';
+  // za malo czasu na wykrok: skoczek laduje na dwie nogi
+  if (s.landing === 'telemark' && s.landT < TUNING.telemarkPrep) s.landing = 'parallel';
+  const strain = s.impact / Math.max(0.05, landingHold(s));
+  s.strain = Math.min(strain, 1);
+  if (strain >= 1) return 'impact';
+  // im blizej granicy, tym mocniej rzuca skoczkiem; strona wynika z tego, jak lecial
+  const side = s.balance + 0.3 * s.spin >= 0 ? 1 : -1;
+  s.balance = clamp(0.4 * s.balance + side * 0.3 * strain ** 2, -0.8, 0.8);
+  s.spin = side * TUNING.landingKick * strain ** 2;
+  return null;
+}
+
+/** Zwraca true, gdy skoczek stracil rownowage na odjezdzie. */
+export function stepOutrun(s) {
+  s.landedT += DT;
+  const { hill } = s, a = hill.slope(s.x), flat = s.x > hill.flatX - 5;
+  const braking = s.fall ? tumbleOnSnow(s, flat) : flat ? 0.32 : 0.05;
+  const before = s.v;
+  s.v += (G * Math.sin(a) - slideForce(braking, a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
+  if (before > 0 && s.v <= 0.3) { s.v = 0; s.stopped = true; }
+  // poza zbudowanym wybiegiem teren hamuje sam, wiec nikt nie jedzie w nieskonczonosc
+  s.x += s.v * Math.cos(a) * DT;
+  if (s.x > hill.endX - 3 && s.distance < hill.distanceAt(hill.endX) - 20) s.x = hill.endX - 3;
+  s.y = hill.surface(s.x);
+  const bend = (hill.slope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
+  s.load += (Math.cos(a) - (s.v * s.v * Math.min(0, Math.max(-0.05, bend))) / G - s.load) * Math.min(1, 9 * DT);
+  s.pitch = -a + (s.fall ? s.roll : 0);
+  if ((s.v === 0 && s.landedT > 2) || s.landedT > 16) s.done = true;
+  if (s.fall) return false;
+  if (!s.safe && s.x > hill.fallLine && s.landedT > 1.5) s.safe = true;
+  return balanceOnSnow(s);
+}
+
+function balanceOnSnow(s) {
+  if (s.safe) { s.balance *= 1 - 3 * DT; s.spin *= 1 - 3 * DT; return false; }
+  const { basin, outrunPull, outrunControl, outrunDamping } = TUNING, b = s.balance, pace = clamp(s.v / 25, 0.4, 1.3);
+  const shake = TUNING.shake * s.strain * Math.exp(-s.landedT * 0.5) + 0.35 * Math.max(0, s.load - 1);
+  const bumps = shake * (Math.sin(s.x * 0.43) + 0.6 * Math.sin(s.x * 1.07 + 1.3));
+  const help = -s.assist * (16 * b + 4 * s.spin);
+  s.spin += (pace * (outrunPull * b * ((b / basin) ** 2 - 1) + bumps) + outrunControl * s.lean + help - outrunDamping * s.spin) * DT;
+  s.balance += s.spin * DT;
+  s.sway = Math.max(s.sway, Math.abs(s.balance));
+  return Math.abs(s.balance) >= 1;
+}

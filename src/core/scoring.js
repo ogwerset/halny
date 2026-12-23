@@ -7,14 +7,14 @@ const half = (v) => Math.round(v * 2) / 2;
 export function judgeJump(s, rng, baseGate = s.gate) {
   const { hill } = s;
   const mv = meterValue(hill.K);
-  // dlugi lot nie moze kosztowac wiecej tylko dlatego, ze trwa dluzej
-  const span = Math.min(1, 6 / Math.max(s.airTime, 1));
-  const flight = clamp((s.wobble * 1.5 + s.deviation * 5) * span, 0, 5);
+  // chwianie liczy sie na sekunde lotu, wiec dlugi lot nie kosztuje wiecej tylko dlatego, ze trwa dluzej
+  const flight = clamp((s.wobble * 9 + s.deviation * 24) / Math.max(s.airTime, 1), 0, 5);
   let landing = 0;
-  if (s.fall) landing = 9;
+  if (s.fall) landing = s.fall === 'balance' ? 7 : 9;
   else {
     if (s.landing === 'parallel') landing += 2.5;
-    landing += clamp((s.impact - 2) * 1.6, 0, 2.5);
+    // twarde ladowanie i ratowanie sie na odjezdzie
+    landing += clamp((s.strain - 0.5) * 2.5, 0, 1.5) + clamp((s.sway - 0.25) * 3, 0, 2);
   }
   const notes = Array.from({ length: 5 }, () => clamp(half(19.6 - flight - landing + rng.gauss() * 0.3), 0, 20));
   const sorted = [...notes].sort((a, b) => a - b);

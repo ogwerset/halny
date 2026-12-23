@@ -13,15 +13,15 @@ export function frameOf(s, ski = RIGID) {
   const vx = gate ? 0 : landed ? s.v * Math.cos(slope) : s.vx, vy = gate ? 0 : landed ? -s.v * Math.sin(slope) : s.vy;
   return {
     t: s.t, phase, x: s.x, y: s.y, vx, vy, speed: Math.hypot(vx, vy),
-    pitch: s.pitch, spin: s.spin, slope, attack: s.attack, gamma: s.gamma,
-    lean: s.lean, balance: s.balance ?? 0,
+    pitch: s.pitch, spin: s.spin, body: s.body, vOpen: s.open, slope, attack: s.attack, gamma: s.gamma,
+    lean: s.lean, balance: s.balance,
     pushed: s.pushT !== null, pushAge: s.pushT === null ? 0 : s.t - s.pushT, takeoff: s.takeoff,
     air: s.airTime, height: flying ? s.height : 0, ttg: flying ? timeToGround(s) : landed ? 0 : FAR,
     distance: s.distance, landing: s.landing, landAge: s.landT + s.landedT,
-    landedT: s.landedT, impact: s.impact, load: s.load ?? 1,
-    wind: s.windNow, windUp: s.windUp ?? 0,
+    landedT: s.landedT, impact: s.impact, load: s.load, safe: s.safe,
+    wind: s.windNow, windUp: s.windUp,
     ski: { l: { ...ski.l }, r: { ...ski.r } },
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT ?? (phase === 'crash' ? s.landedT : 0), spin: s.fallSpin ?? s.spin, speed: landed ? s.v : Math.hypot(vx, vy) },
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy) },
     u: s.u,
   };
 }
