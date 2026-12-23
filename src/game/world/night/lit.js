@@ -32,16 +32,17 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 /**
  * Przerabia material na nocny. options:
  * uniforms, head (deklaracje i funkcje), color / normal / rough (kod po odpowiednim kroku), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
+ * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
-export function lit(material, masts, { uniforms = {}, vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
-  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}`;
+export function lit(material, masts, { uniforms = {}, pass = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}`;
   material.needsUpdate = true;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, masts.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}${masts.glsl}` : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${pass}${soft ? `${SOFT}${masts.glsl}` : ''}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 wp = vec4(transformed, 1.);
         #ifdef USE_INSTANCING
@@ -51,7 +52,7 @@ export function lit(material, masts, { uniforms = {}, vertex = '', head = '', co
         ${soft ? 'mastLight(vWorld, vdL, vcL, vdR, vcR);' : ''}
         ${vertex}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${pass}${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)

@@ -31,4 +31,4 @@ new GLTFLoader().parseAsync(bytes.buffer, '').then(({ scene: model }) => {
 });
 const fit = () => { view.resize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', fit); fit();
-(function loop() { requestAnimationFrame(loop); controls.update(); view.render(scene, camera, 0); })();
+(function loop() { requestAnimationFrame(loop); controls.update(); view.renderer.render(scene, camera); })();

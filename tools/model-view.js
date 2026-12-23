@@ -39,7 +39,7 @@ window.__model = {
     camera.lookAt(t); camera.updateProjectionMatrix();
     const b = ((az + light) * Math.PI) / 180;
     sun.target.position.copy(t); sun.position.set(t.x + 4 * Math.cos(b), t.y + 4.4, t.z + 4 * Math.sin(b)); floor.visible = ground;
-    view.render(scene, camera, 0);
+    view.renderer.render(scene, camera);
   },
 };
 window.__ready = true;

@@ -127,8 +127,8 @@ def threads(f, n):
     return e, cross, pairs(2), pairs(4)
 
 
-SLACK = .003         # zapas materialu ponad kroj
-STIFF = {'krawedz': 1.0, 'przekatna': .5, 'dwie': .9, 'cztery': .9}
+SLACK = .06         # zapas materialu ponad kroj: tyle zbiera sie w miekkie faldy
+STIFF = {'krawedz': 1.0, 'przekatna': .45, 'dwie': .55, 'cztery': .16}
 
 
 def settle(name, rounds=700):

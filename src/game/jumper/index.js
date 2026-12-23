@@ -44,13 +44,13 @@ export function createJumper(assets, look = {}) {
     const before = last; last = frame;
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
-      tumble.place(root, body, frame, dt); folds.update(); attach();
+      tumble.place(root, body, frame, dt); folds.update(); outfit.bend(folds.amount); attach();
       return;
     }
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();
     if (!body) { root.updateMatrixWorld(); return; }
     const { pose } = motion;
-    body.solve(pose, frame.ski); folds.update();
+    body.solve(pose, frame.ski); folds.update(); outfit.bend(folds.amount);
     if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
     if (frame.phase === 'flight') wheel(frame);
     attach();

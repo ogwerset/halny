@@ -1,5 +1,6 @@
 // Nadruki rysowane w kodzie: plastron z numerem i grafika nart. Zmyslone napisy, zadnych prawdziwych marek.
 import * as THREE from 'three';
+import { createCloth } from './cloth.js';
 
 const FONT = "'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif";
 function canvas(w, h, draw) {
@@ -64,31 +65,12 @@ export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', ink = '#173
   g.save(); g.translate(w / 2, h * 0.245); g.scale(1.5, 1); text(g, 'HALNY', 0, 0, 58, ink, 800); g.restore();
 });
 
-/** Faktura pianki: drobna dzianina i lekkie nierownosci, jako mapa normalnych. Jedna plytka = 12 cm. */
-export function fabricTexture(size = 256) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'), out = g.createImageData(size, size), tau = Math.PI * 2;
-  const at = (x, y) => {
-    const u = x / size, v = y / size;
-    return Math.sin(tau * 48 * u) * Math.sin(tau * 48 * v) * 0.3
-      + Math.sin(tau * (u + v) + 2 * Math.sin(tau * (u - v))) * 1.1 + Math.sin(tau * (2 * u - v) + 1.4 * Math.sin(tau * 2 * v)) * 0.6;
-  };
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = (at(x + 1, y) - at(x - 1, y)) * 0.55, dy = (at(x, y + 1) - at(x, y - 1)) * 0.55, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
-    out.data[i] = (-dx / l) * 127 + 128; out.data[i + 1] = (-dy / l) * 127 + 128; out.data[i + 2] = 127 / l + 128; out.data[i + 3] = 255;
-  }
-  g.putImageData(out, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  return t;
-}
-
 /**
- * Ubiera wczytany model: nadruki, faktura pianki, barwy klubu i odbicia nieba. env: skyLight() z render.js, reflect: ich sila.
+ * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy klubu i odbicia nieba. env: skyLight() z render.js, reflect: ich sila.
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, fabric = fabricTexture(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, cloth = createCloth(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -97,13 +79,15 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     if (same.includes(m)) return;
     same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
-    if (m.name === 'suit' || m.name === 'trim') { m.normalMap = fabric; m.normalScale.set(0.35, 0.35); }
+    m.userData.cloth = cloth.of(m.name);
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
+  const paint = { suit: suit ?? '#ff6a3d', trim: trim ?? '#16324f' };
   let helmet = trim, print = `${number}|${place}`;
   const recolor = (look) => {
-    for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
+    for (const key of ['suit', 'trim']) if (look[key]) { paint[key] = look[key]; for (const m of mats[key] ?? []) m.color.set(look[key]); }
+    cloth.colors(paint.suit, paint.trim);
     const next = `${look.number ?? number}|${look.place ?? place}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();
@@ -116,5 +100,5 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
-  return { recolor };
+  return { recolor, bend: cloth.bend };
 }

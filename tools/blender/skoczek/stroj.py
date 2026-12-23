@@ -48,8 +48,8 @@ def slack(p):
     """Zapas materialu: ciasno na barkach i brzuchu, luzniej w kroku, na udach z tylu i pod pacha."""
     x, y, z = p[..., 0], np.abs(p[..., 1]), p[..., 2]
     near = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2))
-    arm = np.clip((y - .24) / .06, 0, 1) * np.clip((z - .95) / .05, 0, 1)
-    return FOAM + .004 + .007 * near((0, .04, .80), (.12, .09, .07)) + .006 * near((-.05, .1, .7), (.09, .1, .12)) + .006 * near((0, .2, 1.3), (.1, .05, .07)) + .004 * near((-.01, .11, .5), (.1, .1, .1)) + .003 * arm
+    arm = np.clip((y - .21) / .07, 0, 1) * np.clip((z - .95) / .05, 0, 1); leg = np.clip((.86 - z) / .12, 0, 1)
+    return FOAM + .004 + .007 * near((0, .04, .80), (.12, .09, .07)) + .006 * near((-.05, .1, .7), (.09, .1, .12)) + .006 * near((0, .2, 1.3), (.1, .05, .07)) + .004 * near((-.01, .11, .5), (.1, .1, .1)) + .007 * arm + .005 * leg
 
 
 # nogawka od kolana: rowna rura na but, z tylu szersza. t liczone od biodra do kostki, jak w cialo.leg

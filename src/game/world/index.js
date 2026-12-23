@@ -35,7 +35,7 @@ export function createWorld(hill, look, assets, quality = 'high') {
     /** Spelnia sie, gdy wszystkie pliki sa wczytane. Wczesniej scena dziala na jednolitych kolorach. */
     ready: Promise.all(parts.map((p) => p.ready)),
     /** Dopasowuje materialy skoczka do swiatla tej sceny. */
-    wear(root) { order(root, FIRST); root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) lit(m, ctx.masts, { mask: true, soft: true }); }); },
+    wear(root) { order(root, FIRST); root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) lit(m, ctx.masts, { mask: true, soft: true, ...m.userData.cloth }); }); },
     setGate(gate) { moveGate(anchors, hill, gate); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
     update(dt, state) { for (const p of parts) p.update?.(dt, state); },

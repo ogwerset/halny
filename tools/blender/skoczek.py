@@ -152,7 +152,9 @@ for o, tint in objects:
     if amount is None: continue
     v, f = common.arrays(o); seen = twarz.shade(v, f, whole, 28)
     seen = 1 - amount * (1 - np.clip(seen * 1.12, 0, 1))
+    # czwarta liczba na kombinezonie: odleglosc od szwu, 0,5 na szwie, 5 cm na caly zakres (rysuje go cloth.js)
+    extra = barwy.border(suit.cut) / .05 + .5 if o.name == 'suit' else None
     if callable(tint): common.set_color(o, tint(v - UP) * seen[:, None])
-    else: common.set_color(o, seen * (1 if tint is None else tint))
+    else: common.set_color(o, seen * (1 if tint is None else tint), extra)
 out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))
 common.export(out); normalne.fix(out); common.slim(out)

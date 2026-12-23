@@ -45,12 +45,12 @@ def set_uv(o, values, per_corner=False):
     layer.uv.foreach_set('vector', np.asarray(values, dtype=np.float32).ravel())
 
 
-def set_color(o, values):
-    """values: jasnosc 0..1 albo rgb na wierzcholek. Trafia do COLOR_0, gra mnozy przez nia kolor materialu."""
+def set_color(o, values, extra=None):
+    """values: jasnosc 0..1 albo rgb na wierzcholek. Trafia do COLOR_0, gra mnozy przez nia kolor materialu. extra: czwarta liczba 0..1 dla shadera."""
     layer = o.data.color_attributes.new(name='shade', type='FLOAT_COLOR', domain='POINT')
     v = np.clip(np.asarray(values, dtype=np.float32), 0, 1)
     v = v if v.ndim == 2 else np.repeat(v[:, None], 3, 1)
-    layer.data.foreach_set('color', np.concatenate([v, np.ones((len(v), 1), np.float32)], 1).ravel())
+    layer.data.foreach_set('color', np.concatenate([v, np.ones((len(v), 1), np.float32) if extra is None else np.clip(extra, 0, 1).astype(np.float32)[:, None]], 1).ravel())
     o.data.color_attributes.active_color = layer
 
 
