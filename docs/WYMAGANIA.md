@@ -39,5 +39,8 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 10. **Ocena po przebudowie skoczka:** wciąż bardzo daleko od realizmu.
 11. **Zoom:** każdą kamerę da się przybliżyć i oddalić.
 12. **Chory wiatr zręcznościowo:** skok ma się dać ustać, bardziej arcade, ale wiatr dalej ma działać.
+13. **Zegary przyjęte**, ale jeszcze bardziej płaskie. Elementy interfejsu gry mają być od nich oddzielne: wizualnie spójne, ale się odróżniać.
+14. **Przeliczniki za wiatr** tak jak w oficjalnych konkursach (zadanie 44).
+15. **Skoczek:** darmowy model na licencji CC0 jako baza.
 
 Mapa: [ROADMAP.md](ROADMAP.md).

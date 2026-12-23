@@ -24,11 +24,8 @@ Ożywić model: belka, rozbieg, wybicie, przejście do V, stabilny lot, telemark
 
 ## Twoje pliki
 
-- `src/game/jumper/index.js`
-- `src/game/jumper/motion.js`
-- `src/game/jumper/skis.js`
-- `src/game/jumper/poses.js`
-- `tests/motion.test.js`
+- `src/game/jumper/`
+- `tests/jumper.test.js`
 - `docs/raporty/13.md` (nowy raport z zadania)
 
 Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz zmiany poza listą, opisz ją w raporcie i zostaw u siebie wersję, która działa bez niej.

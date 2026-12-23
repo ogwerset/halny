@@ -7,14 +7,14 @@ Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr w
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione na Kruczej Grani, przyjęte przez Adama („reszta zajebiście”):** 15, 16, 17 ([kadr wzorcowy](raporty/kadr-wzorcowy.md)), 13 (ruch skoczka z fizyki, na wszystkich skoczniach).
 - **Zaczęte:** 12 (model w grze jako tymczasowy, baza wybrana: ciało CC0), 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka), 21 (plansza zegarów przyjęta, w grze ma być jeszcze bardziej płaska).
-- **Nie zaczęte:** 18, 19, 22, 23, 41-43, 50-52, 60-62.
+- **Nie zaczęte:** 18, 19, 22, 23, 41-44, 50-52, 60-62.
 
 **Diagnoza.** Scena Kruczej Grani ma już jasność i kolory zbliżone do transmisji. Teraz najbardziej odstaje skoczek: budowany z brył matematycznych ma dobre proporcje, ale z bliska zawsze będzie trochę manekinem.
 
 ## Następny krok: zegary i skoczek
 
 1. **Kadr na Kruczej Grani: gotowy**, [raport](raporty/kadr-wzorcowy.md).
-2. **Zegary (21):** plansza przeniesiona do gry na płasko. **Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md).
+2. **Zegary i interfejs (21):** plansza przeniesiona do gry na płasko, a menu i przyciski jako osobna, odróżniająca się warstwa. **Jesteśmy tutaj**, [prompt](NASTEPNA-ROZMOWA.md).
 3. **Skoczek (12):** ciało z paczki CC0, ubrane w nasz kombinezon i sprzęt, z obecnym ruchem. Potem 14 (wywrotki).
 4. **Reszta Kruczej Grani:** 18, 19, 20, 22 i odbiór w 23.
 
@@ -166,7 +166,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 **[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - zaczęte: [plansza zegarów](raporty/21-plansza.jpg) przyjęta, w grze bardziej płasko
 
-- **Cel:** Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
+- **Cel:** Zrobić dwie warstwy: zegary w stylu transmisji z lat 2000-2005 i osobny interfejs gry, spójny z nimi, ale wyraźnie inny.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`
 - **Zależy od:** 10
 - **Odbiór:** nic nie zasłania skoczka, stan równowagi czytelny kątem oka
@@ -232,13 +232,21 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** konkurs toczy się na ekranie i da się go szybko przewinąć
 - **Sprawdzenie:** `npm test`, `npm run cup` z pomijaniem i bez. Film: ostatnich pięć skoków finału.
 
+**[44. Przeliczniki za wiatr i belkę](zadania/44-przeliczniki-wiatru.md)**
+
+- **Cel:** Liczyć punkty za wiatr i belkę tak, jak w oficjalnych konkursach.
+- **Pliki:** `src/core/scoring.js`, `src/core/physics.js`, `tests/scoring.test.js`
+- **Zależy od:** 40
+- **Odbiór:** punkty zgadzają się z prawdziwym arkuszem wyników, a odległości się nie zmieniają
+- **Sprawdzenie:** `npm test`, `npm run balance`, `npm run cup`. Tabela przeliczników ośmiu skoczni.
+
 ### Fala B
 
 **[41. Plansze TV i linia lidera](zadania/41-plansze-i-linia-lidera.md)**
 
 - **Cel:** Dać konkursowi oprawę: lista startowa, linia do pobicia na zeskoku, tabele i podium.
 - **Pliki:** `src/game/ui/tv.js`, `src/game/ui/standings.js`, `src/game/ui/tv.css`, `src/game/world/tv-lines.js`, `src/game/world/podium.js`
-- **Zależy od:** 40
+- **Zależy od:** 40, 44
 - **Odbiór:** w każdej chwili wiadomo, ile trzeba skoczyć i kto prowadzi
 - **Sprawdzenie:** `npm test`, zrzuty wszystkich plansz. `npm run cup` do końca, z podium.
 
@@ -328,6 +336,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Brak klimatu zawodów:** 18, 21, 22, potem 40, 41, 42.
 - **Brak sterowania po lądowaniu i realnych upadków:** 10, 14.
 - **Chory wiatr (góra i dół):** 30, 31.
+- **Punkty za wiatr jak w zawodach:** 44.
 - **Edytor łamie wartości w wąskim oknie:** 31.
 - **Strojenie przez automat zamiast człowieka:** formularz odczuć w 23, giganty w 32, konkurs w 43.
 - **Druga seria i puchar w przeglądarce:** błąd tabeli w 01, pełny test w 43.

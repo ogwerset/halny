@@ -25,6 +25,15 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 
 **Fizyka z `src/core/tuning.js`:** publikacji nie dało się otworzyć ze środowiska pracy, więc stałe siły nośnej, oporu, równowagi i lądowania są decyzją projektową, dobraną do prędkości na progu, długości i wysokości prawdziwych skoków. Nie są przepisane z żadnego źródła ani gry.
 
+## Przeliczniki za wiatr i belkę
+
+Do zadania 44. Znane ze streszczeń w wyszukiwarce, przepisów FIS nie dało się otworzyć. **Przed wpisaniem liczb do gry trzeba mieć aktualne przepisy albo arkusz wyników.**
+
+- **Wzór:** metry = średni wiatr wzdłuż stoku razy (HS - 36) / 20, pomiar w 5, 7 lub 10 punktach zależnie od skoczni: [Uniwersytet Jyväskylä](https://jyx.jyu.fi/bitstreams/6adb9fc0-764d-4237-9d55-963655a3b7b0/download)
+- **Czy wzór jest sprawiedliwy:** [analiza wyników, PMC7446911](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7446911/), wniosek: przeliczniki warto poprawić
+- **Wiatr w plecy o 21% mocniej, belka od 95% HS:** [zmiany z 2013](https://tramplin.perm.ru/news/eng/2013/2013_10_10_02.htm)
+- **Wiatr w plecy o 50% mocniej:** [test w Grand Prix 2022, FIS](https://fis-ski.com/ski-jumping/news/2021-22/after-the-winter-is-before-the-winter), jako obecny podaje go tylko [JudgeMate](https://www.judgemate.com/en/guides/ski-jumping-wind-compensation-explained)
+
 ## Zegary z transmisji
 
 Układ belek opisaliśmy z kadrów tych nagrań. Kadrów nie ma w repo i nic z nich nie jest skopiowane do gry. Samych filmów nie dało się odtworzyć ze środowiska pracy.

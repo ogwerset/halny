@@ -12,7 +12,7 @@ Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs
 
 ## Cel
 
-Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
+Zrobić dwie warstwy: zegary w stylu grafiki wynikowej z transmisji z lat 2000-2005 i osobny interfejs gry, spójny z nimi, ale wyraźnie inny. Menu ze skocznią na cały ekran, w locie minimum informacji.
 
 ## Co wiadomo
 
@@ -20,6 +20,8 @@ Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: b
 - Wskaźnik pokazuje już prawdziwe `balance`, w locie i na odjeździe. Belka rywala w `ui/tv.js` działa, ale ma tymczasowy wygląd.
 - **Styl wybrał Adam:** „klasyczne zegary w transmisjach FIS 2000-2005”, czyli belki z nazwiskiem, prędkością, odległością, notami i miejscem. Menu: skocznia na cały ekran, ← → zmienia skocznię, tryby na dole.
 - **Plansza stylu** jest w `docs/raporty/21-plansza.jpg`: menu, belka, lot, wynik, tabela. **Przyjęta przez Adama z uwagą „jeszcze bardziej płaskie”:** układ z planszy, a wykończenie bez gradientów, cieni, połysku, kresek na krawędziach i zaokrągleń. Na planszy skrót klubu nachodzi na jego barwy, w grze ma stać obok.
+- **Podział (decyzja Adama):** zegary do wyników są przyjęte, a elementy interfejsu gry mają się od nich odróżniać. Co gdzie należy: KIERUNEK.md, rozdział „Interfejs”. Na planszy menu wygląda jak zegary, a „Możesz jechać”, „Dalej”, „Powtórka” i „Menu” są doklejone do belki, więc te miejsca trzeba zaprojektować od nowa.
+- **Punkty za wiatr i belkę** są już w wyniku (`windPts`, `gatePts`), a na planszy ich brakuje. Zegar wyniku musi mieć na nie miejsce. Dokładniejsze liczenie to zadanie 44.
 - **W locie:** prędkość wyskakuje na progu i znika, odległość pojawia się po lądowaniu. Wskaźnik równowagi należy do wskazówek i znika razem z nimi.
 - Własny układ. Bez logo FIS, nadawców i firm od pomiaru czasu. Krój Fira Sans Condensed (OFL).
 - Kolejność informacji po skoku: KIERUNEK.md, rozdział „Interfejs”.
@@ -44,6 +46,7 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 - Wskaźnik równowagi blisko linii wzroku, ale poza sylwetką skoczka i miejscem lądowania. Działa w locie i na odjeździe. Kształt i ruch niosą informację, nie tylko kolor.
 - Wybicie: pasek czasu tylko przy włączonych wskazówkach. Po progu krótka informacja o błędzie w ms.
 - Wiatr: strzałka, wartość i pion, gdy `windUp` nie jest zerem.
+- Interfejs gry: najpierw plansza dwóch wariantów obok zegarów, Adam wybiera, potem przeróbka.
 - Belka TV przed skokiem i po nim: nazwisko, klub, numer, seria, lider, potrzebna odległość. Potem odległość, noty, miejsce.
 - Karta wyniku z prostym wyjaśnieniem: wybicie, balans, lądowanie, a po upadku przyczyna i co zrobić inaczej.
 - Własny styl. Nie kopiuj planszy żadnego nadawcy ani ekranów innych gier.
@@ -51,6 +54,7 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 ## Kryteria odbioru
 
 - Na kadrach `prog`, `lot-tyl`, `lot-bok` i `ladowanie` nakładka nie dotyka skoczka ani strefy lądowania.
+- Na każdym ekranie od razu widać, co jest grafiką transmisji, a co da się kliknąć.
 - Wszystko czytelne przy 1280x720 i 1920x1080, na telefonie w poziomie nic nie wychodzi poza ekran.
 - Każdy krok po skoku da się pominąć spacją albo Enterem, fokus zawsze jest widoczny.
 - Kontrast tekstu co najmniej 4,5:1 także na jasnym śniegu.

@@ -1,6 +1,6 @@
 # 41. Plansze TV i linia lidera
 
-**Etap:** E3 Zawody, fala B. **Zależy od:** 40 (Przebieg konkursu).
+**Etap:** E3 Zawody, fala B. **Zależy od:** 40 (Przebieg konkursu), 44 (Przeliczniki za wiatr i belkę).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 

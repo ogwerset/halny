@@ -114,7 +114,11 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
 - **Dolna belka TV:** nazwisko, klub, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
-- **Styl (wybór Adama):** grafika wynikowa z transmisji z lat 2000-2005, opisana z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Górny pas belki granatowy, dolny niebieski, białe pismo. **Płasko:** jednolite kolory, bez gradientów, cieni pod pismem, połysku, jasnych kresek na krawędziach i zaokrągleń. Noty w kolumnie, prędkość w małym polu przy prawej krawędzi, wiatr w kwadracie z profilem skoczni. Własny układ, skrót i barwy klubu zamiast flagi, bez logo i firm. Projekt: [plansza](raporty/21-plansza.jpg), przyjęta przez Adama z uwagą „jeszcze bardziej płaskie”, więc układ bierzemy z niej, a wykończenie z tego opisu.
+- **Dwie osobne warstwy (decyzja Adama):** spójne ze sobą, ale na pierwszy rzut oka różne.
+  - **Zegary** to grafika transmisji: belka zawodnika, prędkość na progu, wiatr, odległość, noty, punkty za wiatr i belkę, miejsce, tabela. Niczego się w nich nie klika.
+  - **Interfejs gry** to wszystko, czym się steruje albo co podpowiada: menu, przyciski po skoku, pauza, ustawienia, edytor wiatru, wskaźnik równowagi, podpowiedzi klawiszy, zoom i przyciski dotykowe.
+  - **Wspólne:** krój pisma, płaskie kolory, siatka i odstępy. **Różne:** kolor i kształt. Granat z niebieskim i dwupiętrowe belki należą tylko do zegarów. Przyciski nigdy nie są doklejone do belki.
+- **Styl zegarów (wybór Adama):** grafika wynikowa z transmisji z lat 2000-2005, opisana z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Górny pas belki granatowy, dolny niebieski, białe pismo. **Płasko:** jednolite kolory, bez gradientów, cieni pod pismem, połysku, jasnych kresek na krawędziach i zaokrągleń. Noty w kolumnie, prędkość w małym polu przy prawej krawędzi, wiatr w kwadracie z profilem skoczni. Własny układ, skrót i barwy klubu zamiast flagi, bez logo i firm. Projekt: [plansza](raporty/21-plansza.jpg), przyjęta przez Adama z uwagą „jeszcze bardziej płaskie”, więc układ bierzemy z niej, a wykończenie z tego opisu.
 - **Menu:** skocznia na cały ekran, ← → zmienia skocznię, tryby na dole.
 - **Krój:** Fira Sans Condensed (OFL), bo pismo w epoce było humanistyczne.
 
