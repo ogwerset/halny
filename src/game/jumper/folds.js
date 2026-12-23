@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { POSES } from './poses.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const MOST = 1.12; // troche ponad poze, z ktorej pochodza faldy
 // samo uginanie koscmi psuje ksztalt mniej wiecej z kwadratem kata, wiec poprawka tez rosnie szybciej niz kat; liniowa robila szpic pod posladkiem
 const CURVE = { kolano: 2, biodro: 2.4, bark: 1 };
+// powyzej kata z dojazdu poprawka juz nie pasuje do zgiecia i wypycha rog z boku kolana, dlatego slabnie
+const share = (t, curve) => (t <= 1 ? t ** curve : Math.max(0.45, 1 - (t - 1) * 2.2));
 
 export function createFolds(model, rig, body) {
   const meshes = [], at = (n) => rig.bones.get(n).at, dir = V(), back = new THREE.Quaternion();
@@ -26,7 +27,7 @@ export function createFolds(model, rig, body) {
   return {
     meshes, amount,
     update() {
-      for (const k in range) for (const [i, s] of ['L', 'R'].entries()) amount[`${k}_${s}`] = clamp((measure[k](s, i) - range[k][0]) / (range[k][1] - range[k][0]), 0, MOST) ** CURVE[k];
+      for (const k in range) for (const [i, s] of ['L', 'R'].entries()) amount[`${k}_${s}`] = share(Math.max(0, (measure[k](s, i) - range[k][0]) / (range[k][1] - range[k][0])), CURVE[k]);
       for (const m of meshes) for (const n in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary[n]] = amount[n] ?? 0;
     },
   };

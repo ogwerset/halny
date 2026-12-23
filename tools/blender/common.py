@@ -1,5 +1,7 @@
 """Wspolne dla modeli: czysta scena, siatki z tablic, materialy, zapis GLB i liczenie trojkatow."""
+import json
 import os
+import struct
 import sys
 
 import bpy
@@ -75,12 +77,24 @@ def triangles(objects=None):
     return sum(len(arrays(o)[1]) for o in (objects or bpy.data.objects) if o.type == 'MESH')
 
 
+KIND, WIDE = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+
+
+def read_glb(path):
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]
+    return json.loads(raw[20:20 + n]), bytearray(raw[28 + n:])
+
+
+def write_glb(path, j, data):
+    j['buffers'] = [{'byteLength': len(data)}]
+    text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); data = bytes(data) + b'\0' * (-len(data) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(data)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(data), b'BIN\0') + data)
+
+
 def slim(path):
     """Zmniejsza zapisany GLB bez dodatkowego dekodera: wagi i kolory w jednym bajcie, bez najmniejszych poprawek w faldach."""
-    import json
-    import struct
-    kind, wide = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); data = raw[28 + n:]
+    kind, wide = KIND, WIDE; j, data = read_glb(path)
     out, views = bytearray(), []
 
     def take(view, offset, dtype, count, width):
@@ -113,10 +127,7 @@ def slim(path):
                 full = 1 if d is np.float32 else 65535; x = np.round(x / full * 255).astype(np.uint8); x = x if w == 4 else np.concatenate([x, np.full((len(x), 1), 255, np.uint8)], 1)
                 a.update(componentType=5121, normalized=True, type='VEC4'); a.pop('min', 0); a.pop('max', 0)
             a['bufferView'] = put(x, 34963 if what == 'index' else 34962 if what and not what.startswith('fald') else None)
-    j['bufferViews'], j['buffers'] = views, [{'byteLength': len(out)}]
-    text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); out += b'\0' * (-len(out) % 4)
-    with open(path, 'wb') as f:
-        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(out)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(out), b'BIN\0') + out)
+    j['bufferViews'] = views; write_glb(path, j, out)
     print(f'po odchudzeniu: {os.path.getsize(path) / 1e6:.2f} MB', file=sys.stderr)
 
 

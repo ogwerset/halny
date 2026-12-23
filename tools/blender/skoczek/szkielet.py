@@ -101,7 +101,9 @@ def suit_weights(v):
         line = .915 + .32 * (ys - .09) + np.clip(-x, 0, .1) * -.35
         # z tylu przejscie szersze, zeby posladek sie nie zapadal, a z boku jeszcze szersze: przy osi biodra material skrecalby sie w wir
         wide = 1 + .55 * np.clip(-x / .08, 0, 1) + 1.1 * step(ys, .095, .165)
-        leg = step(ys, -.035, .035) * (1 - step(z, line - .085 * wide, line + .075 * wide)) * (1 - arm)   # w kroku obie nogi po polowie
+        # w kroku obie nogi po polowie; przejscie tak szerokie, jak material miedzy udami, bo w V nogi rozchodza sie tam o 10 cm. Nizej nogawki sa osobne
+        fork = .035 + .06 * step(z, .64, .74)
+        leg = step(ys, -fork, fork) * (1 - step(z, line - .085 * wide, line + .075 * wide)) * (1 - arm)
         shin = 1 - step(z, KNEE[2] - .06, KNEE[2] + .06)
         foot = cuff(z)
         out['thigh' + side] = leg * (1 - shin)

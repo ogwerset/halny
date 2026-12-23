@@ -155,11 +155,23 @@ def settle(name, rounds=700):
             away = x[:, None] - body[under]; dist = np.einsum('nkc,nkc->nk', away, away); pick = np.argpartition(dist, 3, 1)[:, :3]; at = np.take_along_axis(under, pick, 1)
             deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
             side = out[at].mean(1); x[hit] += (side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6))[hit] * np.minimum(deep[hit], .01)[:, None]
+    return x
+
+
+def tidy(name, x, a, links):
+    """Miejsca, w ktorych kosci skrecaja material tak mocno, ze petla sama sie nie rozplata. Prawdziwy zeslizguje sie, wiec sa wyrownane."""
+    px, py, pz = a[:, 0], np.abs(a[:, 1]), a[:, 2]
+    # krok z przodu: nogi rozchodza sie w V, a miedzy nimi kosci zmieniaja sie na kilku centymetrach
+    fork = (1 - step(py, .05, .1)) * step(pz, .58, .64) * (1 - step(pz, .88, .98)) * step(px, -.03, .02)
+    x = czlowiek.relax(x, links, fork * .5, 220)
     if name == 'dojazd':
-        # przy osi biodra material skreca sie w wir, bo kosci obracaja go o ponad 100 stopni w jednym punkcie; prawdziwy zeslizguje sie, wiec to miejsce jest wyrownane
-        px, py, pz = a[:, 0], np.abs(a[:, 1]), a[:, 2]
+        # bok biodra: tu obrot o ponad 100 stopni schodzi sie w jednym punkcie i robi wir
         side = step(py, .09, .14) * step(pz, .74, .84) * (1 - step(pz, 1.06, 1.15)) * step(px, -.12, -.05)
-        x = czlowiek.relax(x, threads(b, n)[0], side * .5, 160)
+        x = czlowiek.relax(x, links, side * .5, 420)
+        # pod posladkiem zostaje jedna plytka falda zamiast glebokiej bruzdy, a z boku kolana nie ma rogu
+        seat = step(-px, .0, .04) * (1 - step(py, .15, .19)) * step(pz, .60, .68) * (1 - step(pz, .92, 1.0))
+        knee = step(py, .12, .15) * step(pz, .42, .47) * (1 - step(pz, .60, .66))
+        x = czlowiek.relax(x, links, np.maximum(seat, knee) * .5, 90)
     return x
 
 
@@ -168,9 +180,9 @@ def back(name, x, a, ws):
     M, t = blend(ws, bones(name), len(a))
     d = x - np.einsum('nij,nj->ni', M, a) - t
     # w ostrym zgieciu wagi prawie sie znosza, wiec odwrotnosc jest tlumiona, a poprawka ograniczona
-    MT = np.swapaxes(M, 1, 2); d = np.linalg.solve(MT @ M + np.eye(3) * .003, np.einsum('nij,nj->ni', MT, d)[..., None])[..., 0]
+    MT = np.swapaxes(M, 1, 2); d = np.linalg.solve(MT @ M + np.eye(3) * .001, np.einsum('nij,nj->ni', MT, d)[..., None])[..., 0]
     size = np.linalg.norm(d, axis=1, keepdims=True)
-    return d * np.minimum(1, .16 / np.maximum(size, 1e-9))
+    return d * np.minimum(1, .3 / np.maximum(size, 1e-9))
 
 
 def split_up(a, lot, crouch, spread):
@@ -193,12 +205,14 @@ if __name__ == '__main__':
     if '--kroj' in sys.argv or not os.path.exists(TEMP):
         v, f, wb, a, b, ws = cut_out()
         np.savez(TEMP, v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()})
-    jobs = [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
+    # --wygladz: samo wyrownanie i zapis, z polozen z poprzedniego ukladania
+    jobs = [] if '--wygladz' in sys.argv else [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
     if any([j.wait() for j in jobs]): sys.exit('ukladanie materialu padlo')
     d = np.load(TEMP); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}
     links, all_ = threads(b, len(a))[0], np.full(len(a), .5)
-    done = {n: czlowiek.relax(back(n, np.load(f'{TEMP}.{n}.npy'), a, ws), links, all_, 3) for n in POSES}
+    laid = {n: tidy(n, np.load(f'{TEMP}.{n}.npy'), a, links) for n in POSES}
+    done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, all_, 3) for n in POSES}
     parts = split_up(a, *[done[n] for n in POSES])
     np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
-    for n in POSES: print(n, 'blad po powrocie (mm):', (np.linalg.norm(bend(a + done[n], ws, bones(n)) - np.load(f'{TEMP}.{n}.npy'), axis=1) * 1000).round(1)[[0]], 'sredni', round(float((np.linalg.norm(bend(a + done[n], ws, bones(n)) - np.load(f'{TEMP}.{n}.npy'), axis=1) * 1000).mean()), 2))
+    for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(bend(a + done[n], ws, bones(n)) - laid[n], axis=1).mean()) * 1000, 2))
     print(os.path.getsize(OUT) // 1000, 'kB')

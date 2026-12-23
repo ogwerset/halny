@@ -15,6 +15,7 @@ import common
 import czlowiek
 import glowa
 import krawiec
+import normalne
 import sprzet
 import szkielet
 import twarz
@@ -154,4 +155,4 @@ for o, tint in objects:
     if callable(tint): common.set_color(o, tint(v - UP) * seen[:, None])
     else: common.set_color(o, seen * (1 if tint is None else tint))
 out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))
-common.export(out); common.slim(out)
+common.export(out); normalne.fix(out); common.slim(out)
