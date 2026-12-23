@@ -1,22 +1,29 @@
 // Drzewa i ludzie jako obrazy zwrocone do kamery: jedno wywolanie rysowania na cala grupe, oswietlone masztami.
 import * as THREE from 'three';
 
+const BLEND = 0.4; // jaka czesc kata miedzy dwoma obrazami zajmuje przejscie
+const REST = 2.5, TURN = 0.996; // o ile m albo cosinus obrotu kamera musi sie ruszyc, zeby ulozyc drzewa od nowa
+const SHELVES = 512, SHELF = 1.6; // przegrodki sortowania i ile m odleglosci ma jedna
+
 const VERTEX = (masts, rows, cols) => /* glsl */`
   attribute vec4 spot, kind; // spot = x, y, z, obrot; kind = wiersz, skala, odbicie, jasnosc
   uniform vec2 uSize[${rows}]; uniform float uTime, uJump;
-  varying vec2 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone;
+  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix;
   ${masts.glsl}
   void main(){
     vec2 size = uSize[int(kind.x + .5)] * kind.y;
     vec3 away = cameraPosition - spot.xyz, side = normalize(vec3(away.z, 0., -away.x));
     #ifdef PEOPLE
-      float col = floor(mod(spot.w * 7.3, ${cols}.));
+      float col = floor(mod(spot.w * 7.3, ${cols}.)), next = col; vMix = 0.;
       vec3 lift = vec3(0., abs(sin(uTime * 7. + spot.w * 5.)) * uJump * step(.35, fract(spot.w * 3.7)), 0.);
     #else
-      float col = floor(mod((spot.w - atan(away.z, away.x)) / 6.28318 * ${cols}. + .5, ${cols}.)); // strona drzewa zwrocona do kamery
+      // strona drzewa zwrocona do kamery; w polowie drogi do nastepnej oba obrazy przechodza jeden w drugi
+      float turn = mod((spot.w - atan(away.z, away.x)) / 6.28318 * ${cols}., ${cols}.), col = floor(turn), next = mod(col + 1., ${cols}.);
+      vMix = smoothstep(${(0.5 - 0.5 * BLEND).toFixed(3)}, ${(0.5 + 0.5 * BLEND).toFixed(3)}, turn - col);
       vec3 lift = vec3(0., -.015 * size.y, 0.);
     #endif
-    vUv = (vec2(col, ${rows - 1}. - kind.x) + clamp(vec2(position.x * kind.z + .5, position.y), .004, .996)) / vec2(${cols}., ${rows}.);
+    vec2 cell = vec2(0., ${rows - 1}. - kind.x) + clamp(vec2(position.x * kind.z + .5, position.y), .004, .996), grid = vec2(${cols}., ${rows}.);
+    vUv = vec4((cell + vec2(col, 0.)) / grid, (cell + vec2(next, 0.)) / grid);
     vec3 p = spot.xyz + side * position.x * size.x + vec3(0., position.y * size.y, 0.) + lift;
     mastLight(p, vL, vCL, vR, vCR);
     vSide = side * kind.z; vTone = kind.w; vPos = p;
@@ -24,16 +31,19 @@ const VERTEX = (masts, rows, cols) => /* glsl */`
   }`;
 const FRAGMENT = /* glsl */`
   uniform sampler2D tColor, tNormal; uniform vec3 uAmbient;
-  varying vec2 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone;
+  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix;
   void main(){
-    vec4 c = texture2D(tColor, vUv);
+    vec4 c = vec4(0.);
+    if (vMix < .998) { c = texture2D(tColor, vUv.xy); c.rgb *= c.a; c *= 1. - vMix; }
+    if (vMix > .002) { vec4 k = texture2D(tColor, vUv.zw); k.rgb *= k.a; c += k * vMix; }
+    c.rgb /= max(c.a, 1e-3);
     float a = c.a * 1.25;
     #ifdef SOFT
       a = clamp((a - .42) / max(fwidth(a), .08) + .5, 0., 1.); if (a < .03) discard;
     #else
       if (a < .5) discard;
     #endif
-    vec3 n = texture2D(tNormal, vUv).xyz; float ao = n.z; n.xy = n.xy * 2. - 1.;
+    vec3 n = texture2D(tNormal, vMix < .5 ? vUv.xy : vUv.zw).xyz; float ao = n.z; n.xy = n.xy * 2. - 1.;
     vec3 face = normalize(cross(vSide, vec3(0., 1., 0.))), toEye = cameraPosition - vPos; if (dot(face, toEye) < 0.) face = -face;
     vec3 N = normalize(vSide * n.x + vec3(0., n.y, 0.) + face * sqrt(max(.02, 1. - dot(n.xy, n.xy))));
     // galezie i tkanina rozpraszaja swiatlo, wiec cien jest owiniety wokol bryly
@@ -46,7 +56,8 @@ const FRAGMENT = /* glsl */`
 export function sprites({ masts, spots, kinds, sizes, cols, color, normal, people = false, ambient = [0.11, 0.115, 0.125] }) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
-  g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4)); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4));
+  const spot = new THREE.InstancedBufferAttribute(new Float32Array(spots), 4), kind = new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4);
+  g.setAttribute('spot', spot); g.setAttribute('kind', kind);
   g.instanceCount = spots.length / 4;
   const uniforms = { ...masts.uniforms, uSize: { value: sizes.map((s) => new THREE.Vector2(s.width, s.height)) }, uTime: { value: 0 }, uJump: { value: 0 }, uAmbient: { value: new THREE.Vector3(...ambient) }, tColor: color, tNormal: normal };
   const material = new THREE.ShaderMaterial({
@@ -56,8 +67,34 @@ export function sprites({ masts, spots, kinds, sizes, cols, color, normal, peopl
   });
   const object = new THREE.Mesh(g, material);
   object.frustumCulled = false;
+  // od najblizszych do najdalszych, a za kamera wcale: karta nie maluje wtedy drzew, ktore i tak zasloni nastepne
+  const n = spots.length / 4, shelf = new Uint16Array(n), starts = new Uint32Array(SHELVES + 1), eye = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), ahead = new THREE.Vector3();
+  let sorted = -1;
+  function sort(camera, limit = n) {
+    if (!camera) { sorted = -1; return; }
+    camera.getWorldDirection(ahead);
+    const { x: ex, y: ey, z: ez } = camera.position;
+    if (sorted === limit && Math.hypot(ex - eye.x, ey - eye.y, ez - eye.z) < REST && ahead.dot(look) > TURN) return;
+    eye.copy(camera.position); look.copy(ahead); sorted = limit;
+    starts.fill(0);
+    for (let i = 0; i < limit; i++) {
+      const dx = spots[i * 4] - ex, dy = spots[i * 4 + 1] - ey, dz = spots[i * 4 + 2] - ez;
+      if (dx * ahead.x + dy * ahead.y + dz * ahead.z < -30) { shelf[i] = SHELVES; continue; } // zapas na wysokosc drzewa i szybki obrot
+      starts[(shelf[i] = Math.min(SHELVES - 1, (Math.hypot(dx, dz) / SHELF) | 0)) + 1]++;
+    }
+    for (let k = 1; k <= SHELVES; k++) starts[k] += starts[k - 1];
+    const kept = starts[SHELVES], a = spot.array, b = kind.array;
+    for (let i = 0; i < limit; i++) {
+      if (shelf[i] === SHELVES) continue;
+      const to = starts[shelf[i]]++ * 4, from = i * 4;
+      for (let k = 0; k < 4; k++) { a[to + k] = spots[from + k]; b[to + k] = kinds[from + k]; }
+    }
+    for (const at of [spot, kind]) { at.clearUpdateRanges(); at.addUpdateRange(0, kept * 4); at.needsUpdate = true; }
+    g.instanceCount = kept;
+  }
+  if (!people) spot.setUsage(THREE.DynamicDrawUsage), kind.setUsage(THREE.DynamicDrawUsage);
   return {
-    object, uniforms, geometry: g,
+    object, uniforms, geometry: g, sort,
     /** low nie ma wygladzania krawedzi, wiec polprzezroczyste piksele trzeba odciac. */
     setQuality(q) { material.alphaToCoverage = q !== 'low'; if (q === 'low') delete material.defines.SOFT; else material.defines.SOFT = 1; material.needsUpdate = true; },
   };

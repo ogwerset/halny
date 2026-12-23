@@ -3,7 +3,7 @@ import { DEFAULT_WIND, DEFAULT_WILD, cleanWind } from '../core/wind.js';
 import { BASE_ASSIST } from '../core/tuning.js';
 const KEY = 'halny-save-v1';
 const VERSION = 2, OLD_ASSIST = 0.35;
-const BASE = { v: VERSION, name: 'Ty', suit: '#ff6a3d', trim: '#16324f', assist: BASE_ASSIST, hints: true, camera: 0, zoom: {}, hill: 'krucza-gran', best: {}, cup: null, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
+const BASE = { v: VERSION, name: 'Ty', suit: '#ff6a3d', trim: '#16324f', assist: BASE_ASSIST, hints: true, quality: 'auto', step: null, camera: 0, zoom: {}, hill: 'krucza-gran', best: {}, cup: null, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
 
 /** Rekordy z chorym wiatrem trzymamy osobno, zwyklych nic nie rusza. */
 export const recordKey = (hillId, wild) => (wild ? `${hillId}:chory` : hillId);

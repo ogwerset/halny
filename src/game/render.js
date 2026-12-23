@@ -1,27 +1,50 @@
 // Renderer i poziomy jakosci. Sceny z userData.post ida przez post.js, reszta prosto na ekran.
 import * as THREE from 'three';
 import { createPost } from './post.js';
+import { START, STEPS, ratioFor } from './quality.js';
 
-const SCALE = { low: 0.75, medium: 1, high: Math.min(devicePixelRatio, 1.75) };
+const COPY = { vertexShader: 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 uv0; uniform sampler2D src; void main(){ gl_FragColor = texture2D(src, uv0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' };
 
 export function createRender(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // wygladzanie krawedzi robimy w swoim obrazie, wiec samo okno go nie potrzebuje
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.setPixelRatio(SCALE.high);
   renderer.info.autoReset = false; // jedna klatka to kilka przejsc, licznik ma objac wszystkie
-  const post = createPost(renderer);
+  const post = createPost(renderer), size = new THREE.Vector2(), flat = new THREE.Camera(), stage = new THREE.Scene();
+  const copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...COPY, uniforms: { src: { value: null } }, depthTest: false, depthWrite: false }));
+  copy.frustumCulled = false; stage.add(copy);
+  let step = START, plain = null;
+  /** Skocznie bez obrobki obrazu: wygladzony obraz posredni, a potem ta sama krzywa barw co zawsze. */
+  function simple(scene, camera) {
+    const samples = post.level.samples;
+    renderer.getDrawingBufferSize(size);
+    if (!plain || plain.width !== size.x || plain.height !== size.y || plain.samples !== samples) { plain?.dispose(); plain = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples }); }
+    renderer.setRenderTarget(plain); renderer.render(scene, camera);
+    copy.material.uniforms.src.value = plain.texture; renderer.setRenderTarget(null); renderer.render(stage, flat);
+  }
   return {
-    renderer,
-    setQuality(q) { renderer.setPixelRatio(SCALE[q]); post.setQuality(q); },
-    resize(w, h) { renderer.setSize(w, h, false); },
+    renderer, post,
+    get step() { return step; },
+    /** Szczebel z quality.js. -> czy zmienil sie takze wyglad, a nie sama liczba pikseli */
+    setStep(n) { const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
+    resize(w, h) { renderer.setPixelRatio(ratioFor(step, w, h, devicePixelRatio)); renderer.setSize(w, h, false); },
+    /** Ile naprawde trwa ta klatka na karcie: czekamy, az ja skonczy. */
+    timed(scene, camera) { const t = performance.now(), gl = renderer.getContext(); this.render(scene, camera, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t; },
     /** Wolane w kazdej klatce przed render(): post pamieta poprzednie polozenie kamery. cut: kamera przeskoczyla. */
     follow(camera, cut) { if (cut) post.cut(); post.follow(camera); },
     render(scene, camera, dt) {
       renderer.info.reset();
-      if (scene.userData.post) post.render(scene, camera, scene.userData.post); else renderer.render(scene, camera);
+      if (scene.userData.post) post.render(scene, camera, scene.userData.post); else simple(scene, camera);
+    },
+    /** Rysuje raz wszystko, takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
+    warm(scene, camera) {
+      const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }), changed = [];
+      scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; changed.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      renderer.setRenderTarget(small); renderer.render(scene, camera); renderer.setRenderTarget(null); small.dispose();
+      for (const [o, visible, culled] of changed) { o.visible = visible; o.frustumCulled = culled; }
     },
     info() {
       const { render, memory } = renderer.info;

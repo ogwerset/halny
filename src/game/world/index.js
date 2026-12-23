@@ -25,15 +25,17 @@ import { lit, plain } from './night/lit.js';
 // Las, publicznosc i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu
 const PARTS = [createSky, createLights, createSnow, createHillBuild, createForest, createCrowd, createStadium, createMountains];
 const NIGHT = [createNightSky, createNightLight, createNightSnow, createNightInrun, createNightArena, createNightForest, createNightPeople, createNightMountains];
+/** Nazwy dla pomiaru, bo w zbudowanej grze nazwy funkcji sa skrocone. */
+const NAMES = new Map([[createNightSnow, 'śnieg'], [createNightInrun, 'rozbieg'], [createNightArena, 'stadion'], [createNightForest, 'las'], [createNightPeople, 'ludzie'], [createNightMountains, 'góry']]);
 
 export function createWorld(hill, theme, assets, quality = 'high') {
   const night = theme.look === 'night', scene = new THREE.Scene(), anchors = createAnchors(hill, theme.look);
   const ctx = { hill, theme, assets, anchors, ground, rng: createRng(hill.K * 7919), quality, scene };
   if (night) ctx.masts = createMasts(ctx);
-  const parts = (night ? NIGHT : PARTS).map((create) => create(ctx));
+  const parts = (night ? NIGHT : PARTS).map((create) => Object.assign(create(ctx), { name: NAMES.get(create) }));
   scene.add(...parts.map((p) => p.object));
   return {
-    scene, anchors,
+    scene, anchors, parts,
     /** Spelnia sie, gdy wszystkie pliki sa wczytane. Wczesniej scena dziala na jednolitych kolorach. */
     ready: Promise.all(parts.map((p) => p.ready)),
     /** Dopasowuje materialy skoczka do swiatla tej sceny. */

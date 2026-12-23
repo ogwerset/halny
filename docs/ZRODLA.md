@@ -89,7 +89,7 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 
 | Katalog | Skąd | Licencja |
 |---|---|---|
-| `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | CC0 |
+| `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial). Ratrak i ślady nart własne, liczone w `tools/snieg.py` | CC0 i własna |
 | `skocznia` | Poly Haven: [concrete_wall_006](https://polyhaven.com/a/concrete_wall_006), [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02), [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | CC0 |
 | `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
 | `skoczek` | ciało, twarz i dłonie: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, autor Dan Ulrich. Kombinezon i sprzęt własne | CC0 i własna |

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp } from '../../../core/hill.js';
 
 const HEAD = 29, INRUN_HEAD = 15; // m nad terenem
-const COOL = new THREE.Color(0.9, 1, 0.985), WARM = new THREE.Color(1.22, 0.85, 0.72);
+const COOL = new THREE.Color(0.945, 1, 1), WARM = new THREE.Color(1.09, 0.93, 0.83);
 const SNOW_LEVEL = 3.5; // natezenie na srodku zeskoku, od ktorego liczy sie cala ekspozycja
 const DRONE = { x: -14, y: 44, z: 12 }; // skad swieci reflektor, ktory leci nad skoczkiem poza zasiegiem masztow
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

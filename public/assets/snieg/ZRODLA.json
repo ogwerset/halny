@@ -22,5 +22,14 @@
     "pochodzenie": "https://polyhaven.com/a/snow_field_aerial",
     "licencja": "CC0 1.0",
     "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "ratrak.webp",
+      "slady.webp"
+    ],
+    "pochodzenie": "własne, policzone skryptem tools/snieg.py",
+    "licencja": "własne",
+    "narzedzie": "tools/snieg.py"
   }
 ]

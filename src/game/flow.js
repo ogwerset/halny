@@ -25,7 +25,8 @@ const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracz
 const BIB = 47; // numer na plastronie poza konkursem
 const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
 
-export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch }) {
+/** quality: { changed(), measure() }: gracz zmienil jakosc obrazu albo chce ja zmierzyc. */
+export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture }) {
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
   let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0;
@@ -253,6 +254,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     act,
     /** Trening na danej skoczni, z pominieciem menu: dla pomiaru i narzedzi. */
     trainOn(id) { setHill(hillById(id)); train(); },
+    /** Menu ze skocznia z zapisu, po pomiarze. */
+    home() { setHill(hillById(save.hill)); menu(); },
     setQuality(q) { quality = q; world.setQuality(q); fx.setQuality(q); },
     /** To samo ziarno wiatru i konkursu przy kazdym uruchomieniu; null przywraca losowanie. */
     setSeed(n) { fixedSeed = n; if (n !== null) seed = n; },

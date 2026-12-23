@@ -14,7 +14,7 @@ export const CAMERAS = [
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
     const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), 0);
     const away = pos.distanceTo(look), fov = tv[i].size ? (360 / Math.PI) * Math.atan(tv[i].size / 2 / away) : clamp(760 / away, 9, 46);
-    return { pos, look, fov, fixed: true, track: close, iris: tv[i].iris, cut: `t${i}` };
+    return { pos, look, fov, fixed: true, track: close, iris: lerp(tv[i].iris, tv[i].edge ?? tv[i].iris, clamp((f.x + 34) / 28, 0, 1)), cut: `t${i}` };
   } },
   { id: 'visor', name: 'Oczami skoczka', stiff: 30, view(f, h, anchors, head) {
     const [dx, dy] = dirOf(f);

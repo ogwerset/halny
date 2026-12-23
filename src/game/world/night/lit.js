@@ -23,6 +23,7 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 ${source.slice(to)}`;
 
+const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 const base = new THREE.MeshStandardMaterial();
 /** Cofa lit(): ten sam skoczek jezdzi po skoczniach w roznym swietle. */
 export function plain(material) {
@@ -33,29 +34,31 @@ export function plain(material) {
 /**
  * Przerabia material na nocny. options:
  * uniforms, head (deklaracje i funkcje), color / normal / rough (kod po odpowiednim kroku), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
+ * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
-export function lit(material, masts, { uniforms = {}, vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false } = {}) {
-  const key = `noc|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${head.length}`;
+export function lit(material, masts, { uniforms = {}, vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
+  const key = `noc|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}`;
   material.needsUpdate = true;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, masts.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld, vWorldN;\n')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}${masts.glsl}` : ''}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 wp = vec4(transformed, 1.);
         #ifdef USE_INSTANCING
           wp = instanceMatrix * wp;
         #endif
         vWorld = (modelMatrix * wp).xyz; vWorldN = inverseTransformDirection(transformedNormal, viewMatrix);
+        ${soft ? 'mastLight(vWorld, vdL, vcL, vdR, vcR);' : ''}
         ${vertex}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${masts.glsl}\n${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? SOFT : masts.glsl}\n${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
-      .replace('#include <lights_fragment_begin>', LIGHTS.replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade))
+      .replace('#include <lights_fragment_begin>', LIGHTS.replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
       // odbite od sniegu swiatlo jest tylko tam, gdzie dochodza maszty; w lesie i za trybunami zostaje noc
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         { float near = clamp((cL.g + cR.g) * .32, .04, 1.1); irradiance *= near; radiance *= max(near, .25); }`)

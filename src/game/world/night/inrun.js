@@ -1,7 +1,7 @@
 // Rozbieg: tory w lodzie, betonowe scianki z listwa swietlna, porecze, schody i konstrukcja. Na gorze domek startowy.
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
-import { batch, canvasTexture, extrude, runPoints, scanned } from './build.js';
+import { batch, canvasTexture, extrude, later, relief, runPoints, scanned } from './build.js';
 import { lit } from './lit.js';
 import { NOISE } from './snow.js';
 
@@ -12,7 +12,7 @@ const GLOW = /* glsl */`
   { // listwa swieci wzdluz calego rozbiegu, wiec natezenie maleje jak 1/odleglosc
     vec2 d = vec2(${LED.z.toFixed(2)} - vWorld.z, LEDUP); float r = length(d) + .05;
     float facing = max(dot(normalize(vWorldN), normalize(vec3(0., d.y, d.x))), 0.);
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.12, .9, .79) * .27 * facing / r;
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, .95, .87) * .25 * facing / r;
   }`;
 
 export function createNightInrun({ hill, anchors, ground, masts, assets }) {
@@ -27,14 +27,12 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts, { glow: glowAt('.4') });
 
   // snieg na rozbiegu: ubity, przy sciankach nawiany, miedzy torami grzbiet
-  const snow = lit(new THREE.MeshStandardMaterial({ color: 0xf8f4f0, roughness: 0.78, side: THREE.DoubleSide }), masts, {
-    head: `${NOISE}
-      float bump(vec2 p, float w){ return .010 * noise(vec2(p.x * .5, p.y * 7.)) * wide(.2, w) + .006 * noise(p * vec2(6., 16.)) * wide(.1, w) + .016 * noise(p * vec2(.4, 2.2)); }`,
-    color: `vec2 ip = vWorld.xz; float iw = max(length(dFdx(ip)), length(dFdy(ip))); float ie = max(.006, iw); float b0 = bump(ip, iw);
-      vec2 is = vec2(bump(ip + vec2(ie, 0.), iw) - b0, bump(ip + vec2(0., ie), iw) - b0) / ie;
-      diffuseColor.rgb *= .93 + .1 * noise(vec2(ip.x * .3, ip.y * 5.)) - .05 * noise(ip * vec2(3., 11.));
-      // slady przy torach: ziarnisty, ciemniejszy lod
-      diffuseColor.rgb *= 1. - .10 * smoothstep(.34, .2, abs(ip.y));`,
+  const snow = lit(new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.78, side: THREE.DoubleSide }), masts, {
+    uniforms: { tRun: relief(assets, 'slady', [4, 4], 16, jobs), tGrain: later(assets.loadTexture('snieg/gladki-normal.webp', { srgb: false, repeat: 1 }), [128, 128, 255], jobs) }, soft: true,
+    head: 'uniform sampler2D tRun, tGrain;',
+    color: `vec2 ip = vWorld.xz; vec4 run = texture2D(tRun, ip / vec2(9., 4.)); vec2 fine = texture2D(tGrain, ip / 1.7).xy * 2. - 1.;
+      vec2 is = (run.xy - .5) * .6 + fine * .16;
+      diffuseColor.rgb *= .97 + .32 * (run.z - .5) + .05 * fine.x;`,
     normal: `{ vec3 N = normalize(vWorldN), T = normalize(vec3(N.y, -N.x, 0.)); normal = normalize((viewMatrix * vec4(normalize(N - T * is.x - vec3(0., 0., 1.) * is.y), 0.)).xyz); }`,
     glow: glowAt(LED.up.toFixed(2)),
     shade: `{ float up = .9; float tl = (${HALF} + vWorld.z) / max(-dL.z, 1e-3), tr = (${HALF} - vWorld.z) / max(dR.z, 1e-3); shadeL *= .25 + .75 * smoothstep(.7, 1.15, tl * (dL.y + dL.x * vWorldN.x / vWorldN.y)); shadeR *= .25 + .75 * smoothstep(.7, 1.15, tr * (dR.y + dR.x * vWorldN.x / vWorldN.y)); }`,
@@ -43,7 +41,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
   const bank = extrude(run, mound, snow), bankR = extrude(run, [...mound].reverse().map(([z, y]) => [-z, y]), snow), ridge = extrude(run, [[-a + h, top - 0.006], [-a + h + 0.02, top], [a - h - 0.02, top], [a - h, top - 0.006]], snow);
   // rowki: lod z polyskiem, dno ponizej sniegu
   const ice = lit(new THREE.MeshStandardMaterial({ color: 0xe9f1f7, roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
-    head: NOISE, color: 'diffuseColor.rgb *= .84 + .2 * noise(vec2(vWorld.x * 2., vWorld.z * 60.));', rough: 'roughnessFactor = .16 + .25 * noise(vec2(vWorld.x * 1.3, vWorld.z * 40.));', glow: glowAt(LED.up.toFixed(2)),
+    head: NOISE, color: 'diffuseColor.rgb *= .84 + .2 * noise(vec2(vWorld.x * 2., vWorld.z * 60.));', rough: 'roughnessFactor = .16 + .25 * noise(vec2(vWorld.x * 1.3, vWorld.z * 40.));', glow: glowAt(LED.up.toFixed(2)), soft: true,
   });
   const groove = (z) => extrude(run, [[z - h, top - 0.006], [z - h + 0.012, 0.002], [z + h - 0.012, 0.002], [z + h, top - 0.006]], ice);
   object.add(bank, bankR, ridge, groove(-a), groove(a));

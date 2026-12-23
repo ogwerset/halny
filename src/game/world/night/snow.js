@@ -1,77 +1,64 @@
 // Snieg pod masztami: ratrakowany zeskok z linia K i HS, slady nart, a poza bandami nieruszony snieg i sciolka w lesie.
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
-import { later } from './build.js';
+import { later, relief } from './build.js';
 import { lit } from './lit.js';
 
 const OUTSIDE = [0.35, 0.8, 1.4, 2.2, 3.4, 5, 7, 9.5, 12.5, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98, 118, 142, 170];
 
-/** Wspolne dla sniegu na zeskoku i na rozbiegu. */
+/** Losowosc dla betonu i lodu na rozbiegu. */
 export const NOISE = /* glsl */`
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
-  float wide(float size, float w){ return 1. - smoothstep(.22, .6, w / size); } // wygasza szczegol mniejszy od piksela
 `;
 
+// Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField; uniform vec4 uHill; uniform vec3 uLines;
-  ${NOISE}
-  vec2 gSlope = vec2(0.); float gTone = 1., gRough = .8, gGroom = 0., gHalf = 8.;
-  /** Wysokosc drobnych nierownosci zeskoku. p.x = wzdluz spadku, p.y = w poprzek. */
-  float ridge(vec2 p, float w){
-    float lane = p.y + .5 * noise(vec2(p.x * .018, 3.1));
-    float pass = abs(fract(lane / 4.3) - .5) * 4.3;                         // styk dwoch przejazdow ratraka
-    float s = .035 * exp(-pass * pass * 90.) * wide(.3, w);
-    s += .0065 * sin(lane * 96.7) * wide(.065, w);                          // sztruks
-    s += .020 * noise(vec2(p.x * .09, lane * 5.)) * wide(.4, w);            // smugi
-    s += .055 * noise(vec2(p.x * .035, lane * 1.3)) * wide(1.5, w);
-    s += .05 * noise(p * vec2(.22, .3)) + .012 * noise(p * vec2(1.6, 2.4)) * wide(.7, w);
-    // pary sladow po nartach, najgesciej na srodku i na wybiegu
-    float path = lane + .02 * p.x * (hash(vec2(floor(lane * .8), 5.)) - .5);
-    float t = noise(vec2(p.x * .012, path * 8.5));
-    s -= .03 * smoothstep(.70, .80, t) * exp(-p.y * p.y / 30.) * smoothstep(uHill.x * .55, uHill.x * .9, p.x) * wide(.2, w);
-    return s;
-  }
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks; uniform vec4 uHill; uniform vec3 uLines;
+  vec2 gSlope = vec2(0.); float gRough = .8, gGroom = 0., gHalf = 8.;
+  vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
 const COLOR = /* glsl */`
-  vec2 p = vWorld.xz; float w = max(length(dFdx(p)), length(dFdy(p))) * .7;
+  vec2 p = vWorld.xz, px = dFdx(p), py = dFdy(p); float w = max(length(px), length(py)) * .7;
   gHalf = mix(8., 17., smoothstep(0., uHill.y, p.x));
   float out_ = abs(p.y) - gHalf;
   gGroom = (1. - smoothstep(-.3, .25, out_)) * step(0., p.x);
-  vec2 gA = texture2D(tFine, p / 3.1).xy * 2. - 1., gB = texture2D(tSteps, p / 4.7).xy * 2. - 1., gC = texture2D(tFine, p.yx / 11.3).xy * 2. - 1.;
-  float field = texture2D(tField, p / 46.).r, field2 = texture2D(tField, p.yx / 13.).r;
-  // zeskok
-  float e = max(.012, w); float h0 = ridge(p, w);
-  vec2 slope = vec2(ridge(p + vec2(e, 0.), w) - h0, ridge(p + vec2(0., e), w) - h0) / e;
+  float field = texture2D(tField, p / 46.).r - .62, field2 = texture2D(tField, p.yx / 13.).r - .62;
+  vec2 grain = texture2D(tFine, p / 3.1).xy * 2. - 1., steps = texture2D(tSteps, p / 4.7).xy * 2. - 1.;
+  vec2 slope; vec3 snowColor;
+  // przejazdy ratraka: kazdy pas zaczyna kafel gdzie indziej, a co drugi jest odwrocony, bo maszyna wraca
+  float lane = p.y / 4.3 + .5, row = floor(lane), back = mod(row, 2.) * 2. - 1.; vec2 tile = vec2(back / 8.6, 1. / 4.3);
+  vec3 comb = relief(textureGrad(tGroomed, vec2(p.x * tile.x + fract(sin(row * 12.9898) * 437.58), lane), px * tile, py * tile)); comb.x *= back;
+  // slady nart: gesto na srodku zeskoku i na wybiegu, wyzej prawie wcale
+  float used = smoothstep(uHill.x * .5, uHill.x * .85, p.x) * exp(-p.y * p.y / 60.) * smoothstep(-.16, .10, field2 + field);
+  vec3 ski = relief(texture2D(tTracks, p / 8.));
+  // zryty snieg tam, gdzie sie laduje
   float land = smoothstep(uHill.x * .62, uHill.x * .9, p.x) * (1. - smoothstep(uHill.x * 1.2, uHill.x * 1.45, p.x)) * (1. - smoothstep(3., 9., abs(p.y)));
-  float churn = land * smoothstep(.35, .7, noise(p * .35)) * .8;            // zryty snieg tam, gdzie sie laduje
-  slope = slope * (1. - churn * .6) + gA * .10 + gB * (.05 + .5 * churn);
+  float churn = land * smoothstep(-.10, .12, field2);
+  slope = comb.xy * (1. - .75 * used) * (1. - churn * .7) + ski.xy * used + grain * .07 + steps * (.03 + .32 * churn);
+  float tone = .955 + .10 * field + .05 * field2 + .30 * comb.z * (1. - used) + .34 * ski.z * used - .05 * churn;
+  // pasy po kolejnych przejazdach maja lekko inny odcien, bo sztruks odbija swiatlo w dwie strony
+  tone += (.028 * back + .03 * (fract(sin(row * 78.233) * 43.758) - .5)) * smoothstep(0., .03, .5 - abs(lane - row - .5)) * (1. - .6 * used);
   // poza bandami: nieruszony, falisty snieg
-  vec2 wild = gC * .35 + gB * .45 * smoothstep(1.5, .2, out_) + (vec2(noise(p * .5 + 3.), noise(p * .5 + 9.)) - .5) * .5;
-  gSlope = mix(wild, slope, gGroom);
-  float streak = noise(vec2(p.x * .03, p.y * 2.2)) * .5 + noise(vec2(p.x * .1, p.y * 7.)) * .5 * wide(.3, w) + .25 * (1. - wide(.3, w));
-  gTone = mix(.92 + .12 * (field - .6), .90 + .13 * (streak - .5) + .10 * (field - .62) + .06 * (field2 - .62), gGroom);
-  gTone = mix(gTone, gTone * (1. + 1.7 * (h0 - .062)), gGroom);              // zaglebienia sa ciemniejsze, bo swiatlo idzie z obu stron naraz
-  gTone *= 1. - .10 * churn;
-  // krawedzie gasienic ratraka: waskie jasne walki wzdluz spadku, a miedzy nimi pasy o roznym odcieniu
-  float lane = p.y + .5 * noise(vec2(p.x * .018, 3.1)), pass = fract(lane / 1.43), rim = abs(pass - .5) * 1.43;
-  gTone += gGroom * (1. - churn) * (.10 * smoothstep(.075 + w, .02, rim) * (.25 + .75 * noise(vec2(p.x * .12, floor(lane / 1.43) * 3.7))) * wide(.5, w) + .07 * (hash(vec2(floor(lane / 1.43 + .5), 7.)) - .5));
-  gTone *= 1. - .35 * exp(-max(out_, 0.) * 1.6) * (1. - gGroom) * step(0., p.x) * .6;
+  if (gGroom < 1.) {
+    vec2 far = texture2D(tFine, p.yx / 11.3).xy * 2. - 1.;
+    slope = mix(far * .4 + steps * .45 * smoothstep(1.5, .2, out_) + grain * .1, slope, gGroom);
+    tone = mix((.92 + .12 * field) * (1. - .2 * exp(-max(out_, 0.) * 1.6) * step(0., p.x)), tone, gGroom);
+  }
+  gSlope = slope;
+  snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka
-  float woods = smoothstep(7., 20., out_ + 5. * noise(p * .13)) * smoothstep(.32, .62, field2 * .45 + noise(p * .8) * .6);
-  vec3 snowColor = mix(vec3(.93, .945, .96), vec3(.975, .985, 1.), noise(p * .07)) * gTone;
+  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2);
   snowColor = mix(snowColor, vec3(.10, .095, .085), woods * .55);
-  // linie z barwnika: K czerwona, HS zielona, co 10 m cienka niebieska przy brzegach
-  float line = 0.; vec3 dye = vec3(0.);
-  float grainy = .62 + .38 * noise(p * vec2(9., 5.));
-  float edge = gGroom * smoothstep(gHalf - .4, gHalf - .9, abs(p.y));
+  // linie z barwnika: K czerwona, HS zielona
+  float grainy = clamp(.8 + 1.6 * comb.z + .8 * grain.x, .3, 1.), edge = gGroom * smoothstep(gHalf - .4, gHalf - .9, abs(p.y));
   float k = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.x)), hs = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.y));
   snowColor = mix(snowColor, vec3(.55, .035, .045), k * edge * grainy * .86);
   snowColor = mix(snowColor, vec3(.03, .30, .12), hs * edge * grainy * .86);
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
   snowColor *= mix(1., .1, veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
-  gRough = mix(.92, mix(.62, .8, field2), gGroom);
+  gRough = mix(.92, .74, gGroom);
   diffuseColor.rgb *= snowColor;
 `;
 const NORMAL = /* glsl */`
@@ -112,9 +99,10 @@ export function createNightSnow({ hill, ground, masts, assets }) {
   const material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
     uniforms: {
       tFine: later(load('gladki-normal'), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal'), [128, 128, 255], jobs), tField: later(load('pole'), [158, 158, 158], jobs),
+      tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs),
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector3(hill.xAt(hill.K), hill.xAt(hill.HS), 0) },
     },
-    head: HEAD, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE,
+    head: HEAD, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true;

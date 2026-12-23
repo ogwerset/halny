@@ -68,8 +68,10 @@ const FINAL = (masts) => /* glsl */`
       float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
       if (reach > .7 || off > .6) {
         vec3 s = vec3(0.); float n = 0.; bool far = max(reach, off * 2.) > 7.;
+        int count = clamp(int(max(reach, off * 3.) * .45) + 4, 5, BLUR); // krotka smuga nie potrzebuje wszystkich probek
         for (int i = 0; i < BLUR; i++) {
-          float t = (float(i) + grain) / float(BLUR), a = (float(i) + grain) * 2.39996;
+          if (i >= count) break;
+          float t = (float(i) + grain) / float(count), a = (float(i) + grain) * 2.39996;
           vec2 at = uv0 + v * (t - .5) + vec2(cos(a), sin(a)) * sqrt(t) * off / size;
           if (far) { vec4 k = texture2D(soft, at); s += k.rgb + 1e-4 * sharp.rgb; n += k.a + 1e-4; }
           else { vec4 k = texture2D(src, at); float w = clamp(k.a, 0., 1.) + 1e-4; s += min(k.rgb, vec3(12.)) * w; n += w; }
@@ -110,7 +112,7 @@ export function createPost(renderer) {
   const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let main = null, behind = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let name = 'high', main = null, behind = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
   function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = null; downs = []; ups = []; }
   function build(w, h) {
@@ -123,7 +125,8 @@ export function createPost(renderer) {
   function draw(material, to) { quad.material = material; renderer.setRenderTarget(to); renderer.render(stage, flat); }
 
   return {
-    setQuality(name) { q = QUALITY[name]; free(); final?.dispose(); final = null; },
+    get name() { return name; },
+    setQuality(next) { name = next; q = QUALITY[name]; free(); final?.dispose(); final = null; },
     /** Kazda klatka gry, takze ta, ktorej nie rysujemy: rozmycie potrzebuje polozenia kamery z poprzedniej. */
     follow(camera) {
       camera.updateMatrixWorld();
@@ -132,9 +135,12 @@ export function createPost(renderer) {
       seed = (seed + 7.13) % 97;
     },
     cut() { fresh = true; },
+    get level() { return q; },
+    /** Do pomiaru: nadpisuje pola poziomu jakosci, np. { blur: 0 }. */
+    tune(part) { q = { ...q, ...part }; free(); final?.dispose(); final = null; },
+    aim() { renderer.getDrawingBufferSize(size); if (!main || main.width !== size.x || main.height !== size.y) build(size.x, size.y); renderer.setRenderTarget(main); },
     render(scene, camera, look) {
-      renderer.getDrawingBufferSize(size);
-      if (!main || main.width !== size.x || main.height !== size.y) build(size.x, size.y);
+      this.aim();
       if (!final || shown !== look) {
         final?.dispose(); shown = look;
         final = shader(FINAL(look.masts), {
@@ -143,7 +149,7 @@ export function createPost(renderer) {
           shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 }, mask: { value: 0 },
         }, { BLUR: q.blur, HAZE: q.haze });
       }
-      renderer.setRenderTarget(main); renderer.render(scene, camera);
+      renderer.render(scene, camera);
       if (behind) { back.uniforms.src.value = main.texture; back.uniforms.px.value.set(1 / size.x, 1 / size.y); draw(back, behind); }
       let from = main.texture;
       down.uniforms.first.value = 1;

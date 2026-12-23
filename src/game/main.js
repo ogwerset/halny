@@ -9,18 +9,36 @@ import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';
 import { createCameraRig } from './cameras.js';
+import { costs } from './koszty.js';
 import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createPerf, measureSave, measuring } from './perf.js';
+import { FIXED, START, STEPS, createGovernor, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
 
-const perfOn = measuring(), save = perfOn ? measureSave(load()) : load(), canvas = document.querySelector('#stage');
+const save = load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;
-const flow = createFlow({ canvas, save, store: () => { if (!perfOn) persist(save); }, ui, audio, rig, jumper, touch });
+/** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
+function setStep(n) { if (view.setStep(n)) flow.setQuality(STEPS[n].look); }
+let governor = null, perf = null;
+/** Wybor gracza: staly szczebel albo automat, ktory zaczyna tam, gdzie skonczyl ostatnio. */
+function chooseQuality() {
+  const fixed = FIXED[save.quality], full = ratioFor(STEPS.length - 1, innerWidth, innerHeight, devicePixelRatio);
+  const top = STEPS.findIndex((s, i) => s.look === 'high' && ratioFor(i, innerWidth, innerHeight, devicePixelRatio) >= full - 0.01); // wyzej na tym ekranie nic sie juz nie zmienia
+  governor = fixed === undefined ? createGovernor({ step: save.step ?? START, top, apply: (n) => { setStep(n); save.step = n; persist(save); } }) : null;
+  setStep(governor ? governor.step : fixed);
+}
+/** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */
+function measure() {
+  const kept = structuredClone(save);
+  Object.assign(save, measureSave(save)); governor = null; perf.start();
+  perf.end = () => { Object.assign(save, kept); chooseQuality(); flow.home(); };
+}
+const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
 
 /** Tlo menu: spokojny przelot nad wybrana skocznia. */
 function flyover(camera, hill, time) {
@@ -29,11 +47,11 @@ function flyover(camera, hill, time) {
   camera.fov = 52; camera.lookAt(hill.n * 0.36, hill.surface(hill.n * 0.45) + 6, 0); camera.updateProjectionMatrix();
 }
 
-const setQuality = (q) => { view.setQuality(q); resize(); flow.setQuality(q); };
-const perf = perfOn ? createPerf({ flow, view, setQuality }) : null;
+
+perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () => perf.end() });
 
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
-let time = 0, last = performance.now();
+let time = 0, last = performance.now(), ready = null;
 function tick(now) {
   requestAnimationFrame(tick);
   const delta = now - last, dt = Math.min(0.1, delta / 1000), began = performance.now(); last = now; time += dt;
@@ -58,7 +76,10 @@ function tick(now) {
   view.follow(camera, rig.cut);
   const js = performance.now() - began;
   view.render(world.scene, camera, dt);
-  perf?.frame(delta, js);
+  if (ready !== world) { ready = world; Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
+  if (perf.on) perf.frame(delta, js);
+  // na belce, w menu i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
+  else governor?.frame(delta, mode !== 'play' && mode !== 'watch' && mode !== 'replay' || frame?.phase === 'gate');
 }
 function resize() {
   view.resize(innerWidth, innerHeight);
@@ -68,12 +89,12 @@ addEventListener('resize', resize);
 addEventListener('pointerdown', () => audio.unlock());
 
 const asked = kadrAsked(), kadr = asked ? createKadr({ flow }) : null;
-resize(); perf?.start(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);
+resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);
 
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    rig, view, setQuality, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, parts: () => costs({ view, world: flow.world, jumper }), rig, view, setQuality: (q) => { governor = null; setStep(FIXED[q]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }
