@@ -54,3 +54,12 @@ for (const [name, hill, wind] of WINDS) test(`przez caly skok strzalka nie przes
     }
   });
 });
+
+test('po zmianie kierunku strzalka w pol sekundy pokazuje to, co naprawde wieje', () => {
+  for (const heading of [BEHIND, FRONT, RIGHT, LEFT]) {
+    const arrow = createWindArrow(); arrow.update(f(1.5), heading, 1 / 60, true); let now;
+    for (let i = 0; i < 40; i++) now = arrow.update(f(-0.4), heading, 1 / 60);
+    const want = windArrow(f(-0.4), heading), [a, b] = now.matrix, len = Math.hypot(a, b) * Math.hypot(want.x, want.y);
+    assert.ok((a * want.x - b * want.y) / len > 0.99, JSON.stringify(heading));
+  }
+});
