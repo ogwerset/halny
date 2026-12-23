@@ -12,12 +12,13 @@ Najpierw przeczytaj w całości: `docs/KIERUNEK.md`, `docs/INTERFEJSY.md`, `docs
 
 ## Cel
 
-Utrzymać 60 FPS na MacBooku M1 na każdej skoczni i dać sensowną, automatycznie dobraną jakość słabszym komputerom.
+Doprowadzić grę do stanu, w którym naprawdę działa w internecie: 60 FPS na MacBooku M1 na każdej skoczni, szybkie wczytanie z linku i automatycznie dobrana jakość na słabszych laptopach i telefonach.
 
 ## Co wiadomo
 
 - W chmurze nie ma karty graficznej. Bez wyników z prawdziwych komputerów to zadanie jest niedokończone.
 - Zadania 23 i 32 zostawiły pomiary K122 i K1000.
+- Po kadrze wzorcowym cały build waży 7,6 MB, z czego 6,8 MB to zasoby jednej skoczni. Bez doczytywania według potrzeb osiem skoczni przekroczy limit.
 
 ## Twoje pliki
 
@@ -42,6 +43,8 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 
 - MacBook M1: mediana do 16,7 ms i najgorszy 1% do 25 ms na `high` w 1080p, na każdej skoczni.
 - Laptop z Intelem: co najmniej 30 FPS na `low`. Jeśli nie było go pod ręką, wpisz „niezmierzone”.
+- Telefon z ostatnich trzech lat: co najmniej 30 FPS w poziomie, bez przegrzania po 10 skokach. Jeśli nie było go pod ręką, wpisz „niezmierzone”.
+- Na łączu komórkowym 10 Mb/s menu pokazuje się poniżej 8 s, a postęp wczytywania widać.
 - Do menu najwyżej 8 MB, skocznia doczytuje się poniżej 5 s przy 50 Mb/s.
 - Brak klatek dłuższych niż 50 ms w trakcie lotu.
 

@@ -45,6 +45,7 @@ FPS mierzymy tylko na prawdziwym sprzęcie, przez `?pomiar=1`. W chmurze sprawdz
 - **E3. Zawody:** Konkurs, który się ogląda: rywale na ekranie, linia lidera, reagujące trybuny, podium.
 - **E4. Pozostałe skocznie:** Siedem skoczni doprowadzonych do poziomu Kruczej Grani, każda z własnym charakterem.
 - **E5. Wydanie:** Pomiary na prawdziwym sprzęcie, dopracowane menu i strona pod linkiem.
+- **Dalej:** sterowanie, multiplayer i zarabianie. To kierunek, a nie plan, opisany w rozdziale [Perspektywa](#perspektywa).
 
 Etapy idą po kolei. W etapie zadania z jednej fali mogą iść równolegle, bo nie mają wspólnych plików. Rozsądne maksimum to 4–5 agentów naraz: więcej nie przyspieszy, bo ktoś musi oglądać kadry i scalać.
 
@@ -304,7 +305,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 **[60. Wydajność i słabsze laptopy](zadania/60-wydajnosc-i-slabsze-laptopy.md)**
 
-- **Cel:** Utrzymać 60 FPS na MacBooku M1 na każdej skoczni i dać sensowną, automatycznie dobraną jakość słabszym komputerom.
+- **Cel:** Doprowadzić grę do stanu, w którym naprawdę działa w internecie: 60 FPS na MacBooku M1 na każdej skoczni, szybkie wczytanie z linku i automatycznie dobrana jakość na słabszych laptopach i telefonach.
 - **Pliki:** `src/game/render.js`, `src/game/assets.js`, `src/game/perf.js`, `tools/budget.mjs`, `docs/POMIAR.md`
 - **Zależy od:** 51, 52
 - **Odbiór:** pomiary z prawdziwego sprzętu zapisane, żadna skocznia nie odstaje
@@ -327,6 +328,23 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Zależy od:** 60, 61
 - **Odbiór:** link działa na czystej przeglądarce, każdy zasób ma źródło
 - **Sprawdzenie:** Przegląd wydania na trzech przeglądarkach. `npm test`, `npm run cup`, `npm run budget` na gotowym buildzie.
+
+## Perspektywa
+
+Kierunek od Adama z 23.12.2026, świadomie „za wcześnie na razie”. **Żaden agent tego teraz nie robi.** Zapisane po to, żeby dzisiejsze decyzje tego nie zablokowały.
+
+- **Sterowanie, które trzyma ludzi w grze:** przełomowe, arcade'owe. Adam ma pomysł i decyzję, Claude daje warianty i prototypy. Najlepszy moment to po odbiorze Kruczej Grani, a przed resztą skoczni: osobny prototyp za przełącznikiem, sprawdzony na żywych ludziach. Miara: ile skoków z rzędu ktoś oddaje sam z siebie.
+- **Multiplayer przez sieć:** po wydaniu strony. Najprostsza droga to konkurs na tych samych warunkach: każdy skacze u siebie, a do sieci idą tylko ziarno i ruchy gracza. Serwer liczy skok jeszcze raz tym samym `src/core`, więc wyniku nie da się podrobić.
+- **Mikropłatności:** elementy stroju, narty, smary, trener. Wymagają kont, serwera i multiplayera.
+  - **Do decyzji Adama:** czy płatny sprzęt ma dawać metry. Rekomendacja Claude'a: sprzedawać wygląd, a lepsze narty, smary i trenera dawać za granie. Kupione metry psują uczciwy konkurs online.
+
+**Czego pilnować już teraz:**
+
+- `src/core` bez grafiki, zegara i `Math.random`. Dziś tak jest.
+- Skok ma się dać odtworzyć z ziarna i ruchów gracza. Dziś powtórka zapisuje gotowe klatki, a nie ruchy, więc zapis ruchów trzeba będzie dodać.
+- **Nie sprawdzone:** czy Chrome, Safari i Node dają co do cyfry ten sam skok. Funkcje takie jak `Math.sin` mogą się między nimi minimalnie różnić. Trzeba to zmierzyć przed multiplayerem.
+- Kombinezon, kask, gogle i narty jako części, które da się podmieniać osobno.
+- Zasoby na licencji, która pozwala na płatną grę. CC0 pozwala.
 
 ## Co z listy braków gdzie trafia
 
