@@ -17,7 +17,7 @@ export function createHud(root) {
   let hints = true, onTouch = false, wild = false, training = false, watching = false, note = '', noteLeft = 0, shown = null;
   function hint(f) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
-    if (f.phase === 'gate') return onTouch ? 'Dotknij, żeby ruszyć' : `${key('Spacja')} start ${training ? `${key('←')}${key('→')} belka ${key('V')} wiatr` : ''}`;
+    if (f.phase === 'gate') return onTouch ? 'Dotknij, żeby ruszyć' : `${key('Spacja')} start ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
     if (!hints || f.fall) return '';
     if (f.phase === 'inrun') return !f.pushed && edgeIn(f) < TIMING_SPAN ? (onTouch ? 'Dotknij w zielonym polu' : `${key('Spacja')} w zielonym polu`) : '';
     if (f.phase === 'outrun') return !f.safe && f.landedT < 1.5 ? 'Trzymaj równowagę do linii' : '';

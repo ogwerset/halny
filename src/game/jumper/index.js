@@ -10,7 +10,7 @@ import { createTumble } from './tumble.js';
 import { disposeTree } from '../world/kit.js';
 
 const FILE = 'skoczek/skoczek.glb', LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
-const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.12, 1.65, 0);
+const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.115, 1.625, 0);
 const ENDS = { tip: ['7', 1.55, 0.06], tail: ['0', -0.92, 0.01], foot: ['3', 0.05, 0.02] };
 
 export function createJumper(assets, look = {}) {

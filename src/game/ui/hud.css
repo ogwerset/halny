@@ -1,6 +1,6 @@
 /* Interfejs gry w trakcie skoku. Kolory i przyciski sa w style.css */
 #hud { position:fixed; inset:0; pointer-events:none; }
-.hint { position:absolute; left:50%; top:var(--gora); transform:translateX(-50%); background:var(--pole); border-radius:var(--pole-zaokr); padding:.45em 1em; font-size:1.15em; font-weight:700; white-space:nowrap; } .hint kbd { margin-left:.95em; } .hint kbd:first-child { margin-left:0; } .hint kbd + kbd { margin-left:0; }
+.hint { position:absolute; left:50%; top:var(--gora); transform:translateX(-50%); background:var(--pole); border-radius:var(--pole-zaokr); padding:.45em 1em; font-size:1.15em; font-weight:700; white-space:nowrap; } .hint kbd { margin-left:.95em; } .hint kbd:first-child { margin-left:0; } .hint .para { margin-left:.95em; } .hint .para kbd { margin-left:0; }
 .rywal .hint { left:var(--brzeg); transform:none; font-size:1em; }
 #hud > .wild { position:absolute; left:var(--brzeg); top:var(--gora); }
 /* wskaznik: szyna, zielone pole na srodku i poprzeczka. Ksztalt poprzeczki mowi to samo co kolor */
@@ -13,3 +13,4 @@
 .touch { position:absolute; right:var(--brzeg); bottom:calc(var(--dol) + 6.5em); display:none; gap:.6em; flex-direction:column; pointer-events:auto; } .touch button { padding:1em 1.4em; } .touch button::before,.zoom button::before { background:var(--pole); }
 .zoom { position:absolute; right:calc(var(--brzeg) + 7.6em); top:var(--gora); display:none; gap:.5em; pointer-events:auto; } .zoom button { width:2em; height:2em; padding:0; text-align:center; font-size:1.5em; }
 .istouch .touch, .istouch .zoom { display:flex; } .istouch:not(.lot) .touch { display:none; }
+@media (max-width:620px) and (orientation:portrait) { .hint { top:calc(var(--gora) + 8.4em); } .rywal .hint { top:var(--gora); } .gauge { left:auto; right:calc(var(--brzeg) + 4.4em); } }

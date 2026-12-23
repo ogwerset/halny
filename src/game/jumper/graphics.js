@@ -60,7 +60,7 @@ export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', ink = '#173
   }
   g.restore();
   // pasek gogli: pole w miejscu otworu na twarz, w kasku niewidoczne
-  g.save(); g.fillStyle = '#17191d'; g.fillRect(w * 0.41, h * 0.83, w * 0.18, h * 0.12); g.translate(w / 2, h * 0.89); g.scale(1.15, 1); text(g, 'HALNY', 0, 2, 40, '#f1f3f5', 800); g.restore();
+  g.save(); g.fillStyle = '#1d1f24'; g.fillRect(w * 0.41, h * 0.83, w * 0.18, h * 0.12); g.translate(w / 2, h * 0.89); g.scale(1.15, 1); text(g, 'HALNY', 0, 2, 40, '#f1f3f5', 800); g.restore();
   g.save(); g.translate(w / 2, h * 0.245); g.scale(1.5, 1); text(g, 'HALNY', 0, 0, 58, ink, 800); g.restore();
 });
 
