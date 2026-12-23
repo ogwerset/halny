@@ -1,6 +1,6 @@
 # 23. Złożenie Kruczej Grani i odbiór
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala C. **Zależy od:** 13 (Ruch skoczka), 14 (Wygląd wywrotek), 15 (Śnieg, tory i obiekt skoczni), 16 (Las, góry i niebo), 17 (Światło, mgła i jakość obrazu), 18 (Stadion i kibice), 19 (Pył, ślady, oddech i śnieg w lampach), 20 (Kamery), 21 (HUD i oprawa TV), 22 (Dźwięk).
+**Etap:** E1 Krucza Grań w docelowej jakości, fala C. **Zależy od:** 13 (Ruch skoczka), 14 (Wygląd wywrotek), 15 (Śnieg, tory i obiekt skoczni), 16 (Las, góry i niebo), 17 (Światło, mgła i jakość obrazu), 18 (Stadion i kibice), 19 (Pył, ślady, oddech i śnieg w lampach), 20 (Kamery), 21 (HUD i oprawa TV), 22 (Dźwięk), 24 (Poprawki po testach Adama).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 

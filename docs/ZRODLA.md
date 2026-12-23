@@ -27,12 +27,26 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 
 ## Przeliczniki za wiatr i belkę
 
-Do zadania 44. Znane ze streszczeń w wyszukiwarce, przepisów FIS nie dało się otworzyć. **Przed wpisaniem liczb do gry trzeba mieć aktualne przepisy albo arkusz wyników.**
+Do zadania 44. Przeczytane w oryginale 23.12.2026: regulamin, norma budowy skoczni i dwa arkusze wyników.
 
-- **Wzór:** metry = średni wiatr wzdłuż stoku razy (HS - 36) / 20, pomiar w 5, 7 lub 10 punktach zależnie od skoczni: [Uniwersytet Jyväskylä](https://jyx.jyu.fi/bitstreams/6adb9fc0-764d-4237-9d55-963655a3b7b0/download)
-- **Czy wzór jest sprawiedliwy:** [analiza wyników, PMC7446911](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7446911/), wniosek: przeliczniki warto poprawić
-- **Wiatr w plecy o 21% mocniej, belka od 95% HS:** [zmiany z 2013](https://tramplin.perm.ru/news/eng/2013/2013_10_10_02.htm)
-- **Wiatr w plecy o 50% mocniej:** [test w Grand Prix 2022, FIS](https://fis-ski.com/ski-jumping/news/2021-22/after-the-winter-is-before-the-winter), jako obecny podaje go tylko [JudgeMate](https://www.judgemate.com/en/guides/ski-jumping-wind-compensation-explained)
+**Jak to działa**
+
+- **Każda skocznia ma własne liczby**, drukowane na arkuszu wyników. Nie ma jednego wzoru dla wszystkich. Liczy się je programem do projektowania skoczni: o ile metrów zmienia skok 3 m/s pod narty, 3 m/s w plecy i rozbieg krótszy o 3 m, wszystko podzielone przez 3 i przemnożone przez punkty za metr. Punkt odniesienia to skok w połowie między K i HS: [norma budowy skoczni 2018, rozdział 5](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf)
+- **Wiatr w plecy liczy się 1,5 raza mocniej** niż pod narty, na obu arkuszach.
+- **Belka to punkty za metr rozbiegu**, a nie za numer belki.
+- **Trener obniża belkę:** punkty tylko po skoku na co najmniej 95% HS: [regulamin ICR, art. 422.1](https://assets.fis-ski.com/f/252177/x/c67426c343/icr-ski-jumping-2024_e_clean.pdf)
+- **Pomiar wiatru:** przyrządy co najmniej na progu, w połowie i na końcu odległości do K (art. 415.3).
+- **Punkty za metr:** tabela w art. 433.2. K60-69 to 2,4, K135-164 to 1,6.
+
+**Arkusze**
+
+- [Zao, HS102, 26.01.2025](https://www.fis-ski.com/DB/v2/download/competition-attachment/c32f5468-64da-11f1-b635-1866da7ef77e.pdf): wiatr 8,00 / 12,00 punktu za 1 m/s, belka 7,00 punktu za metr. Wszystkie 30 skoków zgadza się z mnożeniem wiatru przez przelicznik, co do 0,1 punktu.
+- [Klingenthal, HS140, 4.10.2026](https://www.fis-ski.com/DB/v2/download/competition-attachment/e967ebf5-d2bf-4ba5-99e1-fca44e45a9c6.pdf): wiatr 10,80 / 16,20, belka 7,67. Zgadza się wszystkich 48 skoków, które dało się odczytać.
+- **Znane tylko ze streszczenia w wyszukiwarce**, bo serwer FIS oddał błąd: Predazzo HS141 (wiatr 12,60 / 18,90, belka 7,20) i HS107 (wiatr 9,00 / 13,50, belka 6,00).
+
+**Czego nadal nie wiadomo:** w ilu punktach mierzy się wiatr w Pucharze Świata i z jakimi wagami liczy się średnią. Regulamin odsyła do osobnych zasad, których nie znaleźliśmy.
+
+**Starsze źródła:** wzór (HS - 36) / 20 metrów na 1 m/s podaje [Uniwersytet Jyväskylä](https://jyx.jyu.fi/bitstreams/6adb9fc0-764d-4237-9d55-963655a3b7b0/download), ale na arkuszach wychodzi więcej: 4,0 m zamiast 3,3 na HS102 i 6,0 m zamiast 5,2 na HS140. Czy przeliczniki są sprawiedliwe, sprawdza [PMC7446911](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7446911/).
 
 ## Zegary z transmisji
 

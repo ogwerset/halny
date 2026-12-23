@@ -17,13 +17,20 @@ Liczyć punkty za wiatr i belkę tak, jak robi się to w oficjalnych konkursach.
 ## Co wiadomo
 
 - Gra już daje punkty za wiatr i belkę (`points` w `scoring.js`), ale upraszcza. Dziś liczy tak: średni wiatr z całego lotu razy (K - 36) / 20 metrów, tyle samo pod narty i w plecy.
-- **Różnice wobec FIS, znane ze streszczeń w wyszukiwarce:**
-  - We wzorze jest rozmiar skoczni HS, a nie punkt K.
-  - Wiatr mierzy się w stałych punktach zeskoku: 5 na normalnej, 7 na dużej, 10 na mamuciej. Potem liczy się średnią ważoną składowej wzdłuż stoku.
-  - Wiatr w plecy liczy się mocniej niż pod narty. W 2013 podniesiono go o 21%, w 2022 testowano 50%, a jedna strona podaje 1,5 z obecnych arkuszy wyników.
-  - Gdy belkę obniża trener, punkty za nią są dopiero po skoku na co najmniej 95% HS (zasada z 2013).
-- **Czego nie wiadomo:** wag punktów pomiarowych i liczb obowiązujących w tym sezonie. Strona FIS z przepisami jest w środowisku pracy zablokowana. Poproś Adama o PDF przepisów albo arkusz wyników z konkursu, zanim wpiszesz liczby. Nie zgaduj ich.
-- Źródła: `docs/ZRODLA.md`, rozdział „Przeliczniki za wiatr i belkę”.
+- **Jak liczy FIS** (przeczytane w oryginale, linki w `docs/ZRODLA.md`, rozdział „Przeliczniki za wiatr i belkę”):
+  - Każda skocznia ma trzy własne liczby: punkty za 1 m/s pod narty, za 1 m/s w plecy i za metr rozbiegu.
+  - Biorą się z symulacji skoku w połowie między K i HS: 3 m/s pod narty, 3 m/s w plecy, rozbieg krótszy o 3 m. Zmiana odległości dzielona przez 3, razy punkty za metr.
+  - Na arkuszach wiatr w plecy to dokładnie 1,5 raza wiatr pod narty.
+  - Gdy belkę obniża trener, punkty za nią są dopiero po skoku na co najmniej 95% HS.
+- **Skoki do testu, z prawdziwych arkuszy:**
+  - HS102 (8,00 / 12,00): wiatr -0,63 to +7,6 punktu, wiatr -0,28 to +3,4, wiatr +0,52 to -4,2. Belka wyżej o jeden numer, czyli 0,5 m, to -3,5.
+  - HS140 (10,80 / 16,20): wiatr +1,03 to -11,1, wiatr +1,51 to -16,3, wiatr +0,41 to -4,4.
+- **Ta sama procedura na naszym pilocie** (próba z 23.12.2026, punkty za 1 m/s pod narty / w plecy, w nawiasie dzisiejsza gra):
+  - Mgławy Żleb 5,5 / 6,6 (3,2). Sørholm 8,0 / 12,0 (5,6). Krucza Grań 9,3 / 16,8 (7,7). Monte Ceniza 9,6 / 20,4 (8,5). Wielki Orlik 8,2 / 25,0 (9,6).
+  - Czyli dziś gra za mało wynagradza wiatr na zwykłych skoczniach, a w plecy najbardziej. Sørholm wychodzi co do liczby jak prawdziwa HS102.
+  - **Propozycja:** wiatr pod narty z tej procedury, w plecy 1,5 raza tyle. Nasza fizyka karze za wiatr w plecy mocniej niż 1,5 raza, więc sama symulacja oddałaby za dużo punktów.
+- **Punkty za metr na K65:** regulamin podaje 2,4, a gra liczy 2,2 (`meterValue`).
+- **Czego nie wiadomo:** liczby i wag punktów pomiarowych w Pucharze Świata. Nie zgaduj ich, nazwij swoje wagi decyzją gry.
 - Na gigantach wzór daje absurdalne wartości, dlatego `scoring.js` ma sufit 8 m na 1 m/s. To decyzja gry i zostaje.
 - **To zadanie ma zgodę na zmianę `src/core`, ale tylko w liczeniu punktów.** Fizyka lotu zostaje.
 
@@ -38,7 +45,7 @@ Pliki innych zadań możesz czytać, ale ich nie zmieniaj. Jeśli potrzebujesz z
 
 ## Zrób
 
-- Punkty pomiarowe wzdłuż zeskoku, z liczbą zależną od wielkości skoczni i z wagami.
+- Punkty pomiarowe wzdłuż zeskoku, z liczbą zależną od wielkości skoczni i z wagami (decyzja gry, opisana w raporcie).
 - Osobny przelicznik pod narty i w plecy, stały dla skoczni, pokazywany przed konkursem jak na arkuszu wyników.
 - Punkty za belkę: osobno zmiana jury i zmiana na życzenie trenera, jeśli gra ma ją dostać. Jeśli nie, opisz to w raporcie.
 - `distanceFor` na nowych wzorach, bo z niej korzysta odległość do prowadzenia i linia lidera (zadanie 41).

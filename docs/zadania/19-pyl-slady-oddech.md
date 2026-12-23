@@ -1,6 +1,6 @@
 # 19. Pył, ślady, oddech i śnieg w lampach
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 15 (Śnieg, tory i obiekt skoczni), 17 (Światło, mgła i jakość obrazu).
+**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 15 (Śnieg, tory i obiekt skoczni), 17 (Światło, mgła i jakość obrazu), 24 (Poprawki po testach Adama).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 

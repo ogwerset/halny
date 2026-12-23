@@ -1,6 +1,6 @@
 # 20. Kamery
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala A. **Zależy od:** 02 (Narzędzia sprawdzania).
+**Etap:** E1 Krucza Grań w docelowej jakości, fala A. **Zależy od:** 02 (Narzędzia sprawdzania), 24 (Poprawki po testach Adama).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 
@@ -16,7 +16,7 @@ Dać kadry jak w transmisji i kamerę do grania, z której widać prędkość, w
 
 ## Co wiadomo
 
-- „Wieża TV” pokazuje dziś małego skoczka na pustym tle, a drzewa i maszty potrafią zasłonić kadr. Kamera za skoczkiem nie pokazuje cienia, więc trudno ocenić wysokość.
+- „Wieża TV” pokazuje dziś małego skoczka na pustym tle, a maszty potrafią zasłonić kadr. Drzewa przed kamerami usuwa zadanie 24, razem z testem. Kamera za skoczkiem nie pokazuje cienia, więc trudno ocenić wysokość.
 - Wygładzanie i wstrząsy są w `createCameraRig`. `performance.now()` w wstrząsach psuje powtarzalność kadrów.
 - Opis każdej kamery: KIERUNEK.md. Punkty kamer TV: `anchors.tv`.
 

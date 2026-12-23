@@ -29,8 +29,9 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- **Realizm jest tylko na Kruczej Grani**, przyjęty przez Adama. Siedem pozostałych skoczni jest dalej low-poly.
-- **Skoczek jest przyjęty na teraz.** Od zdjęć najbardziej odstają: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
+- **Uwagi Adama po graniu z 23.12.2026, wszystkie w [zadaniu 24](zadania/24-poprawki-po-testach.md):** pozycja w najeździe, śnieg i cień w paski, drzewa przed Wieżą TV, drzewa przeskakujące w najeździe, szablonowe menu i belki z wynikami, skacząca strzałka wiatru, belka startowa z jednego klocka.
+- **Realizm jest tylko na Kruczej Grani.** Siedem pozostałych skoczni jest dalej low-poly.
+- **Skoczek** poza pozycją w najeździe najbardziej odstaje od zdjęć w trzech miejscach: za gładki kombinezon poza stawami, za chude rękawice i jednolita skóra.
 - Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
 - Na telefonie w pionie karta po skoku zasłania większość skoczka.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.

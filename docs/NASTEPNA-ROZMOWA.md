@@ -1,26 +1,31 @@
 # Prompt na kolejną rozmowę
 
-Uzupełnij rozdział MOJA OCENA i wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo.
+Dopisz wynik pomiaru, jeśli go masz, i wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo.
 
 ```text
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite).
 
 START
 - Aktualna wersja gry jest na main.
-- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md oraz zadania 14 i 19.
+- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/ZRODLA.md, docs/raporty/12.md, docs/raporty/21.md i zadanie docs/zadania/24-poprawki-po-testach.md. To zadanie robimy teraz.
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
 MOJA OCENA
-- Zegary i interfejs: [uwagi]
-- Skoczek: [uwagi]
-- Granie, sterowanie, reszta: [uwagi]
+1. Zawodnik ma dziwną i nienaturalną pozycję, szczególnie pośladki w najeździe i ramiona.
+2. Tekstury śniegu są brzydkie, źle działają i wyglądają nierealistycznie.
+3. Drzewa zasłaniają widok w niektórych kamerach.
+4. Drzewa dziwnie się glitchują podczas najazdu.
+5. Menu i belki z wynikami wyglądają zbyt AI-slopowo.
+6. Strzałka wiatru w niektórych widokach się glitchuje.
+7. Belka startowa do poprawy.
 - Pomiar płynności z Maca (?pomiar=1): [wynik]
 
 KOLEJNOŚĆ
-1. Wprowadź moje uwagi.
-2. Jeśli pomiar na Macu pokazał mniej niż 60 FPS, najpierw to napraw.
-3. Wywrotki (zadanie 14) i ślady w śniegu, pył, oddech (zadanie 19) na Kruczej Grani. Upadek ma wyglądać boleśnie, ale bez krwi i komizmu.
-4. Pokaż przed i po: pięć upadków po sześć klatek i lądowanie miękkie obok twardego. STOP i czekasz na moją ocenę.
+1. Jeśli pomiar na Macu pokazał mniej niż 60 FPS, najpierw to napraw.
+2. Zadanie 24, zaczynając od tego, co ma już znalezioną przyczynę: strzałka, drzewa przed kamerą, drzewa w najeździe.
+3. Potem pozycja w najeździe, śnieg razem z cieniem w paski i belka startowa, porównane ze zdjęciami z zawodów.
+4. Menu i belki z wynikami: najpierw 2-3 naprawdę różne plansze oparte na konkretnych wzorach. STOP, wybieram.
+5. Pokaż przed i po, wszystkie siedem punktów, w ruchu, a nie tylko na zrzutach. STOP i czekasz na moją ocenę. Wywrotki (14) i ślady w śniegu (19) dopiero, gdy to przyjmę.
 
 ZASADY
 - Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz. Sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zatrzymaj się i powiedz wprost, czego nie da się tak osiągnąć.
@@ -32,7 +37,7 @@ ZASADY
 - Na koniec daj mi out/halny.html (npm run plik) i zaktualizuj grę pod tym samym linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
 PRZY OKAZJI
-- Dokładne przeliczniki za wiatr jak w FIS to zadanie 44 na mapie. Przypomnij mi, że trzeba do nich przepisów albo arkusza wyników z konkursu.
+- Przeliczniki za wiatr jak w FIS to zadanie 44. Przepisy i arkusze są już przeczytane i opisane, niczego ode mnie nie trzeba. Teraz tego nie rób.
 
 Pisz po polsku, na „ty”, krótko i konkretnie.
 ```
@@ -41,7 +46,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 - **Wikimedia:** API i pobieranie zdjęć z Commons odmawiają z tego środowiska (za dużo zapytań). Działają miniatury filmów z `i.ytimg.com`. Same filmy na YouTube proszą o logowanie, nie obchodź tego.
 - **ambientCG:** serwer z plikami jest zablokowany przez sieć środowiska. Poly Haven działa.
-- **Przepisy FIS:** `assets.fis-ski.com` jest zablokowany przez sieć środowiska.
+- **Przepisy FIS:** `assets.fis-ski.com` i załączniki z `www.fis-ski.com/DB/v2/download/` działają z tego środowiska. `medias4.fis-ski.com` i starsze adresy `www.fis-ski.com/DB/pdf/` oddawały błąd 502.
 - **MakeHuman:** paczka npm `ara3d` została zablokowana zabezpieczeniem. Nie szukaj obejścia. Jeśli baza MakeHuman miałaby wrócić, najpierw zgoda Adama.
 - **Blender:** `pip install -r tools/blender/requirements.txt` w osobnym środowisku Pythona, potem `python tools/blender/skoczek.py`, ok. 10 s. Po zmianie póz w grze najpierw `node tools/pozy.mjs` i `python tools/blender/skoczek/faldy.py`, ok. 35 s.
 - **Paczka Human Base Meshes:** nie trzeba jej pobierać drugi raz, ciało leży w `tools/blender/skoczek/czlowiek.npz`. Licencja CC0 sprawdzona w środku pliku.

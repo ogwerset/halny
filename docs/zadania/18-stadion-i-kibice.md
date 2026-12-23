@@ -1,6 +1,6 @@
 # 18. Stadion i kibice
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 17 (Światło, mgła i jakość obrazu).
+**Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 17 (Światło, mgła i jakość obrazu), 24 (Poprawki po testach Adama).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 

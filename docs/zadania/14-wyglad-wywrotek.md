@@ -1,6 +1,6 @@
 # 14. Wygląd wywrotek
 
-**Etap:** E1 Krucza Grań w docelowej jakości, fala C. **Zależy od:** 10 (Ryzyko, odjazd i feel), 13 (Ruch skoczka).
+**Etap:** E1 Krucza Grań w docelowej jakości, fala C. **Zależy od:** 10 (Ryzyko, odjazd i feel), 13 (Ruch skoczka), 24 (Poprawki po testach Adama).
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 
