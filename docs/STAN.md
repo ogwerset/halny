@@ -10,6 +10,8 @@
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę.
 - **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
 - **Sterowanie**: klawiatura, mysz, dotyk. Zapis rekordów, ustawień i zestawów wiatru w `localStorage`.
+- **Krucza Grań nocą:** osobna scena ze skanów (śnieg, beton, świerki), światło z masztów, obraz jak z kamery. Trzy kadry wzorcowe pod `?kadr=1..3`. [Raport](raporty/kadr-wzorcowy.md).
+- **Skoczek:** jeden model na wszystkich skoczniach, ruch liczony z fizyki skoku, uginające się narty, upadki tym samym modelem.
 - **Dźwięk** syntezowany w WebAudio.
 
 Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
@@ -26,17 +28,16 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- **Realizmu nadal nie ma.** Scena jest low-poly: stożkowe drzewa, gładki śnieg, brak tekstur i prawdziwego światła, nasycone kolory nieba i gór. To dziś największy problem gry.
-- W grze wciąż skacze **stary skoczek z kapsuł**. Nowy model jest tylko w podglądzie (`npm run model`, `npm run podglad`), a według Adama i on jest daleko od realizmu. Szczegóły: [raport 12](raporty/12.md).
-- Narty uginają się w rdzeniu (`src/core/ski.js`), ale na ekranie są sztywne, bo stary model tego nie pokazuje.
-- Upadki mają dobrą mechanikę, ale tymczasowy wygląd: figura z kapsuł przewala się i leży.
+- **Realizm jest tylko na Kruczej Grani** i czeka na ocenę Adama. Siedem pozostałych skoczni jest dalej low-poly.
+- **Skoczek jest tymczasowy:** rusza się, ale z bliska widać model gry. Baza do wyboru: własna bryła albo gotowy model człowieka.
+- Upadki mają dobrą mechanikę, ale prosty wygląd: figura koziołkuje i leży, bez śladów w śniegu.
 - Interfejs działa, ale nie ma jeszcze stylu zegarów z transmisji. Plansza czeka na decyzję Adama.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
 - Nie zmierzono wydajności na prawdziwej karcie graficznej ani działania na prawdziwym telefonie.
-- Gdy dojdą tekstury i modele z `public/`, gra przestanie działać po dwukliku na jeden plik. Trzeba wtedy ustalić, jak Adam ją testuje.
+- `dist/index.html` nie działa już po dwukliku, bo tekstury i model są osobnymi plikami. Do testów służy `npm run plik`: robi `out/halny.html` ze wszystkim w środku.
 
 ## Oględziny z 23.12.2026, przed zmianami
 

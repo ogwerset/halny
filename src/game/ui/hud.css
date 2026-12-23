@@ -13,5 +13,5 @@
 .timing { position:absolute; left:50%; bottom:130px; transform:translateX(-50%); width:320px; height:14px; border-radius:7px; background:#0b141cb0; overflow:hidden; } .timing .zone { position:absolute; top:0; bottom:0; background:var(--good); } .timing .now { position:absolute; top:0; bottom:0; width:4px; background:#fff; }
 .hint { position:absolute; left:50%; top:20%; transform:translateX(-50%); font-size:19px; font-weight:600; text-align:center; width:min(640px,90%); }
 .touch { position:absolute; right:18px; bottom:120px; display:none; gap:10px; flex-direction:column; pointer-events:auto; } .touch button { background:var(--panel); padding:1em 1.2em; } .istouch .touch { display:flex; }
-.zoom { position:absolute; right:18px; top:112px; display:none; gap:8px; pointer-events:auto; } .zoom button { background:var(--panel); width:46px; height:46px; padding:0; font-size:24px; } .istouch .zoom { display:flex; }
+.zoom { position:absolute; right:18px; top:112px; display:none; gap:8px; pointer-events:auto; } .zoom button { background:var(--panel); width:46px; height:46px; padding:0; font-size:24px; text-align:center; } .istouch .zoom { display:flex; }
 @media (max-width:820px) { .gauge { left:auto; right:92px; } .live strong { font-size:46px; } }

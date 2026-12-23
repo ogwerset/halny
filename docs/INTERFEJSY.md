@@ -31,9 +31,12 @@ src/game/
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
   cameras.js input.js store.js themes.js style.css
-  jumper/   index.js  motion.js  poses.js  skis.js  tumble.js
+  jumper/   index.js  motion.js  poses.js  body.js  tumble.js  rig.js  graphics.js  pack.js
   world/    index.js  kit.js  ground.js  anchors.js  snow.js  hill-build.js
             forest.js  mountains.js  sky.js  lights.js  stadium.js  crowd.js
+  world/night/  nocna scena Kruczej Grani: masts.js (światło), lit.js (materiały), snow, inrun, arena, forest, people, sky, mountains
+  kadr.js   trzy kadry wzorcowe, ?kadr=1..3
+  post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js
   audio/    index.js
   ui/       index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js
@@ -132,10 +135,14 @@ createJumper(assets, look) -> {
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
   setLook({ suit, trim, helmet, skis }),
+  ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
+  setHill(hill),           // stok dla nart, które wypięły się przy upadku
   update(dt, frame), event(ev), snap(frame), dispose()
 }
 ```
+
+Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` obraca figurę przy upadku. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
 
 Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 
@@ -147,6 +154,8 @@ Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_t
 
 ```js
 createWorld(hill, theme, assets) -> {
+  ready,                   // Promise: wszystkie pliki sceny wczytane
+  wear(root),              // dopasowuje materiały skoczka do światła tej sceny
   scene, anchors, setGate(gate), setQuality(q),
   update(dt, { time, frame, camera, excitement }), event(ev), dispose()
 }
@@ -159,6 +168,7 @@ createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?
 ctx = { hill, theme, assets, anchors, ground, rng, quality, scene }
 ```
 
+- **Nocna scena:** motyw z `look: 'night'` buduje się z `world/night/`. Ma `ctx.masts`: jedno źródło światła dla śniegu, drzew, ludzi i skoczka. Materiał nocny powstaje przez `lit(material, masts)`. Scena, która wypełni `scene.userData.post`, idzie przez `post.js`.
 - `ctx.scene` jest po to, żeby światła i niebo mogły ustawić mgłę, tło i mapę otoczenia. Bryły część oddaje w `object`, sama ich do sceny nie dodaje.
 - `world/kit.js`: wspólne klocki (`std`, `box`, `ribbon`, `strip`, `scatter`) i `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem. Pliku nie zmienia żadne zadanie z fali A i B.
 
@@ -169,11 +179,11 @@ ctx = { hill, theme, assets, anchors, ground, rng, quality, scene }
 ## Kamery
 
 ```js
-CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, lag? } }
+CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, lag?, iris? } }
 createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(factor | null), select(i), snap(), kick(v), event(ev), update(dt, frame, hill, anchors, head) }
 ```
 
-`view` jest czystą funkcją. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
+`view` jest czystą funkcją. `iris` to przysłona kamery (1 = zwykła jasność), czyta ją `post.js`. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
 
 ## Efekty, dźwięk, UI
 

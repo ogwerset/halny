@@ -1,7 +1,8 @@
 // Ladowanie plikow z public/assets. Kazdy plik pobiera sie raz; modul sam prosi o swoje.
 import * as THREE from 'three';
 
-const url = (path) => `${import.meta.env.BASE_URL}assets/${path}`;
+// w wersji jednoplikowej (tools/jeden-plik.mjs) pliki siedza w stronie, bo z dysku przegladarka ich nie pobierze
+const url = (path) => window.__PLIKI?.[path] ?? `${import.meta.env.BASE_URL}assets/${path}`;
 const cache = new Map();
 const once = (key, make) => {
   if (!cache.has(key)) cache.set(key, make().catch((e) => { cache.delete(key); throw new Error(`Nie wczytano ${key}`, { cause: e }); }));
@@ -10,12 +11,19 @@ const once = (key, make) => {
 
 let gltf = null;
 async function gltfLoader() {
-  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+  return new GLTFLoader();
 }
 
 /** -> { scene, animations }. Wynik jest wspolny: kto go zmienia, najpierw robi kopie. */
-export const loadModel = (path) => once(path, async () => (await (gltf ??= gltfLoader())).loadAsync(url(path)));
+export const loadModel = (path) => once(path, async () => {
+  const loader = await (gltf ??= gltfLoader()), packed = window.__PLIKI?.[path];
+  if (!packed) return loader.loadAsync(url(path));
+  // bez fetch(): strona z wlasna polityka bezpieczenstwa potrafi go zablokowac nawet dla danych, ktore ma w sobie
+  const text = atob(packed.slice(packed.indexOf(',') + 1)), bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return loader.parseAsync(bytes.buffer, '');
+});
 
 /** srgb: true dla kolorow, false dla normalnych i szorstkosci. repeat: ile razy powtorzyc w osi x i y. */
 export function loadTexture(path, { srgb = true, repeat = null } = {}) {

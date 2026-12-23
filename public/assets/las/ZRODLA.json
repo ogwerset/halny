@@ -1,0 +1,11 @@
+[
+  {
+    "pliki": [
+      "swierki.webp",
+      "swierki-normal.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/fir_tree_01 i https://polyhaven.com/a/fir_sapling_medium",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/blender/swierk.py, potem tools/blender/swierk_atlas.py"
+  }
+]

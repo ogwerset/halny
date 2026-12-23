@@ -1,9 +1,9 @@
-// Kadry gry w sztucznym czasie. npm run shots -- --set skok|upadki|konkurs|wiatr|menu|komin|chory [--preset Winda] [--hill krucza-gran] [--out out/kadry] [--width 960 --height 540] [--scale 1]
+// Kadry gry w sztucznym czasie. npm run shots -- --set skok|kadr|upadki|konkurs|wiatr|menu|komin|chory [--preset Winda] [--hill krucza-gran] [--out out/kadry] [--width 960 --height 540] [--scale 1]
 import { args, openGame } from './page.mjs';
 import { WILD_PRESETS } from '../src/core/wind.js';
 
 const o = args(), hill = o.hill ?? 'krucza-gran', out = o.out ?? 'out/kadry', width = +(o.width ?? 960), height = +(o.height ?? 540);
-const open = (save = {}) => openGame({ save: { hill, ...save }, width, height, scale: +(o.scale ?? 1) });
+const open = (save = {}, query = '') => openGame({ query, save: { hill, ...save }, width, height, scale: +(o.scale ?? 1) });
 const landed = "j.phase==='outrun'||j.phase==='crash'";
 const SPOT = (power) => ({ on: true, base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0], wild: { on: true, along: 0, up: 0, spots: [{ at: 0.2, width: 25, power, reach: 200 }] } });
 
@@ -15,6 +15,11 @@ const SETS = {
     await game.tick(6000, landed); await game.tick(6); await shot('4-ladowanie');
     await game.tick(60); await shot('5-odjazd');
     await game.tick(3000, "m==='result'"); await game.tick(20); await shot('6-wynik');
+  },
+  /** Trzy kadry wzorcowe z src/game/kadr.js, bez paska z przyciskami. */
+  async kadr(game, shot) {
+    await game.page.addStyleTag({ content: '.kadr { display: none !important; }' });
+    for (const [i, id] of ['rozbieg', 'lot-tyl', 'lot-bok'].entries()) { await game.page.evaluate((n) => document.querySelector(`.kadr [data-i="${n}"]`).click(), i); await game.tick(3); await shot(id); }
   },
   async upadki(game, shot) {
     const cases = { stall: { air: false }, impact: { land: 0.15 }, unprepared: { land: 0.01 }, balance: { out: false, land: 0.2, type: 'parallel' }, tumble: { force: -1 } };
@@ -59,7 +64,7 @@ const SETS = {
     await game.tick(6000, landed); await game.tick(20); await shot('3-gleba'); await game.tick(3000, "m==='result'"); await game.tick(5); await shot('4-wynik');
   },
 };
-const name = o.set ?? 'skok', game = await open(name === 'komin' ? { wind: SPOT(28) } : name === 'chory' ? { wind: { ...SPOT(0), wild: { on: true, ...WILD_PRESETS[o.preset ?? 'Winda'] } } } : {});
+const name = o.set ?? 'skok', game = await open(name === 'komin' ? { wind: SPOT(28) } : name === 'chory' ? { wind: { ...SPOT(0), wild: { on: true, ...WILD_PRESETS[o.preset ?? 'Winda'] } } } : {}, name === 'kadr' ? '&kadr=1' : '');
 await SETS[name](game, (file) => game.shot(`${out}/${name}-${hill}-${width}-${file}.png`));
 console.log(name, hill, width, game.errors.length ? game.errors : 'bez bledow');
 await game.close();

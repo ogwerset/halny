@@ -1,0 +1,28 @@
+[
+  {
+    "pliki": [
+      "beton.webp",
+      "beton-normal.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/concrete_wall_006",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "blacha.webp",
+      "blacha-normal.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/corrugated_iron_02",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "deski.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/wood_planks_grey",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  }
+]

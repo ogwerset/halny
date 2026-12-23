@@ -36,7 +36,7 @@ Wzorcem są prawdziwe zawody: nagrania, zdjęcia skoczni i publikacje. Nie wzoru
 
 ## Materiały
 
-- **Śnieg na zeskoku:** ubity i zratrakowany. Z bliska kryształki i drobne iskrzenie, ze średniej odległości prążki ratraka w poprzek stoku, z daleka nierówne plamy jasności. Co 5 m delikatne ślady deptania przy liniach.
+- **Śnieg na zeskoku:** ubity i zratrakowany. Z bliska kryształki i drobne iskrzenie, ze średniej odległości prążki ratraka wzdłuż spadku stoku (tak jest na zdjęciach z transmisji), z daleka nierówne plamy jasności. Co 5 m delikatne ślady deptania przy liniach.
 - **Śnieg obok:** miękki, z nawianymi krawędziami przy bandach, drzewach i słupach. Nic nie może wyrastać z idealnie płaskiej powierzchni.
 - **Tory rozbiegu:** dwa rowki w lodzie z połyskiem lamp, szadź na brzegach, listwy boczne z materiałem i nadrukiem.
 - **Konstrukcja:** beton, stal, deski i siatka z realnymi grubościami. Belka z podkładką, schodki, barierki, światła startowe.

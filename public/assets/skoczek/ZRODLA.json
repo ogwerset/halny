@@ -1,0 +1,10 @@
+[
+  {
+    "pliki": [
+      "skoczek.glb"
+    ],
+    "pochodzenie": "własny model, zbudowany skryptem od zera",
+    "licencja": "własna",
+    "narzedzie": "tools/blender/skoczek.py"
+  }
+]

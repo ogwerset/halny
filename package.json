@@ -16,6 +16,7 @@
     "shots": "node tools/shots.mjs",
     "cup": "node tools/cup.mjs",
     "controls": "node tools/controls.mjs",
+    "plik": "vite build && node tools/jeden-plik.mjs",
     "budget": "node tools/budget.mjs",
     "model": "node tools/model.mjs",
     "podglad": "node tools/podglad.mjs"

@@ -54,7 +54,16 @@ Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych ele
 
 ## Spis zasobów w grze
 
-Na razie pusty: gra nie ma żadnych zewnętrznych plików, cała grafika i dźwięk powstają w kodzie. Od etapu E1 każdy katalog w `public/assets/` ma własny `ZRODLA.json`, a zadanie 62 zbierze je tutaj.
+Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem, który zrobił plik.
+
+| Katalog | Skąd | Licencja |
+|---|---|---|
+| `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | CC0 |
+| `skocznia` | Poly Haven: [concrete_wall_006](https://polyhaven.com/a/concrete_wall_006), [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02), [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | CC0 |
+| `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
+| `skoczek` | własny model | własna |
+
+Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 
 Biblioteki: Three.js (MIT).
 
@@ -70,9 +79,18 @@ Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera ż
 
 Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana w środowisku pracy). Szerokość 11 cm to pomiar ze zdjęć, do potwierdzenia.
 
+## Kadry z transmisji do kadru wzorcowego
+
+Obejrzane i zmierzone (jasność śniegu, cienia, lasu, układ kadru). Kadrów nie ma w repo ani w grze.
+
+- **Rozbieg:** [Lillehammer, wieczór](https://www.youtube.com/watch?v=8jck3O4dQcU)
+- **Zza skoczka:** [Wisła, wieczór](https://www.youtube.com/watch?v=SSTfwgk5UxQ)
+- **Lot z boku:** [Pekin 2022, duża skocznia](https://www.youtube.com/watch?v=iZP6X9xGALw)
+- **Ruch przy lądowaniu:** [pomiary lądowań, PMC6539877](https://pmc.ncbi.nlm.nih.gov/articles/PMC6539877) i [przegląd z 2021](https://link.springer.com/article/10.1007/s42978-020-00096-9), znane ze streszczeń
+
 ## Zasoby CC0 do kadru wzorcowego
 
-Sprawdzone 23.12.2026, że istnieją i że API odpowiada z tego środowiska. Nic jeszcze nie pobrane ani nie obejrzane.
+Użyte są tylko zasoby z tabeli wyżej, reszta to zapas. **ambientCG:** opis odpowiada, ale serwer z plikami jest w środowisku pracy zablokowany, więc nic stamtąd nie mamy.
 
 - **[Poly Haven](https://polyhaven.com), śnieg:** `snow_01` do `snow_05`, `snow_field_aerial`, `snow_floor`.
 - **Poly Haven, drzewa:** `fir_tree_01` (7,9 mln wielokątów), `fir_sapling_medium` (2,3 mln), `pine_tree_01` (17,4 mln). Za ciężkie do gry wprost, trzeba z nich zrobić lekkie wersje i obrazy na dalszy plan.

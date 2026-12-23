@@ -1,24 +1,22 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, obraz jest na początku drogi.
+Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, kadr wzorcowy czeka na ocenę Adama.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
-- **Zaczęte:** 12 (skoczek ma sylwetkę ze zdjęć, ale nie jest zaakceptowany i nie ma go w grze), 21 (plansza zegarów czeka na decyzję).
-- **Nie zaczęte:** 13-20, 22, 23, 41-43, 50-52, 60-62.
-- **Ocena Adama po nowym skoczku:** „wg mnie to jeszcze bardzo daleko od realizmu”.
+- **Zrobione na Kruczej Grani, do oceny:** 15, 16, 17 ([kadr wzorcowy](raporty/kadr-wzorcowy.md)), 13 (ruch skoczka z fizyki, na wszystkich skoczniach).
+- **Zaczęte:** 12 (model w grze jako tymczasowy, baza do wyboru), 14 (upadki nowym modelem), 20 (zoom, przysłona, bliższa kamera zza skoczka), 21 (plansza zegarów czeka na decyzję).
+- **Nie zaczęte:** 18, 19, 22, 23, 41-43, 50-52, 60-62.
 
-**Diagnoza.** Skoczek zajmuje kilka procent ekranu. Resztę robią stożkowe drzewa, gładki śnieg bez faktury, fioletowo-pomarańczowe kolory i brak prawdziwego światła. Nawet dobry skoczek w takiej scenie wygląda jak figurka. Drugi powód: skoczek budowany z brył matematycznych ma dobre proporcje, ale zawsze będzie trochę manekinem.
+**Diagnoza.** Scena Kruczej Grani ma już jasność i kolory zbliżone do transmisji. Teraz najbardziej odstaje skoczek: budowany z brył matematycznych ma dobre proporcje, ale z bliska zawsze będzie trochę manekinem.
 
 ## Następny krok: kadr wzorcowy
 
-**Propozycja, zatwierdza ją Adam, wklejając [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md).** Zmienia kolejność: scena przed ruchem skoczka.
-
-1. **Jeden kadr na Kruczej Grani, wieczór pod masztami**, porównany obok prawdziwego zdjęcia z transmisji. Składa się z części zadań 15, 16 i 17: światło i niebo, śnieg ze skanów, prawdziwe świerki, mgła. Obecny skoczek stoi w nim jako tymczasowy.
-2. **Stop na decyzję Adama.** Dopóki ten kadr nie wygląda jak transmisja, nie robimy nic więcej w obrazie.
+1. **Kadr na Kruczej Grani: gotowy**, [raport](raporty/kadr-wzorcowy.md).
+2. **Stop na decyzję Adama. Jesteśmy tutaj.** Dopóki ten kadr nie wygląda dla niego jak transmisja, nie robimy nic więcej w obrazie.
 3. **Reszta 15, 16, 17** do poziomu kadru, na całej Kruczej Grani.
-4. **Skoczek (12):** decyzja, czy bazą zostaje własna bryła, czy kupiony albo wolny model człowieka, który ubieramy po swojemu. Potem 13 (ruch) i 14 (wywrotki).
+4. **Skoczek (12):** decyzja, czy bazą zostaje własna bryła, czy kupiony albo wolny model człowieka, który ubieramy po swojemu. Potem 14 (wywrotki).
 5. **21 (interfejs)**, 18, 19, 20, 22 i odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
@@ -29,7 +27,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 - **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
 - **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. **Do ponownej decyzji:** ta droga nie dała jeszcze realizmu, więc po kadrze wzorcowym wybieramy między nią a gotowym modelem człowieka.
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
-- **Tekstury:** Poly Haven i ambientCG (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
+- **Tekstury:** Poly Haven (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
 - **Sprzęt odniesienia:** MacBook M1, 60 FPS w 1080p. Słabsze laptopy dostają automatycznie niższą jakość.
 - **Skocznia wzorcowa:** Krucza Grań K122, wieczór pod reflektorami.
@@ -101,7 +99,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** wygląda jak człowiek w kombinezonie z 3 m i z 30 m, mieści się w budżecie
 - **Sprawdzenie:** Plansza podglądów: przód, bok, tył, pięć skrajnych póz, trzy wersje szczegółowości. Wczytanie w Three.js na pustej stronie testowej i lista kości oraz materiałów zgodna z umową.
 
-**[15. Śnieg, tory i obiekt skoczni](zadania/15-snieg-tory-obiekt.md)**
+**[15. Śnieg, tory i obiekt skoczni](zadania/15-snieg-tory-obiekt.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Zamienić gładką plamę w prawdziwy zeskok i rozbieg: śnieg z fakturą, ratrak, tory w lodzie, konstrukcja z materiałów.
 - **Pliki:** `src/game/world/snow.js`, `src/game/world/ground.js`, `src/game/world/hill-build.js`, `public/assets/snieg/`, `public/assets/skocznia/`
@@ -109,7 +107,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** prędkość i wysokość czuć bez HUD, śnieg ma fakturę z każdej odległości
 - **Sprawdzenie:** `npm run shots` i `npm run budget` przed i po. Zbliżenia: kamera 1 m, 10 m i 100 m od śniegu.
 
-**[16. Las, góry i niebo](zadania/16-las-gory-niebo.md)**
+**[16. Las, góry i niebo](zadania/16-las-gory-niebo.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Otoczyć skocznię wiarygodnym górskim lasem, graniami i zimowym niebem zamiast stożków i ostrosłupów.
 - **Pliki:** `src/game/world/forest.js`, `src/game/world/mountains.js`, `src/game/world/sky.js`, `tools/blender/swierk.py`, `public/assets/las/`, `public/assets/gory/`
@@ -117,7 +115,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** las i góry wyglądają naturalnie z każdej kamery i mieszczą się w budżecie
 - **Sprawdzenie:** `npm run shots` i `npm run budget` na K122 i K1000. Film lotu kamery wzdłuż zeskoku, 10 s.
 
-**[17. Światło, mgła i jakość obrazu](zadania/17-swiatlo-mgla-jakosc.md)**
+**[17. Światło, mgła i jakość obrazu](zadania/17-swiatlo-mgla-jakosc.md)** - na Kruczej Grani, do oceny: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Zbudować nastrój wieczornego konkursu: maszty zalewające zeskok, ciepłe trybuny, mgła w dolinie i czytelny skoczek.
 - **Pliki:** `src/game/world/lights.js`, `src/game/render.js`, `src/game/themes.js`, `public/assets/swiatlo/`
@@ -143,10 +141,10 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)**
+**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)** - zrobione, do oceny: [raport](raporty/kadr-wzorcowy.md)
 
 - **Cel:** Ożywić model: belka, rozbieg, wybicie, przejście do V, stabilny lot, telemark i odjazd, z żywymi korektami i uginającymi się nartami.
-- **Pliki:** `src/game/jumper/index.js`, `src/game/jumper/motion.js`, `src/game/jumper/skis.js`, `src/game/jumper/poses.js`, `tests/motion.test.js`
+- **Pliki:** `src/game/jumper/`, `tests/jumper.test.js`
 - **Zależy od:** 11, 12
 - **Odbiór:** płynny skok bez przeskoków póz, wejście gracza widać w ciele
 - **Sprawdzenie:** `npm test`, `npm run shots` przed i po. Krótki film całego skoku z boku i z tyłu, w normalnym i zwolnionym tempie. Porównanie z opisem faz w KIERUNEK.md, punkt po punkcie.

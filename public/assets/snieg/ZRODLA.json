@@ -1,0 +1,26 @@
+[
+  {
+    "pliki": [
+      "gladki-normal.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/snow_02",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "udeptany-normal.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/snow_01",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "pole.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/snow_field_aerial",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/tekstury.py"
+  }
+]
