@@ -32,7 +32,7 @@ button kbd { background:none; box-shadow:none; color:inherit; margin:0; padding:
 /* panele */
 .sheet { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(50em,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; background:var(--pole); border-radius:var(--pole-zaokr); padding:1.5em 1.7em; display:grid; gap:1.05em; scrollbar-color:var(--linia) transparent; }
 .sheet.pauza { width:min(24em,calc(100% - 24px)); }
-.sheet.bok { left:auto; top:auto; transform:none; right:var(--brzeg); bottom:var(--dol); width:min(20em, 32vw); gap:.7em; } .keys { font-size:.92em; color:var(--cichy); line-height:1.9; } .keys kbd { margin-left:.9em; } .keys kbd:first-child { margin-left:0; } .keys kbd + kbd { margin-left:0; }
+.sheet.bok { left:auto; top:auto; transform:none; right:var(--brzeg); bottom:var(--dol); width:min(20em, 32vw); gap:.7em; } .keys { font-size:.92em; color:var(--cichy); line-height:1.9; } .keys kbd { margin-left:.9em; } .keys kbd:first-child { margin-left:0; } .keys .para { margin-left:.9em; } .keys .para:first-child, .keys .para kbd { margin-left:0; }
 summary { cursor:pointer; font-weight:700; } details[open] summary { margin-bottom:.7em; }
 .sciaga { display:grid; grid-template-columns:auto 1fr; gap:.32em .8em; margin:0 0 .6em; align-items:center; } .sciaga dd,.sciaga dt { margin:0; white-space:nowrap; }
 .dwie { display:grid; grid-template-columns:1.1fr 1fr; gap:1.6em; } .dwie > div:first-child { display:grid; gap:.9em; align-content:start; }

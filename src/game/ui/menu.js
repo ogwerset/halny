@@ -6,7 +6,7 @@ import { hillProfile } from './tv.js';
 const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
 
 /** Sciaga klawiszy: w ustawieniach i w pauzie. */
-export const CONTROLS = `<dl class="sciaga"><dt>${key('Spacja')}</dt><dd>start, wybicie, telemark</dd><dt>${key('X')}</dt><dd>lądowanie na dwie nogi</dd><dt>${key('↑')}${key('↓')}</dt><dd>balans w locie i na odjeździe</dd><dt>${key('←')}${key('→')}</dt><dd>belka przed startem</dd><dt>${key('C')}</dt><dd>kamera, także ${key('1')}-${key('6')}</dd><dt>${key('+')}${key('−')}</dt><dd>zoom, ${key('0')} zwykły kadr</dd><dt>${key('R')}</dt><dd>od nowa</dd><dt>${key('M')}</dt><dd>dźwięk</dd></dl><p class="dim">Mysz: klik to start, wybicie i telemark, ruch góra i dół to balans, prawy klik to dwie nogi, kółko to zoom.</p>`;
+export const CONTROLS = `<dl class="sciaga"><dt>${key('Spacja')}</dt><dd>start, wybicie, telemark</dd><dt>${key('X')}</dt><dd>lądowanie na dwie nogi</dd><dt><span class="para">${key('↑')}${key('↓')}</span></dt><dd>balans w locie i na odjeździe</dd><dt><span class="para">${key('←')}${key('→')}</span></dt><dd>belka przed startem</dd><dt>${key('C')}</dt><dd>kamera, także ${key('1')}-${key('6')}</dd><dt><span class="para">${key('+')}${key('−')}</span></dt><dd>zoom, ${key('0')} zwykły kadr</dd><dt>${key('R')}</dt><dd>od nowa</dd><dt>${key('M')}</dt><dd>dźwięk</dd></dl><p class="dim">Mysz: klik to start, wybicie i telemark, ruch góra i dół to balans, prawy klik to dwie nogi, kółko to zoom.</p>`;
 
 export const showMenu = (screen, save, hill, on) => {
   let at = HILLS.indexOf(hill), timer = 0;

@@ -28,6 +28,6 @@ export const showResult = (screen, r, info, on) => {
 };
 
 export const showReplayBar = (screen) => {
-  screen.show(`<div class="replaybar gra"><b>Powtórka</b><span>${key('C')} kamera</span><span>${key('+')}${key('−')} zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
+  screen.show(`<div class="replaybar gra"><b>Powtórka</b><span>${key('C')} kamera</span><span><span class="para">${key('+')}${key('−')}</span> zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
   document.activeElement?.blur();
 };

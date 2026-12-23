@@ -79,7 +79,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
       <div><h3>Moje zestawy</h3><div class="row sets">${save.windSets.map((s, i) => `<span><button data-do="mine" data-v="${i}">${esc(s.name)}</button><button data-do="forget" data-v="${i}" aria-label="Usuń zestaw ${esc(s.name)}">×</button></span>`).join('')}</div>
         <div class="row"><input type="text" id="w-name" maxlength="24" placeholder="Nazwa zestawu" aria-label="Nazwa zestawu"><button data-do="keep">Zapisz zestaw</button></div>
         <div class="row"><input type="text" id="w-code" spellcheck="false" aria-label="Kod wiatru" value="${windCode(w)}"><button data-do="copy">Kopiuj kod</button></div><p class="dim">Wklej tu kod od kogoś, żeby wczytać jego wiatr.</p></div>
-      <p class="keys">${key('↑')}${key('↓')} wybór ${key('←')}${key('→')} wartość ${key('PageUp')}${key('PageDown')} duży krok ${key('Enter')} na suwaku: skok ${key('Esc')} gotowe</p></section>`, on, back, () => view?.stop());
+      <p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> wartość <span class="para">${key('PageUp')}${key('PageDown')}</span> duży krok ${key('Enter')} na suwaku: skok ${key('Esc')} gotowe</p></section>`, on, back, () => view?.stop());
     const sheet = $('.sheet', screen.root);
     sheet.scrollTop = scroll;
     if (focus) $(focus, sheet)?.focus({ preventScroll: false });
