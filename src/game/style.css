@@ -36,3 +36,10 @@ dl { display:grid; grid-template-columns:1fr auto; gap:3px 14px; margin:0; } dd 
 @media (max-height:640px) { .menu { gap:9px; padding:12px 22px 10px; } .menu header { display:flex; align-items:baseline; gap:12px; } .menu h1 { font-size:32px; } .hills { gap:2px; } .hills h3 { margin:2px 0 0; } .hills button { padding:.24em .8em; } .menu .row button { padding:.5em .9em; } .menu .keys { line-height:1.5; } .menu .keys br { display:none; } }
 @media (prefers-reduced-motion:reduce) { #toast { transition:none; } }
 .perf { position:fixed; left:50%; top:16px; transform:translateX(-50%); max-width:calc(100% - 24px); background:var(--panel); padding:14px 18px; border-radius:6px; display:grid; gap:10px; justify-items:start; } .perf pre { margin:0; font:14px/1.5 ui-monospace,Menlo,monospace; white-space:pre-wrap; }
+
+/* pasek trybu zatrzymanych kadrow (kadr.js) */
+.kadr { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgb(8 12 18 / .55); }
+.kadr[hidden] { display: none; }
+.kadr button { padding: 9px 12px; border: 0; border-radius: 7px; background: none; color: #e8edf2; font: 600 14px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; }
+.kadr button[aria-pressed=true] { background: rgb(255 255 255 / .18); }
+@media (max-width: 480px) { .kadr button { padding: 9px 8px; font-size: 12px; } }

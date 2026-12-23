@@ -19,7 +19,7 @@ export async function openGame({ save = null, width = 960, height = 540, scale =
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
   if (save) await page.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('halny-save-v1', JSON.stringify(s)); } }, { v: 2, ...save });
   await page.addInitScript({ path: file('clock.js') });
-  const boot = async () => { await page.waitForFunction(() => window.__halny); await page.addScriptTag({ path: file('bot.js') }); };
+  const boot = async () => { await page.waitForFunction(() => window.__halny); await page.evaluate(() => window.__halny.ready.then(() => 0)); await page.addScriptTag({ path: file('bot.js') }); };
   await page.goto(`http://localhost:${server.httpServer.address().port}/?test=1${query}`);
   await boot();
   const game = {

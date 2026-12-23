@@ -2,6 +2,7 @@
 import { takeoffQuality } from '../../core/physics.js';
 import { ZOOM } from '../cameras.js';
 import { $, esc, num, signed } from './dom.js';
+import { windArrow } from './wind-arrow.js';
 
 const TIMING_SPAN = 1.2; // tyle sekund do progu miesci pasek wybicia
 // zielone pole: wybicie warte co najmniej 90%
@@ -26,7 +27,7 @@ export function createHud(root) {
   return {
     init(title, sub, { hints: showHints, touch, act, wild: sick = false }) {
       root.hidden = false; root.className = touch ? 'istouch' : ''; hints = showHints; onTouch = touch; wild = sick;
-      root.innerHTML = `<div class="tl"><b>${esc(title)}</b><span id="h-sub">${esc(sub)}</span>${wild ? '<em class="wild">Chory wiatr</em>' : ''}</div><div class="tr"><div class="wind num"><span id="h-wind"></span><i><svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path id="h-arrow" d="M9 0H-8M-3 -5L-8 0L-3 5"/></svg></i></div>${wild ? '<div class="num" id="h-up"></div>' : ''}<span id="h-cam"></span></div>
+      root.innerHTML = `<div class="tl"><b>${esc(title)}</b><span id="h-sub">${esc(sub)}</span>${wild ? '<em class="wild">Chory wiatr</em>' : ''}</div><div class="tr"><div class="wind num"><span><span id="h-wind"></span><small id="h-way"></small></span><i><svg viewBox="-12 -12 24 24"><path id="h-arrow" d="M-10 -2.3H1V-6.5L10 0L1 6.5V2.3H-10Z"/></svg></i></div>${wild ? '<div class="num" id="h-up"></div>' : ''}<span id="h-cam"></span></div>
         <div class="hint" id="h-hint"></div><div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
         <div class="gauge" id="h-gauge" hidden><div class="ok"></div><div class="pin"></div><span>tył</span><span>przód</span></div>
         <div class="live num"><strong id="h-main"></strong><span id="h-side"></span></div>
@@ -35,12 +36,14 @@ export function createHud(root) {
       root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(b.dataset.t); }));
     },
     hide() { root.hidden = true; },
-    update(f, { camera, paused, training }) {
+    update(f, { camera, heading, paused, training }) {
       if (root.hidden) return;
       const w = f.wind, kmh = f.speed * 3.6, inrun = f.phase === 'inrun', flight = f.phase === 'flight';
       $('#h-wind').textContent = `${signed(w)} m/s`;
-      $('#h-arrow').setAttribute('transform', `rotate(${w >= 0 ? 30 : 210}) scale(${Math.min(1.15, 0.45 + Math.abs(w) * 0.25)})`);
-      $('#h-arrow').style.stroke = w >= 0 ? 'var(--good)' : 'var(--bad)';
+      const wind = windArrow(f, heading);
+      $('#h-way').textContent = wind.label;
+      $('#h-arrow').setAttribute('transform', `matrix(${wind.matrix.map((v) => v.toFixed(3)).join(' ')} 0 0)`);
+      $('#h-arrow').style.fill = w >= 0 ? 'var(--good)' : 'var(--bad)';
       if (wild) $('#h-up').textContent = !flight || Math.abs(f.windUp) < 0.5 ? '' : `${num(Math.abs(f.windUp), 0)} m/s ${f.windUp > 0 ? 'w górę' : 'w dół'}`;
       $('#h-cam').textContent = camera;
       $('#h-hint').textContent = paused ? '' : hint(f, training);

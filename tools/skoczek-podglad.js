@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { dress } from '../src/game/jumper/graphics.js';
 import { createRig, turn } from '../src/game/jumper/rig.js';
 import { createRender, skyLight } from '../src/game/render.js';
-import { pose } from './model-poses.js';
+import { pose } from '../src/game/jumper/model-poses.js';
 
 const NAMES = { stoi: 'Stoi', luz: 'Po skoku', dojazd: 'Dojazd', wybicie: 'Wybicie', lot: 'Lot', ladowanie: 'Dwie nogi', telemark: 'Telemark' };
 const canvas = document.querySelector('#c'), nav = document.querySelector('nav'), view = createRender(canvas);

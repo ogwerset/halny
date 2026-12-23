@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { createRender, skyLight } from '../src/game/render.js';
 import { createRig, turn } from '../src/game/jumper/rig.js';
 import { dress } from '../src/game/jumper/graphics.js';
-import { pose } from './model-poses.js';
+import { pose } from '../src/game/jumper/model-poses.js';
 
 const canvas = document.querySelector('#c'), view = createRender(canvas);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.05, 100);

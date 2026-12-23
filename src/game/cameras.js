@@ -12,8 +12,9 @@ export const CAMERAS = [
     return { pos: V(f.x - dx * 6.4, f.y - dy * (6.4 - air * 1.8) + 2.5 + air * 0.2, 0.9 + air * 0.6), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
-    const i = clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), look = V(f.x + 1, f.y + 0.6, 0);
-    return { pos, look, fov: clamp(760 / pos.distanceTo(look), 9, 46), fixed: true, cut: `t${i}` };
+    const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), look = V(f.x + 1, f.y + 0.6, 0);
+    const away = pos.distanceTo(look), fov = tv[i].size ? (360 / Math.PI) * Math.atan(tv[i].size / 2 / away) : clamp(760 / away, 9, 46);
+    return { pos, look, fov, fixed: true, track: !!tv[i].size, cut: `t${i}` };
   } },
   { id: 'visor', name: 'Oczami skoczka', stiff: 30, view(f, h, anchors, head) {
     const [dx, dy] = dirOf(f);
@@ -79,6 +80,8 @@ export function createCameraRig(aspect, zoom = {}) {
       const k = snap ? 1 : 1 - Math.exp(-c.stiff * dt);
       // Kamera najpierw przesuwa sie razem ze skoczkiem, wiec wygladzanie nie zostaje za nim w tyle
       if (!snap && !v.fixed) { const dx = f.x - last.x, dy = f.y - last.y; camera.position.x += dx; camera.position.y += dy; look.x += dx; look.y += dy; }
+      // operator z teleobiektywem trzyma skoczka w kadrze
+      if (!snap && v.track) { look.x += f.x - last.x; look.y += f.y - last.y; }
       last.set(f.x, f.y, 0);
       camera.position.lerp(v.pos, v.fixed ? 1 : k);
       look.lerp(v.look, k);

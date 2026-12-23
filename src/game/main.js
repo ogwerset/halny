@@ -9,6 +9,7 @@ import { createAudio } from './audio/index.js';
 import { createCameraRig } from './cameras.js';
 import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
+import { createKadr, kadrAsked } from './kadr.js';
 import { createPerf, measureSave, measuring } from './perf.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
@@ -29,7 +30,7 @@ function flyover(camera, hill, time) {
 const setQuality = (q) => { view.setQuality(q); resize(); flow.setQuality(q); };
 const perf = perfOn ? createPerf({ flow, view, setQuality }) : null;
 
-const head = new THREE.Vector3(), { camera } = rig;
+const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
 let time = 0, last = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
@@ -40,11 +41,12 @@ function tick(now) {
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
   if (mode === 'menu') flyover(camera, hill, time);
+  else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
   world.update(dt, { time, frame, camera, excitement });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
-  const ctx = { camera: rig.current.name, paused: rate === 0, training: flow.training };
+  const ctx = { camera: rig.current.name, heading: camera.getWorldDirection(facing), paused: rate === 0, training: flow.training };
   if (mode === 'play') ui.hud.update(frame, ctx);
   else if (mode === 'watch') ui.tv.update(frame, ctx);
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
@@ -62,12 +64,13 @@ function resize() {
 addEventListener('resize', resize);
 addEventListener('pointerdown', () => audio.unlock());
 
-resize(); perf?.start(); requestAnimationFrame(tick);
+const asked = kadrAsked(), kadr = asked ? createKadr({ flow, assets, jumper }) : null;
+resize(); perf?.start(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);
 
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
-    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; },
+    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return kadr ? kadr.ready : flow.world.ready; },
     rig, view, setQuality, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }

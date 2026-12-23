@@ -1,0 +1,66 @@
+// Material oswietlony masztami. Zwykly MeshStandardMaterial, w ktorym lampy Three.js zastepuje wzor z masts.js,
+// a dwa swiatla kierunkowe sceny oddaja tylko swoj cien (lewy i prawy).
+import * as THREE from 'three';
+
+const BEGIN = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', AFTER = '#if ( NUM_RECT_AREA_LIGHTS > 0 )';
+const source = THREE.ShaderChunk.lights_fragment_begin, from = source.indexOf(BEGIN), to = source.indexOf(AFTER);
+if (from < 0 || to < 0) throw new Error('Zmienil sie shader Three.js: popraw night/lit.js');
+const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 ||')}
+  vec3 dL, cL, dR, cR; mastLight(vWorld, dL, cL, dR, cR);
+  float shadeL = 1., shadeR = 1.;
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+    if (receiveShadow) {
+      shadeL = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+      shadeR = getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, directionalLightShadows[1].shadowIntensity, directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]);
+    }
+  #endif
+  #ifdef MAST_SHADE
+    MAST_SHADE
+  #endif
+  { float k = length(dL); directLight.color = cL * k * shadeL; directLight.direction = normalize((viewMatrix * vec4(dL, 0.)).xyz); directLight.visible = true; }
+  RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  { float k = length(dR); directLight.color = cR * k * shadeR; directLight.direction = normalize((viewMatrix * vec4(dR, 0.)).xyz); }
+  RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+${source.slice(to)}`;
+
+const base = new THREE.MeshStandardMaterial();
+/** Cofa lit(): ten sam skoczek jezdzi po skoczniach w roznym swietle. */
+export function plain(material) {
+  if (!Object.hasOwn(material, 'customProgramCacheKey')) return;
+  delete material.customProgramCacheKey; material.onBeforeCompile = base.onBeforeCompile; material.needsUpdate = true;
+}
+
+/**
+ * Przerabia material na nocny. options:
+ * uniforms, head (deklaracje i funkcje), color / normal / rough (kod po odpowiednim kroku), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
+ */
+export function lit(material, masts, { uniforms = {}, vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false } = {}) {
+  const key = `noc|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${head.length}`;
+  material.needsUpdate = true;
+  material.customProgramCacheKey = () => key;
+  material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, masts.uniforms, uniforms);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld, vWorldN;\n')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+        vec4 wp = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          wp = instanceMatrix * wp;
+        #endif
+        vWorld = (modelMatrix * wp).xyz; vWorldN = inverseTransformDirection(transformedNormal, viewMatrix);
+        ${vertex}`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${masts.glsl}\n${head}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
+      .replace('#include <lights_fragment_begin>', LIGHTS.replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade))
+      // odbite od sniegu swiatlo jest tylko tam, gdzie dochodza maszty; w lesie i za trybunami zostaje noc
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        { float near = clamp((cL.g + cR.g) * .32, .04, 1.1); irradiance *= near; radiance *= max(near, .25); }`)
+      // kanal alfa niesie maske skoczka: jego nie rozmywa ruch kamery
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>${mask ? '\ngl_FragColor.a = 0.;' : ''}`);
+  };
+  return material;
+}

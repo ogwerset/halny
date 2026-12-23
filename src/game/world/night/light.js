@@ -1,0 +1,68 @@
+// Maszty, odbicia otoczenia, dwa cienie skoczka i ustawienia obrobki obrazu dla sceny nocnej.
+import * as THREE from 'three';
+import { disposeTree } from '../kit.js';
+import { batch } from './build.js';
+import { lit } from './lit.js';
+
+/** Otoczenie do odbic: ciemne niebo, jasny snieg pod spodem i dwa rzedy lamp. */
+function surroundings() {
+  const w = 64, h = 32, data = new Float32Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const el = (y + 0.5) / h * 180 - 90, az = ((x + 0.5) / w) * 360 - 180, i = (y * w + x) * 4;
+    let c = el > 0 ? [0.03, 0.033, 0.04] : el > -8 ? [0.05, 0.052, 0.056] : [0.55, 0.55, 0.56];
+    const side = Math.abs(Math.abs(az) - 90);
+    if (el > 28 && el < 48 && side < 62 && Math.round(side / 5.6) % 3 === 0) c = [2.6, 2.55, 2.45];
+    data.set([...c, 1], i);
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+
+export function createNightLight({ masts, scene }) {
+  const object = new THREE.Group(), env = surroundings();
+  scene.environment = env; scene.environmentIntensity = 1;
+  scene.userData.post = { masts, fogColor: new THREE.Color(0.021, 0.025, 0.031), fog: 0.0016, haze: 0.000007, exposure: 0.62, focus: 10 };
+
+  // te dwa swiatla nie swieca (robi to lit.js), tylko rzucaja cien skoczka z lewej i z prawej
+  const shades = [-1, 1].map(() => {
+    const l = new THREE.DirectionalLight(0xffffff, 1);
+    l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.012;
+    Object.assign(l.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 90 });
+    object.add(l, l.target);
+    return l;
+  });
+
+  const steel = lit(new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.55, metalness: 0.6 }), masts), frame = batch(), glow = [];
+  const q = new THREE.Quaternion(), face = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3();
+  for (const m of masts.list) {
+    const { x, y, z } = m.at, big = y - m.foot > 20, rows = big ? 5 : 2, cols = big ? 6 : 3;
+    frame.tube([x, m.foot - 1, z], [x, m.foot + (y - m.foot) * 0.5, z], big ? 0.34 : 0.17, 10).tube([x, m.foot + (y - m.foot) * 0.5, z], [x, y, z], big ? 0.22 : 0.12, 8);
+    frame.box([0.1, 0.1, cols * 0.62], x, y - 0.1, z, 0, Math.atan2(m.aim.x, m.aim.z) + Math.PI / 2);
+    q.setFromUnitVectors(face, m.aim);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      p.set((c - (cols - 1) / 2) * 0.62, (r - (rows - 1) / 2) * 0.6, 0.1).applyQuaternion(q).add(m.at);
+      glow.push({ p: p.clone(), q: q.clone(), warm: !big });
+    }
+  }
+  object.add(frame.mesh(steel));
+  const lamp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }), glow.length), s = new THREE.Vector3(1, 1, 1), mat = new THREE.Matrix4();
+  glow.forEach((g, i) => { lamp.setMatrixAt(i, mat.compose(g.p, g.q, s)); lamp.setColorAt(i, g.warm ? new THREE.Color(26, 21, 16) : new THREE.Color(42, 41, 39)); });
+  lamp.frustumCulled = false;
+  object.add(lamp);
+
+  const at = new THREE.Vector3(), eye = new THREE.Vector3();
+  return {
+    object,
+    update(dt, { frame: f, camera }) {
+      at.set(f.x, f.y + 0.75, 0);
+      const toward = masts.toward(at), high = Math.max(0, f.height ?? 0);
+      shades.forEach((l, i) => {
+        l.target.position.copy(at); l.position.copy(at).addScaledVector(toward[i], 40);
+        l.shadow.radius = 1.6 + high * 0.9; // im wyzej skoczek, tym miekszy cien
+      });
+      scene.userData.post.focus = camera.getWorldPosition(eye).distanceTo(at);
+    },
+    dispose() { scene.environment = null; env.dispose(); delete scene.userData.post; disposeTree(object); },
+  };
+}

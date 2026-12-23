@@ -4,7 +4,7 @@ import { DT, createJump, release, push, prepareLanding, step, timeToGround } fro
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
-import { chooseGate } from '../core/pilot.js';
+import { chooseGate, createPilot } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
 import * as assets from './assets.js';
@@ -38,7 +38,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     const theme = THEMES[hill.theme];
     world = createWorld(hill, theme, assets, quality);
     fx = createFx({ hill, theme, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality, scene: world.scene });
-    world.scene.add(jumper.root, fx.object);
+    world.scene.add(jumper.root, fx.object); world.wear(jumper.root);
     rig.snap();
   }
 
@@ -137,6 +137,20 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     if (cup) contest.startCup(); else contest.start(hill);
   };
 
+  // --- zatrzymany kadr ---
+  let shots = null, before = null;
+  /** Skok pilota zatrzymany w chwili when(jump). before: migawka klatke wczesniej, z niej kamera bierze rozmycie ruchu. */
+  function freeze(id, { when, camera }, { shot, close }) {
+    setHill(hillById(id));
+    const wind = createWind(hill, 7), gate = chooseGate(hill, wind.mean), pilot = createPilot(hill, wind, { gate });
+    contest = null; stage(pilot.jump, gate, save);
+    const last = [];
+    while (!when(jump) && !jump.done) { last.push(frameOf(jump, ski)); if (last.length > 4) last.shift(); step(jump, pilot.lean()); stepSki(ski, jump, DT); } // 4 kroki = 1/60 s
+    jump.events.length = 0; before = last[0]; prev = frame = frameOf(jump, ski);
+    jumper.snap(frame); ui.hud.hide(); ui.tv.hide();
+    mode = 'still'; shots = { shot, close }; rig.select(camera);
+  }
+
   // --- menu, pauza, powtorka ---
   function menu(focusHill = false) {
     mode = 'menu'; paused = false; contest = null; jump = null; replay = null; rival = null;
@@ -171,6 +185,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
   function act(what, v) {
     audio.unlock();
     if (what === 'mute') return ui.toast(audio.toggle() ? 'Dźwięk wyłączony' : 'Dźwięk włączony');
+    if (mode === 'still' && what !== 'zoom') return what === 'camera' ? shots.shot((v ?? 0) % 3) : what === 'pause' ? shots.close() : undefined;
     if (what === 'camera') {
       rig.select(v ?? rig.index + 1);
       if (mode === 'play') { save.camera = rig.index; store(); }
@@ -209,15 +224,18 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     } else if (phase === 'flight' && (what === 'main' || what === 'parallel')) prepareLanding(jump, what === 'main' ? 'telemark' : 'parallel');
   }
   const input = createInput(canvas, act);
-  input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay');
+  input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');
 
   setHill(hill); menu();
   return {
     get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
     get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; },
+    /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */
+    get before() { return before; },
+    freeze, menu,
     get training() { return !contest; },
     /** Tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtorce. */
-    get rate() { return paused ? 0 : replay?.rate ?? 1; },
+    get rate() { return paused || mode === 'still' ? 0 : replay?.rate ?? 1; },
     act,
     /** Trening na danej skoczni, z pominieciem menu: dla pomiaru i narzedzi. */
     trainOn(id) { setHill(hillById(id)); train(); },

@@ -1,0 +1,66 @@
+// Swiatlo z masztow: jedno zrodlo prawdy dla sniegu, drzew, ludzi, skoczka i mgly.
+// Liczone wzorem w shaderze, bo kilkanascie prawdziwych lamp z cieniami nie zmiesciloby sie w budzecie.
+import * as THREE from 'three';
+
+const HEAD = 29, INRUN_HEAD = 15; // m nad terenem
+const COOL = new THREE.Color(1, 0.985, 0.955), WARM = new THREE.Color(1, 0.86, 0.72);
+const SNOW_LEVEL = 3.5; // natezenie na srodku zeskoku, od ktorego liczy sie cala ekspozycja
+const SPILL = 0.006; // tyle lampa swieci poza swoim stozkiem
+
+export function createMasts({ hill, anchors, ground }) {
+  const list = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const { x, y, z } of anchors.masts) {
+    const side = Math.sign(z), at = V(x, y + HEAD, z), aimX = x + 6;
+    list.push({ at, side, foot: y, aim: V(aimX, hill.surface(Math.max(1, aimX)), side * 3).sub(at).normalize(), power: COOL.clone().multiplyScalar(x > hill.flatX - 20 ? 0.6 : 1), // na plaskim wybiegu stozki zachodza na siebie
+      cone: [0.66, 0.88] });
+  }
+  // przy rozbiegu nizsze i cieplejsze, po trzy na strone
+  for (const u of [18, 52, 86]) for (const side of [-1, 1]) {
+    const p = hill.inrunAt(u), z = side * 15, foot = ground.groundHeight(hill, p.x, z), at = V(p.x, p.y + INRUN_HEAD, z);
+    list.push({ at, side, foot, aim: V(p.x - 1, p.y, 0).sub(at).normalize(), power: WARM.clone().multiplyScalar(0.34), cone: [0.42, 0.8] });
+  }
+  const count = list.length, d = V(0, 0, 0);
+  const lit = (m, p) => {
+    d.copy(m.at).sub(p);
+    const r2 = d.lengthSq() + 4, c = -d.normalize().dot(m.aim), t = Math.min(1, Math.max(0, (c - m.cone[0]) / (m.cone[1] - m.cone[0])));
+    return ((t * t * (3 - 2 * t)) * (1 - SPILL) + SPILL) / r2;
+  };
+  // wspolna moc tak, zeby snieg w polowie zeskoku mial zawsze te sama jasnosc
+  const mid = V(hill.n * 0.6, hill.surface(hill.n * 0.6), 0), up = V(Math.sin(hill.slope(hill.n * 0.6)), Math.cos(hill.slope(hill.n * 0.6)), 0);
+  let sum = 0;
+  for (const m of list) { const e = lit(m, mid); sum += e * m.power.g * Math.max(0, d.dot(up)); }
+  for (const m of list) m.power.multiplyScalar(SNOW_LEVEL / sum);
+
+  const uniforms = {
+    uMastAt: { value: list.map((m) => new THREE.Vector4(m.at.x, m.at.y, m.at.z, m.side)) },
+    uMastAim: { value: list.map((m) => new THREE.Vector4(m.aim.x, m.aim.y, m.aim.z, m.cone[0])) },
+    uMastPower: { value: list.map((m) => new THREE.Vector4(m.power.r, m.power.g, m.power.b, m.cone[1])) },
+  };
+  const glsl = /* glsl */`
+    #define MASTS ${count}
+    uniform vec4 uMastAt[MASTS], uMastAim[MASTS], uMastPower[MASTS];
+    /** Suma swiatla lewych (L) i prawych (R) masztow: d = kierunek wazony moca, c = barwa i moc. */
+    void mastLight(vec3 p, out vec3 dL, out vec3 cL, out vec3 dR, out vec3 cR) {
+      dL = dR = cL = cR = vec3(0.);
+      for (int i = 0; i < MASTS; i++) {
+        vec3 d = uMastAt[i].xyz - p; float r2 = dot(d, d) + 4.; vec3 l = d * inversesqrt(r2);
+        float e = (smoothstep(uMastAim[i].w, uMastPower[i].w, dot(-l, uMastAim[i].xyz)) * ${1 - SPILL} + ${SPILL}) / r2;
+        vec3 c = uMastPower[i].rgb * e; l *= c.g;
+        if (uMastAt[i].w < 0.) { dL += l; cL += c; } else { dR += l; cR += c; }
+      }
+      dL /= max(cL.g, 1e-6); dR /= max(cR.g, 1e-6);
+    }`;
+  const best = [V(0, 0, 0), V(0, 0, 0)];
+  return {
+    list, count, uniforms, glsl,
+    /** Kierunki, z ktorych pada cien w punkcie p: [lewy, prawy]. */
+    toward(p) {
+      for (const [i, side] of [[0, -1], [1, 1]]) {
+        best[i].set(0, 0, 0);
+        for (const m of list) if (m.side === side) { const e = lit(m, p) * m.power.g; best[i].addScaledVector(d, e); }
+        best[i].normalize();
+      }
+      return best;
+    },
+  };
+}

@@ -1,7 +1,7 @@
 /* Tylko nakladka w trakcie skoku. Kolory i ekrany sa w style.css */
 #hud { position:fixed; inset:0; pointer-events:none; text-shadow:0 1px 3px #000b, 0 0 12px #0009; }
 .tl { position:absolute; left:24px; top:20px; } .tl b { font-size:21px; display:block; } .tr { position:absolute; right:24px; top:20px; text-align:right; }
-.wind { display:flex; gap:10px; align-items:center; justify-content:flex-end; font-size:21px; font-weight:700; } .wind i { display:block; width:46px; height:46px; }
+.wind { display:flex; gap:10px; align-items:center; justify-content:flex-end; font-size:21px; font-weight:700; } .wind i { display:block; width:58px; height:58px; } .wind svg { overflow:visible; filter:drop-shadow(0 1px 2px #000a); } .wind small { display:block; font-size:14px; font-weight:600; line-height:1.2; }
 .live { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); text-align:center; } .live strong { font-size:62px; letter-spacing:-.05em; line-height:1; display:block; }
 .gauge { position:absolute; left:calc(50% + 150px); top:50%; width:12px; height:220px; transform:translateY(-50%); background:#0b141cb0; border-radius:6px; } .gauge .ok { position:absolute; left:0; right:0; top:39%; height:22%; background:var(--good); opacity:.75; border-radius:3px; } .gauge .pin { position:absolute; left:-8px; right:-8px; height:5px; margin-top:-2.5px; background:#fff; border-radius:3px; top:50%; }
 .gauge[data-state=warn] .pin { background:var(--warn); } .gauge[data-state=danger] .pin { background:var(--bad); height:9px; margin-top:-4.5px; }

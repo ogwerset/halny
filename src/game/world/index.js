@@ -11,17 +11,33 @@ import { createForest } from './forest.js';
 import { createCrowd } from './crowd.js';
 import { createStadium } from './stadium.js';
 import { createMountains } from './mountains.js';
+import { createMasts } from './night/masts.js';
+import { createNightSky } from './night/sky.js';
+import { createNightLight } from './night/light.js';
+import { createNightSnow } from './night/snow.js';
+import { createNightInrun } from './night/inrun.js';
+import { createNightArena } from './night/arena.js';
+import { createNightForest } from './night/forest.js';
+import { createNightPeople } from './night/people.js';
+import { createNightMountains } from './night/mountains.js';
+import { lit, plain } from './night/lit.js';
 
 // Las, publicznosc i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu
 const PARTS = [createSky, createLights, createSnow, createHillBuild, createForest, createCrowd, createStadium, createMountains];
+const NIGHT = [createNightSky, createNightLight, createNightSnow, createNightInrun, createNightArena, createNightForest, createNightPeople, createNightMountains];
 
 export function createWorld(hill, theme, assets, quality = 'high') {
-  const scene = new THREE.Scene(), anchors = createAnchors(hill);
+  const night = theme.look === 'night', scene = new THREE.Scene(), anchors = createAnchors(hill, theme.look);
   const ctx = { hill, theme, assets, anchors, ground, rng: createRng(hill.K * 7919), quality, scene };
-  const parts = PARTS.map((create) => create(ctx));
+  if (night) ctx.masts = createMasts(ctx);
+  const parts = (night ? NIGHT : PARTS).map((create) => create(ctx));
   scene.add(...parts.map((p) => p.object));
   return {
     scene, anchors,
+    /** Spelnia sie, gdy wszystkie pliki sa wczytane. Wczesniej scena dziala na jednolitych kolorach. */
+    ready: Promise.all(parts.map((p) => p.ready)),
+    /** Dopasowuje materialy skoczka do swiatla tej sceny. */
+    wear(root) { root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) if (night) lit(m, ctx.masts, { mask: true }); else plain(m); }); },
     setGate(gate) { moveGate(anchors, hill, gate); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
     update(dt, state) { for (const p of parts) p.update?.(dt, state); },

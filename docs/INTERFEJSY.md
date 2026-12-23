@@ -183,7 +183,7 @@ createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, r
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
 
-`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, paused, training }`. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total })`, `event` i `hide`. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
+`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total })`, `event` i `hide`. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
 Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie skoku.
 

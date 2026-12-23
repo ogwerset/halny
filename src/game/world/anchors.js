@@ -5,7 +5,8 @@ import { groundHeight } from './ground.js';
 const TO_RIGHT = -Math.PI / 2, TO_LEFT = Math.PI / 2, UPHILL = Math.PI;
 const MAST_GAP = 46, TV_SPACING = 170, TV_HEIGHT = 13;
 
-export function createAnchors(hill) {
+/** look: rodzaj sceny z themes.js; nocna ma kamery TV ustawione jak w transmisji. */
+export function createAnchors(hill, look = null) {
   const on = (x, z, yaw, up = 0) => ({ x, y: groundHeight(hill, x, z) + up, z, yaw });
   const sides = [-1, 1], inward = (side) => (side < 0 ? TO_RIGHT : TO_LEFT);
 
@@ -18,6 +19,15 @@ export function createAnchors(hill) {
   // na gigantach stoi kilka wiez, realizator przelacza na najblizsza
   const count = Math.max(1, Math.round(hill.n / TV_SPACING)), gap = hill.n / count;
   const tv = Array.from({ length: count }, (_, i) => on(gap * (i + 0.55), 40, TO_LEFT, TV_HEIGHT));
+
+  if (look === 'night') {
+    // rozbieg z bliska znad schodow, lot z wysokiej wiezy przy buli, ladowanie z dolu. size: ile metrow wysokosci ma kadr przy skoczku
+    const p = hill.inrunAt(31.5);
+    tv.splice(0, tv.length,
+      { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3.4 },
+      { x: hill.n * 0.7, y: 1, z: 52, yaw: TO_LEFT, from: 0, size: 3.4 },
+      { ...on(hill.n * 1.35, 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5 });
+  }
 
   const judgesX = hill.xAt(hill.K * 0.86);
   const anchors = {

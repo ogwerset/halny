@@ -1,0 +1,97 @@
+// Klocki sceny nocnej: wiele bryl w jednej geometrii (jedno wywolanie rysowania) i profil wyciagniety wzdluz rozbiegu.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+
+/** Zbiera bryly i oddaje jedna siatke. UV sa w metrach, wiec ta sama tekstura pasuje do kazdej wielkosci. */
+export function batch() {
+  const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
+  const add = (g, x, y, z, turn) => { parts.push(g.applyMatrix4(m.compose(at.set(x, y, z), turn, one))); };
+  return {
+    /** pitch: obrot wokol osi z w radianach, yaw: wokol pionu. */
+    box([sx, sy, sz], x, y, z, pitch = 0, yaw = 0) {
+      const g = new THREE.BoxGeometry(sx, sy, sz), uv = g.attributes.uv, size = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
+      for (let i = 0; i < 24; i++) uv.setXY(i, uv.getX(i) * size[i >> 2][0], uv.getY(i) * size[i >> 2][1]);
+      q.setFromAxisAngle(Z, pitch); if (yaw) q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+      add(g, x, y, z, q);
+      return this;
+    },
+    /** Rura miedzy dwoma punktami. */
+    tube(a, b, radius, sides = 8) {
+      const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
+      const g = new THREE.CylinderGeometry(radius, radius, len, sides, 1, true).rotateZ(-Math.PI / 2), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * radius * 6.28, uv.getY(i) * len);
+      add(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, q.setFromUnitVectors(X, d.normalize()));
+      return this;
+    },
+    get empty() { return parts.length === 0; },
+    mesh(material) { const g = mergeGeometries(parts); for (const p of parts) p.dispose(); const o = new THREE.Mesh(g, material); o.receiveShadow = true; return o; },
+  };
+}
+
+/** Punkty rozbiegu od gory do progu, co `gap` metrow: polozenie i wektor w gore od toru. */
+export function runPoints(hill, from = 0, to = hill.maxU, gap = 1) {
+  const out = [], n = Math.ceil((to - from) / gap);
+  for (let i = n; i >= 0; i--) { const u = from + ((to - from) * i) / n, p = hill.inrunAt(u); out.push({ u, x: p.x, y: p.y, nx: Math.sin(p.angle), ny: Math.cos(p.angle), angle: p.angle }); }
+  return out;
+}
+
+/** Profil [[z, wysokosc nad torem], ...] wyciagniety wzdluz punktow. Kazdy odcinek ma wlasne normalne, wiec krawedzie sa ostre. */
+export function extrude(points, profile, material) {
+  const pos = [], uv = [], nor = [], idx = [];
+  let along = 0;
+  for (let k = 0; k < profile.length - 1; k++) {
+    const [z0, h0] = profile[k], [z1, h1] = profile[k + 1], len = Math.hypot(z1 - z0, h1 - h0), base = pos.length / 3, nz = -(h1 - h0) / len, nh = (z1 - z0) / len;
+    along = 0;
+    points.forEach((p, i) => {
+      if (i) along += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y);
+      for (const [z, h, v] of [[z0, h0, 0], [z1, h1, len]]) { pos.push(p.x + p.nx * h, p.y + p.ny * h, z); uv.push(along, v); nor.push(p.nx * nh, p.ny * nh, nz); }
+      if (i) { const a = base + i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const o = new THREE.Mesh(g, material); o.receiveShadow = true;
+  return o;
+}
+
+/** Wstega wzdluz stoku: rows = [[x, yDol, zDol, yGora, zGora], ...], uv w metrach od poczatku. */
+export function band(rows, material, flip = false) {
+  const pos = [], uv = [], idx = [];
+  let s = 0;
+  rows.forEach(([x, y0, z0, y1, z1], i) => {
+    if (i) s += Math.hypot(x - rows[i - 1][0], y0 - rows[i - 1][1]);
+    pos.push(x, y0, z0, x, y1, z1); uv.push(flip ? -s : s, 0, flip ? -s : s, 1);
+    if (i) { const a = i * 2 - 2; idx.push(...(flip ? [a, a + 2, a + 1, a + 1, a + 2, a + 3] : [a, a + 1, a + 2, a + 1, a + 3, a + 2])); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const o = new THREE.Mesh(g, material); o.receiveShadow = true;
+  return o;
+}
+
+export function canvasTexture(w, h, draw, options = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return Object.assign(t, options);
+}
+
+/** Tekstura widoczna od razu jako jednolity kolor, a po wczytaniu pliku podmieniona w tym samym uniformie. */
+export function later(promise, [r, g, b, a = 255], jobs) {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true;
+  const u = { value: t };
+  jobs.push(promise.then((real) => { u.value = real; }));
+  return u;
+}
+
+/** Material ze skanu: kolor i normalne dochodza, gdy plik sie wczyta. size: ile metrow ma jeden kafel. */
+export function scanned(assets, name, size, jobs, { bump = 1, bare = false, ...rest } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, ...rest }), load = (file, srgb) => assets.loadTexture(`skocznia/${file}.webp`, { srgb, repeat: 1 / size }).then((t) => { t.anisotropy = 8; return t.clone(); });
+  jobs.push(Promise.all([load(name, true), bare ? null : load(`${name}-normal`, false)]).then(([map, normalMap]) => { m.map = map; if (normalMap) { m.normalMap = normalMap; m.normalScale.setScalar(bump); } m.needsUpdate = true; }));
+  return m;
+}
