@@ -76,7 +76,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
 - **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
 
-**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)**
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - sylwetka gotowa, czeka na decyzję, [raport](raporty/12.md)
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
 - **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`

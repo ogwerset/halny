@@ -139,7 +139,7 @@ createJumper(assets, look) -> {
 
 Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 
-`hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
+`hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Korzeniem łańcucha jest kość 3: jedna gałąź idzie do tyłu, druga do dziobu. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
 
 Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`.
 

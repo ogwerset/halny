@@ -1,0 +1,48 @@
+"""Podzial kombinezonu na dwa kolory. Siatka jest cieta dokladnie po linii, wiec granica jest rowna, a nie w zabki."""
+import numpy as np
+
+# bok ciala: punkty (y, z) linii, na zewnatrz od niej jest drugi kolor
+SIDE = np.array([(.170, .05), (.163, .45), (.156, .8), (.150, .95), (.133, 1.08), (.139, 1.22), (.158, 1.36), (.2, 1.5)])
+
+
+def border(v):
+    """Dodatnie na rekawach i bokach, ujemne na przodzie i plecach. Zero to szew."""
+    y, z = np.abs(v[:, 1]), v[:, 2]
+    side = y - np.interp(z, SIDE[:, 1], SIDE[:, 0])
+    sleeve = (y - .155) * .894 + (z - 1.335) * .447 + 1.6 * np.clip(z - 1.335, 0, .2) * np.clip(y - .06, 0, .1)
+    k = .03
+    h = np.maximum(k - np.abs(side - sleeve), 0) / k
+    return np.maximum(side, sleeve) + h ** 3 * k / 6
+
+
+def split(v, f, g, snap=6e-4):
+    """Tnie trojkaty wzdluz g = 0. -> wierzcholki, trojkaty, strona kazdego trojkata (True = dodatnia)."""
+    g = np.where(np.abs(g) < snap, 0.0, g)
+    points, cache = list(v), {}
+
+    def cross(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in cache:
+            t = g[a] / (g[a] - g[b])
+            points.append(v[a] + (v[b] - v[a]) * t)
+            cache[key] = len(points) - 1
+        return cache[key]
+
+    out, side = [], []
+    s = np.sign(g[f])
+    whole = ~((s.max(1) > 0) & (s.min(1) < 0))
+    out.append(f[whole]); side.append(s[whole].sum(1) > 0)
+    extra, where = [], []
+    for tri in f[~whole]:
+        sign = np.sign(g[tri])
+        if (sign == 0).any():
+            i = int(np.nonzero(sign == 0)[0][0]); a, b, c = tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]
+            m = cross(b, c)
+            extra += [(a, b, m), (a, m, c)]; where += [g[b] > 0, g[c] > 0]
+        else:
+            i = int(np.nonzero(sign == -sign.sum())[0][0]); a, b, c = tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]
+            m, n = cross(a, b), cross(a, c)
+            extra += [(a, m, n), (m, b, c), (m, c, n)]; where += [g[a] > 0, g[b] > 0, g[b] > 0]
+    if extra:
+        out.append(np.array(extra)); side.append(np.array(where))
+    return np.array(points), np.concatenate(out), np.concatenate(side)
