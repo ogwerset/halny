@@ -5,7 +5,11 @@ import { clamp } from './hill.js';
 
 const LIMIT = 48000; // krokow, czyli 200 s
 
-export function pilotJump(hill, wind, { gate, skill = 1, rng = null, startTime = 0 }) {
+/** Skok rozstrzygniety: wynik juz sie nie zmieni. */
+export const settled = (s) => s.done || s.safe || (!!s.fall && s.phase !== 'flight');
+
+/** Skok do odegrania krok po kroku: step(pilot.jump, pilot.lean()). Krokowany i policzony naraz daja ten sam wynik. */
+export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime = 0 }) {
   const s = createJump(hill, wind, { gate, startTime });
   const g = () => (rng ? rng.gauss() : 0);
   const slack = 1 - skill;
@@ -14,19 +18,26 @@ export function pilotJump(hill, wind, { gate, skill = 1, rng = null, startTime =
   const aim = (g() * slack * 0.25 + slack * 0.3) * Math.sqrt(Math.min(1, 125 / hill.K));
   const landAt = clamp(0.56 + g() * (0.05 + slack * 0.3), 0.15, 0.95);
   release(s);
-  for (let i = 0; i < LIMIT && !s.safe && !s.fall && !s.done; i++) {
-    if (s.phase === 'inrun' && s.u / Math.max(s.v, 1) <= tau) push(s);
-    let lean = 0;
-    if (s.phase === 'flight') {
-      lean = clamp(-2.6 * (s.balance - aim) - 1.1 * s.spin, -1, 1);
+  return {
+    jump: s,
+    /** Ster na najblizszy krok. Po drodze sam sie wybija i przygotowuje ladowanie. */
+    lean() {
+      if (s.fall) return 0;
+      if (s.phase === 'inrun' && s.u / Math.max(s.v, 1) <= tau) push(s);
+      if (s.phase === 'outrun') return clamp((-2.6 * s.balance - 1.1 * s.spin) * (1 - 0.8 * slack), -1, 1);
+      if (s.phase !== 'flight') return 0;
       if (timeToGround(s) < landAt) prepareLanding(s, s.distance > hill.HS * 1.02 ? 'parallel' : 'telemark');
-    } else if (s.phase === 'outrun') lean = clamp((-2.6 * s.balance - 1.1 * s.spin) * (1 - 0.8 * slack), -1, 1);
-    step(s, lean);
-  }
-  // po upadku w powietrzu trzeba jeszcze spasc, zeby byla odleglosc
-  for (let i = 0; i < LIMIT && s.phase === 'flight'; i++) step(s, 0);
-  return s;
+      return clamp(-4.5 * (s.balance - aim) - 2 * s.spin, -1, 1);
+    },
+  };
 }
+
+/** Dolicza skok pilota do rozstrzygniecia. */
+export function flyOut({ jump, lean }) {
+  for (let i = 0; i < LIMIT && !settled(jump); i++) step(jump, lean());
+  return jump;
+}
+export const pilotJump = (hill, wind, options) => flyOut(createPilot(hill, wind, options));
 
 /** Jury: najwyzsza belka, z ktorej wzorcowy skok nie przekracza ok. 97% HS. */
 export function chooseGate(hill, windMean) {

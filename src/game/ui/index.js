@@ -11,16 +11,17 @@ import { createTv } from './tv.js';
 export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
   let toastT = 0;
+  const toast = (t) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1500); };
   return {
-    hud: createHud($('#hud')), tv: createTv(),
+    hud: createHud($('#hud')), tv: createTv($('#hud')),
     menu: (...a) => showMenu(screen, ...a),
     settings: (...a) => showSettings(screen, ...a),
-    wind: (...a) => showWind(screen, ...a),
+    wind: (...a) => showWind(screen, toast, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
     standings: (...a) => showStandings(screen, ...a),
     replayBar: () => showReplayBar(screen),
-    toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1500); },
+    toast,
     clear: () => screen.clear(),
   };
 }

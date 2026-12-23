@@ -38,7 +38,7 @@ export function createAudio() {
       crowd.gain.setTargetAtTime(0.03 + excitement * 0.3, t, 0.35);
     },
     event(ev) {
-      if (ev.type === 'release') { fell = false; tone(660, 0, 0.12, 0.2); tone(990, 0.13, 0.25, 0.2); }
+      if (ev.type === 'release') { fell = false; if (!ev.quiet) { tone(660, 0, 0.12, 0.2); tone(990, 0.13, 0.25, 0.2); } }
       if (ev.type === 'takeoff') { tone(150, 0, 0.16, 0.5, 'triangle', 60); if (ev.quality > 0.85) tone(1320, 0.02, 0.3, 0.1); }
       if (ev.type === 'fall') fell = true;
       if (ev.type === 'touchdown') tone(fell ? 70 : 110, 0, 0.25, 0.8, 'triangle', 35);

@@ -1,9 +1,10 @@
 // Klawiatura, mysz i dotyk daja ten sam wynik: lean (-1..1) i akcje.
 import { clamp } from '../core/hill.js';
+import { keyLean } from './keys.js';
 
 export function createInput(canvas, act) {
   const held = new Set();
-  let key = 0, device = 'key', originY = 0, y = 0, active = () => false;
+  let key = 0, dir = 0, since = 0, device = 'key', originY = 0, y = 0, pressed = false, active = () => false;
   const FORWARD = ['ArrowUp', 'KeyW'], BACK = ['ArrowDown', 'KeyS'];
   addEventListener('keydown', (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -22,27 +23,29 @@ export function createInput(canvas, act) {
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') act('gate', 1);
   });
   addEventListener('keyup', (e) => held.delete(e.code));
-  addEventListener('blur', () => { held.clear(); act('blur'); });
+  addEventListener('blur', () => { held.clear(); pressed = false; act('blur'); });
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { pressed = false; });
   addEventListener('pointermove', (e) => { if (e.movementY || e.pointerType === 'touch') y = e.clientY; });
   canvas.addEventListener('pointerdown', (e) => {
     if (!active()) return;
     y = e.clientY;
     // przejscie z klawiatury na mysz w locie nie moze szarpnac skoczkiem
     if (e.pointerType === 'touch' || device !== 'pointer') originY = y;
-    device = 'pointer';
+    device = 'pointer'; pressed = e.button !== 2;
     act(e.button === 2 ? 'parallel' : e.pointerType === 'touch' ? 'touch' : 'main');
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   return {
     when(fn) { active = fn; },
     get device() { return device; },
+    /** Czy gracz trzyma spacje, Enter, przycisk myszy albo palec na ekranie. */
+    get holding() { return pressed || held.has('Space') || held.has('Enter'); },
     /** Punkt zerowy myszy ustawiamy w chwili wybicia. */
     center() { originY = y; key = 0; },
     lean(dt) {
-      const target = (BACK.some((k) => held.has(k)) ? 1 : 0) - (FORWARD.some((k) => held.has(k)) ? 1 : 0);
-      // klawisz narasta plynnie, puszczenie gasnie szybciej: krotkie stukniecia = drobne korekty
-      const rate = target === 0 ? 9 : 5;
-      key += clamp(target - key, -rate * dt, rate * dt);
+      const now = (BACK.some((k) => held.has(k)) ? 1 : 0) - (FORWARD.some((k) => held.has(k)) ? 1 : 0);
+      since = now === dir ? since + dt : 0; dir = now;
+      key = keyLean(key, dir, since, dt);
       if (device === 'key') return key;
       const d = (y - originY) / (innerHeight * 0.16);
       return clamp(Math.sign(d) * Math.max(0, Math.abs(d) - 0.04), -1, 1);

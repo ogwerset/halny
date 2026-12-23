@@ -18,12 +18,12 @@ export const TUNING = {
   // lot
   bestAttack: 31 * RAD, bestBody: 12 * RAD, takeoffBody: 62 * RAD,
   bodyRange: 11 * RAD, // o tyle gracz odchyla cialo od nart
-  bodyLag: 0.15,       // s opoznienia miedzy sterem a cialem
+  bodyLag: 0.1,       // s opoznienia miedzy sterem a cialem
   openTime: 0.75,      // s od progu do pelnego V
   liftArea: 1.0, dragBase: 0.28, dragGain: 0.4, dragBody: 0.7,
   // rownowaga w locie
-  instability: 5, control: 5.4, damping: 2.2, follow: 0.8,
-  gustKick: 0.6, kickMax: 1.4, powerMax: 1.3,
+  instability: 3.5, control: 2.6, damping: 2.6, follow: 0.8,
+  gustKick: 0.45, kickMax: 1.4, powerMax: 1.3,
   followDown: 0.3,   // przy wietrze z gory narty nie nadazaja, wiec traca nosnosc
   frontLimit: 26 * RAD, backLimit: 32 * RAD, lookAhead: 0.25,
   // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek

@@ -13,11 +13,11 @@ export function landingHold(s) {
 
 /** Zwraca przyczyne upadku albo null. Ustawia poczatek odjazdu. */
 export function touchDown(s) {
-  const a = s.hill.slope(s.x);
+  const a = s.hill.floorSlope(s.x);
   const vn = Math.max(0, -(s.vx * Math.sin(a) + s.vy * Math.cos(a)));
   s.impact = (vn * vn) / (2 * G); // rownowazna wysokosc upadku
   s.v = Math.max(0, s.vx * Math.cos(a) - s.vy * Math.sin(a));
-  s.y = s.hill.surface(s.x);
+  s.y = s.hill.floor(s.x);
   s.distance = Math.round(s.hill.distanceAt(s.x) * 2) / 2;
   s.load = 1 + vn * 1.1;
   s.pitch = -a;
@@ -38,7 +38,7 @@ export function touchDown(s) {
 /** Zwraca true, gdy skoczek stracil rownowage na odjezdzie. */
 export function stepOutrun(s) {
   s.landedT += DT;
-  const { hill } = s, a = hill.slope(s.x), flat = s.x > hill.flatX - 5;
+  const { hill } = s, a = hill.floorSlope(s.x), flat = s.x > hill.flatX - 5;
   const braking = s.fall ? tumbleOnSnow(s, flat) : flat ? 0.32 : 0.05;
   const before = s.v;
   s.v += (G * Math.sin(a) - slideForce(braking, a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
@@ -46,8 +46,13 @@ export function stepOutrun(s) {
   // poza zbudowanym wybiegiem teren hamuje sam, wiec nikt nie jedzie w nieskonczonosc
   s.x += s.v * Math.cos(a) * DT;
   if (s.x > hill.endX - 3 && s.distance < hill.distanceAt(hill.endX) - 20) s.x = hill.endX - 3;
-  s.y = hill.surface(s.x);
-  const bend = (hill.slope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
+  if (s.fall === 'blown' && s.x > -0.6) { // zatrzymuje sie na progu, nie spada z niego drugi raz
+    s.x = -0.6;
+    if (s.v > 0.3) s.stopped = true;
+    s.v = 0;
+  }
+  s.y = hill.floor(s.x);
+  const bend = (hill.floorSlope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
   s.load += (Math.cos(a) - (s.v * s.v * Math.min(0, Math.max(-0.05, bend))) / G - s.load) * Math.min(1, 9 * DT);
   s.pitch = -a + (s.fall ? s.roll : 0);
   if ((s.v === 0 && s.landedT > 2) || s.landedT > 16) s.done = true;

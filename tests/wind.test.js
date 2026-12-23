@@ -4,7 +4,7 @@ import { hillById } from '../src/core/hills.js';
 import { cleanWild, createCustomWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
 import { chooseGate, pilotJump } from '../src/core/pilot.js';
 import { HILLS } from '../src/core/hills.js';
-import { playJump } from '../tools/players.mjs';
+import { PLAYERS, playJump } from '../tools/players.mjs';
 import { wildJump } from '../tools/wild.mjs';
 
 const hill = hillById('krucza-gran');
@@ -31,9 +31,9 @@ test('na gigantach lepszy pilot leci dalej', () => {
 
 const wild = (cfg, seed = 5) => createCustomWind(hill, { ...DEFAULT_WIND, base: 0, gust: 0.4, wild: { along: 0, up: 0, spots: [], ...cfg, on: true } }, seed);
 const gate = chooseGate(hill, 0);
-test('komin na buli wystrzeliwuje skoczka co najmniej 25 m nad zeskok', () => {
-  const s = playJump(hill, wild({ spots: [{ at: 0.2, width: 20, power: 25, reach: 150 }] }), { gate });
-  assert.ok(s.maxHeight > 25 && s.distance > hill.HS + 30, `${s.maxHeight} m w gore, ${s.distance} m`);
+test('komin +25 na buli wystrzeliwuje skoczka co najmniej 40 m nad zeskok', () => {
+  const s = playJump(hill, wild({ spots: [{ at: 0.2, width: 25, power: 25, reach: 200 }] }), { gate, ...PLAYERS['bezbledny'] });
+  assert.ok(s.maxHeight >= 40 && s.distance > hill.HS + 30, `${s.maxHeight} m w gore, ${s.distance} m`);
 });
 test('docisk na buli wgniata w zeskok przed 60 m', () => {
   const s = playJump(hill, wild({ spots: [{ at: 0.2, width: 25, power: -25, reach: 150 }] }), { gate });

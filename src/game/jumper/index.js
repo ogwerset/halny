@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createMotion } from './motion.js';
 import { createSkis } from './skis.js';
-import { tumbleTurn } from './tumble.js';
+import { settleTumble, tumbleTurn } from './tumble.js';
 import { disposeTree } from '../world/kit.js';
 
 const RAD = Math.PI / 180;
@@ -39,8 +39,11 @@ export function createJumper(assets, look = {}) {
   const mouth = new THREE.Object3D(); mouth.position.set(0.14, -0.07, 0);
   head.add(visor, face, mouth); head.castShadow = true; root.add(head);
 
+  let tumbling = false;
+  const body = []; // punkty ciala, ktore nie moga wejsc pod snieg
   function layout(sway) {
     const cur = motion.pose, base = p(0, 0.14, 0);
+    body.length = 0;
     const hip = polar(polar(base, 0.46, cur.shin), 0.45, cur.thigh);
     hip.x -= cur.split * 0.3; hip.y -= cur.split * 0.14;
     const chestAt = polar(hip, 0.56, cur.torso);
@@ -59,17 +62,21 @@ export function createJumper(assets, look = {}) {
       const elbow = polar(sh, 0.29 * (1 - cur.wide * 0.4), cur.arm, sh.z + l.side * cur.wide * 0.32); elbow.y += s;
       const hand = polar(elbow, 0.27 * (1 - cur.wide * 0.4), cur.arm + 6, elbow.z + l.side * cur.wide * 0.3); hand.y += s;
       link(l.upper, sh, elbow); link(l.fore, elbow, hand);
+      body.push({ at: knee, r: 0.08 }, { at: hand, r: 0.05 });
     }
     link(torso, hip, chestAt);
     link(chest, polar(hip, 0.3, cur.torso), polar(hip, 0.5, cur.torso));
     head.position.copy(polar(chestAt, 0.27, cur.torso + 14));
-    head.rotation.z = (cur.torso * 0.35) * RAD - root.rotation.z * 0.5;
+    head.rotation.z = (cur.torso * 0.35) * RAD - (tumbling ? 0 : root.rotation.z * 0.5);
+    body.push({ at: hip, r: 0.12 }, { at: chestAt, r: 0.16 }, { at: head.position, r: 0.14 });
   }
   function place(frame, sway) {
     const { roll, yaw } = tumbleTurn(frame);
     root.position.set(frame.x, frame.y + LIFT, 0);
     root.rotation.set(roll, yaw, frame.pitch, 'YXZ');
+    tumbling = !!frame.fall;
     layout(sway);
+    settleTumble(root, frame, body);
     root.updateMatrixWorld();
   }
 

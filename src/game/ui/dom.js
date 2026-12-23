@@ -16,7 +16,7 @@ export function createScreen(root) {
     if (e.code === 'Escape' && onBack) { e.preventDefault(); e.stopImmediatePropagation(); onBack(); return; }
     const el = document.activeElement, range = el?.type === 'range', text = el?.type === 'text';
     const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.code];
-    if (!d || text || (range && ['ArrowLeft', 'ArrowRight'].includes(e.code))) return;
+    if (!d || ((range || text) && ['ArrowLeft', 'ArrowRight'].includes(e.code))) return;
     const all = [...root.querySelectorAll('button,input')].filter((x) => x.offsetParent);
     e.preventDefault();
     const next = all[(all.indexOf(el) + d + all.length) % all.length];

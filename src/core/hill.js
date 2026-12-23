@@ -71,12 +71,15 @@ export function buildHill(def) {
   // za wybiegiem teren jest plaski, wiec odleglosc rosnie dalej bez konca
   const last = (table.length - 1) * STEP;
   const distanceAt = (x) => (raw(x) + Math.max(0, x - last)) * scale;
-  /** Wysokosc rozbiegu nad punktem x < 0: potrzebna, gdy wiatr cofnie skoczka za prog. */
-  function inrunHeight(x) {
+  /** Punkt rozbiegu nad x < 0: potrzebny, gdy wiatr cofnie skoczka za prog. */
+  function inrunUnder(x) {
     let lo = 0, hi = gateU(def.gates) + 6;
     for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (inrunAt(mid).x > x) lo = mid; else hi = mid; }
-    return inrunAt(lo).y;
+    return inrunAt(lo);
   }
+  /** To, na co mozna spasc: rozbieg za progiem, dalej zeskok i dolina. */
+  const floor = (x) => (x < 0 ? inrunUnder(x).y : surface(x));
+  const floorSlope = (x) => (x < 0 ? inrunUnder(x).angle : slope(Math.max(x, 1)));
   function xAt(distance) {
     let lo = 0, hi = Math.max(endX, (distance / scale) * 1.05);
     for (let i = 0; i < 40; i++) {
@@ -91,7 +94,7 @@ export function buildHill(def) {
   const fallLine = def.giant ? Math.min(flatX + 8, xAt(HS) + 90) : flatX + 8;
 
   return {
-    ...def, K, HS, fallLine, inrunHeight, n, flatX, flatY, endX, inrunAt, surface, slope, distanceAt, xAt, gateU,
+    ...def, K, HS, fallLine, floor, floorSlope, n, flatX, flatY, endX, inrunAt, surface, slope, distanceAt, xAt, gateU,
     maxU: gateU(def.gates) + 6, landingAngleRad: beta,
   };
 }

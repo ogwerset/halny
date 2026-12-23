@@ -8,3 +8,10 @@ export const THEMES = {
   ember:  { top: 0x1d1024, horizon: 0xd1495b, fog: 0x6e3347, far: 800, sun: 0xffd9cd, sunI: 1.7, amb: 1.45, sky: 0xcdb2d6, snow: 0xf2e9f0, shade: 0x94759f, tree: 0x2b1626, rock: 0x4c2438, accent: 0x35e0d0, sunPos: [-0.5, 0.5, -0.6], flakes: 350, stars: 0.6 },
   day:    { top: 0x2f7fc4, horizon: 0xd9f0f7, fog: 0xc7e2ee, far: 1300, sun: 0xffffff, sunI: 2.6, amb: 1.45, snow: 0xffffff, shade: 0xa9cbe6, tree: 0x245446, rock: 0x7196b5, accent: 0xff3d6e, sunPos: [0.35, 0.8, 0.5], flakes: 120, stars: 0 },
 };
+
+/** Kolory fikcyjnych klubow: kombinezon i kask z dodatkami. */
+export const CLUBS = {
+  Kosy: { suit: '#d8485f', trim: '#1d2530' }, Fiord: { suit: '#2f6fd0', trim: '#f2f5f7' }, Lawa: { suit: '#f2b134', trim: '#7a1f2b' },
+  'Żuraw': { suit: '#f4f1e8', trim: '#c2273d' }, Orlik: { suit: '#1fa97a', trim: '#13263a' }, Granit: { suit: '#7b8794', trim: '#e9c46a' },
+  Zorza: { suit: '#6a4fd0', trim: '#5dffc0' }, Kojot: { suit: '#c9803a', trim: '#22303c' }, Halny: { suit: '#ff6a3d', trim: '#16324f' },
+};

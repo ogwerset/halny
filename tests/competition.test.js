@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HILLS } from '../src/core/hills.js';
-import { createCompetition, advance, finishRound, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS } from '../src/core/competition.js';
-import { pilotJump } from '../src/core/pilot.js';
+import { createCompetition, advance, current, distanceToLead, finishRound, isHighlight, leader, placeOf, playRival, restoreCompetition, rivalPilot, saveCompetition, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS } from '../src/core/competition.js';
+import { pilotJump, settled } from '../src/core/pilot.js';
+import { step } from '../src/core/physics.js';
+import { distanceFor, judgeJump, FAIR_STYLE } from '../src/core/scoring.js';
 
 const play = (hill, seed, skill) => {
   const c = createCompetition(hill, { name: 'Test' }, seed);
@@ -44,8 +46,8 @@ test('po 1. serii tabela zna tylko pierwsze skoki', () => {
     submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, skill: 1 - (seed % 5) * 0.1, startTime: startTime(c) }));
     finishRound(c, round);
     assert.ok(c.entries.every((e) => e.jumps.length === 1), `ziarno ${seed}: ktos skoczyl juz w 2. serii`);
-    const shown = ranking(c).findIndex((e) => e.player) + 1;
-    const real = [...c.entries].sort((a, b) => b.jumps[0].total - a.jumps[0].total).findIndex((e) => e.player) + 1;
+    const me = c.entries.at(-1), shown = placeOf(c, me);
+    const real = 1 + c.entries.filter((e) => e.jumps[0].total > me.jumps[0].total).length; // remis = to samo miejsce
     assert.equal(shown, real, `ziarno ${seed}`);
     places.add(shown);
     advance(c);
@@ -68,4 +70,75 @@ test('klasyfikacja pucharu sumuje punkty z konkursow', () => {
   const rows = cupRanking(cup, 'Test');
   assert.equal(cup.round, 2);
   assert.deepEqual([rows.length, rows[0].id, rows[0].points, rows[23].points], [24, ranking(c)[0].id, 2 * CUP_POINTS[0], 2 * CUP_POINTS[23]]);
+});
+
+test('skok rywala ogladany krok po kroku konczy sie tak samo jak policzony od razu', () => {
+  for (const hill of [HILLS[2], HILLS[5]]) {
+    const watched = createCompetition(hill, { name: 'Test' }, 8), quick = createCompetition(hill, { name: 'Test' }, 8);
+    for (let i = 0; i < 6; i++) {
+      const pilot = rivalPilot(watched);
+      while (!settled(pilot.jump)) step(pilot.jump, pilot.lean());
+      const { distance, fall } = pilot.jump, result = playRival(watched);
+      assert.deepEqual([distance, fall], [result.distance, result.fall]);
+      assert.deepEqual(playRival(quick), result);
+    }
+  }
+});
+test('skok gracza nie zmienia skokow rywali z tej samej belki', () => {
+  const run = (skill) => { const c = createCompetition(HILLS[0], { name: 'Test' }, 6); advance(c); submitPlayer(c, pilotJump(HILLS[0], c.wind, { gate: c.gate, skill, startTime: startTime(c) })); finishRound(c, 1); return c.entries.filter((e) => !e.player).map((e) => e.jumps[0].distance); };
+  assert.deepEqual(run(1), run(0.4));
+});
+test('konkurs zapisany w polowie wraca z tym samym wynikiem', () => {
+  const hill = HILLS[2], jump = (c) => submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) }));
+  for (let seed = 1; seed <= 10; seed++) {
+    const c = createCompetition(hill, { name: 'Test' }, seed);
+    advance(c); jump(c);
+    const back = restoreCompetition(hill, { name: 'Test' }, JSON.parse(JSON.stringify(saveCompetition(c))));
+    assert.deepEqual([back.round, back.index], [2, 0]);
+    for (const x of [c, back]) { advance(x); if (!x.finished) { jump(x); advance(x); } }
+    assert.deepEqual(ranking(back).map((e) => [e.id, e.total]), ranking(c).map((e) => [e.id, e.total]));
+    const done = restoreCompetition(hill, { name: 'Test' }, saveCompetition(c));
+    advance(done);
+    assert.deepEqual(ranking(done).map((e) => e.total), ranking(c).map((e) => e.total));
+  }
+});
+test('odleglosc do prowadzenia daje prowadzenie z dokladnoscia do 1 punktu', () => {
+  for (const hill of HILLS) for (const [total, wind, gates] of [[240, 0, 0], [262.3, 1.2, 2], [251.7, -0.8, 0]]) {
+    const distance = distanceFor(hill, total, { wind, gates });
+    const s = { hill, gate: 10, distance, airTime: 5, windSum: wind * 5, wobble: 0, deviation: 0, sway: 0, strain: 0, landing: 'telemark', takeoffSpeed: 25 };
+    const got = judgeJump(s, { gauss: () => 0 }, 10 + gates), fair = got.total - got.style + FAIR_STYLE;
+    assert.ok(fair >= total - 0.15 && fair <= total + 1.15, `${hill.name}: ${fair} zamiast ${total}`);
+  }
+  const c = createCompetition(HILLS[2], { name: 'Test' }, 3);
+  assert.equal(distanceToLead(c), null);
+  advance(c);
+  assert.ok(distanceToLead(c) > HILLS[2].K * 0.7 && leader(c).total > 0);
+});
+test('remis daje to samo miejsce i wpuszcza obu do finalu', () => {
+  const c = createCompetition(HILLS[2], { name: 'Test' }, 4);
+  finishRound(advance(c), 1);
+  submitPlayer(c, pilotJump(HILLS[2], c.wind, { gate: c.gate, startTime: startTime(c) }));
+  while (c.round === 1) {
+    if (c.index === c.order.length - 1) { // ostatni skok serii: wyrownaj 12. i 13. miejsce
+      const rest = ranking(c); rest[12].total = rest[11].total; rest[12].jumps[0].total = rest[11].total;
+    }
+    playRival(c);
+  }
+  const twelfth = c.entries.filter((e) => placeOf(c, e) <= FINALISTS);
+  assert.equal(c.order.length, twelfth.length);
+  assert.ok(c.order.length >= FINALISTS);
+});
+test('jury obniza belke po skoku za HS i oddaje to w punktach', () => {
+  const hill = HILLS[2], c = createCompetition(hill, { name: 'Test' }, 2);
+  advance(c);
+  const { gate } = c;
+  submitPlayer(c, { ...pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) }), distance: hill.HS + 4 });
+  assert.equal(c.gate, gate - 2);
+  assert.ok(playRival(c).gatePts > 0);
+});
+test('przed graczem widac dwa pelne skoki, a w finale trzy ostatnie', () => {
+  const c = createCompetition(HILLS[2], { name: 'Test' }, 5);
+  let shown = 0;
+  while (!current(c).player) { shown += isHighlight(c); playRival(c); }
+  assert.equal(shown, 2);
 });

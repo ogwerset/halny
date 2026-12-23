@@ -44,6 +44,7 @@ export const WILD_PRESETS = {
   'Huragan w twarz': { along: 12, up: 0, spots: [] },
   'Kop w plecy': { along: -14, up: 0, spots: [] },
 };
+export const WIND_LIMITS = { base: [-4, 4], gust: [0, 3], tempo: [0.2, 3], point: [-3, 3] };
 const num = (v, lo, hi, def) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
 /** Doprowadza zapis albo wklejony kod do bezpiecznych wartosci. */
 export function cleanWild(w = {}) {
@@ -54,6 +55,28 @@ export function cleanWild(w = {}) {
       at: num(s?.at, 0, 1.3, 0.5), width: num(s?.width, ...L.width, 20), power: num(s?.power, -L.power, L.power, 15), reach: num(s?.reach, ...L.reach, 100),
     })),
   };
+}
+/** Kompletne, bezpieczne ustawienia edytora z czegokolwiek: starego zapisu, kodu od kolegi, niczego. */
+export function cleanWind(w) {
+  const L = WIND_LIMITS, D = DEFAULT_WIND, c = w ?? {};
+  return {
+    base: num(c.base, ...L.base, D.base), gust: num(c.gust, ...L.gust, D.gust), tempo: num(c.tempo, ...L.tempo, D.tempo),
+    profile: D.profile.map((d, i) => num(c.profile?.[i], ...L.point, d)), wild: cleanWild(c.wild ?? {}),
+  };
+}
+/** Krotki kod do wyslania: same liczby, bez niczego o graczu. */
+export function windCode(wind) {
+  const w = cleanWind(wind), r = (v) => Math.round(v * 100) / 100;
+  const list = [w.base, w.gust, w.tempo, ...w.profile, w.wild.on ? 1 : 0, w.wild.along, w.wild.up, ...w.wild.spots.flatMap((s) => [s.at, s.width, s.power, s.reach])];
+  return `H1_${list.map(r).join('_')}`;
+}
+/** Ustawienia z kodu albo null, gdy to nie jest kod wiatru. */
+export function windFromCode(code) {
+  const [tag, ...rest] = String(code).trim().split('_'), n = rest.map(Number);
+  if (tag !== 'H1' || n.length < 11 || (n.length - 11) % 4 || rest.some((v) => v === '') || n.some((v) => !Number.isFinite(v))) return null;
+  const spots = [];
+  for (let i = 11; i < n.length; i += 4) spots.push({ at: n[i], width: n[i + 1], power: n[i + 2], reach: n[i + 3] });
+  return cleanWind({ base: n[0], gust: n[1], tempo: n[2], profile: n.slice(3, 8), wild: { on: n[8] === 1, along: n[9], up: n[10], spots } });
 }
 const fade = (v, from, to) => { const t = Math.max(0, Math.min(1, (to - v) / (to - from))); return t * t * (3 - 2 * t); };
 

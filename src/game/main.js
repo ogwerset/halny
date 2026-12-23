@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import './style.css';
 import './ui/hud.css';
+import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';
@@ -39,10 +40,9 @@ function tick(now) {
   world.update(dt, { time, frame, camera, excitement });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
-  if (mode === 'play') {
-    const ctx = { camera: rig.current.name, paused: rate === 0, training: flow.training };
-    ui.hud.update(frame, ctx); ui.tv.update(frame, ctx);
-  }
+  const ctx = { camera: rig.current.name, paused: rate === 0, training: flow.training };
+  if (mode === 'play') ui.hud.update(frame, ctx);
+  else if (mode === 'watch') ui.tv.update(frame, ctx);
   view.render(world.scene, camera, dt);
 }
 function resize() {

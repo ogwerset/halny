@@ -15,6 +15,7 @@ export function groundHeight(hill, x, z) {
   const half = slopeHalfWidth(hill, x);
   const out = smooth(half, half + 26, side);
   const bank = out * (4 + bumps(x, z)) + Math.max(0, side - half - 20) * 0.2;
-  const bowl = x > hill.flatX ? smooth(hill.endX - 26, hill.endX + 60, x) * 16 : 0;
+  // za wybiegiem srodek doliny zostaje plaski, bo z chorym wiatrem da sie tam doleciec
+  const bowl = x > hill.flatX ? smooth(hill.endX - 26, hill.endX + 60, x) * smooth(half + 6, half + 50, side) * 16 : 0;
   return base + bank + bowl;
 }

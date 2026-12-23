@@ -31,9 +31,16 @@ test('kto nic nie robi w locie, ten upada', () => {
   assert.ok(series(K122, PLAYERS['bierny w locie']).falls >= 0.9);
   assert.ok(series('mglawy-zleb', PLAYERS['bierny w locie']).falls >= 0.5);
 });
-test('szarpanie sterem i spozniona reakcja kosztuja', () => {
-  assert.ok(series(K122, PLAYERS['szarpie sterem']).falls >= 0.15);
-  assert.ok(series(K122, PLAYERS['spozniony, reakcja 0,35 s']).falls >= 0.05);
+test('klawiatura z ludzkim refleksem pozwala skakac daleko i ustac', () => {
+  const keys = PLAYERS['klawiatura, reakcja 0,2 s'], short = series('mglawy-zleb', keys), big = series(K122, keys), giant = series('koniec-swiata', keys, 12);
+  assert.ok(short.falls <= 0.05, `K65 ${short.falls}`);
+  assert.ok(big.falls <= 0.12 && big.mean > 115, `K122 ${big.falls} ${big.mean}`);
+  assert.ok(giant.falls <= 0.2 && giant.mean > 700, `K1000 ${giant.falls} ${giant.mean}`);
+});
+test('szarpanie sterem i spozniona reakcja kosztuja metry', () => {
+  const best = series(K122, PLAYERS['bezbledny']).mean;
+  assert.ok(series(K122, PLAYERS['szarpie sterem']).mean < best * 0.93);
+  assert.ok(series(K122, PLAYERS['spozniony, reakcja 0,35 s']).mean < best * 0.95);
 });
 test('ladowanie w ostatniej chwili konczy sie upadkiem co najmniej w 40%', () => {
   const late = series(K122, PLAYERS['ladowanie 0,16 s przed ziemia']).falls, ok = series(K122, PLAYERS['ladowanie 0,25 s przed ziemia']).falls;

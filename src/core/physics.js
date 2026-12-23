@@ -144,8 +144,7 @@ function stepFlight(s) {
   else balanceInAir(s, speed, along - wind.mean * shelter, prep);
 
   s.windSum += along * DT;
-  const ground = s.x < 0 ? hill.inrunHeight(s.x) : hill.surface(s.x);
-  s.height = s.y - ground;
+  s.height = s.y - hill.floor(s.x);
   s.maxHeight = Math.max(s.maxHeight, s.height);
   s.distance = hill.distanceAt(s.x);
   if (s.x < 0 && s.airTime > 0.3) fallFrom(s, 'blown');

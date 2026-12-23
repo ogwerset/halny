@@ -8,7 +8,7 @@ const FAR = 99;
 
 export function frameOf(s, ski = RIGID) {
   const { phase } = s, gate = phase === 'gate', flying = phase === 'flight', landed = phase === 'outrun' || phase === 'crash';
-  const slope = gate || phase === 'inrun' ? s.hill.inrunAt(s.u).angle : s.hill.slope(Math.max(s.x, 1));
+  const slope = gate || phase === 'inrun' ? s.hill.inrunAt(s.u).angle : s.hill.floorSlope(s.x);
   // po ladowaniu fizyka prowadzi tylko predkosc wzdluz stoku
   const vx = gate ? 0 : landed ? s.v * Math.cos(slope) : s.vx, vy = gate ? 0 : landed ? -s.v * Math.sin(slope) : s.vy;
   return {
