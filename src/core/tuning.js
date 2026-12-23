@@ -17,8 +17,8 @@ export const TUNING = {
   pushEarly: 0.13,     // jak szybko traci sie na zbyt wczesnym wybiciu
   // lot
   bestAttack: 31 * RAD, // skala oporu i ugiecia nart; wzorcowy kat natarcia rosnie przez caly lot, patrz bestAt()
-  attackOpen: 32 * RAD, attackLate: 47 * RAD, attackFrom: 0.6, attackRise: 1.5, // od pelnego V do konca lotu, s
-  bestBody: 16 * RAD, takeoffBody: 62 * RAD, layTime: 0.85, // kat nog do nart: z progu do minimum, s
+  attackOpen: 35 * RAD, attackLate: 47 * RAD, attackFrom: 0.6, attackRise: 1.5, // od pelnego V do konca lotu, s
+  bestBody: 16 * RAD, takeoffBody: 62 * RAD, layTime: 1.05, // kat nog do nart: z progu do minimum, s
   bodyRange: 9 * RAD,  // o tyle gracz odchyla cialo od nart
   bodyLag: 0.1,       // s opoznienia miedzy sterem a cialem
   // narty sa lekkie i wisza na kostkach: podmuch podrywa najpierw je, ciezkie cialo zostaje na miejscu

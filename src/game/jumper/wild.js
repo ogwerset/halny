@@ -1,4 +1,4 @@
-// Odklejka: co wyprawia skoczek, gdy wiatr jest chory. Wybor wynika z tego, co sie z nim dzieje, wiec powtorka pokazuje to samo.
+// Odklejka: co wyprawia skoczek, gdy wiatr jest chory. Wybor wynika z tego, co sie z nim dzieje, a powtorka odgrywa zapisany plan.
 // W zwyklym wietrze motion.js w ogole tu nie zaglada.
 import { mixPoses, pose } from './poses.js';
 
@@ -49,7 +49,7 @@ export function choose(f, last, turnOf) {
 
 /** Stan jednego lotu. Kolejnosc odklejek zapisuje sie w planie, a powtorka odgrywa plan, zamiast wybierac od nowa. */
 export function createWild() {
-  let now = null, since = 0, k = 0, only = null, plan = [], at = 0, known = false;
+  let now = null, since = 0, k = 0, only = null, plan = [], at = 0, known = false, turn = 0;
   const goal = {};
   const quiet = () => { now = null; since = 0; k = 0; at = 0; };
   return {
@@ -65,7 +65,7 @@ export function createWild() {
       const free = f.phase === 'flight' && !f.landing && !f.trick && f.air >= 0.7 && f.ttg >= 0.8;
       if (known) { while (at < plan.length && f.t >= plan[at].t) { now = plan[at++].name; since = f.air; } }
       else if (free && (!now || f.air - since > HOLD)) {
-        const next = only ?? choose(f, now, plan.length + (Math.floor(Math.abs(f.speed) * 1000) % 7));
+        const next = only ?? choose(f, now, turn++); // kolejka idzie dalej miedzy skokami, wiec nastepny skok zaczyna od innej
         if (next && next !== now) plan.push({ t: f.t, name: next });
         now = next; since = f.air;
       }

@@ -13,8 +13,8 @@ import { loadBody } from './jumper-kit.js';
 
 const { body } = loadBody(), hill = hillById('krucza-gran'), gate = chooseGate(hill, 0);
 /** Caly skok w 60 klatkach na sekunde. each(migawka, ruch) po kazdej klatce. */
-function play(wind, sick, each) {
-  const pilot = createPilot(hill, wind, { gate }), s = pilot.jump, ski = createSki(), motion = createMotion();
+function play(wind, sick, each, motion = createMotion()) {
+  const pilot = createPilot(hill, wind, { gate }), s = pilot.jump, ski = createSki();
   motion.set({ hill, sick }); motion.snap(frameOf(s, ski));
   for (let i = 1; !s.done && s.landedT < 1 && i < 240 * 90; i++) {
     if (s.phase === 'flight' && !s.landing && timeToGround(s) < 0.72) prepareLanding(s, 'parallel');
@@ -47,13 +47,13 @@ test('powtorka chorego skoku, takze zwolniona, pokazuje te same odklejki w tej s
 });
 
 for (const name of Object.keys(WILD_PRESETS)) test(`${name}: co najmniej trzy rozne odklejki, stawy w zakresie, do ladowania poza czysta`, () => {
-  const seen = new Set();
+  const seen = new Set(), motion = createMotion(); // jeden skoczek na kilka skokow, jak w grze
   for (const seed of [3, 4, 5, 6, 7, 8]) play(wild(name, seed), true, (f, m) => {
     if (m.stunt) seen.add(m.stunt);
     if (f.phase !== 'flight') return;
     body.solve(m.pose, f.ski);
     for (const l of body.legs) assert.ok(l.angles.knee > 45 && l.angles.knee < 179.5 && l.heel < LIMITS.heel + 1, `${m.stunt} ${f.air.toFixed(2)} s: kolano ${l.angles.knee.toFixed(0)}, pieta ${l.heel.toFixed(0)}`);
     if (f.landing && f.landAge > 0.45) assert.equal(m.stunt, null, `odklejka trwa ${f.landAge.toFixed(2)} s po decyzji o ladowaniu`);
-  });
+  }, motion);
   assert.ok(seen.size >= 3, `tylko ${[...seen].join(', ')}`);
 });
