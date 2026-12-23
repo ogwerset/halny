@@ -35,5 +35,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 6. **Kolejność:** najpierw mechanika i wszystko, co musi działać, dopiero potem realizm.
 7. **Interfejs:** styl klasycznych zegarów z transmisji FIS 2000-2005, menu ze skocznią na cały ekran.
 8. **Fizyka i wygląd skoczka** mają być realistyczne, nie zabawkowe.
+9. **Skoczek i narty ze zdjęć prawdziwych zawodników.** Dopasowany kombinezon, nie dres, i narty o prawdziwym kształcie.
+10. **Ocena po przebudowie skoczka:** wciąż bardzo daleko od realizmu.
 
 Mapa: [ROADMAP.md](ROADMAP.md).

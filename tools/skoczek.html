@@ -1,0 +1,11 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Skoczek: podgląd modelu</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #9fb0c4; font: 600 15px/1.3 system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 14px; }
+  button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #10233a; color: #fff; font: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: #f2d21f; color: #10233a; }
+  p { position: fixed; top: 0; left: 0; margin: 14px; color: #10233a; }
+</style>
+<canvas id="c"></canvas><p>Przeciągnij, żeby obrócić. Kółko albo dwa palce: zbliżenie.</p><nav></nav>
+<script type="module" src="./skoczek-podglad.js"></script></html>

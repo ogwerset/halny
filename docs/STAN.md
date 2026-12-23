@@ -26,16 +26,17 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- Grafika jest low-poly i wygląda zabawkowo. Brak tekstur, realnego śniegu, pyłu spod nart i śladów.
-- Narty są sztywne, nie wyginają się w locie ani przy lądowaniu.
-- Skoczek jest zbudowany z kapsuł, nie ma ludzkich proporcji ani materiału kombinezonu.
+- **Realizmu nadal nie ma.** Scena jest low-poly: stożkowe drzewa, gładki śnieg, brak tekstur i prawdziwego światła, nasycone kolory nieba i gór. To dziś największy problem gry.
+- W grze wciąż skacze **stary skoczek z kapsuł**. Nowy model jest tylko w podglądzie (`npm run model`, `npm run podglad`), a według Adama i on jest daleko od realizmu. Szczegóły: [raport 12](raporty/12.md).
+- Narty uginają się w rdzeniu (`src/core/ski.js`), ale na ekranie są sztywne, bo stary model tego nie pokazuje.
+- Upadki mają dobrą mechanikę, ale tymczasowy wygląd: figura z kapsuł przewala się i leży.
+- Interfejs działa, ale nie ma jeszcze stylu zegarów z transmisji. Plansza czeka na decyzję Adama.
 - Brak klimatu zawodów: komentarza, oprawy TV, żywych kibiców, sceny na belce.
 - Lot jest liczony w płaszczyźnie pionowej. Nie ma bocznego wiatru ani przechyłu.
-- Upadki mają dobrą mechanikę, ale tymczasowy wygląd: figura z kapsuł przewala się i leży.
-- Interfejs działa, ale nie ma jeszcze stylu wybranego przez Adama.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
 - Nie zmierzono wydajności na prawdziwej karcie graficznej ani działania na prawdziwym telefonie.
+- Gdy dojdą tekstury i modele z `public/`, gra przestanie działać po dwukliku na jeden plik. Trzeba wtedy ustalić, jak Adam ją testuje.
 
 ## Oględziny z 23.12.2026, przed zmianami
 

@@ -1,8 +1,25 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Plan zaakceptowany przez Adama.
+Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Mechanika skończona, obraz jest na początku drogi.
 
-**Kolejność zmieniona przez Adama: najpierw mechanika, potem realizm.** Mechanika jest zrobiona ([raport](raporty/mechanika.md)). Narty (11) też. Dalej, po kolei: 12 (model), 13 (ruch), 14 (wywrotki), 21 (interfejs), potem 15 i 17 (śnieg i światło). Reszta mapy bez zmian.
+## Gdzie jesteśmy
+
+- **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
+- **Zaczęte:** 12 (skoczek ma sylwetkę ze zdjęć, ale nie jest zaakceptowany i nie ma go w grze), 21 (plansza zegarów czeka na decyzję).
+- **Nie zaczęte:** 13-20, 22, 23, 41-43, 50-52, 60-62.
+- **Ocena Adama po nowym skoczku:** „wg mnie to jeszcze bardzo daleko od realizmu”.
+
+**Diagnoza.** Skoczek zajmuje kilka procent ekranu. Resztę robią stożkowe drzewa, gładki śnieg bez faktury, fioletowo-pomarańczowe kolory i brak prawdziwego światła. Nawet dobry skoczek w takiej scenie wygląda jak figurka. Drugi powód: skoczek budowany z brył matematycznych ma dobre proporcje, ale zawsze będzie trochę manekinem.
+
+## Następny krok: kadr wzorcowy
+
+**Propozycja, zatwierdza ją Adam, wklejając [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md).** Zmienia kolejność: scena przed ruchem skoczka.
+
+1. **Jeden kadr na Kruczej Grani, wieczór pod masztami**, porównany obok prawdziwego zdjęcia z transmisji. Składa się z części zadań 15, 16 i 17: światło i niebo, śnieg ze skanów, prawdziwe świerki, mgła. Obecny skoczek stoi w nim jako tymczasowy.
+2. **Stop na decyzję Adama.** Dopóki ten kadr nie wygląda jak transmisja, nie robimy nic więcej w obrazie.
+3. **Reszta 15, 16, 17** do poziomu kadru, na całej Kruczej Grani.
+4. **Skoczek (12):** decyzja, czy bazą zostaje własna bryła, czy kupiony albo wolny model człowieka, który ubieramy po swojemu. Potem 13 (ruch) i 14 (wywrotki).
+5. **21 (interfejs)**, 18, 19, 20, 22 i odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -10,7 +27,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 
 - **Silnik: zostaje Three.js z `WebGLRenderer`.** O zabawkowym wyglądzie decyduje brak tekstur, modeli i światła, a nie silnik. Zmiana kosztowałaby przepisanie całego `src/game` bez zysku w obrazie. WebGPU odkładamy: wymaga przepisania shaderów na TSL. Wracamy do tego tylko, gdy pomiar pokaże, że blokuje nas liczba wywołań rysowania.
 - **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
-- **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. Wariant awaryjny: zamówiony model.
+- **Skoczek:** ciało, kombinezon i sprzęt własne, budowane skryptem w Blenderze. Paczka z danymi MakeHuman jest w środowisku pracy zablokowana. **Do ponownej decyzji:** ta droga nie dała jeszcze realizmu, więc po kadrze wzorcowym wybieramy między nią a gotowym modelem człowieka.
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
 - **Tekstury:** Poly Haven i ambientCG (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
@@ -76,7 +93,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
 - **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
 
-**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - sylwetka zrobiona od nowa ze zdjęć, czeka na decyzję, [raport](raporty/12.md)
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - zaczęte: sylwetka ze zdjęć, według Adama wciąż daleko od realizmu, [raport](raporty/12.md)
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
 - **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`
@@ -150,7 +167,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
 - **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
 
-**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)**
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - zaczęte: [plansza zegarów](raporty/21-plansza.jpg) czeka na decyzję
 
 - **Cel:** Dać całemu interfejsowi styl grafiki wynikowej z transmisji z lat 2000-2005: belki w trakcie konkursu, menu ze skocznią na cały ekran, w locie minimum informacji.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`

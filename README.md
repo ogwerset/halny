@@ -17,7 +17,11 @@ npm run wild     # 500 losowych chorych wiatrów na każdej skoczni
 npm run cup      # cały puchar w przeglądarce, z samej klawiatury
 npm run controls # klawiatura, mysz, dotyk i edytor wiatru w przeglądarce
 npm run shots -- --set upadki   # kadry gry do out/kadry
+npm run model -- --set pozy     # plansza nowego skoczka do out/model.png
+npm run podglad                 # nowy skoczek do obracania, jeden plik w out/skoczek.html
 ```
+
+Dwie ostatnie komendy potrzebują modelu, którego nie ma w repo. Buduje go `python tools/blender/skoczek.py` (biblioteki: `tools/blender/requirements.txt`).
 
 ## Sterowanie
 
@@ -36,6 +40,7 @@ npm run shots -- --set upadki   # kadry gry do out/kadry
 
 ## Dokumentacja
 
+- [docs/NASTEPNA-ROZMOWA.md](docs/NASTEPNA-ROZMOWA.md): od czego zacząć następnym razem
 - [docs/ROADMAP.md](docs/ROADMAP.md): mapa rozbudowy, etapy i [prompty zadań](docs/zadania/)
 - [docs/KIERUNEK.md](docs/KIERUNEK.md): docelowy wygląd, klimat i wyczucie
 - [docs/INTERFEJSY.md](docs/INTERFEJSY.md): umowy między modułami

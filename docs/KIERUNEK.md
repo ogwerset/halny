@@ -45,7 +45,7 @@ Wzorcem są prawdziwe zawody: nagrania, zdjęcia skoczni i publikacje. Nie wzoru
 
 ## Skoczek
 
-- **Budowa:** ok. 1,75 m, szczupły, długie nogi, wąskie barki. Narta ok. 2,5 m, czyli do 145% wzrostu.
+- **Budowa:** ok. 1,75 m, szczupły, długie nogi, prosty tułów, barki ok. 2,2 szerokości kasku. Narta ok. 2,5 m, czyli do 145% wzrostu.
 - **Belka:** siedzi, dłonie na belce, poprawia gogle, patrzy w dół, oddech w zimnym powietrzu. Przed startem odepchnięcie rękami i zejście w tor.
 - **Rozbieg:** pozycja dojazdowa, tułów równolegle do torów, ręce wzdłuż ciała, kolana mocno zgięte. Drobne drgania od lodu, w łuku ciało lekko dociśnięte.
 - **Wybicie:** ok. 0,3 s, ruch z bioder i kolan, tułów idzie w przód, ręce zostają z tyłu. Bez skoku w miejscu i bez machania.

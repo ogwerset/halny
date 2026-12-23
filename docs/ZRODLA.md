@@ -69,3 +69,12 @@ Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera ż
 - **Starszy krój, Planica 2012:** [transmisja](https://www.youtube.com/watch?v=22SnEIJ3RpI)
 
 Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana w środowisku pracy). Szerokość 11 cm to pomiar ze zdjęć, do potwierdzenia.
+
+## Zasoby CC0 do kadru wzorcowego
+
+Sprawdzone 23.12.2026, że istnieją i że API odpowiada z tego środowiska. Nic jeszcze nie pobrane ani nie obejrzane.
+
+- **[Poly Haven](https://polyhaven.com), śnieg:** `snow_01` do `snow_05`, `snow_field_aerial`, `snow_floor`.
+- **Poly Haven, drzewa:** `fir_tree_01` (7,9 mln wielokątów), `fir_sapling_medium` (2,3 mln), `pine_tree_01` (17,4 mln). Za ciężkie do gry wprost, trzeba z nich zrobić lekkie wersje i obrazy na dalszy plan.
+- **Poly Haven, niebo i odbicia:** m.in. `winter_evening`, `snowy_forest`, `snowy_hillside`, `rogland_clear_night`, `moonless_golf`.
+- **[ambientCG](https://ambientcg.com):** `Snow001` do `Snow015`, `Footsteps001` do `Footsteps006`.
