@@ -25,6 +25,18 @@ Przy planowaniu (23.12.2026) pełne teksty publikacji były niedostępne, bo sie
 
 **Fizyka z `src/core/tuning.js`:** publikacji nie dało się otworzyć ze środowiska pracy, więc stałe siły nośnej, oporu, równowagi i lądowania są decyzją projektową, dobraną do prędkości na progu, długości i wysokości prawdziwych skoków. Nie są przepisane z żadnego źródła ani gry.
 
+## Zegary z transmisji
+
+Układ belek opisaliśmy z kadrów tych nagrań. Kadrów nie ma w repo i nic z nich nie jest skopiowane do gry. Samych filmów nie dało się odtworzyć ze środowiska pracy.
+
+- [Zakopane 2002](https://www.youtube.com/watch?v=Kmxxo9PHzHI): pełna belka, noty w kolumnie
+- [Garmisch-Partenkirchen 2003](https://www.youtube.com/watch?v=ofkDFvWiyOA): noty w dolnym pasie
+- [Predazzo 2003](https://www.youtube.com/watch?v=59GuquJEZek) i [tam też](https://www.youtube.com/watch?v=wclSx3gRQgo): wariant z mistrzostw
+- [Trondheim 2003](https://www.youtube.com/watch?v=Rbnilo7LMiY), [Kuusamo 2002](https://www.youtube.com/watch?v=aumcZRlxtdg): prędkość na progu
+- [Oslo 2002](https://www.youtube.com/watch?v=UVdqrBOQPUw): odliczanie, [Małysz 2001](https://www.youtube.com/watch?v=Jiexhpz5WGk): pole wiatru, [Planica 2005](https://www.youtube.com/watch?v=KPFOqctuzK0): sama odległość
+
+Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych elementów.
+
 ## Licencje źródeł zasobów
 
 | Źródło | Licencja | Status |

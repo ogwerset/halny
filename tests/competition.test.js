@@ -102,6 +102,20 @@ test('konkurs zapisany w polowie wraca z tym samym wynikiem', () => {
     assert.deepEqual(ranking(done).map((e) => e.total), ranking(c).map((e) => e.total));
   }
 });
+test('wyjscie z pucharu po ruszeniu z belki daje 0 punktow, a nie powtorke skoku', () => {
+  const hill = HILLS[2], c = createCompetition(hill, { name: 'Test' }, 4), wire = (x) => JSON.parse(JSON.stringify(x));
+  advance(c);
+  assert.equal(current(restoreCompetition(hill, { name: 'Test' }, wire(saveCompetition(c)))) !== null, true, 'przed startem nic nie przepada');
+  assert.equal(saveCompetition(c).started, undefined);
+  const back = restoreCompetition(hill, { name: 'Test' }, wire(saveCompetition(c, true))), me = back.entries.at(-1);
+  assert.deepEqual([me.jumps.length, me.jumps[0].quit, me.total, back.round], [1, true, 0, 2]);
+  assert.equal(placeOf(back, me), 24);
+  assert.equal(advance(back).finished, true);
+  assert.equal(saveCompetition(back).started, undefined);
+  // rywale skacza tak samo, jakby gracz skoczyl normalnie z tej samej belki
+  finishRound(c, 1);
+  assert.ok(back.entries.slice(0, 9).every((e) => e.jumps[0].distance > 0));
+});
 test('odleglosc do prowadzenia daje prowadzenie z dokladnoscia do 1 punktu', () => {
   for (const hill of HILLS) for (const [total, wind, gates] of [[240, 0, 0], [262.3, 1.2, 2], [251.7, -0.8, 0]]) {
     const distance = distanceFor(hill, total, { wind, gates });

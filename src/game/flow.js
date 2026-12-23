@@ -28,6 +28,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
   let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0;
+  let quality = 'high';
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
   function setHill(next) {
@@ -35,8 +36,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     if (world) { world.scene.remove(jumper.root, fx.object); fx.dispose(); world.dispose(); }
     hill = next;
     const theme = THEMES[hill.theme];
-    world = createWorld(hill, theme, assets);
-    fx = createFx({ hill, theme, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality: 'high', scene: world.scene });
+    world = createWorld(hill, theme, assets, quality);
+    fx = createFx({ hill, theme, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality, scene: world.scene });
     world.scene.add(jumper.root, fx.object);
     rig.snap();
   }
@@ -112,7 +113,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;
-      while (s.phase === 'inrun' || (s.phase === 'flight' && timeToGround(s) > SHORT_FROM)) step(s, pilot.lean());
+      while (s.phase === 'inrun' || (s.phase === 'flight' && timeToGround(s) > SHORT_FROM)) { step(s, pilot.lean()); stepSki(ski, s, DT); }
       s.events.length = 0;
       for (const m of modules()) m.event({ type: 'release', t: s.t, x: s.x, y: s.y, quiet: true });
       prev = frame = frameOf(s, ski);
@@ -153,7 +154,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
   }
   function pause() {
     paused = true;
-    ui.pause({ resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu }, !contest);
+    const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
+    ui.pause({ resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu }, !contest, costs);
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames); frame = replay.first;
@@ -195,7 +197,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate + v));
       return startTraining(jump.wind, gate, jump.clock);
     }
-    if (main && phase === 'gate') release(jump);
+    if (main && phase === 'gate') { release(jump); contest?.started(); }
     else if (main && (phase === 'inrun' || (phase === 'flight' && jump.pushT === null))) {
       // przypadkowe drugie klikniecie zaraz po starcie nie marnuje wybicia
       if (phase === 'inrun' && jump.u / Math.max(jump.v, 1) > 1.2) return;
@@ -213,6 +215,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch 
     /** Tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtorce. */
     get rate() { return paused ? 0 : replay?.rate ?? 1; },
     act,
+    /** Trening na danej skoczni, z pominieciem menu: dla pomiaru i narzedzi. */
+    trainOn(id) { setHill(hillById(id)); train(); },
+    setQuality(q) { quality = q; world.setQuality(q); fx.setQuality(q); },
     /** To samo ziarno wiatru i konkursu przy kazdym uruchomieniu; null przywraca losowanie. */
     setSeed(n) { fixedSeed = n; if (n !== null) seed = n; },
     update(dt) {

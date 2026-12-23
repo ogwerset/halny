@@ -85,6 +85,9 @@ export function submitPlayer(comp, jump) {
   if (!current(comp)?.player) throw new Error('To nie jest kolej gracza');
   return submit(comp, jump);
 }
+/** Skok przerwany po ruszeniu z belki: zero punktow, jak za brak startu. Inaczej wyjscie z gry dawaloby powtorke. */
+const FORFEIT = { distance: 0, total: 0, fall: null, quit: true };
+
 /** Skoki warte pokazania w calosci: dwoch przed graczem, ostatni w serii i trzech ostatnich w finale. */
 export function isHighlight(comp) {
   const left = comp.order.length - comp.index, before = comp.order.findIndex((e) => e.player) - comp.index;
@@ -92,11 +95,12 @@ export function isHighlight(comp) {
 }
 
 // --- zapis w polowie konkursu ---
-export const saveCompetition = (comp) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps });
+/** started: gracz ruszyl z belki i jeszcze nie ma wyniku. */
+export const saveCompetition = (comp, started = false) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps, ...(started ? { started } : {}) });
 /** Odtwarza konkurs z ziarna i skokow gracza. Rywale wychodza tacy sami, bo zalezy to tylko od ziarna. */
-export function restoreCompetition(hill, player, { seed, jumps }) {
+export function restoreCompetition(hill, player, { seed, jumps, started = false }) {
   const comp = createCompetition(hill, player, seed);
-  for (const result of jumps) {
+  for (const result of started ? [...jumps, FORFEIT] : jumps) {
     advance(comp);
     if (comp.finished) return comp;
     const { round } = comp;

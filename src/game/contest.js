@@ -27,10 +27,13 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     save.cup ??= { round: 0, points: {} };
     const onHill = CUP_HILLS[save.cup.round];
     setHill(onHill);
-    const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp) : createCompetition(onHill, save, seed());
+    const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp) : createCompetition(onHill, save, seed()), quit = save.cup.comp?.started;
     keep(next); open(next, true);
+    if (quit) ui.toast('Przerwany skok: 0 punktów');
   }
-  function keep(next = comp) { save.cup.comp = saveCompetition(next); store(); }
+  function keep(next = comp, started = false) { save.cup.comp = saveCompetition(next, started); store(); }
+  /** Gracz ruszyl z belki. Od teraz wyjscie z pucharu kosztuje ten skok. */
+  function started() { if (cup) keep(comp, true); }
 
   // --- kolejka ---
   function turn() {
@@ -76,7 +79,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function standings() {
     table();
     const place = placeOf(comp, me()), out = comp.round === 2 && !comp.order.includes(me());
-    const rows = ranking(comp).map((e) => ({ ...e, place: placeOf(comp, e), detail: e.jumps.map((j) => num(j.distance)).join(' / '), points: num(e.total) }));
+    const rows = ranking(comp).map((e) => ({ ...e, place: placeOf(comp, e), detail: e.jumps.map((j) => (j.quit ? 'brak' : num(j.distance))).join(' / '), points: num(e.total) }));
     if (!comp.finished) {
       const go = () => { seenRound = comp.round; turn(); }, end = () => { advance(comp); seenRound = comp.round; standings(); };
       return ui.standings(`${hill.name}, po 1. serii`, `Jesteś na ${place}. miejscu. Do drugiej serii wchodzi ${comp.order.length}.`, rows,
@@ -96,7 +99,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.standings(title, sub, rows, { next: over ? 'Menu' : 'Następny konkurs' }, { next: over ? menu : startCup, menu });
   }
   return {
-    start, startCup, turn, submit, skip, skipAll, rivalDone,
+    start, startCup, started, turn, submit, skip, skipAll, rivalDone,
     get comp() { return comp; }, get cup() { return cup; },
   };
 }

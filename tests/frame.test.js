@@ -39,7 +39,7 @@ test('migawka ma komplet pol z umowy i same skonczone liczby w kazdej fazie', ()
   assert.deepEqual([...seen].sort(), ['crash', 'flight', 'gate', 'inrun', 'outrun']);
 });
 test('migawka i narty nie zmieniaja skoku', () => {
-  const plain = jumpWith(), watched = jumpWith({ watch(s, ski) { stepSki(ski, s, DT); const f = frameOf(s, ski); f.ski.l.tip = 9; f.x = 9; assert.equal(ski.l.tip, 0); } });
+  const plain = jumpWith(), watched = jumpWith({ watch(s, ski) { stepSki(ski, s, DT); const { tip } = ski.l, f = frameOf(s, ski); f.ski.l.tip = 9; f.x = 9; assert.equal(ski.l.tip, tip); } });
   for (const key of ['distance', 'x', 'y', 'v', 't', 'impact', 'landing']) assert.equal(watched[key], plain[key], key);
 });
 test('mieszanie: liczby posrodku, a przy zmianie fazy pola skokowe z nowej', () => {

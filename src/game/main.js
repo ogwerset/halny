@@ -9,14 +9,15 @@ import { createAudio } from './audio/index.js';
 import { createCameraRig } from './cameras.js';
 import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
+import { createPerf, measureSave, measuring } from './perf.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
 
-const save = load(), canvas = document.querySelector('#stage');
+const perfOn = measuring(), save = perfOn ? measureSave(load()) : load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;
-const flow = createFlow({ canvas, save, store: () => persist(save), ui, audio, rig, jumper, touch });
+const flow = createFlow({ canvas, save, store: () => { if (!perfOn) persist(save); }, ui, audio, rig, jumper, touch });
 
 /** Tlo menu: spokojny przelot nad wybrana skocznia. */
 function flyover(camera, hill, time) {
@@ -25,11 +26,14 @@ function flyover(camera, hill, time) {
   camera.fov = 52; camera.lookAt(hill.n * 0.36, hill.surface(hill.n * 0.45) + 6, 0); camera.updateProjectionMatrix();
 }
 
+const setQuality = (q) => { view.setQuality(q); resize(); flow.setQuality(q); };
+const perf = perfOn ? createPerf({ flow, view, setQuality }) : null;
+
 const head = new THREE.Vector3(), { camera } = rig;
 let time = 0, last = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+  const delta = now - last, dt = Math.min(0.1, delta / 1000), began = performance.now(); last = now; time += dt;
   flow.update(dt);
   const { mode, frame, hill, world, fx, rate, excitement } = flow;
   jumper.update(dt * rate, frame);
@@ -46,7 +50,9 @@ function tick(now) {
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
   const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;
   if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
+  const js = performance.now() - began;
   view.render(world.scene, camera, dt);
+  perf?.frame(delta, js);
 }
 function resize() {
   view.resize(innerWidth, innerHeight);
@@ -55,12 +61,12 @@ function resize() {
 addEventListener('resize', resize);
 addEventListener('pointerdown', () => audio.unlock());
 
-resize(); requestAnimationFrame(tick);
+resize(); perf?.start(); requestAnimationFrame(tick);
 
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; },
-    rig, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    rig, view, setQuality, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
   };
 }

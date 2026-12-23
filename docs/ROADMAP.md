@@ -2,7 +2,7 @@
 
 Stan na 23.12.2026. Plan zaakceptowany przez Adama.
 
-**Kolejność zmieniona przez Adama: najpierw mechanika, potem realizm.** Mechanika jest zrobiona ([raport](raporty/mechanika.md)). Dalej, po kolei: 11 (narty), 12 (model), 13 (ruch), 14 (wywrotki), 21 (interfejs), potem 15 i 17 (śnieg i światło). Reszta mapy bez zmian.
+**Kolejność zmieniona przez Adama: najpierw mechanika, potem realizm.** Mechanika jest zrobiona ([raport](raporty/mechanika.md)). Narty (11) też. Dalej, po kolei: 12 (model), 13 (ruch), 14 (wywrotki), 21 (interfejs), potem 15 i 17 (śnieg i światło). Reszta mapy bez zmian.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -48,7 +48,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** te same skoki co do bitu, prawdziwe miejsce po 1. serii, brak wycieku tekstur
 - **Sprawdzenie:** `npm test`, `npm run build`, `npm run balance` przed i po. Zrzuty menu, belki, lotu i lądowania na K65, K122 i K1000 przed i po. Mają wyglądać tak samo. Pełny konkurs w przeglądarce z klawiatury, razem z drugą serią.
 
-**[02. Narzędzia sprawdzania](zadania/02-narzedzia-sprawdzania.md)** - częściowo, [raport](raporty/mechanika.md). Zostają `budget`, `?pomiar=1` i `common.py`
+**[02. Narzędzia sprawdzania](zadania/02-narzedzia-sprawdzania.md)** - zrobione, [raport](raporty/02.md)
 
 - **Cel:** Dać każdemu kolejnemu agentowi te same, szybkie narzędzia: stałe kadry, budżety, raport ryzyka, puchar w przeglądarce i pomiar FPS na komputerze Adama.
 - **Pliki:** `tools/bot.js`, `tools/shots.mjs`, `tools/budget.mjs`, `tools/risk.mjs`, `tools/cup.mjs`, `tools/README.md`, `tools/blender/common.py`, `tools/blender/requirements.txt`, `src/game/perf.js`, `src/game/main.js`, `package.json`, `package-lock.json`, `.gitignore`, `.github/workflows/ci.yml`, `docs/POMIAR.md`
@@ -68,7 +68,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** progi ryzyka z testów spełnione, gracz balansuje także po lądowaniu
 - **Sprawdzenie:** `npm test`, `npm run risk`, `npm run balance` przed i po, z tabelą w raporcie. 20 skoków w przeglądarce na K122 z myszy i klawiatury (bot może pomóc). Opisz pięć upadków jednym zdaniem: co gracz zrobił źle i czy było to widać.
 
-**[11. Ugięcie nart](zadania/11-ugiecie-nart.md)**
+**[11. Ugięcie nart](zadania/11-ugiecie-nart.md)** - zrobione, [raport](raporty/11.md)
 
 - **Cel:** Policzyć sprężyste ugięcie dziobu i tyłu każdej narty, żeby narty żyły w torach, przy wybiciu, w locie i przy lądowaniu, a ich drżenie ostrzegało o utracie równowagi.
 - **Pliki:** `src/core/ski.js`, `tests/ski.test.js`

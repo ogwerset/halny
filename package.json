@@ -14,7 +14,8 @@
     "wild": "node tools/wild.mjs",
     "shots": "node tools/shots.mjs",
     "cup": "node tools/cup.mjs",
-    "controls": "node tools/controls.mjs"
+    "controls": "node tools/controls.mjs",
+    "budget": "node tools/budget.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

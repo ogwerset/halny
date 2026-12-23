@@ -122,7 +122,7 @@ createSki() -> stan
 stepSki(ski, jump, dt)   // wołane w tej samej pętli 240 Hz zaraz po step()
 ```
 
-Czyta stan skoku, nie zapisuje do niego.
+Czyta stan skoku, nie zapisuje do niego. Parametry i jednostki są w `SKI`.
 
 ## Skoczek
 
@@ -190,6 +190,8 @@ Style: `style.css` ma kolory i ekrany, `ui/hud.css` tylko nakładkę w trakcie s
 ## Konkurs
 
 `core/competition.js` trzyma zasady i wyniki, `game/contest.js` pokazuje je na ekranie. `flow.js` daje konkursowi `begin` (skok gracza) i `watch` (skok rywala, tryb `watch`). Każdy skok ma własne ziarno, więc oglądanie, pomijanie i wznowienie z zapisu dają ten sam wynik.
+
+Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flagą liczy skok jako `{ distance: 0, total: 0, quit: true }`.
 
 ## Render i jakość
 

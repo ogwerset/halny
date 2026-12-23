@@ -13,6 +13,7 @@ export const showMenu = (screen, save, hill, on, focusHill) => {
     <section class="about"><h2>${hill.name}</h2><p>${hill.place}. ${best ? `Twój rekord: <b class="num">${num(best)} m</b>` : 'Jeszcze bez rekordu.'}</p></section>`, on);
 };
 
-export const showPause = (screen, on, canRestart) => {
-  screen.show(`<section class="sheet" style="width:min(360px,calc(100% - 24px))"><h2>Pauza</h2><button class="primary" data-do="resume" autofocus>Wróć do skoku</button>${canRestart ? '<button data-do="restart">Skacz od nowa</button><button data-do="wind">Edytor wiatru</button>' : ''}<button data-do="menu">Zakończ i wróć do menu</button></section>`, on, on.resume);
+/** costs: skok w pucharze trwa, wiec wyjscie zapisze za niego 0 punktow */
+export const showPause = (screen, on, canRestart, costs = false) => {
+  screen.show(`<section class="sheet" style="width:min(360px,calc(100% - 24px))"><h2>Pauza</h2><button class="primary" data-do="resume" autofocus>Wróć do skoku</button>${canRestart ? '<button data-do="restart">Skacz od nowa</button><button data-do="wind">Edytor wiatru</button>' : ''}${costs ? '<p class="dim">Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.</p>' : ''}<button data-do="menu">${costs ? 'Oddaj skok i wróć do menu' : 'Zakończ i wróć do menu'}</button></section>`, on, on.resume);
 };

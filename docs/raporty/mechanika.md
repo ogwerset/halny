@@ -37,7 +37,7 @@ Bez wybicia skok na K122 ma średnio 73 m zamiast 132 m.
 - **40, czas do skoku: spełnione.** Z pomijaniem poniżej 1 s, bez pomijania 76 s i 46 s w finale na K122.
 - **40, puchar i wznowienie: spełnione.** Pięć konkursów z samej klawiatury, przeładowanie strony w połowie, zero błędów.
 - **32, giganty: częściowo.** Fizyka i kamery przy locie na 444 m działają. Skala, krajobraz i lot Adama czekają.
-- **02, narzędzia: częściowo.** Kadry z dwóch uruchomień identyczne co do bajtu. Brakuje `budget`, `?pomiar=1` i `tools/blender/common.py`.
+- **02, narzędzia: częściowo.** Kadry z dwóch uruchomień identyczne co do bajtu. Resztę opisuje [raport 02](02.md).
 
 ## Zmienione stare testy
 
