@@ -16,8 +16,8 @@ const GLOW = /* glsl */`
     totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, .95, .87) * .25 * facing / r;
   }`;
 
-export function createNightInrun({ hill, anchors, ground, masts, assets }) {
-  const object = new THREE.Group(), jobs = [], run = runPoints(hill), glowAt = (up) => GLOW.replace('LEDUP', up);
+export function createNightInrun({ hill, anchors, ground, masts, assets, look }) {
+  const object = new THREE.Group(), jobs = [], run = runPoints(hill), glowAt = (up) => (look.led ? GLOW.replace('LEDUP', up).replace('* .25 *', `* ${(0.25 * look.led).toFixed(3)} *`) : '');
   const concrete = lit(scanned(assets, 'beton', 2.6, jobs, { color: 0xe2dcd4, bump: 0.9 }), masts, {
     // stropodachy lane w plytach co 2,5 m: spoina i lekko inny odcien kazdej
     head: `${NOISE}\n#ifdef USE_MAP\n#define PLATE vMapUv\n#else\n#define PLATE vWorld.xy\n#endif`,
@@ -63,7 +63,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets }) {
     posts.box([2.42, 0.17, 0.05], x, y, LED.z, -p.angle);
     posts.tube(at(u - 0.12, WALL, LED.z), at(u - 0.12, LED.up + 0.12, LED.z), 0.025, 6);
   }
-  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1), toneMapped: false });
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });
   // porecz i schody po lewej, tam gdzie chodza ludzie
   for (let u = 0; u < hill.maxU; u += 2) for (const [z, up, r] of [[-W - 0.34, 1.02, 0.055], [-W - 1.62, 0.78, 0.028], [-W - 1.62, 0.36, 0.02], [W + 0.5, 1.02, 0.03]]) rails.tube(at(u, up, z), at(Math.min(u + 2, hill.maxU), up, z), r, r > 0.05 ? 12 : 6);
   for (let u = 1; u < hill.maxU; u += 2) for (const [z, up] of [[-W - 0.34, 1.02], [-W - 1.62, 0.78], [W + 0.5, 1.02]]) rails.tube(at(u, -0.4, z), at(u, up, z), 0.024, 6);

@@ -4,14 +4,15 @@ import { disposeTree } from '../kit.js';
 import { batch } from './build.js';
 import { lit } from './lit.js';
 
-/** Otoczenie do odbic: ciemne niebo, jasny snieg pod spodem i dwa rzedy lamp. */
-function surroundings() {
-  const w = 64, h = 32, data = new Float32Array(w * h * 4);
+/** Otoczenie do odbic: niebo, jasny snieg pod spodem i dwa rzedy lamp albo slonce. */
+function surroundings({ around, masts, sun }) {
+  const w = 64, h = 32, data = new Float32Array(w * h * 4), to = new THREE.Vector3(...sun.dir).normalize(), d = new THREE.Vector3();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const el = (y + 0.5) / h * 180 - 90, az = ((x + 0.5) / w) * 360 - 180, i = (y * w + x) * 4;
-    let c = el > 0 ? [0.03, 0.033, 0.04] : el > -8 ? [0.05, 0.052, 0.056] : [0.55, 0.55, 0.56];
+    let c = el > 0 ? around.sky.map((v, k) => v + (around.low[k] - v) * Math.max(0, 1 - el / 40) * (masts ? 0 : 1)) : el > -8 ? around.low : around.snow;
     const side = Math.abs(Math.abs(az) - 90);
-    if (el > 28 && el < 48 && side < 62 && Math.round(side / 5.6) % 3 === 0) c = [2.6, 2.55, 2.45];
+    if (masts && el > 28 && el < 48 && side < 62 && Math.round(side / 5.6) % 3 === 0) c = [2.6, 2.55, 2.45];
+    if (!masts) { const e = el * Math.PI / 180, a = az * Math.PI / 180; d.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)); const k = Math.max(0, d.dot(to)) ** 60; c = c.map((v, n) => v + sun.color[n] * 1.6 * k); }
     data.set([...c, 1], i);
   }
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
@@ -19,13 +20,13 @@ function surroundings() {
   return t;
 }
 
-export function createNightLight({ masts, scene }) {
-  const object = new THREE.Group(), env = surroundings();
+export function createNightLight({ masts, scene, look }) {
+  const object = new THREE.Group(), env = surroundings(look), { fog } = look;
   scene.environment = env; scene.environmentIntensity = 1;
-  scene.userData.post = { masts, fogColor: new THREE.Color(0.021, 0.025, 0.031), fog: 0.0016, haze: 0.000007, exposure: 0.46, focus: 10 };
+  scene.userData.post = { masts, fogColor: new THREE.Color(...fog.color), fogSun: new THREE.Color(...fog.sun), sunDir: new THREE.Vector3(...look.sun.dir).normalize(), fog: fog.density, haze: look.haze, exposure: look.exposure, focus: 10 };
 
-  // te dwa swiatla nie swieca (robi to lit.js), tylko rzucaja cien skoczka z lewej i z prawej
-  const shades = [-1, 1].map(() => {
+  // te swiatla nie swieca (robi to lit.js), tylko rzucaja cien skoczka: od masztow z lewej i z prawej, od slonca jeden
+  const shades = (masts.sun ? [-1] : [-1, 1]).map(() => {
     const l = new THREE.DirectionalLight(0xffffff, 1);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.012;
     Object.assign(l.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 90 });
@@ -46,11 +47,13 @@ export function createNightLight({ masts, scene }) {
       glow.push({ p: p.clone(), q: q.clone(), warm: !big });
     }
   }
-  object.add(frame.mesh(steel));
-  const lamp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }), glow.length), s = new THREE.Vector3(1, 1, 1), mat = new THREE.Matrix4();
-  glow.forEach((g, i) => { lamp.setMatrixAt(i, mat.compose(g.p, g.q, s)); lamp.setColorAt(i, g.warm ? new THREE.Color(26, 21, 16) : new THREE.Color(42, 41, 39)); });
-  lamp.frustumCulled = false;
-  object.add(lamp);
+  if (glow.length) {
+    object.add(frame.mesh(steel));
+    const lamp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }), glow.length), s = new THREE.Vector3(1, 1, 1), mat = new THREE.Matrix4();
+    glow.forEach((g, i) => { lamp.setMatrixAt(i, mat.compose(g.p, g.q, s)); lamp.setColorAt(i, g.warm ? new THREE.Color(26, 21, 16) : new THREE.Color(42, 41, 39)); });
+    lamp.frustumCulled = false;
+    object.add(lamp);
+  }
 
   const at = new THREE.Vector3(), eye = new THREE.Vector3();
   return {
@@ -60,7 +63,7 @@ export function createNightLight({ masts, scene }) {
       const toward = masts.toward(at), high = Math.max(0, f.height ?? 0);
       shades.forEach((l, i) => {
         l.target.position.copy(at); l.position.copy(at).addScaledVector(toward[i], 40);
-        l.shadow.radius = 1.6 + high * 0.9; // im wyzej skoczek, tym miekszy cien
+        l.shadow.radius = (masts.sun ? 1 : 1.6) + high * (masts.sun ? 0.35 : 0.9); // im wyzej skoczek, tym miekszy cien
       });
       scene.userData.post.focus = camera.getWorldPosition(eye).distanceTo(at);
     },

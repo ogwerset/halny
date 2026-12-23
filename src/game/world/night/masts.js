@@ -10,7 +10,20 @@ const DRONE = { x: -14, y: 44, z: 12 }; // skad swieci reflektor, ktory leci nad
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SPILL = 0.006; // tyle lampa swieci poza swoim stozkiem
 
-export function createMasts({ hill, anchors, ground }) {
+/** Slonce albo ksiezyc zamiast masztow: ten sam zestaw pol, wiec materialy, drzewa i cienie nie wiedza o roznicy. */
+export function createSun({ look }) {
+  const dir = new THREE.Vector3(...look.sun.dir).normalize(), color = new THREE.Vector3(...look.sun.color);
+  return {
+    list: [], count: 0, key: 'slonce', sun: dir, uniforms: { uSun: { value: dir }, uSunColor: { value: color }, uOpen: { value: look.open } },
+    glsl: /* glsl */`
+    #define ONE_SUN
+    uniform vec3 uSun, uSunColor; uniform float uOpen;
+    void mastLight(vec3 p, out vec3 dL, out vec3 cL, out vec3 dR, out vec3 cR) { dL = uSun; cL = uSunColor; dR = vec3(0., 1., 0.); cR = vec3(0.); }`,
+    follow() {}, toward: () => [dir, dir],
+  };
+}
+
+export function createMasts({ hill, anchors, ground, look }) {
   const list = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
   for (const { x, y, z } of anchors.masts) {
     const side = Math.sign(z), at = V(x, y + HEAD, z), aimX = x + 6;
@@ -40,11 +53,11 @@ export function createMasts({ hill, anchors, ground }) {
   const uniforms = {
     uMastAt: { value: list.map((m) => new THREE.Vector4(m.at.x, m.at.y, m.at.z, m.side)) },
     uMastAim: { value: list.map((m) => new THREE.Vector4(m.aim.x, m.aim.y, m.aim.z, m.cone[0])) },
-    uMastPower: { value: list.map((m) => new THREE.Vector4(m.power.r, m.power.g, m.power.b, m.cone[1])) },
+    uMastPower: { value: list.map((m) => new THREE.Vector4(m.power.r, m.power.g, m.power.b, m.cone[1])) }, uOpen: { value: look.open },
   };
   const glsl = /* glsl */`
     #define MASTS ${count}
-    uniform vec4 uMastAt[MASTS], uMastAim[MASTS], uMastPower[MASTS];
+    uniform vec4 uMastAt[MASTS], uMastAim[MASTS], uMastPower[MASTS]; uniform float uOpen;
     /** Suma swiatla lewych (L) i prawych (R) masztow: d = kierunek wazony moca, c = barwa i moc. */
     void mastLight(vec3 p, out vec3 dL, out vec3 cL, out vec3 dR, out vec3 cR) {
       dL = dR = cL = cR = vec3(0.);
@@ -58,7 +71,7 @@ export function createMasts({ hill, anchors, ground }) {
     }`;
   const best = [V(0, 0, 0), V(0, 0, 0)];
   return {
-    list, count, uniforms, glsl,
+    list, count, key: `maszty${count}`, sun: null, uniforms, glsl,
     /** Ustawia reflektor nad skoczkiem. f: migawka skoku. */
     follow(f) {
       const on = f.phase === 'inrun' || f.phase === 'gate' ? 0 : Math.max(smooth(f.height ?? 0, 13, 26), smooth(f.x, hill.endX - 30, hill.endX + 8)), i = count - 1;

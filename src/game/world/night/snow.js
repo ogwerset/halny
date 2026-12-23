@@ -14,8 +14,8 @@ export const NOISE = /* glsl */`
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks; uniform vec4 uHill; uniform vec3 uLines;
-  vec2 gSlope = vec2(0.); float gRough = .8, gGroom = 0., gHalf = 8.;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks; uniform sampler2D tShade; uniform vec4 uHill, uShade; uniform vec3 uLines; uniform float uVeil;
+  vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
 const COLOR = /* glsl */`
@@ -55,9 +55,12 @@ const COLOR = /* glsl */`
   float k = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.x)), hs = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.y));
   snowColor = mix(snowColor, vec3(.55, .035, .045), k * edge * grainy * .86);
   snowColor = mix(snowColor, vec3(.03, .30, .12), hs * edge * grainy * .86);
+  // cien drzew: w dzien zabiera slonce (SHADE), a pod sama korona takze niebo
+  gShade = texture2D(tShade, (p - uShade.xy) * uShade.zw).r;
+  snowColor *= 1. - gShade * mix(.42, .22, step(.5, uOpen));
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
-  snowColor *= mix(1., .1, veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
+  snowColor *= mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
   gRough = mix(.92, .74, gGroom);
   diffuseColor.rgb *= snowColor;
 `;
@@ -67,18 +70,21 @@ const NORMAL = /* glsl */`
 `;
 // cien bandy na sniegu: czy promien w strone masztow przechodzi nad jej krawedzia
 const SHADE = /* glsl */`
+  shadeL *= 1. - .93 * gShade * step(.5, uOpen);
   if (vWorld.x > 0.) {
     float g = vWorldN.x / max(vWorldN.y, .2), z = vWorld.z;
     float fL = (z > -gHalf ? -gHalf : 1e4), tL = (fL - z) / min(dL.z, -1e-3), hL = tL * (dL.y + g * dL.x);
     float fR = (z < gHalf ? gHalf : -1e4), tR = (fR - z) / max(dR.z, 1e-3), hR = tR * (dR.y + g * dR.x);
     if (tL > 0.) shadeL *= .12 + .88 * smoothstep(.72, 1.25, hL);
     if (tR > 0.) shadeR *= .12 + .88 * smoothstep(.72, 1.25, hR);
+    #ifndef ONE_SUN
     if (z < -gHalf) { float t = (-gHalf - z) / max(dR.z, 1e-3); shadeR *= .15 + .85 * smoothstep(.7, 1.3, t * (dR.y + g * dR.x)); }
+    #endif
     if (z > gHalf) { float t = (gHalf - z) / min(dL.z, -1e-3); shadeL *= .15 + .85 * smoothstep(.7, 1.3, t * (dL.y + g * dL.x)); }
   }
 `;
 
-export function createNightSnow({ hill, ground, masts, assets }) {
+export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
   const x0 = hill.inrunAt(hill.maxU).x - 90, x1 = hill.endX + 60, xs = [], jobs = [];
   for (let x = x0; x < -1.5; x += 3) xs.push(x);
   for (let x = 0; x < x1; x += 1.5) xs.push(x);
@@ -100,6 +106,7 @@ export function createNightSnow({ hill, ground, masts, assets }) {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs),
+      ...shade.uniforms, uVeil: { value: look.veil },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector3(hill.xAt(hill.K), hill.xAt(hill.HS), 0) },
     },
     head: HEAD, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,

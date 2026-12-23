@@ -1,4 +1,4 @@
-// Nocne niebo nad oswietlona skocznia: prawie czarne, z niska chmura podswietlona od dolu i luna miasteczka w dolinie.
+// Niebo z opisu skoczni (looks.js): przejscie od horyzontu do zenitu, chmury, a gdzie trzeba slonce, gwiazdy i zorza.
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 
@@ -16,22 +16,43 @@ function cloudMap() {
   return t;
 }
 
-export function createNightSky() {
-  const uniforms = { time: { value: 0 }, clouds: { value: cloudMap() } };
+export function createNightSky({ look }) {
+  const { zenith, horizon, cloud, cover, glow, glowDir, stars, aurora, disk } = look.sky, v = (a) => ({ value: new THREE.Vector3(...a) });
+  const uniforms = { time: { value: 0 }, clouds: { value: cloudMap() }, uZenith: v(zenith), uHorizon: v(horizon), uCloud: v(cloud), uCover: { value: cover }, uGlow: v(glow), uGlowDir: v(glowDir), uStars: { value: stars }, uAurora: { value: aurora } };
+  uniforms.uGlowDir.value.normalize();
   const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms, defines: { ...(stars && { STARS: 1 }), ...(aurora && { AURORA: 1 }), ...(disk && { DISK: 1 }) },
     // glebokosc 1: niebo rysuje sie na koncu i tylko tam, gdzie nic go nie zaslania
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w; }',
     fragmentShader: /* glsl */`
-      varying vec3 d; uniform float time; uniform sampler2D clouds;
+      varying vec3 d; uniform float time, uCover, uStars, uAurora; uniform sampler2D clouds; uniform vec3 uZenith, uHorizon, uCloud, uGlow, uGlowDir;
+      float cl(vec2 p){ return texture2D(clouds, p / ${SPAN}. + .5).r; }
       void main(){
         vec3 v = normalize(d); float y = max(v.y, 0.);
-        vec3 c = mix(vec3(.030, .034, .041), vec3(.0105, .0125, .0175), smoothstep(0., .5, y));
+        vec3 c = mix(uHorizon, uZenith, 1. - pow(1. - smoothstep(0., .62, y), 1.6));
+        #ifdef STARS
+          vec3 q0 = floor(v * 260.), k = fract(q0 * .1031); k += dot(k, k.yzx + 33.33); float s = fract((k.x + k.y) * k.z);
+          c += vec3(.8, .9, 1.) * step(.9972, s) * smoothstep(.55, .15, length(fract(v * 260.) - .5)) * (s - .997) * 260. * smoothstep(.03, .3, y) * uStars;
+        #endif
+        #ifdef AURORA
+          // trzy zaslony: ostry dol, dlugie promienie w gore, powoli faluja
+          float az = atan(v.z, v.x);
+          for (int i = 0; i < 3; i++) {
+            float f = float(i), wave = sin(az * (1.7 + f * .6) + time * .05 + f * 2.1) * .5 + sin(az * 4.3 - time * .08 + f) * .22;
+            float low = .16 + .13 * f + .10 * wave, up = (y - low) / (.26 + .08 * f), ray = cl(vec2(az * 3.4 + f * 3. + wave * .8, 1.3 + f * 1.7 + time * .01)), fold = cl(vec2(az * .9 + f * 2., 4. + time * .006));
+            float a = smoothstep(-.06, .05, up) * exp(-max(up, 0.) * 2.6) * smoothstep(.34, .72, ray) * smoothstep(.30, .62, fold);
+            c += a * uAurora * mix(vec3(.05, .62, .30), vec3(.24, .12, .50), smoothstep(.1, 1.1, up)) * (.55 - .12 * f);
+          }
+        #endif
         vec2 q = v.xz / (y + .16);
-        float cloud = smoothstep(.42, .8, texture2D(clouds, (q * .9 + time * .004) / ${SPAN}. + .5).r);
-        c += vec3(.013, .0135, .0145) * cloud * smoothstep(.02, .3, y);
-        // luna nad miasteczkiem: w kierunku skoku
-        c += vec3(.030, .021, .013) * pow(max(dot(normalize(vec3(v.x, 0., v.z)), vec3(.96, 0., .28)), 0.), 5.) * exp(-y * 7.);
+        float cloud = smoothstep(.42, .8, cl(q * .9 + time * .004)) * smoothstep(.02, .3, y), at = max(dot(v, uGlowDir), 0.);
+        c = mix(c, uCloud * (.75 + .6 * pow(at, 3.)), cloud * uCover);
+        #ifdef DISK
+          c += uGlow * (pow(at, 4.) * .35 + pow(at, 90.) * 1.3 + smoothstep(.99955, .9998, at) * 26.);
+        #else
+          // luna nad miasteczkiem albo resztka zachodu: tuz nad horyzontem
+          c += uGlow * pow(max(dot(normalize(vec3(v.x, 1e-4, v.z)), normalize(vec3(uGlowDir.x, 0., uGlowDir.z))), 0.), 5.) * exp(-y * 7.);
+        #endif
         gl_FragColor = vec4(c, 1.);
       }`,
   });

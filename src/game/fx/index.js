@@ -4,9 +4,9 @@ import { disposeTree } from '../world/kit.js';
 
 const REACH = 30; // platki kraza w szescianie wokol kamery
 
-export function createFx({ theme, rng }) {
+export function createFx({ look, rng }) {
   const object = new THREE.Group();
-  const flakes = new Float32Array(theme.flakes * 3).map(() => rng.range(-REACH, REACH));
+  const flakes = new Float32Array(look.flakes * 3).map(() => rng.range(-REACH, REACH));
   const geometry = new THREE.BufferGeometry(), position = new THREE.BufferAttribute(flakes, 3);
   geometry.setAttribute('position', position);
   const snow = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.8 }));

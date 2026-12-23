@@ -1,0 +1,93 @@
+// Wyglad skoczni jako dane: niebo, swiatlo, mgla, gory, las. Silnik obrazu jest jeden (world/night/), a skocznie roznia sie tylko tym plikiem.
+// Kolory nieba i swiatla to jasnosci w scenie (przed przyslona z exposure), nie kolory na ekranie. Czego brakuje w opisie, bierze sie z BASE.
+
+const BASE = {
+  /** Maszty z lampami. Bez nich swieci samo slonce albo ksiezyc. */
+  masts: true,
+  /** dir: skad swieci (z ujemne = z lewej strony skoczka), color: barwa razem z moca */
+  sun: { dir: [0.2, 0.62, -0.76], color: [0, 0, 0] },
+  sky: { zenith: [0.0105, 0.0125, 0.0175], horizon: [0.03, 0.034, 0.041], cloud: [0.055, 0.058, 0.062], cover: 0.45, glow: [0.03, 0.021, 0.013], glowDir: [0.96, 0, 0.28], stars: 0, aurora: 0, disk: 0 },
+  /** Ile swiatla nieba dochodzi tam, gdzie nie siegaja lampy: 0,04 noc, 1 dzien */
+  open: 0.04,
+  /** Swiatlo nieba na drzewach i ludziach */
+  ambient: [0.11, 0.115, 0.125],
+  /** Odbicia: niebo i snieg wokol, w tej samej mierze co sky */
+  around: { sky: [0.03, 0.033, 0.04], low: [0.05, 0.052, 0.056], snow: [0.55, 0.55, 0.56] },
+  fog: { color: [0.021, 0.025, 0.031], density: 0.0016, sun: [0, 0, 0] },
+  haze: 0.000007, exposure: 0.46,
+  /** Jak ciemno robi sie za bandami: 1 noc, 0 dzien */
+  veil: 1,
+  /** Listwa na rozbiegu i swiatlo w oknach */
+  led: 1, window: [0.95, 0.68, 0.42],
+  /** high: wysokosc szczytow w m, rough: poszarpanie, trees: do jakiej wysokosci siega las, clouds: poziom morza chmur nad dnem doliny, sea: jego barwa */
+  peaks: { high: 420, rough: 0.55, trees: 220, light: [0.012, 0.013, 0.017], drop: 0, clouds: null },
+  town: 1,
+  forest: { dense: 1, tone: 1 },
+  flakes: 140,
+};
+
+/** Skocznia -> to, czym rozni sie od BASE. */
+const OWN = {
+  // mglisty poranek w swierkach: swiatlo z kazdej strony, dalsze drzewa gina w bieli
+  'mglawy-zleb': {
+    masts: false, sun: { dir: [0.42, 0.44, -0.79], color: [1.5, 1.38, 1.2] },
+    sky: { zenith: [0.62, 0.68, 0.74], horizon: [0.94, 0.93, 0.89], cloud: [0.8, 0.82, 0.84], cover: 0.5, glow: [0.5, 0.4, 0.26], glowDir: [0.42, 0.44, -0.79] },
+    open: 1, ambient: [1.5, 1.6, 1.7], around: { sky: [0.8, 0.84, 0.88], low: [0.9, 0.9, 0.88], snow: [0.8, 0.82, 0.84] },
+    fog: { color: [0.84, 0.87, 0.9], density: 0.0058, sun: [0.55, 0.4, 0.22] }, haze: 0, exposure: 0.74, veil: 0, led: 0.25, window: [0.5, 0.36, 0.22],
+    peaks: { high: 260, rough: 0.35, trees: 400, light: [0.8, 0.84, 0.88] }, town: 0, forest: { tone: 1.7 }, flakes: 420,
+  },
+  // czysta noc nad zatoka: maszty, gwiazdy i zorza
+  sorholm: {
+    sun: { dir: [-0.3, 0.6, -0.74], color: [0.05, 0.075, 0.11] },
+    sky: { zenith: [0.004, 0.009, 0.021], horizon: [0.018, 0.042, 0.052], cloud: [0.02, 0.035, 0.042], cover: 0.15, glow: [0.03, 0.03, 0.02], stars: 1, aurora: 1 },
+    ambient: [0.1, 0.21, 0.2], around: { sky: [0.02, 0.09, 0.075], low: [0.04, 0.1, 0.09], snow: [0.5, 0.56, 0.58] },
+    fog: { color: [0.012, 0.03, 0.036], density: 0.0009 }, open: 0.16,
+    peaks: { high: 520, rough: 0.8, trees: 130, light: [0.03, 0.07, 0.072] }, flakes: 60,
+  },
+  'krucza-gran': {},
+  // zmierzch nad kaldera: resztka czerwieni za graniami, fiolet nad glowa, maszty juz swieca
+  'monte-ceniza': {
+    sun: { dir: [0.8, 0.12, -0.59], color: [0.5, 0.2, 0.13] },
+    sky: { zenith: [0.034, 0.03, 0.082], horizon: [0.5, 0.2, 0.13], cloud: [0.34, 0.12, 0.11], cover: 0.75, glow: [1.1, 0.42, 0.14], glowDir: [0.85, 0.05, -0.5], stars: 0.35 },
+    open: 0.2, ambient: [0.3, 0.24, 0.34], around: { sky: [0.12, 0.08, 0.15], low: [0.42, 0.2, 0.16], snow: [0.56, 0.53, 0.58] },
+    fog: { color: [0.135, 0.075, 0.095], density: 0.0011, sun: [0.3, 0.11, 0.05] }, haze: 0.000006, veil: 0.75,
+    peaks: { high: 720, rough: 0.62, trees: 220, light: [0.085, 0.062, 0.1] }, flakes: 160,
+  },
+  // wielki mamut w pelnym sloncu
+  'wielki-orlik': {
+    masts: false, sun: { dir: [0.18, 0.6, -0.78], color: [5.3, 4.95, 4.4] },
+    sky: { zenith: [0.115, 0.27, 0.62], horizon: [0.8, 1.02, 1.24], cloud: [1.5, 1.52, 1.55], cover: 0.35, glow: [0.7, 0.62, 0.5], glowDir: [0.18, 0.6, -0.78], disk: 1 },
+    open: 1, ambient: [0.95, 1.12, 1.36], around: { sky: [0.36, 0.48, 0.7], low: [0.74, 0.84, 0.95], snow: [1.25, 1.24, 1.24] },
+    fog: { color: [0.55, 0.74, 0.98], density: 0.0011, sun: [0.3, 0.26, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0, window: [0.05, 0.07, 0.09],
+    peaks: { high: 1250, rough: 0.95, trees: 300, light: [0.46, 0.6, 0.8] }, town: 0, forest: { tone: 3 }, flakes: 0,
+  },
+  // urwisko w ostatnim sloncu: dlugie cienie, zloto na szczytach, blekit w dolinie
+  przepasc: {
+    masts: false, sun: { dir: [0.34, 0.46, -0.82], color: [5.6, 3.9, 2.45] },
+    sky: { zenith: [0.09, 0.15, 0.36], horizon: [0.98, 0.7, 0.52], cloud: [1.25, 0.7, 0.5], cover: 0.6, glow: [1.3, 0.72, 0.3], glowDir: [0.34, 0.46, -0.82], disk: 1 },
+    open: 1, ambient: [0.72, 0.78, 1.02], around: { sky: [0.32, 0.38, 0.56], low: [0.8, 0.66, 0.56], snow: [1, 0.92, 0.9] },
+    fog: { color: [0.54, 0.54, 0.66], density: 0.0009, sun: [0.75, 0.42, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0.4, window: [0.9, 0.6, 0.32],
+    peaks: { high: 1400, rough: 1, trees: 360, light: [0.3, 0.34, 0.52] }, town: 0, forest: { tone: 2.6 }, flakes: 40,
+  },
+  // sciana zorzy: ksiezyc, wielka zorza, zadnych lamp
+  lodospad: {
+    masts: false, sun: { dir: [0.1, 0.66, -0.74], color: [2.1, 2.6, 3.2] },
+    sky: { zenith: [0.008, 0.02, 0.05], horizon: [0.05, 0.13, 0.16], cloud: [0.06, 0.12, 0.15], cover: 0.1, glow: [0.05, 0.1, 0.1], stars: 1, aurora: 2.2 },
+    open: 1, ambient: [0.2, 0.42, 0.44], around: { sky: [0.06, 0.2, 0.19], low: [0.1, 0.26, 0.26], snow: [0.62, 0.78, 0.86] },
+    fog: { color: [0.05, 0.12, 0.145], density: 0.0005 }, haze: 0, exposure: 0.5, veil: 0.12, led: 1,
+    peaks: { high: 1100, rough: 1, trees: 420, light: [0.09, 0.17, 0.2] }, town: 0, forest: { dense: 0.8, tone: 2 }, flakes: 80,
+  },
+  // swit ponad chmurami: niskie slonce i morze chmur zamiast doliny
+  'koniec-swiata': {
+    masts: false, sun: { dir: [0.5, 0.36, -0.79], color: [5, 3.7, 2.55] },
+    sky: { zenith: [0.06, 0.13, 0.38], horizon: [1.05, 0.88, 0.78], cloud: [1.3, 0.98, 0.8], cover: 0.3, glow: [1.4, 0.9, 0.45], glowDir: [0.5, 0.36, -0.79], disk: 1 },
+    open: 1, ambient: [0.66, 0.76, 1.06], around: { sky: [0.26, 0.36, 0.62], low: [0.86, 0.76, 0.72], snow: [1, 0.96, 1] },
+    fog: { color: [0.62, 0.68, 0.86], density: 0.00026, sun: [0.75, 0.5, 0.26] }, haze: 0, exposure: 0.55, veil: 0, led: 0, window: [0.3, 0.26, 0.24],
+    peaks: { high: 1000, rough: 1, trees: 300, light: [0.36, 0.42, 0.62], drop: 420, clouds: -90, sea: [1.75, 1.6, 1.55] }, town: 0, forest: { dense: 0.55, tone: 2.8 }, flakes: 0,
+  },
+};
+
+const merge = (a, b) => Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, b?.[k] === undefined ? a[k] : a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? merge(a[k], b[k]) : b[k]]));
+/** Pelny opis wygladu. Skocznia bez wlasnego opisu wyglada jak wieczor pod masztami. */
+export const lookOf = (hill) => merge(BASE, OWN[hill.id] ?? {});
+export const LOOKED = Object.keys(OWN);

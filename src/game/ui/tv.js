@@ -1,5 +1,5 @@
 // Zegary: grafika transmisji nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
-import { CLUBS } from '../themes.js';
+import { CLUBS } from '../clubs.js';
 import { $, esc, num, signed } from './dom.js';
 import { createWindArrow } from './wind-arrow.js';
 

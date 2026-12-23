@@ -8,7 +8,9 @@ if (from < 0 || to < 0) throw new Error('Zmienil sie shader Three.js: popraw nig
 const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 ||')}
   vec3 dL, cL, dR, cR; mastLight(vWorld, dL, cL, dR, cR);
   float shadeL = 1., shadeR = 1.;
-  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 1
+    if (receiveShadow) shadeL = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+  #elif defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
     if (receiveShadow) {
       shadeL = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
       shadeR = getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, directionalLightShadows[1].shadowIntensity, directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]);
@@ -19,17 +21,13 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
   #endif
   { float k = length(dL); directLight.color = cL * k * shadeL; directLight.direction = normalize((viewMatrix * vec4(dL, 0.)).xyz); directLight.visible = true; }
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  #ifndef ONE_SUN
   { float k = length(dR); directLight.color = cR * k * shadeR; directLight.direction = normalize((viewMatrix * vec4(dR, 0.)).xyz); }
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  #endif
 ${source.slice(to)}`;
 
 const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
-const base = new THREE.MeshStandardMaterial();
-/** Cofa lit(): ten sam skoczek jezdzi po skoczniach w roznym swietle. */
-export function plain(material) {
-  if (!Object.hasOwn(material, 'customProgramCacheKey')) return;
-  delete material.customProgramCacheKey; material.onBeforeCompile = base.onBeforeCompile; material.needsUpdate = true;
-}
 
 /**
  * Przerabia material na nocny. options:
@@ -37,7 +35,7 @@ export function plain(material) {
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
 export function lit(material, masts, { uniforms = {}, vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
-  const key = `noc|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}`;
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}`;
   material.needsUpdate = true;
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
@@ -53,15 +51,15 @@ export function lit(material, masts, { uniforms = {}, vertex = '', head = '', co
         ${soft ? 'mastLight(vWorld, vdL, vcL, vdR, vcR);' : ''}
         ${vertex}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? SOFT : masts.glsl}\n${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
       .replace('#include <lights_fragment_begin>', LIGHTS.replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
-      // odbite od sniegu swiatlo jest tylko tam, gdzie dochodza maszty; w lesie i za trybunami zostaje noc
+      // odbite od sniegu swiatlo jest w nocy tylko tam, gdzie dochodza maszty; w dzien (uOpen 1) wszedzie
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        { float near = clamp((cL.g + cR.g) * .32, .04, 1.1); irradiance *= near; radiance *= max(near, .25); }`)
+        { float near = clamp((cL.g + cR.g) * .32, uOpen, 1.1); irradiance *= near; radiance *= max(near, .25); }`)
       // kanal alfa niesie maske skoczka: jego nie rozmywa ruch kamery
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>${mask ? '\ngl_FragColor.a = 0.;' : ''}`);
   };

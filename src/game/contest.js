@@ -3,7 +3,7 @@ import { CUP_HILLS } from '../core/hills.js';
 import { createCustomWind } from '../core/wind.js';
 import { flyOut } from '../core/pilot.js';
 import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, FINALISTS } from '../core/competition.js';
-import { CLUBS } from './themes.js';
+import { CLUBS } from './clubs.js';
 import { modeOf } from './store.js';
 import { num } from './ui/dom.js';
 

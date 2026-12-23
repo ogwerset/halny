@@ -1,0 +1,57 @@
+// Mapa cieni z gory: drzewa, ludzie i konstrukcja rozbiegu rzucaja na snieg cien policzony raz, przy wczytywaniu.
+// W dzien to dlugie cienie od slonca, w nocy tylko przyciemnienie pod korona. Snieg czyta jedna teksture.
+import * as THREE from 'three';
+
+const WIDE = 215, SIDE = 1024, MOST = 4096; // m w bok od osi, piksele
+
+/** Korona widziana z boku: waski czubek, szeroki dol, postrzepiony brzeg. Podstawa u gory obrazka, czubek na dole. */
+function crown() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d'); g.filter = 'blur(2px)'; g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(32, 124);
+  for (const s of [1, -1]) for (let i = 0; i <= 14; i++) { const k = s > 0 ? 1 - i / 14 : i / 14; g.lineTo(32 + s * (4 + 25 * (1 - k)) * (i % 2 ? 1 : 0.72), 4 + 118 * k); }
+  g.closePath(); g.fill();
+  return c;
+}
+function blob() {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), k = g.createRadialGradient(16, 16, 1, 16, 16, 15); k.addColorStop(0, 'rgba(255,255,255,.95)'); k.addColorStop(0.55, 'rgba(255,255,255,.55)'); k.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = k; g.fillRect(0, 0, 32, 32);
+  return c;
+}
+
+export function createShade({ hill, masts, look }) {
+  const x0 = hill.inrunAt(hill.maxU).x - 90, long = hill.endX + 440 - x0, W = Math.min(MOST, Math.ceil(long / (2 * WIDE)) * SIDE), H = SIDE, sx = W / long, sz = H / (2 * WIDE);
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const px = (x) => (x - x0) * sx, pz = (z) => (z + WIDE) * sz, sun = masts.sun, shadow = crown(), spot = blob();
+  // stok opada w strone skoku, wiec cien rzucony w dol stoku jest dluzszy, a w gore krotszy
+  const reach = sun ? 1 / Math.max(0.16, sun.y) : 0, dx = sun ? -sun.x * reach : 0, dz = sun ? -sun.z * reach : 0;
+  const uniforms = { tShade: { value: null }, uShade: { value: new THREE.Vector4(x0, -WIDE, 1 / long, 1 / (2 * WIDE)) } };
+  let map = null;
+  const under = (x, z, r, a) => { g.globalAlpha = a; g.drawImage(spot, px(x) - r * sx, pz(z) - r * sz, 2 * r * sx, 2 * r * sz); };
+  /** Cien wysokiego na h i szerokiego na w przedmiotu, ktory stoi w (x, z). */
+  const cast = (x, z, h, w, a) => {
+    const ex = dx * h * sx, ez = dz * h * sz, len = Math.hypot(ex, ez), wide = w * Math.hypot((sx * ez) / len, (sz * ex) / len);
+    g.globalAlpha = a; g.setTransform(ex / len, ez / len, -ez / len, ex / len, px(x), pz(z)); g.rotate(-Math.PI / 2); g.drawImage(shadow, -wide / 2, 0, wide, len); g.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  return {
+    uniforms,
+    trees(spots, kinds, sizes, from) {
+      if (sun) for (const u of [0.5]) { // pomost rozbiegu na slupach
+        g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = 3.6 * sz; g.beginPath();
+        for (let v = 0; v <= hill.maxU; v += 4) { const p = hill.inrunAt(v), high = Math.max(0, p.y - (-hill.tableHeight - 1.5 + Math.max(0, -p.x - 8) * 0.36)); g.lineTo(px(p.x + dx * high * u * 2), pz(dz * high * u * 2)); }
+        g.stroke();
+      }
+      for (let i = from; i < spots.length / 4; i++) {
+        const { width, height } = sizes[kinds[i * 4]], scale = kinds[i * 4 + 1], x = spots[i * 4], z = spots[i * 4 + 2];
+        under(x, z, width * scale * 0.62, sun ? 0.5 : 0.75);
+        if (sun) cast(x, z, height * scale, width * scale, 0.85);
+      }
+      const data = g.getImageData(0, 0, W, H).data, one = new Uint8Array(W * H); for (let i = 0; i < one.length; i++) one[i] = data[i * 4];
+      map = new THREE.DataTexture(one, W, H, THREE.RedFormat); map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
+      uniforms.tShade.value = map; canvas.width = canvas.height = 1;
+    },
+    dispose() { map?.dispose(); },
+  };
+}

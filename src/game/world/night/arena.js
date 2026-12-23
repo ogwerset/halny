@@ -7,11 +7,12 @@ import { lit } from './lit.js';
 import { STAND } from './people.js';
 
 const FONT = "'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif", HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
-const BRANDS = [['HALNY', '#e9ecee', '#14304c'], ['REGLE', '#12331f', '#e6ebe4'], ['WIERCH', '#e9ecee', '#a3231b'], ['GRAŃ', '#14304c', '#eef1f3'], ['HALNY', '#e9ecee', '#c25a1c'], ['KRUCZA GRAŃ', '#12331f', '#e6ebe4'], ['REGLE', '#e9ecee', '#1c5a38'], ['WIERCH', '#a3231b', '#f2efe9']];
+const BRANDS = [['HALNY', '#e9ecee', '#14304c'], ['REGLE', '#12331f', '#e6ebe4'], ['WIERCH', '#e9ecee', '#a3231b'], ['GRAŃ', '#14304c', '#eef1f3'], ['HALNY', '#e9ecee', '#c25a1c'], [null, '#12331f', '#e6ebe4'], ['REGLE', '#e9ecee', '#1c5a38'], ['WIERCH', '#a3231b', '#f2efe9']];
 
-const print = () => canvasTexture(4096, 80, (g, w, h) => {
+const print = (place) => canvasTexture(4096, 80, (g, w, h) => {
   const n = BRANDS.length, q = w / n;
-  BRANDS.forEach(([name, back, ink], i) => {
+  BRANDS.forEach(([brand, back, ink], i) => {
+    const name = brand ?? place;
     g.fillStyle = back; g.fillRect(i * q, 0, q, h);
     g.save(); g.translate(i * q + q / 2, h * 0.53); g.scale(0.94, 1);
     g.fillStyle = ink; g.font = `800 58px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 0, 0);
@@ -25,13 +26,13 @@ const print = () => canvasTexture(4096, 80, (g, w, h) => {
 /** Wszystkie tablice na jednym obrazie, jedna pod druga. */
 const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = ink; g.font = `800 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 7); }));
 
-export function createNightArena({ hill, anchors, ground, masts, assets }) {
+export function createNightArena({ hill, anchors, ground, masts, assets, look }) {
   const object = new THREE.Group(), jobs = [], on = (x, z) => ground.groundHeight(hill, x, z);
   const steel = lit(new THREE.MeshStandardMaterial({ color: 0x4a525a, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }), masts), white = lit(new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.85, side: THREE.DoubleSide }), masts);
   const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
-  const board = lit(new THREE.MeshStandardMaterial({ map: print(), roughness: 0.55, side: THREE.DoubleSide }), masts), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  const board = lit(new THREE.MeshStandardMaterial({ map: print(hill.name.toUpperCase()), roughness: 0.55, side: THREE.DoubleSide }), masts), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
   const poles = batch(), boards = [], caps = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
@@ -76,7 +77,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets }) {
   }
   // podest trenerow przy progu
   { const { x, y, z } = anchors.coach; walls.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const k of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + k], [x + e, y + 4.3, z + k], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
-  const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.68, 0.42), toneMapped: false });
+  const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(...look.window), toneMapped: false });
   object.add(walls.mesh(wood), glass.mesh(pane), base.mesh(concrete), roof.mesh(white), clad.mesh(tin));
 
   // --- rekawy wiatrowe ---

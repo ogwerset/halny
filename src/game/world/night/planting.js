@@ -1,30 +1,33 @@
 // Gdzie stoja drzewa. Czyste liczenie bez grafiki: polozenia, wielkosci i przecinki, przez ktore kamery widza skoczka.
 import { CAMERAS } from '../../cameras.js';
 
-export const COUNT = { low: 2600, medium: 5200, high: 8000 };
+/** Ile drzew ma las skoczni dlugiej jak Krucza Gran i jaka ich czesc rysuje kazda jakosc. */
+export const COUNT = 8000, SHARE = { low: 0.33, medium: 0.65, high: 1 };
+const USUAL = 830; // m lasu, na ktore przypada COUNT
 const EDGE = 5; // m od bandy do pierwszych drzew
 const TALL = [0, 1], YOUNG = [2, 3, 4];
-const FREE = 1.4; // m wolnego miejsca wokol linii od kamery do skoczka
+const FREE = 1.4, FRAME = 3.4; // m wolnego miejsca wokol linii od kamery do skoczka; w kamerze TV przy skoczku musi byc wolny caly kadr
 
-/** Linie od kazdej kamery do skoczka przez caly zwykly skok: [[x, y, z, x, y, z], ...]. */
+/** Linie od kazdej kamery do skoczka przez caly zwykly skok: [[x, y, z, x, y, z, ile m wolnego przy skoczku], ...]. */
 export function sightLines(hill, anchors) {
   const gap = Math.max(4, hill.n / 80), lines = [], add = (f) => {
     for (const c of CAMERAS) {
-      const { pos } = c.view(f, hill, anchors, { x: f.x, y: f.y + 1, z: 0 });
-      if (Math.hypot(pos.x - f.x, pos.z) > 4) lines.push([pos.x, pos.y, pos.z, f.x, f.y + 0.8, 0]);
+      const { pos, track } = c.view(f, hill, anchors, { x: f.x, y: f.y + 1, z: 0 });
+      if (Math.hypot(pos.x - f.x, pos.z) > 4) lines.push([pos.x, pos.y, pos.z, f.x, f.y + 0.8, 0, track ? FRAME : FREE]);
     }
   };
   for (let u = hill.maxU; u >= 0; u -= 4) { const p = hill.inrunAt(u); add({ phase: 'inrun', x: p.x, y: p.y, vx: 20, vy: -12, height: 0 }); }
-  for (let x = 2; x < hill.n * 1.15; x += gap) { const y = hill.surface(x) + 5 * Math.sin(Math.PI * Math.min(1, x / hill.n)); add({ phase: 'flight', x, y, vx: 24, vy: -14, height: 3 }); }
+  // zwykly lot i wysoki, jaki zdarza sie na wiekszych skoczniach
+  for (const high of new Set([5, Math.max(5, hill.HS * 0.045)])) for (let x = 2; x < hill.n * 1.15; x += gap) { const y = hill.surface(x) + high * Math.sin(Math.PI * Math.min(1, x / hill.n)); add({ phase: 'flight', x, y, vx: 24, vy: -14, height: 3 }); }
   for (let x = hill.n * 0.7; x < hill.endX; x += gap) add({ phase: 'outrun', x, y: hill.surface(x), vx: 22, vy: -3, height: 0 });
   return lines;
 }
 
 /** Czy drzewo o tej wysokosci i szerokosci zaslania ktoras linie. y: grunt pod drzewem. */
 export function blocks(lines, x, y, z, high, wide) {
-  const reach = wide / 2 + FREE;
-  for (const [ax, ay, az, bx, by, bz] of lines) {
+  for (const [ax, ay, az, bx, by, bz, free] of lines) {
     const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const reach = wide / 2 + FREE + (free - FREE) * t;
     if (Math.abs(ax + dx * t - x) > reach || Math.abs(az + dz * t - z) > reach) continue;
     if (Math.hypot(ax + dx * t - x, az + dz * t - z) < reach && ay + (by - ay) * t < y + high + FREE) return true;
   }
@@ -32,7 +35,7 @@ export function blocks(lines, x, y, z, high, wide) {
 }
 
 /** sizes: { width, height } kolejnych drzew z atlasu. -> spots i kinds po cztery liczby na drzewo, twigs: ile pierwszych to galazki w zeskoku. */
-export function plant({ hill, anchors, ground, rng, masts, sizes }) {
+export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense: 1, tone: 1 } }) {
   const left = hill.inrunAt(hill.maxU).x - 75, right = hill.endX + 420, spots = [], kinds = [], lines = sightLines(hill, anchors);
   const add = (x, y, z, t, scale, tone) => { spots.push(x, y, z, rng.range(0, 6.283)); kinds.push(t, scale, rng.next() < 0.5 ? -1 : 1, tone); };
 
@@ -52,13 +55,14 @@ export function plant({ hill, anchors, ground, rng, masts, sizes }) {
     return side > half + EDGE;
   };
   // najpierw obwodka lasu, najblizej swiatla, potem reszta coraz rzadziej w glab
-  for (let i = 0; spots.length / 4 < COUNT.high && i < COUNT.high * 6; i++) {
-    const near = i < 1500, x = rng.range(left, near ? hill.endX + 60 : right), s = rng.next() < 0.5 ? -1 : 1;
+  const long = Math.min(1.75, Math.max(0.8, (right - left) / USUAL)), all = Math.round(COUNT * long * look.dense);
+  for (let i = 0; spots.length / 4 < all && i < all * 6; i++) {
+    const near = i < 1500 * long, x = rng.range(left, near ? hill.endX + 60 : right), s = rng.next() < 0.5 ? -1 : 1;
     const half = ground.slopeHalfWidth(hill, x), z = s * (x > hill.endX + 170 ? rng.next() * 150 : near ? half + EDGE + rng.next() ** 1.4 * 16 : half + 14 + rng.next() ** 1.35 * 190);
     if (!clear(x, z)) continue;
     if (z < 0 && Math.abs(x - hill.xAt(hill.K * 0.86)) < 9 && z > -36) continue; // wieza sedziowska potrzebuje wolnego widoku
     if (masts.list.some((m) => Math.hypot(m.at.x - x, m.at.z - z) < 2.5)) continue;
-    const young = rng.next() < (near ? 0.62 : 0.4), y = ground.groundHeight(hill, x, z), t = young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], scale = rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), tone = rng.range(0.28, 0.48);
+    const young = rng.next() < (near ? 0.62 : 0.4), y = ground.groundHeight(hill, x, z), t = young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], scale = rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), tone = rng.range(0.28, 0.48) * look.tone;
     if (!blocks(lines, x, y, z, sizes[t].height * scale, sizes[t].width * scale)) add(x, y, z, t, scale, tone);
   }
   return { spots, kinds, twigs, lines };

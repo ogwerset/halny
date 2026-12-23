@@ -11,7 +11,7 @@ import * as assets from './assets.js';
 import * as ground from './world/ground.js';
 import { createWorld } from './world/index.js';
 import { createFx } from './fx/index.js';
-import { THEMES } from './themes.js';
+import { lookOf } from './looks.js';
 import { CAMERAS } from './cameras.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
@@ -40,9 +40,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (world && hill === next) return;
     if (world) { world.scene.remove(jumper.root, fx.object); fx.dispose(); world.dispose(); }
     hill = next;
-    const theme = THEMES[hill.theme];
-    world = createWorld(hill, theme, assets, quality);
-    fx = createFx({ hill, theme, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality, scene: world.scene });
+    const look = lookOf(hill);
+    world = createWorld(hill, look, assets, quality);
+    fx = createFx({ hill, look, assets, anchors: world.anchors, ground, rng: createRng(hill.K * 7919 + 1), quality, scene: world.scene });
     world.scene.add(jumper.root, fx.object); jumper.setHill(hill); world.wear(jumper.root);
     rig.snap();
   }

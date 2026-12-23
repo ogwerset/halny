@@ -1,6 +1,6 @@
 // Obrobka obrazu jak w transmisji: poswiata lamp, mgla podswietlona masztami, rozmycie ruchu tla, krzywa barw, ziarno.
 // Swiatlo lamp we mgle liczymy w polowie rozdzielczosci: to petla po wszystkich masztach w kazdym pikselu, a wynik i tak jest gladki.
-// Wlacza ja swiat przez scene.userData.post = { masts, fog, haze, exposure }. Sceny bez tego pola rysuja sie po staremu.
+// Ustawienia daje swiat w scene.userData.post (night/light.js), a ich wartosci opis skoczni w looks.js.
 import * as THREE from 'three';
 
 const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
@@ -54,7 +54,7 @@ const BEAMS = (masts) => /* glsl */`
 const FINAL = () => /* glsl */`
   varying vec2 uv0;
   uniform sampler2D src, depth, soft, glow, beams;
-  uniform mat4 toWorld, before; uniform vec3 eye, fogColor; uniform vec2 size;
+  uniform mat4 toWorld, before; uniform vec3 eye, fogColor, fogSun, sunDir; uniform vec2 size;
   uniform float exposure, fog, haze, shutter, focus, defocus, seed;
   vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -97,7 +97,7 @@ const FINAL = () => /* glsl */`
 
     // mgla: wygasza dal i swieci tam, gdzie wpadaja w nia lampy
     float thick = 1. - exp(-fog * len * .6);
-    if (!sky) c = mix(c, fogColor, thick);
+    if (!sky) c = mix(c, fogColor + fogSun * pow(max(dot(ray, sunDir), 0.), 5.), thick);
     #if HAZE
       // cztery sasiednie piksele malego obrazu, wazone tym, czy leza rownie daleko
       vec2 half_ = size * .5, g = uv0 * half_ - .5, f = fract(g), at0 = (floor(g) + .5) / half_; vec3 beam = vec3(0.); float total = 0.;
@@ -160,12 +160,12 @@ export function createPost(renderer) {
       this.aim();
       if (!final || shown !== look) {
         final?.dispose(); light?.dispose(); shown = look;
-        light = shader(BEAMS(look.masts), { ...look.masts.uniforms, depth: { value: null }, toWorld: { value: toWorld }, eye: { value: new THREE.Vector3() } });
+        light = look.masts.count ? shader(BEAMS(look.masts), { ...look.masts.uniforms, depth: { value: null }, toWorld: { value: toWorld }, eye: { value: new THREE.Vector3() } }) : null;
         final = shader(FINAL(), {
           beams: { value: null }, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
-          eye: { value: new THREE.Vector3() }, fogColor: { value: new THREE.Color(look.fogColor) }, size: { value: size }, exposure: { value: 1 }, fog: { value: 0 }, haze: { value: 0 },
+          eye: { value: new THREE.Vector3() }, fogColor: { value: look.fogColor }, fogSun: { value: look.fogSun }, sunDir: { value: look.sunDir }, size: { value: size }, exposure: { value: 1 }, fog: { value: 0 }, haze: { value: 0 },
           shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 },
-        }, { BLUR: q.blur, HAZE: q.haze });
+        }, { BLUR: q.blur, HAZE: light ? q.haze : 0 });
       }
       renderer.render(scene, camera);
       if (behind) { back.uniforms.src.value = main.texture; back.uniforms.px.value.set(1 / size.x, 1 / size.y); draw(back, behind); }
@@ -177,7 +177,7 @@ export function createPost(renderer) {
       const u = final.uniforms;
       u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = behind?.texture ?? null;
       camera.getWorldPosition(u.eye.value);
-      if (rays) { light.uniforms.eye.value.copy(u.eye.value); light.uniforms.depth.value = main.depthTexture; draw(light, rays); u.beams.value = rays.texture; }
+      if (rays && light) { light.uniforms.eye.value.copy(u.eye.value); light.uniforms.depth.value = main.depthTexture; draw(light, rays); u.beams.value = rays.texture; }
       u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
       u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
