@@ -1,11 +1,12 @@
 // Zegary: grafika transmisji nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { CLUBS } from '../themes.js';
 import { $, esc, num, signed } from './dom.js';
-import { windArrow } from './wind-arrow.js';
+import { createWindArrow } from './wind-arrow.js';
 
 const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc
 const STEPS = [0, 0.5, 1.5]; // s od konca skoku: odleglosc, noty, miejsce
 const JUDGES = 'ABCDE';
+const READ = 0.25; // s miedzy odczytami liczby, zeby cyfry nie migotaly
 const UPDRAFT = 0.5; // m/s wiatru w pionie, od ktorego go pokazujemy
 
 /** Znak Halnego: kreska stoku. */
@@ -24,7 +25,8 @@ export function hillProfile(hill) {
 }
 
 export function createTv(root) {
-  let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, side = 1, shownHill = null;
+  let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, shownHill = null, read = 0;
+  const arrow = createWindArrow();
   const set = (name, on) => root.classList.toggle(name, on);
 
   function frame(hill) {
@@ -53,7 +55,7 @@ export function createTv(root) {
     /** info: { hill, round (brak w treningu), gate, goal, first, best, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       frame(info.hill);
-      who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; long = !!(info.hill.giant || info.wild);
+      who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild);
       root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = '';
       const { goal, first, best, round, gate } = info;
       bar(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? 'Otwiera serię' : best ? pair('Rekord', `${num(best)} m`) : 'Jeszcze bez rekordu', `${round ? `${round}. seria` : 'Trening'}, belka <b>${gate}</b>`);
@@ -74,7 +76,7 @@ export function createTv(root) {
     },
     /** Pokazuje od razu wszystko, co zostalo. -> czy bylo co pokazywac */
     skip() { if (!steps || step >= 3) return false; steps = false; show(3); return true; },
-    update(dt, f, { heading, mode }) {
+    update(dt, f, { heading, mode, cut }) {
       if (root.hidden) return;
       if (steps && step < 3 && (since += dt) >= STEPS[step]) show(step + 1);
       const flying = f.phase === 'flight' && mode !== 'result', live = flying && long && speedLeft <= 0 && f.air > 1;
@@ -86,11 +88,11 @@ export function createTv(root) {
       $('.predkosc .nad', root).hidden = !live;
       set('bezwiatru', mode === 'result');
       if (mode === 'result') return;
-      const wind = windArrow(f, heading), box = $('.wiatr', root), up = f.windUp ?? 0;
-      // profil patrzy w te sama strone co kamera, zeby nie klocil sie ze strzalka
-      if (Math.abs(heading.z) > 0.35) side = heading.z < 0 ? 1 : -1;
-      box.classList.toggle('odwrocony', side < 0);
-      $('.strzalka path', box).setAttribute('transform', `matrix(${wind.matrix.map((v) => v.toFixed(3)).join(' ')} 0 0)`);
+      const wind = arrow.update(f, heading, dt, cut), box = $('.wiatr', root), up = f.windUp ?? 0;
+      box.classList.toggle('odwrocony', wind.side < 0);
+      const path = $('.strzalka path', box); path.setAttribute('transform', `matrix(${wind.matrix.map((v) => v.toFixed(3)).join(' ')} 0 0)`); path.style.opacity = wind.alpha.toFixed(2);
+      if ((read -= dt) > 0) return;
+      read = READ;
       box.dataset.way = wind.label === 'cisza' ? '' : f.wind > 0 ? 'pod' : 'plecy';
       box.ariaLabel = `Wiatr ${wind.label}, ${signed(f.wind)} m/s`;
       $('.ile', box).textContent = `${signed(f.wind)} m/s`;

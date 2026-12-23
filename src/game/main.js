@@ -67,7 +67,7 @@ function tick(now) {
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
-    ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode });
+    ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut });
     if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0 });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo

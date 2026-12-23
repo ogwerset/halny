@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { windArrow } from '../src/game/ui/wind-arrow.js';
+import { Vector3 } from 'three';
+import { hillById } from '../src/core/hills.js';
+import { chooseGate, createPilot } from '../src/core/pilot.js';
+import { step } from '../src/core/physics.js';
+import { WILD_PRESETS, createCustomWind, createWind } from '../src/core/wind.js';
+import { CAMERAS, createCameraRig } from '../src/game/cameras.js';
+import { createAnchors } from '../src/game/world/anchors.js';
+import { createWindArrow, windArrow } from '../src/game/ui/wind-arrow.js';
 
 const f = (wind, more = {}) => ({ wind, windUp: 0, slope: 0.5, ...more });
 const BEHIND = { x: 1, z: 0 }, FRONT = { x: -1, z: 0 }, RIGHT = { x: 0, z: -1 }, LEFT = { x: 0, z: 1 }; // skad patrzy kamera, a wektor mowi dokad
@@ -21,3 +28,29 @@ test('strzalka nigdy nie zwija sie do kropki, a opis nie zalezy od kamery', () =
   assert.equal(windArrow(f(0), BEHIND).label, 'cisza');
 });
 test('chory wiatr z dolu podnosi strzalke', () => assert.ok(windArrow(f(0.5, { windUp: 20 }), RIGHT).y > 0.6));
+
+const krucza = hillById('krucza-gran'), koniec = hillById('koniec-swiata'), blank = { base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0] };
+const WINDS = [
+  ['zwykly', krucza, createWind(krucza, 5)], ['gigant', koniec, createWind(koniec, 5)],
+  ['zmienia znak co chwile', krucza, createCustomWind(krucza, { ...blank, gust: 3, tempo: 3 }, 3)],
+  ['pralka', krucza, createCustomWind(krucza, { ...blank, wild: { ...WILD_PRESETS.Pralka, on: true } }, 3)],
+];
+for (const [name, hill, wind] of WINDS) test(`przez caly skok strzalka nie przeskakuje w zadnej kamerze: ${name}`, () => {
+  const anchors = createAnchors(hill, hill === krucza ? 'night' : null), dir = new Vector3();
+  CAMERAS.forEach((c, index) => {
+    const pilot = createPilot(hill, wind, { gate: chooseGate(hill, wind.gateMean ?? wind.mean) }), j = pilot.jump, rig = createCameraRig(1.6), arrow = createWindArrow(); rig.select(index);
+    let last = null;
+    for (let i = 0; i < 4000 && !j.done && j.phase !== 'crash'; i++) {
+      for (let n = 0; n < 4; n++) step(j, pilot.lean());
+      rig.update(1 / 60, j, hill, anchors, { x: j.x, y: j.y + 1, z: 0 });
+      const f = { wind: wind.at(j.t, j.x, j.height ?? 0), windUp: wind.up?.(j.t, j.x, j.height ?? 0) ?? 0, slope: hill.floorSlope(j.x) }, { matrix: [a, b], alpha, side } = arrow.update(f, rig.camera.getWorldDirection(dir), 1 / 60, rig.cut), angle = Math.atan2(b, a), size = Math.hypot(a, b), where = `${c.name}, x ${j.x.toFixed(0)}`;
+      if (last && !rig.cut) {
+        const turn = Math.abs(((angle - last.angle + 9.4248) % 6.2832) - 3.1416) * 57.3;
+        assert.ok(turn <= 12, `${where}: obrot o ${turn.toFixed(0)} stopni w jednej klatce`); assert.ok(Math.abs(alpha - last.alpha) < 0.1 && Math.abs(size - last.size) < 0.1, `${where}: skok wielkosci albo widocznosci`);
+        assert.equal(side, last.side, `${where}: skocznia odwrocila sie bez ciecia`);
+      }
+      assert.ok(alpha > 0.35 && size > 0.5, `${where}: strzalka zniknela`);
+      last = { angle, alpha, size, side };
+    }
+  });
+});
