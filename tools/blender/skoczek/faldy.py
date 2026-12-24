@@ -131,6 +131,17 @@ SLACK = .06         # zapas materialu ponad kroj: tyle zbiera sie w miekkie fald
 STIFF = {'krawedz': 1.0, 'przekatna': .45, 'dwie': .55, 'cztery': .16}
 
 
+# m na krok ukladania: w locie powietrze wchodzi przez pianke od przodu i wypycha material z tylu, od posladkow do lydek
+PUFF, AWAY = {'lot': .00012}, .042         # AWAY: m, dalej od ciala material juz nie odejdzie; za kolanem idzie prosto, wiec tam moze dalej
+
+
+def puff(a):
+    """Gdzie material sie wydyma: tyl nogawek, siedzenie i krzyz, rekawy od spodu. 0..1"""
+    x, y, z = a[:, 0], np.abs(a[:, 1]), a[:, 2]; sleeve = step(y, .26, .34) * step(z, .85, .95)
+    legs = step(-x, -.03, .035) * step(z, .16, .34) * (1 - step(z, .9, 1.04)) * (1 - sleeve)
+    return legs + .5 * sleeve * step(-x, -.02, .03)
+
+
 def settle(name, rounds=700):
     """Kombinezon zaczyna ugiety samymi koscmi, ale pamieta wymiary z kroju: za krotkie miejsca sie rozciagaja, a nadmiar w zgieciach sklada sie w faldy.
     Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> wierzcholki po ulozeniu sie"""
@@ -147,13 +158,15 @@ def settle(name, rounds=700):
     total = np.bincount(i, k, n) + np.bincount(j, k, n)
     hold = np.maximum(np.clip(1 + stroj.lids(a) / .025, 0, 1) ** 2, .0015)[:, None]
     x = bend_full(a, ws, pose) + np.random.default_rng(1).normal(size=a.shape) * .0004; last = x.copy()
+    wind = puff(a)[:, None] * PUFF.get(name, 0); tris = stroj.tri(b); away_most = AWAY + .028 * np.exp(-((a[:, 2] - .52) / .11) ** 2); blow, free = 0, np.ones((n, 1))
     for r in range(rounds):
+        if r % 8 == 0 and name in PUFF: blow = normals(x, tris) * wind * free
         gap = x[j] - x[i]; size = np.linalg.norm(gap, axis=1); push = (gap / size[:, None]) * ((size - long) * .5 * k)[:, None]
         move = np.stack([np.bincount(i, push[:, c], n) - np.bincount(j, push[:, c], n) for c in range(3)], 1) / total[:, None]
-        nx = x + move * 1.7 + (x - last) * (.88 if r < rounds - 80 else .5); last = x; x = nx + (goal - nx) * hold
+        nx = x + move * 1.7 + (x - last) * (.88 if r < rounds - 80 else .5); last = x; x = nx + (goal - nx) * hold + blow
         if r % 4 == 0:
             away = x[:, None] - body[under]; dist = np.einsum('nkc,nkc->nk', away, away); pick = np.argpartition(dist, 3, 1)[:, :3]; at = np.take_along_axis(under, pick, 1)
-            deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
+            deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); free = np.clip((away_most - room + deep) / .012, 0, 1)[:, None]; hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
             side = out[at].mean(1); x[hit] += (side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6))[hit] * np.minimum(deep[hit], .01)[:, None]
     return x
 
@@ -164,6 +177,10 @@ def tidy(name, x, a, links):
     # krok z przodu: nogi rozchodza sie w V, a miedzy nimi kosci zmieniaja sie na kilku centymetrach
     fork = (1 - step(py, .05, .1)) * step(pz, .58, .64) * (1 - step(pz, .88, .98)) * step(px, -.03, .02)
     x = czlowiek.relax(x, links, fork * .5, 220)
+    if name == 'lot':
+        # srodek siedzenia: material napiety miedzy posladkami, bez pionowej zakladki
+        middle = step(-px, -.01, .03) * (1 - step(py, .075, .12)) * step(pz, .66, .76) * (1 - step(pz, 1.06, 1.16))
+        x = czlowiek.relax(x, links, middle * .5, 700)
     if name == 'dojazd':
         # bok biodra: tu obrot o ponad 100 stopni schodzi sie w jednym punkcie i robi wir
         side = step(py, .09, .14) * step(pz, .74, .84) * (1 - step(pz, 1.06, 1.15)) * step(px, -.12, -.05)

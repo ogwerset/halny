@@ -14,7 +14,7 @@ const BASE = {
   /** Odbicia: niebo i snieg wokol, w tej samej mierze co sky */
   around: { sky: [0.03, 0.033, 0.04], low: [0.05, 0.052, 0.056], snow: [0.55, 0.55, 0.56] },
   fog: { color: [0.021, 0.025, 0.031], density: 0.0016, sun: [0, 0, 0] },
-  haze: 0.000007, exposure: 0.46,
+  haze: 0.000007, exposure: 0.54,
   /** Jak ciemno robi sie za bandami: 1 noc, 0 dzien */
   veil: 1,
   /** Listwa na rozbiegu i swiatlo w oknach */
@@ -50,7 +50,7 @@ const OWN = {
     sun: { dir: [0.8, 0.12, -0.59], color: [0.5, 0.2, 0.13] },
     sky: { zenith: [0.034, 0.03, 0.082], horizon: [0.5, 0.2, 0.13], cloud: [0.34, 0.12, 0.11], cover: 0.75, glow: [1.1, 0.42, 0.14], glowDir: [0.85, 0.05, -0.5], stars: 0.35 },
     open: 0.2, ambient: [0.3, 0.24, 0.34], around: { sky: [0.12, 0.08, 0.15], low: [0.42, 0.2, 0.16], snow: [0.56, 0.53, 0.58] },
-    fog: { color: [0.135, 0.075, 0.095], density: 0.0011, sun: [0.3, 0.11, 0.05] }, haze: 0.000006, veil: 0.75,
+    fog: { color: [0.135, 0.075, 0.095], density: 0.0011, sun: [0.3, 0.11, 0.05] }, haze: 0.000006, exposure: 0.49, veil: 0.75,
     peaks: { high: 720, rough: 0.62, trees: 220, light: [0.085, 0.062, 0.1] }, flakes: 160,
   },
   // wielki mamut w pelnym sloncu

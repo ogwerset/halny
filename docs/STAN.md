@@ -38,7 +38,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - **Płynność na prawdziwej karcie: niezmierzona.** Obraz jest o 33-46% tańszy niż przed zmianami, ale rozstrzyga pomiar Adama w Ustawieniach.
 - **Menu i belki z wynikami** są jeszcze w starym stylu. Trzy plansze czekają na wybór: [raport 24](raporty/24.md).
 - **Odklejki** to szkice, dopracowanie dopiero po wyborze.
-- **Skoczek z bliska:** gładkie plecy i plastron, chude dłonie, materiał pod udami za mało się wydyma.
+- **Skoczek z bliska:** dłonie szczuplejsze niż w ocieplanych rękawicach, a materiał w locie ma jeden kształt, niezależny od siły wiatru.
 - Na telefonie w pionie karta po skoku zasłania większość skoczka.
 - Brak klimatu zawodów: komentarza, podium, sędziów i kamerzystów.
 - Tor lotu jest liczony w płaszczyźnie pionowej. Przechył na boki liczy tylko tryb trudny, bocznego wiatru nie ma.

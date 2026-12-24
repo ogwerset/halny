@@ -61,6 +61,9 @@ const SUIT = (front) => ({
       c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) ;
       // stebnowanie: dwa rzedy nitek po bokach szwu
       float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, row * stitch * seen(.0022) * .8);
+      ${front ? /* glsl */`// kryty suwak na biodrze
+      { vec2 g = vec2(abs(rest.z) - .128, rest.y - .9), way = vec2(.2, .98); float along = dot(g, way), off = abs(dot(g, vec2(way.y, -way.x))), on = smoothstep(.062, .058, abs(along)) * step(0., rest.x);
+        c = mix(c * (1. - .25 * on * smoothstep(.008, .002, off)), vec3(.012), on * smoothstep(.0026, .0018, off)); }` : ''}
       // wdmuchany snieg na dole nogawek
       c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.56, .8, noise3(rest * 150.) * .6 + noise3(rest * 34.) * .4) * .55);
       diffuseColor.rgb = c * (1. - .3 * min(deep, 1.) * smoothstep(.0035, .0, wrinkle)); }
@@ -68,21 +71,29 @@ const SUIT = (front) => ({
   normal: 'normal = dent(normal, wrinkle + flap(rest) - .0011 * bell(seam, .0022) + weave(rest) * .00005);\n', glow: FUZZ,
   rough: 'roughnessFactor = clamp(.8 + .12 * noise3(vRest * 60.) - .1 * step(vRest.y, .2), .5, 1.);\n',
 });
-// plastron: cienka siatka, ktora marszczy sie skosnie od pach i zbiera nad pasem
+// plastron: cienka siatka, ktora marszczy sie skosnie od pach, zbiera nad pasem i sklada miedzy lopatkami, gdy rece ida do tylu
 const BIB = {
   head: `${TOOLS}
     float drape(vec3 p){
       vec3 w = vec3(noise3(p * 7.), noise3(p * 7. + 5.), noise3(p * 7. + 11.)) * .05, q = p + w; float z = abs(p.z), pull = bell(z - .15, .07) * bell(p.y - 1.28, .13), low = bell(p.y - 1.05, .075);
       float slant = q.y * .8 - z * .62, a = crease(vec3(slant * 30., (q.y * .6 + z) * 7., q.x * 9.)), b = crease(vec3(q.x * 13., q.y * 36., q.z * 9.));
-      return a * a * .0085 * (.12 + pull) + b * b * .009 * (.12 + low);
+      float back = smoothstep(.0, -.05, p.x) * bell(p.y - 1.33, .1), pleat = crease(vec3(z * 34. + q.y * 5., q.y * 5., 3.));
+      return a * a * .0085 * (.2 + pull) + b * b * .009 * (.18 + low) + pleat * pleat * .006 * back * bell(z - .05, .06);
+    }
+    /** m od brzegu plastronu, ta sama linia co krawiec.bib_edge. */
+    float rim(vec3 p){
+      float z = abs(p.z), y = p.y - .047, arm = y < 1.2 ? mix(.26, .24, (y - .9) / .3) : y < 1.31 ? mix(.24, .188, (y - 1.2) / .11) : y < 1.4 ? mix(.188, .167, (y - 1.31) / .09) : mix(.167, .16, (y - 1.4) / .1);
+      return min(min(y - 1., arm - z), (length(vec2(z / .086, (y - 1.535 + .018 * clamp(p.x / .05 + .5, 0., 1.)) / .062)) - 1.) * .062);
     }
   `,
   color: /* glsl */`
-    vec3 rest = vRest; float cloth = drape(rest); vec3 hole = fract(rest * 420.) - .5;
+    vec3 rest = vRest; float cloth = drape(rest), hem = rim(rest); vec3 hole = fract(rest * 420.) - .5;
     { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .88) * (.93 + .12 * noise3(rest * 30.));
-      c *= 1. - .22 * smoothstep(.32, .2, length(vec2(hole.y, hole.x + hole.z))) * seen(.0024); diffuseColor.rgb = c; }
+      c *= 1. - .22 * smoothstep(.32, .2, length(vec2(hole.y, hole.x + hole.z))) * seen(.0024);
+      // lamowka na brzegu i stebnowanie tuz za nia
+      c *= 1. - .3 * smoothstep(.0085, .0075, hem) - .3 * bell(hem - .0085, .0009) * seen(.003); diffuseColor.rgb = c; }
   `,
-  normal: 'normal = dent(normal, cloth + flap(rest) * .8);\n', glow: FUZZ, rough: 'roughnessFactor = .74;\n',
+  normal: 'normal = dent(normal, cloth + flap(rest) * .8 + .0012 * smoothstep(.0095, .0075, hem));\n', glow: FUZZ, rough: 'roughnessFactor = .74;\n',
 };
 // skora: zaczerwieniona od mrozu na nosie i policzkach, cien zarostu, pory; polysk tylko na czole i nosie
 const SKIN = {

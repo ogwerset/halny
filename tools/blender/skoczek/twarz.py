@@ -92,7 +92,7 @@ def shade(v, f, solid, rays=40, reach=.22, seed=1):
     return out / rays
 
 
-def loose(t, a, h, links, curl=(38, 46, 52, 56), split=.12, knuckle=.098, close=.75):
+def loose(t, a, h, links, curl=(24, 30, 36, 42), split=.12, knuckle=.098, close=.7, short=.9):
     """Skan ma palce rozstawione i proste. Tu kazdy palec ustawia sie wzdluz dloni i zgina lukiem, a kciuk schodzi do dloni.
     t: wzdluz dloni od nadgarstka, a: w strone kciuka, h: w strone grzbietu (m)."""
     from scipy.sparse import coo_matrix
@@ -110,21 +110,24 @@ def loose(t, a, h, links, curl=(38, 46, 52, 56), split=.12, knuckle=.098, close=
     # kciuk: obrot do dloni wokol nasady
     r, p, q = np.radians(20) * thumb, t - .025, a - .035
     t, a, h = .025 + p * np.cos(r) + q * np.sin(r), .035 - p * np.sin(r) + q * np.cos(r), h - .012 * thumb
-    s = np.maximum(t - knuckle, 0) * (1 - thumb); a = a - slope * close * s
+    s = np.maximum(t - knuckle, 0) * (1 - thumb) * short; a = a - slope * close * s
     k = np.radians(bent) / .085; o = k * s; mid = np.median(h[(t > .09) & (t < .115) & (thumb < .1)])
     on = s > 0; k = np.maximum(k, 1e-6)
     return np.where(on, knuckle + np.sin(o) / k + (h - mid) * np.sin(o), t), a, np.where(on, mid - (1 - np.cos(o)) / k + (h - mid) * np.cos(o), h)
 
 
 def glove(v, f, w, relax, target):
-    """Lewa rekawica: dlon ze skanu, palce rozluznione, material 2,5 mm. -> wierzcholki, trojkaty, pole barwy (dodatnie = wierzch)"""
+    """Lewa rekawica: dlon ze skanu, palce rozluznione i prawie razem, ocieplony material 5 mm, na grzbiecie grubszy. -> wierzcholki, trojkaty, pole barwy (dodatnie = wierzch)"""
     v, f, _ = hand(v, f, w)
     d = unit(WRIST - ELBOW); x = unit(V(1, 0, 0) - d * d[0]); up = np.cross(-d, x)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
     t, a, h = loose((v - WRIST) @ d, (v - WRIST) @ x, (v - WRIST) @ up, links)
     v = WRIST + np.outer(t, d) + np.outer(a, x) + np.outer(h, up); t = (v - WRIST) @ d
     v = relax(v, links, np.full(len(v), .5), 5)
-    v = v + normals(v, f) * (.0028 + .001 * np.clip(-(t - .02) / .02, 0, 1))[:, None]
+    n = normals(v, f); top = np.clip(n @ up, 0, 1); finger = np.clip((t - .085) / .03, 0, 1); palm = np.clip((t - .02) / .03, 0, 1)
+    # poduszki na grzbiecie dloni i szwy miedzy nimi
+    pads = np.clip(np.sin((t - .03) * 150), -.2, 1) * top * palm * (1 - finger)
+    v = v + n * (.0038 + .0016 * finger + .0016 * top * palm + .0009 * pads)[:, None]; v = relax(v, links, np.full(len(v), .35), 2)
     o = common.obj('dlon', v, f); common.apply(o, 'DECIMATE', ratio=target / len(f)); v, f = common.arrays(o); common.bpy.data.objects.remove(o)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
     n = relax(normals(v, f), links, np.full(len(v), .6), 4)
