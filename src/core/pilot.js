@@ -1,10 +1,12 @@
 // Komputerowy skoczek: steruje ta sama fizyka co gracz, bez zadnych ulatwien.
-import { TUNING, createJump, gust, load, release, push, prepareLanding, roomAhead, roomBehind, step, timeToGround, trick } from './physics.js';
+import { RAD } from './tuning.js';
+import { TUNING, createJump, gust, load, release, push, idealAttack, leanFor, prepareLanding, step, timeToGround, trick } from './physics.js';
 import { calm } from './wind.js';
 import { clamp } from './hill.js';
 
 const LIMIT = 48000; // krokow, czyli 200 s
-export const BOLD = 0.62; // ulamek przedniej granicy, na ktorym leci wzorcowy skoczek
+const REACH = 11 * RAD; // o tyle kat natarcia slabszego skoczka odbiega od wzorca
+const EDGE = 0.09; // tak blisko przedniej krawedzi leci najlepszy: odrobine nizej na nartach niz wzorzec niesie dalej
 const SPARE = 1.9;   // s do ziemi, od ktorych rywal w arcade odwazy sie na figure
 /** Figury rywala w arcade: im lepszy, tym wiecej, ale kazdy ma swoje. */
 const FIGURES = ['back', 'left', 'front', 'right'];
@@ -19,9 +21,9 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
   const g = () => (rng ? rng.gauss() : 0);
   const slack = 1 - skill;
   const tau = TUNING.pushIdeal + g() * (0.012 + slack * 0.08);
-  // jak blisko przedniej granicy sie kladzie: lepszy smielej, slabszy zachowawczo, a czasem ktos przeszarzuje
-  const aim = clamp(BOLD - slack * 0.9 + g() * slack * 0.75, -0.3, 0.97);
-  const landAt = clamp(0.56 + g() * (0.05 + slack * 0.3), 0.15, 0.95);
+  // slabszy leci zbyt wysoko na nartach i hamuje, a czasem ktos przeszarzuje i kladzie sie za nisko
+  const off = REACH * clamp(slack * 1.6 + g() * slack * 1.4, -1.1, 1.6), sway = REACH * slack * 0.5, beat = 1.1 + Math.abs(g()) * 0.4;
+  const landAt = clamp(0.56 + g() * (0.05 + slack * 0.36), 0.12, 0.95);
   const show = arcade && rng ? showFor(skill, rng) : [];
   release(s); load(s);
   return {
@@ -37,10 +39,7 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
         if (next && !s.trick && left > SPARE) trick(s, next); else if (!s.trick && left < SPARE + 0.7 && left > 1) gust(s);
       }
       if (!s.trick && timeToGround(s) < landAt) prepareLanding(s, s.distance > hill.HS * 1.02 ? 'parallel' : 'telemark');
-      const room = roomAhead(s);
-      if (wind.wild && !arcade) return clamp((roomBehind(s) - room) / 2 - 0.1 * aim, -1, 1);
-      if (room < 0.2) return clamp(0.45 - room, -1, 1); // wciska go na dzioby: caly do tylu
-      return clamp(-aim * (aim > 0 ? room : roomBehind(s)), -1, 1);
+      return leanFor(s, idealAttack(s) - EDGE * s.front + off + sway * Math.sin(beat * s.airTime));
     },
   };
 }
@@ -52,13 +51,14 @@ export function flyOut({ jump, lean }) {
 }
 export const pilotJump = (hill, wind, options) => flyOut(createPilot(hill, wind, options));
 
-/** Jury: najwyzsza belka, z ktorej wzorcowy skok nie przekracza ok. 97% HS. */
+/** Jury: najwyzsza belka, z ktorej wzorcowy skok nie przekracza 95% HS. Na gigantach wiatr i kazdy stopien robia wiecej, wiec 88%. */
 export function chooseGate(hill, windMean) {
   const steady = windMean ? { mean: windMean, at: () => windMean } : calm;
+  const most = hill.giant ? 0.88 : 0.95;
   let lo = 1, hi = hill.gates;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (pilotJump(hill, steady, { gate: mid }).distance <= hill.HS * 0.97) lo = mid; else hi = mid - 1;
+    if (pilotJump(hill, steady, { gate: mid }).distance <= hill.HS * most) lo = mid; else hi = mid - 1;
   }
   return lo;
 }

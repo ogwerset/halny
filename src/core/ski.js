@@ -6,16 +6,16 @@ import { clamp } from './hill.js';
 const TAU = Math.PI * 2, FLOW = 26, FULL = 34 * RAD; // m/s i kat natarcia ze zwyklego lotu na duzej skoczni
 
 export const SKI = {
-  tip: { hz: 6.2, damping: 0.13, limit: 0.15 },  // Hz, ulamek tlumienia krytycznego, m
-  tail: { hz: 9.5, damping: 0.13, limit: 0.1 },  // tyl krotszy i sztywniejszy
+  tip: { hz: 6.2, damping: 0.13, limit: 0.26 },  // Hz, ulamek tlumienia krytycznego, m
+  tail: { hz: 9.5, damping: 0.13, limit: 0.17 },  // tyl krotszy i sztywniejszy
   below: 0.05,     // m, najwiecej w dol w locie; na sniegu narta nie wejdzie pod podloze
   press: 0.007,    // m na kazde 1 g nacisku ponad ciezar
   ice: 0.0035,     // m, drzenie w torach przy predkosci FLOW
-  air: { tip: 0.052, tail: 0.02 }, // m, napor powietrza przy dobrym kacie i predkosci FLOW
+  air: { tip: 0.112, tail: 0.05 }, // m, napor powietrza przy dobrym kacie i predkosci FLOW
   airMax: 1.5,     // najwyzsza wielokrotnosc tego naporu, takze na gigantach
-  calm: 0.0022,    // m, drzenie w spokojnym locie
-  shake: 0.021,    // m, dochodzi przy utracie rownowagi
-  gust: 0.0016,    // m na kazdy m/s podmuchu ponad srednia
+  calm: 0.003,    // m, drzenie w spokojnym locie
+  shake: 0.034,    // m, dochodzi przy utracie rownowagi
+  gust: 0.004,    // m na kazdy m/s podmuchu ponad srednia
   slap: { tip: 0.115, tail: 0.1, half: 1.1, late: 0.045, length: 0.05 }, // m, m rownowaznego upadku, s, s
 };
 

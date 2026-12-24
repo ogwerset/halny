@@ -27,14 +27,18 @@ test('dobry gracz z ludzka reakcja upada rzadko i leci daleko', () => {
   const r = series(K122, PLAYERS['dobry, reakcja 0,2 s']);
   assert.ok(r.falls <= 0.08 && r.mean > 115, `${r.falls} ${r.mean}`);
 });
-test('kto nic nie robi w locie, ten laduje bezpiecznie, ale duzo blizej', () => {
-  for (const id of [K122, 'mglawy-zleb']) { const r = series(id, PLAYERS['bierny w locie']), best = series(id, PLAYERS['bezbledny']); assert.ok(r.falls <= 0.02 && r.mean < best.mean * 0.92, `${id} ${r.falls} ${r.mean} ${best.mean}`); }
+test('skoczek nie leci sam: kto po wybiciu nic nie robi, ten staje w powietrzu i spada blisko', () => {
+  for (const id of [K122, 'mglawy-zleb', 'wielki-orlik']) { const r = series(id, PLAYERS['bierny w locie'], 60), best = series(id, PLAYERS['bezbledny'], 60); assert.ok(r.falls >= 0.95 && r.mean < best.mean * 0.82, `${id} ${r.falls} ${r.mean} ${best.mean}`); assert.ok(r.causes.has('stall')); }
+});
+test('zadne stale polozenie ciala nie zastapi prowadzenia', () => {
+  const good = series(K122, PLAYERS['dobry, reakcja 0,2 s'], 60).mean;
+  for (const hold of [-1, -0.8, -0.6, -0.45, -0.3, 0, 0.5]) { const r = series(K122, { hold }, 30); assert.ok(r.falls >= 0.25 || r.mean < good * 0.92, `${hold}: ${r.falls} ${r.mean}`); }
 });
 test('ster do oporu konczy sie upadkiem, w przod i w tyl', () => {
   for (const p of ['caly czas do przodu', 'caly czas do tylu']) assert.ok(series(K122, PLAYERS[p], 60).falls >= 0.95, p);
 });
 test('im blizej granicy, tym dalej, a na samej granicy leci sie na glowe', () => {
-  const [safe, good, bold, mad] = [0.4, 0.6, 0.8, 0.95].map((to) => series(K122, { to }, 80));
+  const [safe, good, bold, mad] = [-0.2, 0.05, 0.3, 0.75].map((to) => series(K122, { to }, 80));
   assert.ok(safe.mean + 4 < good.mean && good.mean + 2 < bold.mean, `${safe.mean} ${good.mean} ${bold.mean}`);
   assert.ok(bold.falls <= 0.15 && mad.falls >= 0.7, `${bold.falls} ${mad.falls}`);
 });
@@ -49,7 +53,7 @@ test('klawiatura z ludzkim refleksem pozwala skakac daleko i ustac', () => {
 });
 test('szarpanie sterem kosztuje metry, a ze spozniona reakcja nie da sie jechac po krawedzi', () => {
   assert.ok(series(K122, PLAYERS['szarpie sterem']).mean < series(K122, PLAYERS['bezbledny']).mean * 0.93);
-  const quick = series(K122, { to: 0.82, delay: 0.1 }), late = series(K122, { to: 0.82, delay: 0.4 });
+  const quick = series(K122, { to: 0.45, delay: 0.1 }), late = series(K122, { to: 0.45, delay: 0.4 });
   assert.ok(late.falls > quick.falls + 0.1, `${late.falls} ${quick.falls}`);
 });
 test('ladowanie w ostatniej chwili konczy sie upadkiem co najmniej w 40%', () => {
@@ -72,6 +76,12 @@ test('trzymanie klawisza rzuca przez dzioby albo na plecy', () => {
   const h = hillById(K122), gate = chooseGate(h, 0);
   assert.equal(playJump(h, createWind(h, 1), { gate, hold: -1 }).fall, 'tumble');
   assert.equal(playJump(h, createWind(h, 1), { gate, hold: 1 }).fall, 'stall');
+});
+test('wybic sie mozna o wiele za wczesnie i za pozno, a kazde trzy setne sekundy obok progu kosztuja metry', () => {
+  const at = (tau) => series(K122, { tau, perfect: true }, 20).mean, best = at(0.25), row = [0.25, 0.31, 0.36, 0.42, 0.5].map(at), late = [0.25, 0.2, 0.15, 0.1, 0.03].map(at);
+  for (const side of [row, late]) for (let i = 1; i < side.length; i++) assert.ok(side[i] < side[i - 1] - 2, `${row} / ${late}`);
+  assert.ok(row[4] < best * 0.5 && late[4] < best * 0.5, `${row} / ${late}`);
+  assert.ok(at(1.2) < best * 0.4, 'podskok na rozbiegu'); assert.ok(at(-0.15) < best * 0.4, 'za progiem');
 });
 test('rywale upadaja w 0,5-4% skokow', () => {
   const h = hillById(K122); let falls = 0; const n = 600;

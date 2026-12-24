@@ -1,5 +1,6 @@
 // Fizyka arcade: salta zamiast upadkow w powietrzu i podmuch na zadanie. Zwykly skok nigdy tu nie zaglada.
 import { smooth } from './aero.js';
+import { emit } from './events.js';
 import { DT, ARCADE_TUNING as A } from './tuning.js';
 
 const TURN = 2 * Math.PI;
@@ -11,6 +12,8 @@ export function beginTrick(s, kind) {
   s.trick = { kind, t: 0, turn: s.turn, barrel: s.barrel };
   return true;
 }
+/** Figura w locie na zadanie. kind: back | front | left | right */
+export function trick(s, kind) { if (beginTrick(s, kind)) emit(s, 'trick', { kind }); }
 /** Ulamek obrotu 0..1. Bez obrotu 1. */
 export const trickDone = (s) => (s.trick ? smooth(s.trick.t / A.trickTime) : 1);
 

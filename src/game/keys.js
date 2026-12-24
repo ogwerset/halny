@@ -1,7 +1,7 @@
 // Klawisz jest zero-jedynkowy, a ster ma byc plynny.
 import { clamp } from '../core/hill.js';
 
-export const KEYS = { up: 8, down: 14, tap: 0.45, fullAfter: 0.5, fullIn: 0.4 };
+export const KEYS = { up: 6, down: 8, tap: 0.7, fullAfter: 0.3, fullIn: 0.3 };
 
 /** Puszczony klawisz wraca do zera. dir: -1, 0, 1 (wcisniety klawisz), held: ile s jest trzymany. */
 export function keyLean(lean, dir, held, dt, k = KEYS) {

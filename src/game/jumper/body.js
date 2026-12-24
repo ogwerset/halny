@@ -76,7 +76,7 @@ export function createBody(rig) {
         turns[`upperarm_${side}`] = turn(arm).multiply(turn(0, drop)); turns[`forearm_${side}`] = turn(fore).multiply(turn(0, drop - s * p[`flare${side}`])); turns[`hand_${side}`] = turn(fore + 2).multiply(turn(0, drop - s * p[`flare${side}`]));
       }
       for (const l of legs) {
-        turn(p.ski + l.s * p.kick, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
+        turn(p.ski, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
         l.under.set(l.s * p.split * 0.5, 0, l.s * p.stance).applyAxisAngle(Z, p.ski * RAD);
         turns[`ski_${l.side}_3`] = l.q.ski; turns[`toe_${l.side}`] = l.q.ski;
       }

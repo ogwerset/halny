@@ -40,11 +40,11 @@ test('ten sam skok daje to samo ugiecie, a lewa i prawa narta drza inaczej', () 
   assert.ok(a.some((v, i) => i % 2 === 0 && Math.abs(v - a[i + 1]) > 0.001));
 });
 
-test('w spokojnym locie dzioby trzymaja 2-6 cm, a tyl gnie sie mniej', () => {
+test('w spokojnym locie dzioby gna sie widocznie, 6-15 cm w gore, a tyl mniej', () => {
   fly({ watch(s, ski) {
     if (s.phase !== 'flight' || s.airTime < 1.2 || s.landing) return;
     for (const side of ['l', 'r']) {
-      assert.ok(ski[side].tip > 0.02 && ski[side].tip < 0.065, `dziob ${ski[side].tip} po ${s.airTime} s`);
+      assert.ok(ski[side].tip > 0.06 && ski[side].tip < 0.15, `dziob ${ski[side].tip} po ${s.airTime} s`);
       assert.ok(ski[side].tail < ski[side].tip);
     }
   } });

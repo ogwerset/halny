@@ -52,7 +52,7 @@ test('zbyt pozny telemark zamienia sie w ladowanie na dwie nogi', () => {
 test('brak reakcji konczy lot utrata rownowagi', () => {
   const s = createJump(hill, calm, { gate });
   release(s);
-  for (let i = 0; i < 9000 && s.phase !== 'crash' && s.phase !== 'outrun'; i++) step(s, s.phase === 'flight' ? -1 : 0);
+  for (let i = 0; i < 9000 && s.phase !== 'crash' && s.phase !== 'outrun'; i++) { if (s.phase === 'inrun' && s.u / Math.max(s.v, 1) <= 0.26) push(s); step(s, s.phase === 'flight' ? -1 : 0); }
   assert.equal(s.fall, 'tumble');
 });
 test('symulacja jest deterministyczna', () => {

@@ -1,10 +1,10 @@
-// Skok czlowieka z klawiatura, bez bota: kto trzyma ↑ albo nie dotyka niczego, ma leciec w pozycji, a nie koziolkowac.
+// Skok czlowieka z klawiatura, bez bota: klawisz jest polozeniem ciala, a nie samym lotem.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HILLS, hillById } from '../src/core/hills.js';
 import { hold } from '../src/core/hands.js';
 import { chooseGate } from '../src/core/pilot.js';
-import { createJump, load, push, release, step } from '../src/core/physics.js';
+import { createJump, idealAttack, load, push, release, step } from '../src/core/physics.js';
 import { createWind } from '../src/core/wind.js';
 import { keyLean } from '../src/game/keys.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
@@ -32,14 +32,14 @@ test('hamowanie skraca skok, ale nie przewraca', () => {
   const hill = hillById('krucza-gran'), calm = series(hill, PLAYERS['klawiatura, ostrozny'], 20);
   for (const p of ['klawiatura, trzyma ↓', 'klawiatura, na zmiane']) { const r = series(hill, PLAYERS[p], 20); assert.ok(r.falls <= 0.05 && r.far < calm.far, `${p} ${r.falls} ${r.far}`); }
 });
-test('chwianie narasta dopiero po chwili od puszczenia steru, a ster zbija je do zera i nie przerzuca na druga strone', () => {
-  const hill = hillById('krucza-gran'), s = createJump(hill, { mean: 0, at: () => 0 }, { gate: 12, assist: 0.12 });
-  release(s); load(s);
+test('rownowaga psuje sie dopiero po chwili od puszczenia klawisza, potem coraz szybciej, a przeciwny klawisz ja ratuje', () => {
+  const s = createJump(hillById('krucza-gran'), { mean: 0, at: () => 0 }, { gate: 34, assist: 0.12 }); release(s); load(s);
   while (s.phase === 'inrun') { if (s.pushT === null && s.u / Math.max(1, s.v) <= 0.26) push(s); step(s, 0); }
-  const run = (t, stick) => { for (let i = 0; i < t * 240 && !s.fall; i++) step(s, hold(s, stick)); return s.drift; };
-  assert.ok(Math.abs(run(0.3, 0)) < 0.06, `${s.drift}`);
-  const gone = run(1.1, 0); assert.ok(gone > 0.15 && !s.fall, `${gone}`);
-  const back = run(0.4, 1); assert.ok(Math.abs(back) < 0.01, `${back}`);
+  const run = (t, key) => { for (let i = 0; i < t * 240 && !s.fall; i++) step(s, hold(s, key)); return s.balance; };
+  while (s.airTime < 1.6) step(s, hold(s, -0.06));
+  const start = s.balance, early = run(0.6, 0); assert.ok(Math.abs(early) <= Math.abs(start) + 0.05, `${start} ${early}`);
+  const a = run(1.1, 0), b = run(0.3, 0); assert.ok(Math.abs(b) > Math.abs(a) + 0.15 && Math.abs(b) > 0.4 && !s.fall, `${a} ${b}`);
+  const back = run(0.7, -Math.sign(b)); assert.ok(Math.abs(back) < Math.abs(b) * 0.6 && !s.fall, `${b} ${back}`);
 });
 test('puszczony klawisz oddaje pozycje w ulamku sekundy', () => {
   let l = 0; for (let i = 0; i < 180; i++) l = keyLean(l, -1, i / 120, 1 / 120);

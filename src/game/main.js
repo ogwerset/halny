@@ -69,7 +69,7 @@ function tick(now) {
   audio.update(dt, frame, { mode, excitement, rate, camera });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut });
-    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0 });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
   const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;

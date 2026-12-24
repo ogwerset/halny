@@ -1,6 +1,6 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
 import { hillById } from '../core/hills.js';
-import { DT, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick, unload } from '../core/physics.js';
+import { DT, TUNING, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick } from '../core/physics.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
@@ -23,7 +23,7 @@ const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na sni
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
 const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowaniem
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
-const EARLY = 1.2; // s przed progiem: wczesniejsze puszczenie spacji to jeszcze nie wybicie
+const TAP = 0.45; // s od belki: krotsze przytrzymanie to stukniecie. Skoczek jedzie w przysiadzie sam, a wybicie to nastepne wcisniecie
 const LAND_FROM = 2; // s przed ziemia: wczesniejsze klikniecie nie zaczyna ladowania
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
@@ -33,7 +33,7 @@ const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
 export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture }) {
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
-  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0;
+  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false; // grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
   let quality = 'high';
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
@@ -52,9 +52,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary. */
   function stage(next, gate, { suit, trim }, number = BIB) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; replay = null; wait = 0; excitement = 0; paused = false; rival = null;
+    frames = []; acc = 0; replay = null; wait = 0; grip = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate);
-    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill, !!jump.wind.wild); jumper.snap(frame);
+    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
@@ -89,6 +89,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (ev.type === 'fall') excitement = Math.min(excitement, 0.25);
       // odruch tuz za progiem zmienia ocene wybicia, dlatego takze push w locie
       if (mode === 'play' && (ev.type === 'takeoff' || (ev.type === 'push' && jump.phase === 'flight'))) ui.hud.takeoff(jump);
+      if (mode === 'play' && ev.type === 'hop') ui.hud.hop();
       if (mode === 'play' && ev.type === 'tricked') { ui.hud.trick(jump); excitement = Math.min(1, excitement + 0.35); }
       if (mode === 'play' && ['takeoff', 'touchdown', 'trick', 'tricked'].includes(ev.type)) input.center(); // ster zaczyna od zera
       for (const m of modules()) m.event(ev);
@@ -97,7 +98,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Rosnie, odkad skok jest rozstrzygniety: ustany za linia upadku albo lezy na sniegu. */
   const settle = (dt) => { if (jump.safe || jump.phase === 'crash') wait += dt; };
   function play(dt) {
-    simulate(dt, (d) => { const stick = input.lean(d); return jump.phase === 'flight' ? hold(jump, stick) : stick; }, (d) => { const steer = input.steer(d); return jump.phase === 'flight' ? holdSide(jump, steer) : steer; });
+    // klawisz ma dwa stany, wiec tlumaczy go hands.js; mysz i palec to drazek i ida prosto do fizyki
+    const typed = () => jump.phase === 'flight' && input.device === 'key';
+    simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : stick; }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
@@ -233,22 +236,21 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'restart' && !contest) return train();
     if (main && wait > 0.4) return finish(); // nie trzeba czekac, skok jest rozstrzygniety
     if (what === 'wind' && !contest && phase === 'gate') { paused = true; return ui.wind(save, hill, store, { back: train, jump: train }); }
-    const toEdge = phase === 'inrun' ? jump.u / Math.max(jump.v, 1) : 0;
-    if (what === 'let') { // puszczenie spacji to wybicie, a wysoko na rozbiegu tylko wyjscie z przysiadu
-      if (jump.loadT === null || jump.pushT !== null) return;
-      if (toEdge > EARLY) unload(jump); else push(jump);
+    if (what === 'let') { // puszczenie to wybicie, kiedykolwiek przyjdzie: za wczesnie to podskok na rozbiegu, za pozno pusty ruch za progiem
+      if (!grip) return;
+      grip = false;
+      if (phase !== 'inrun' || jump.t > TAP) push(jump);
       return;
     }
     if (what === 'gate' && phase === 'flight' && jump.arcade && !jump.pro) return trick(jump, v < 0 ? 'left' : 'right');
     if (what === 'flip') return phase === 'flight' && jump.arcade ? trick(jump, 'front') : undefined;
     if (what === 'gate' && !contest && phase === 'gate') {
-      const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate + v));
+      const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       return startTraining(jump.wind, gate, jump.clock);
     }
-    if (main && phase === 'gate') { release(jump); load(jump); input.center(); contest?.started(); }
-    // kto nie trzymal przysiadu, tuz przed progiem wybija sie samym wcisnieciem
-    else if (main && phase === 'inrun') { if (toEdge > EARLY || jump.loadT !== null) load(jump); else push(jump); }
-    else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < 0.1) push(jump);
+    if (main && phase === 'gate') { release(jump); load(jump); input.center(); grip = input.holding; contest?.started(); }
+    else if (main && phase === 'inrun') push(jump); // kto tylko stuknal na belce, wybija sie wcisnieciem
+    else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) push(jump);
     else if (phase !== 'flight') return;
     else if (main && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) gust(jump);
     else if (['main', 'telemark', 'parallel'].includes(what) && timeToGround(jump) < LAND_FROM) prepareLanding(jump, what === 'parallel' ? 'parallel' : 'telemark');
@@ -265,6 +267,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get before() { return before; },
     freeze, menu,
     get training() { return !contest; },
+    /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
+    get grip() { return grip; },
     /** Tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtorce. */
     get rate() { return paused || mode === 'still' ? 0 : replay?.rate ?? 1; },
     act,

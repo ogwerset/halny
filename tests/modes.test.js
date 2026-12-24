@@ -29,7 +29,7 @@ test('trudne sterowanie da sie opanowac z ludzkim refleksem, ale wymaga wiecej n
   const easy = series({}), hard = series(PRO), keys = series({ ...PRO, keys: true });
   assert.ok(hard.falls <= 0.15 && keys.falls <= 0.2, `${hard.falls} ${keys.falls}`);
   assert.ok(hard.mean > easy.mean * 0.95, `${hard.mean} ${easy.mean}`);
-  const bold = series({ ...PRO, to: 0.8 }).falls, calmer = series({ to: 0.8 }).falls;
+  const bold = series({ ...PRO, to: 0.45 }).falls, calmer = series({ to: 0.45 }).falls;
   assert.ok(bold > calmer + 0.1, `${bold} ${calmer}`);
 });
 test('kto nie pilnuje bokow, ten spada na bok', () => {
@@ -65,9 +65,9 @@ test('arcade konczy kazdy skok na kazdej skoczni, takze przy ciaglych figurach',
   for (const h of HILLS) { const [s] = series({ ...ARCADE, blow: true, stunts: many, spare: 0.9 }, 1, h).out; assert.ok((s.safe || s.fall || s.done) && Number.isFinite(s.distance) && s.distance < h.HS * 2.2, `${h.id} ${s.distance}`); }
 });
 test('podmuch trzeba miec, a normalna fizyka nie zna ani figur, ani podmuchu', () => {
-  const w = createWind(K122, 3), fly = (o) => { const s = createJump(K122, w, { gate: 20, ...o }); release(s); while (s.phase !== 'flight') step(s); for (let i = 0; i < 120; i++) step(s); return s; };
+  const w = createWind(K122, 3), fly = (o) => { const s = createJump(K122, w, { gate: 20, ...o }); release(s); while (s.phase !== 'flight') { if (s.u / Math.max(s.v, 1) <= 0.12) push(s); step(s); } for (let i = 0; i < 120; i++) step(s, -0.5); return s; };
   const plain = fly({}); trick(plain, 'back'); assert.equal(plain.trick, null); assert.equal(gust(plain), false);
-  const s = fly(ARCADE); assert.equal(gust(s), false); // bez wybicia nie ma pierwszego podmuchu
+  const s = fly(ARCADE); assert.equal(gust(s), false); // po slabym wybiciu nie ma pierwszego podmuchu
   trick(s, 'back'); for (let i = 0; i < 240; i++) step(s);
   assert.deepEqual([s.tricks, s.gusts], [['back'], 1]); assert.equal(gust(s), true); assert.equal(s.gusts, 0);
   assert.ok(Math.abs(s.turn - 2 * Math.PI) < 1e-6);

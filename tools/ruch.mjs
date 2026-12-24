@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { WILD } from '../src/game/jumper/wild.js';
 import { args } from './page.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), o = args(), out = o.out ?? 'out/ruch';
@@ -27,8 +26,6 @@ page.on('pageerror', (e) => console.log('blad:', e.message)); page.on('console',
 await page.goto(`http://localhost:${server.httpServer.address().port}/tools/ruch.html`);
 await page.waitForFunction(() => window.__ruch); await page.evaluate(() => window.__ruch.ready.then(() => 0));
 mkdirSync(out, { recursive: true });
-// kazda odklejka to osobny zestaw: --set wiatraki --az 205 --el 14
-for (const n of WILD) SETS[n] = { from: 'prog', times: span(1.3, 3.1, 10), size: 3, stunt: n };
 for (const name of String(o.set ?? 'ladowanie').split(',')) {
   const extra = Object.fromEntries(['az', 'el', 'size', 'w', 'h', 'cols'].filter((k) => o[k]).map((k) => [k, +o[k]])), info = await page.evaluate((v) => window.__ruch.strip(v), { ...SETS[name], ...extra });
   await page.locator('#c').screenshot({ path: `${out}/${name}${o.az ? `-${o.az}` : ''}.png` });

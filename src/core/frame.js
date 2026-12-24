@@ -1,6 +1,6 @@
 // Migawka skoku: jedyne, co widza skoczek, kamery, efekty, dzwiek, UI i powtorka.
 // Pola i jednostki opisuje docs/INTERFEJSY.md. Czego fizyka jeszcze nie liczy, dostaje wartosc neutralna.
-import { roomAhead, roomBehind, timeToGround } from './physics.js';
+import { timeToGround } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING } from './tuning.js';
 import { pointsFrom, turnsFrom } from './ragdoll.js';
@@ -28,7 +28,7 @@ export function frameOf(s, ski = RIGID) {
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
     pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
-    front: roomAhead(s), back: roomBehind(s),
+    front: s.front, back: s.back,
     trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
   };
 }

@@ -34,7 +34,7 @@ export function createJumper(assets, look = {}) {
   const AXIS = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion();
   /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow. */
   function wheel(f) {
-    const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0) + (motion.pose.bank * Math.PI) / 180;
+    const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0);
     if (!bank && !f.turn) return;
     AXIS.set(Math.cos(f.pitch), Math.sin(f.pitch), 0);
     root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn));
@@ -67,8 +67,7 @@ export function createJumper(assets, look = {}) {
     get body() { return body; },
     setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
     setHeadVisible(on) { for (const o of face) o.visible = on; },
-    /** hill: skocznia, sick: czy wieje chory wiatr. */
-    setHill(hill, sick = false) { tumble.reset(); motion.set({ hill, sick }); },
+    setHill(hill) { tumble.reset(); motion.set({ hill }); },
     update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
     snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},

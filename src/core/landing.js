@@ -8,9 +8,9 @@ import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RHO, TUNING } from './tuning.js
 /** Ile metrow rownowaznego upadku skoczek teraz wytrzyma: typ, czas przygotowania i rownowaga. */
 export function landingHold(s) {
   const telemark = s.landing === 'telemark', full = telemark ? 0.44 : 0.34;
-  const ready = smooth((s.landT - 0.04) / (full - 0.04));
+  const ready = smooth((s.landT - 0.09) / (full - 0.09));
   const crooked = Math.max(0.1, 1 - (s.soft ?? TUNING).offBalance * Math.abs(s.balance));
-  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * ready * (s.pro ? Math.max(0.1, crooked - PRO_TUNING.offSide * s.side ** 2) : crooked);
+  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * (s.hill.giant ? TUNING.giantHold : 1) * ready * (s.pro ? Math.max(0.1, crooked - PRO_TUNING.offSide * s.side ** 2) : crooked);
 }
 
 /** Chory wiatr i arcade: ile z tego uderzenia dochodzi do nog. Z kazdej wysokosci da sie ustac, byle w rownowadze i na czas. */

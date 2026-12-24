@@ -9,33 +9,37 @@ export const BASE_ASSIST = 0.12;
 
 export const TUNING = {
   // rozbieg i wybicie
-  inrunFriction: 0.02, crouchArea: 0.2, highArea: 0.27, standArea: 0.55, // m2: przysiad na trzymaniu, bez trzymania, wyprostowany
+  inrunFriction: 0.02, crouchArea: 0.2, highArea: 0.27, standArea: 0.55, // m2: przysiad, bez przysiadu, wyprostowany
   pushSpeed: 2.6,      // m/s prostopadle do progu przy pelnym wybiciu
-  pushBase: 0.5,       // czesc, ktora zostaje bez wybicia: samo zejscie z progu
   pushTime: 0.3,       // s, tyle trwa prostowanie
   pushIdeal: 0.26,     // s przed progiem: ruch konczy sie rowno z progiem
-  pushEarly: 0.13,     // jak szybko traci sie na zbyt wczesnym wybiciu
-  // lot
-  bestAttack: 31 * RAD, // skala oporu i ugiecia nart; wzorcowy kat natarcia rosnie przez caly lot, patrz bestAt()
-  attackOpen: 35 * RAD, attackLate: 47 * RAD, attackFrom: 0.6, attackRise: 1.5, // od pelnego V do konca lotu, s
-  bestBody: 16 * RAD, takeoffBody: 62 * RAD, layTime: 1.05, // kat nog do nart: z progu do minimum, s
-  bodyRange: 9 * RAD,  // o tyle gracz odchyla cialo od nart
-  bodyLag: 0.1,       // s opoznienia miedzy sterem a cialem
-  // narty sa lekkie i wisza na kostkach: podmuch podrywa najpierw je, ciezkie cialo zostaje na miejscu
-  flapHz: 1.5, flapDamping: 0.3, flapGust: 0.9 * RAD, flapMax: 6 * RAD, flapLean: 3.5 * RAD, flapBody: 0.8,
+  pushAfter: 0.4,      // s za progiem, przez ktore spoznione wybicie jeszcze cos robi: nie niesie, tylko obraca na glowe
+  crouchAgain: 0.7,    // s: tyle trwa powrot do przysiadu po za wczesnym podskoku na rozbiegu
+  aimLift: 0.1, aimSpin: 0.22, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty
+  goodSpin: 0.28, earlySpin: 1.5, earlyMost: 0.6, lateSpin: 0.3, lateDive: 9, noSpin: -0.35, // rad/s: obrot z progu: dobre wybicie lekko na narty, za wczesnie na plecy, za pozno na glowe
+  // powietrze: pomiary w tunelu (Schmolzer i Mueller), docs/ZRODLA.md. Kat natarcia w stopniach, wynik w m2
+  liftPolar: [-0.439, 0.0607, -7.19e-4], dragPolar: [-0.032, 0.01232, 2.283e-4], liftScale: 1.09, dragScale: 0.84,
+  dragBody: 0.75, liftBody: 0.4, dragFlat: 0.12, dragMove: 0.05, // co dochodzi, gdy cialo stoi nad nartami, gdy V jeszcze nie jest rozlozone i gdy cialo sie rusza (na rad/s)
+  // cialo: kat miedzy nogami a nartami, ktory ustawia gracz
+  takeoffBody: 62 * RAD, bestBody: 16 * RAD, midBody: 22 * RAD, bodyFront: 14 * RAD, bodyBack: 24 * RAD, // na progu, wzorcowo, ster w srodku, ile w przod i ile w tyl
+  bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
+  // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
+  // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory
+  idealStart: 0.24, idealFrom: 0.315, idealPath: 0.64, // wzorcowy kat natarcia: na progu, po rozlozeniu V i ile rosnie na kazdy radian opadania toru
+  unstable: 3, grip: 5, damping: 5, stands: 0.08, pull: 0.3, // rad/s2 na radian odchylenia i na jednostke wychylenia ciala, 1/s, ile najwyzej wazy stojace cialo i ile dodaje sam ster do siebie
+  needFrom: -0.46, needPath: 2.05, needLow: 0.14, needMost: 0.74, // ile trzeba lezec na nartach, zeby kat stal w miejscu: zaraz po wybiciu, ile dochodzi na radian opadania toru ile najmniej, gdy prad niesie poziomo, i ile najwiecej
+  frontGap: 12 * RAD, frontStart: 20 * RAD, backGap: 27 * RAD, soft: 5 * RAD, // od wzorcowego kata do przewrotki i do przeciagniecia
+  brakeFrom: 15 * RAD, brake: 16, runaway: 4.2, // odkad i jak mocno powietrze trzyma stojacego skoczka, rad/s2 na radian; za krawedzia rad/s2
+  edgeTime: 0.35, lead: 0.12, // s: tyle za krawedzia do upadku i o tyle naprzod widac rownowage
+  gustKick: 0.5, kickMax: 3, powerMax: 1.3,
+  follow: 0.8, turnRate: 5, // jaka czesc pionowego pradu narty przejmuja obrotem i jak szybko, 1/s
   openTime: 0.75,      // s od progu do pelnego V
-  liftFront: 90, liftBack: 34, dragFront: 0.55, dragBack: 0.9, // stopnie, w ktorych ginie nosnosc, gdy narty ida za bardzo w dol albo w gore; o ile zmienia sie opor
-  liftLate: 0, liftArea: 0.97, dragBase: 0.31, dragGain: 0.4, dragBody: 0.7,
-  // ster w locie: gracz ustawia pochylenie, a uklad dochodzi do niego jak na sprezynie
-  steerRange: 15 * RAD, steerPull: 26, damping: 8.4, follow: 0.8,
-  gustKick: 0.9, kickMax: 3, powerMax: 1.3,
-  followDown: 0.3,   // przy wietrze z gory narty nie nadazaja, wiec traca nosnosc
-  // dalej do przodu = dalej, ale za granica powietrze lapie narty z gory. Granica idzie za wiatrem: podmuch pod narty ja odsuwa, dziura przybliza
-  frontLimit: 12 * RAD, backLimit: 14 * RAD, edgeGust: 1.3 * RAD, edgeLeast: 0.5, edgeMost: 1.3, edgeTime: 0.3, lookAhead: 0.1,
+  // narty wisza na kostkach: podmuch i szybki ruch ciala podrywa najpierw je
+  flapHz: 1.5, flapDamping: 0.3, flapGust: 0.9 * RAD, flapMax: 7 * RAD, flapBody: 0.03,
   // przed ziemia skoczek staje na nartach i wiesza sie na powietrzu: narty w gore, wiecej nosnosci i oporu
-  flare: 7 * RAD, flareLift: 0.45,
-  // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek
-  minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.4, parallelHold: 3.1, offBalance: 0.85,
+  flare: 7 * RAD, flareUp: 1.7, flareLift: 0.3, // rad, o ile rosnie wzorcowy kat, i sama sila, ktora podnosi narty
+  // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek; na gigantach lezy gleboki puch
+  minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.8, parallelHold: 3.6, giantHold: 1.6, offBalance: 0.85,
   legsHz: 1.55, legsDamping: 0.5, legsMax: 0.36, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
   // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac
   outrunPull: 6, basin: 0.34, outrunControl: 7, outrunDamping: 2.2, landingKick: 2.5, shake: 2.4,
@@ -48,12 +52,13 @@ export const TUNING = {
  * Czyta to tylko skok z wind.wild. Zwykly wiatr, konkurs i puchar nigdy tu nie zagladaja.
  */
 export const WILD_TUNING = {
-  kick: 2.4, room: 1.15, least: 0.9, // rzuca tak, ze bez kontry sie nie da, ale granice sa szersze
-  follow: 0.92, followDown: 0.6, // narty szybciej ukladaja sie za pradem
+  kick: 1.2, room: 1.5, stands: 0.26, runaway: 0.8, // rzuca tak, ze bez kontry sie nie da, ale granice sa szersze, a kto sie postawi, ten wraca zza krawedzi
+  sail: 0.42, // o tyle mocniej niesie prad z dolu: cialo i narty lapia go cala plaszczyzna
+  follow: 1, turnRate: 12, // narty szybciej ukladaja sie za pradem
   rescue: 0.8,             // upadek przychodzi dopiero po tylu sekundach za granica
   cushion: 1.8,            // m rownowaznego upadku, do ktorych puch zblizajaco splaszcza kazde uderzenie
   offBalance: 0.5, kickback: 0.6, grip: 1.3, // krzywe ladowanie kosztuje mniej, a po twardym slabiej rzuca
-  slam: 20, slamCushion: 3.2, slamTelemark: 0.4, // m/s docisku: puch nie nadaza, telemark puszcza, dwie nogi jeszcze trzymaja
+  slam: 20, slamCushion: 3.2, slamTelemark: 0.34, // m/s docisku: puch nie nadaza, telemark puszcza, dwie nogi jeszcze trzymaja
 };
 
 /**
@@ -62,8 +67,7 @@ export const WILD_TUNING = {
  */
 export const PRO_TUNING = {
   sharp: 1.5,             // o tyle ostrzej liczy sie moment wybicia
-  aimLift: 0.1, aimSpin: 0.16, aimOpen: 0.3, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty
-  bodyLag: 0.07, room: 0.88, gust: 1.25, // zywsze cialo, ciasniejsze granice, mocniejsze podmuchy
+  room: 0.95, gust: 1.1, // ciasniejsze granice, mocniejsze podmuchy
   sidePull: 22, sideRange: 1.2, sideDamping: 7.4, sideDrift: 34, // boczny wiatr znosi, a ster go kontruje
   bank: 34 * RAD,         // przechyl calego skoczka przy krawedzi; tyle samo traci nosnosc
   offSide: 0.75, sideTelemark: 0.45, sideShake: 0.8,
@@ -71,9 +75,9 @@ export const PRO_TUNING = {
 
 /** Fizyka arcade: wyzej, dalej i bez upadkow w powietrzu. Za krawedzia rownowagi jest salto, a salto laduje podmuch. */
 export const ARCADE_TUNING = {
-  ...WILD_TUNING, kick: 0.8, room: 1, rescue: 0.12,
+  ...WILD_TUNING, kick: 0.8, room: 1.4, rescue: 0.2,
   push: 1.45, gravity: 0.96, lift: 1.03,
-  trickTime: 0.95, trickLift: 0.62, trickDrag: 0.12, done: 0.86, // s na obrot, ulamek nosnosci w obrocie, od tylu obrotu da sie wyladowac
+  trickTime: 0.95, trickLift: 0.85, trickDrag: 0.05, done: 0.86, // s na obrot, ulamek nosnosci w obrocie, od tylu obrotu da sie wyladowac
   gusts: 3, great: 0.93,  // najwiecej podmuchow naraz; wybicie od tej jakosci daje pierwszy
   gustTime: 0.9, gustUp: 14, gustOn: 3, // s, m/s2 w gore i do przodu w szczycie podmuchu
 };
