@@ -34,7 +34,7 @@ export function createJumper(assets, look = {}) {
   const AXIS = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion();
   /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow. */
   function wheel(f) {
-    const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0);
+    const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0) + (motion.pose.bank * Math.PI) / 180;
     if (!bank && !f.turn) return;
     AXIS.set(Math.cos(f.pitch), Math.sin(f.pitch), 0);
     root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn));
@@ -44,7 +44,7 @@ export function createJumper(assets, look = {}) {
     const before = last; last = frame; outfit?.blow(frame);
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
-      tumble.place(root, body, frame, dt); folds.update(); outfit.bend(folds.amount); attach();
+      tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();
       return;
     }
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();

@@ -43,14 +43,14 @@ function jumpOf(hill, { landing = 'telemark', at = 0.72, bad = null, seed = 7 })
 window.__ruch = {
   ready: jumper.ready,
   /** from: 'belka' | 'prog' | 'ziemia'; times: s wzgledem tej chwili; az, el, r: kamera wzgledem skoczka. Zwraca opis klatek. */
-  strip({ hill: id = 'krucza-gran', from = 'ziemia', times, az = 90, el = 4, r = 9, size = 3, w = 420, h = 340, cols = 5, up = 0.7, ...jump }) {
+  strip({ hill: id = 'krucza-gran', from = 'ziemia', times, az = 90, el = 4, r = 9, size = 3, w = 420, h = 340, cols = 5, up = 0.7, stunt = null, ...jump }) {
     const hill = hillById(id), dry = jumpOf(hill, jump); let zero = 0;
     if (from !== 'belka') while (!(from === 'prog' ? dry.s.phase === 'flight' : dry.s.phase === 'outrun' || dry.s.phase === 'crash')) { step(dry.s, dry.lean()); zero = dry.s.t; }
     if (ground) scene.remove(...ground);
     ground = [strip(Array.from({ length: 900 }, (_, i) => [i * 0.3, hill.floor(i * 0.3)])), strip(Array.from({ length: 300 }, (_, i) => { const q = hill.inrunAt(hill.maxU * (1 - i / 299)); return [q.x, q.y]; }))]; scene.add(...ground);
     const { s, lean } = jumpOf(hill, jump), ski = createSki(), rows = Math.ceil(times.length / cols), info = [];
     renderer.setSize(cols * w, rows * h, false); canvas.style.width = `${cols * w}px`; renderer.setClearColor('#8fa3b8'); renderer.setScissor(0, 0, cols * w, rows * h); renderer.clear();
-    jumper.setHill(hill); jumper.snap(frameOf(s, ski)); let n = 0, k = 0;
+    jumper.setHill(hill, !!stunt); jumper.motion.show(stunt); jumper.snap(frameOf(s, ski)); let n = 0, k = 0;
     while (k < times.length && !s.done) {
       step(s, lean()); stepSki(ski, s); s.events.length = 0;
       if (++n % 4) continue;

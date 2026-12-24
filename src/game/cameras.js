@@ -9,6 +9,8 @@ const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.
 export const CAMERAS = [
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
+    // wywrotka: blizej, troche z boku i na cialo, a nie na stok przed nim
+    if (f.fall) { const z = f.fall.z; return { pos: V(f.x - dx * 4, f.y - dy * 4 + 1.75, z + 1.7), look: V(f.x + dx * 0.8, f.y + dy * 0.8 + 0.1, z), fov: 56 }; }
     return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0.9 + air * 0.4), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + f.boost * 9 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
@@ -76,12 +78,12 @@ export function createCameraRig(aspect, zoom = {}) {
     update(dt, f, hill, anchors, head) {
       const hit = f.fall?.hit ?? 0; if (hit > 2.5 && hit > felt + 0.3) this.kick(Math.min(0.42, f.fall.hit * 0.035)); // kazde uderzenie ciala o snieg
       felt = hit;
-      const c = CAMERAS[index], seen = c.view(f, hill, anchors, head);
+      const c = CAMERAS[index], down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
       const v = zoomed(seen, f, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }
       cut = snap;
-      const k = snap ? 1 : 1 - Math.exp(-c.stiff * dt);
+      const k = snap ? 1 : 1 - Math.exp(-down * dt);
       // Kamera najpierw przesuwa sie razem ze skoczkiem, wiec wygladzanie nie zostaje za nim w tyle
       if (!snap && !v.fixed) { const dx = f.x - last.x, dy = f.y - last.y; camera.position.x += dx; camera.position.y += dy; look.x += dx; look.y += dy; }
       // operator z teleobiektywem trzyma skoczka w kadrze
