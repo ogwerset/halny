@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later } from './build.js';
+import { siteOf } from '../../sites.js';
 
 const TURN = 416, RINGS = 60, NEAR = 120, FAR = 3300;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,15 +21,16 @@ function ridges(noise, x, y, rough) {
 }
 
 export function createNightMountains({ hill, rng, ground, look, masts, assets }) {
-  const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY;
+  const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY, { water, valley } = siteOf(hill), sea = water === null ? null : floor + water;
   const nearEnd = hill.xAt(hill.HS * 2.2 + 250) - 30, nearTop = hill.inrunAt(hill.maxU).x - 70;
   /** Ile metrow od terenu, po ktorym da sie jezdzic. */
   const away = (x, z) => Math.hypot(Math.max(0, Math.abs(z) - 150), Math.max(0, x - nearEnd, nearTop - x));
   const height = (x, z) => {
-    const side = Math.min(420, Math.abs(z)), d = away(x, z), beyond = smooth(0, 700, x - nearEnd), base = ground.groundHeight(hill, Math.max(x, -900), side) * (1 - beyond) + (floor + 14) * beyond;
+    const side = Math.max(-420, Math.min(420, z)), d = away(x, z), beyond = smooth(0, 700, x - nearEnd), base = ground.groundHeight(hill, Math.max(x, -900), side) * (1 - beyond) + (floor + valley) * beyond;
     // przed skocznia lezy dolina, wiec granie w kierunku skoku stoja dalej i nizej
     const ahead = smooth(0.35, 0.95, (x - cx) / (Math.hypot(x - cx, z) + 1)), from = 140 + ahead * 620, rise = smooth(from, from + 1500, d);
     const y = base - 3 - drop * smooth(60, 620, d) + rise * high * (0.1 + 1.05 * ridges(noise, x / 1150, z / 1150, rough) ** 1.5) * (1 - 0.55 * ahead) + smooth(0, 240, d) * (noise(x / 95, z / 95) * 16 - 8);
+    if (sea !== null) return Math.max(y, sea);
     return clouds === null ? y : Math.max(y, floor + clouds + noise(x / 260 + 40, z / 260) * 46 + noise(x / 90, z / 90 + 9) * 18);
   };
   const pos = new Float32Array((TURN + 1) * (RINGS + 1) * 3), idx = [];
@@ -43,10 +45,10 @@ export function createNightMountains({ hill, rng, ground, look, masts, assets })
   { const n = g.attributes.normal; for (let r = 0; r <= RINGS; r++) { const a = r * (TURN + 1), b = a + TURN; for (const k of ['X', 'Y', 'Z']) { const v = (n[`get${k}`](a) + n[`get${k}`](b)) / 2; n[`set${k}`](a, v); n[`set${k}`](b, v); } } if (n.getY(TURN * 4) < 0) for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; }
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { tField: later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), uSun: { value: masts.sun ?? new THREE.Vector3(...look.sun.dir).normalize() }, uSunColor: { value: new THREE.Vector3(...look.sun.color) }, uLight: { value: new THREE.Vector3(...light) }, uLine: { value: floor + trees }, uCloud: { value: clouds === null ? -1e5 : floor + clouds + 52 }, uCloudColor: { value: new THREE.Vector3(...(look.peaks.sea ?? look.sky.cloud)) } },
+    uniforms: { tField: later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), uSun: { value: masts.sun ?? new THREE.Vector3(...look.sun.dir).normalize() }, uSunColor: { value: new THREE.Vector3(...look.sun.color) }, uLight: { value: new THREE.Vector3(...light) }, uLine: { value: floor + trees }, uSea: { value: sea === null ? -1e5 : sea + 0.4 }, uCliff: { value: new THREE.Vector3(...siteOf(hill).cliff.map((v) => v * (siteOf(hill).ice ? 0.45 : 0.95))) }, uSky: { value: new THREE.Vector3(...look.sky.horizon) }, uCloud: { value: clouds === null ? -1e5 : floor + clouds + 52 }, uCloudColor: { value: new THREE.Vector3(...(look.peaks.sea ?? look.sky.cloud)) } },
     vertexShader: 'varying vec3 at, n; void main(){ at = position; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */`
-      varying vec3 at, n; uniform sampler2D tField; uniform vec3 uSun, uSunColor, uLight, uCloudColor; uniform float uLine, uCloud;
+      varying vec3 at, n; uniform sampler2D tField; uniform vec3 uSun, uSunColor, uLight, uCloudColor; uniform float uLine, uCloud, uSea; uniform vec3 uSky, uCliff;
       float spread(vec3 p, vec3 w){ return texture2D(tField, p.zy).r * w.x + texture2D(tField, p.xz).r * w.y + texture2D(tField, p.xy).r * w.z - .62; }
       void main(){
         vec3 N = normalize(n); if (N.y < 0.) N = -N;
@@ -55,7 +57,7 @@ export function createNightMountains({ hill, rng, ground, look, masts, assets })
         // skala wychodzi na stromym, snieg trzyma sie polek i zlebow
         float steep = 1. - N.y, rock = smoothstep(.30, .50, steep + .8 * mid + .6 * fine);
         N = normalize(N + vec3(mid, 0., fine) * (.5 + rock));
-        vec3 c = mix(vec3(.90, .93, .97), mix(vec3(.17, .165, .17), vec3(.30, .28, .27), .5 + fine * 2.), rock);
+        vec3 c = mix(vec3(.90, .93, .97), uCliff * mix(.65, 1.35, .5 + fine * 2.), rock);
         // las: ciemne plamy ponizej gornej granicy, coraz rzadsze ku gorze
         float wood = smoothstep(uLine + 60. + 260. * big, uLine - 60. + 260. * big, at.y) * smoothstep(.62, .40, steep) * smoothstep(-.10, .02, mid * .7 + big * .5 + .06);
         c = mix(c, vec3(.085, .105, .095) * (1. + 1.5 * mid), wood * mix(.96, .5, smoothstep(-.02, .10, fine)));
@@ -64,6 +66,12 @@ export function createNightMountains({ hill, rng, ground, look, masts, assets })
         // morze chmur: miekka gora, jasniejsza od strony slonca
         float sea = smoothstep(uCloud + 16., uCloud - 14., at.y + 30. * mid);
         c = mix(c, uCloudColor * (.62 + .5 * max(dot(normalize(normalize(n) + vec3(big, 0., mid) * 1.3), uSun), 0.) + .5 * mid), sea);
+        // zamarznieta zatoka: ciemny lod, na nim plamy nawianego sniegu i odbite niebo
+        if (at.y < uSea) {
+          float drift = smoothstep(-.02, .12, texture2D(tField, at.xz / 230.).r - .62 + .6 * (texture2D(tField, at.zx / 61.).r - .62)), far = pow(1. - clamp(normalize(cameraPosition - at).y, 0., 1.), 4.);
+          vec3 ice = vec3(.05, .085, .11) * (uLight * 3.1416 + uSunColor * max(uSun.y, 0.)) * .3183 + uSky * (.12 + .75 * far);
+          c = mix(ice, vec3(.80, .86, .92) * (uLight * 3.1416 + uSunColor * max(uSun.y, 0.)) * .3183, drift * .75);
+        }
         gl_FragColor = vec4(c, 1.);
       }`,
   });

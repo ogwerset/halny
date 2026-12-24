@@ -12,7 +12,7 @@ export const CAMERAS = [
     const air = f.phase === 'flight', low = air ? clamp(f.height, 0, 16) : 0, run = clamp((4 - f.x) / 10, 0, 1); // im wyzej nad zeskokiem, tym dalej i szerzej
     const z = lerp(10.5, 9, run) + low * 0.32, ahead = lerp(1.6, 1, run), x = f.x + ahead, up = lerp(1.5, 2.6, run) + low * 0.1;
     const y = Math.max(f.y + up, groundHeight(h, x, z) + 1.5);
-    return { pos: V(x, y, z), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: 34, wide: 5.4 };
+    return { pos: V(x, y, z), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: 28, wide: 5.2 };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;

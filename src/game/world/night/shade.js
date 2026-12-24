@@ -20,7 +20,7 @@ function blob() {
   return c;
 }
 
-export function createShade({ hill, masts, look }) {
+export function createShade({ hill, masts, look, ground }) {
   const x0 = hill.inrunAt(hill.maxU).x - 90, long = hill.endX + 440 - x0, W = Math.min(MOST, Math.ceil(long / (2 * WIDE)) * SIDE), H = SIDE, sx = W / long, sz = H / (2 * WIDE);
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -42,7 +42,7 @@ export function createShade({ hill, masts, look }) {
     trees(spots, kinds, sizes, from) {
       if (sun) for (const u of [0.5]) { // pomost rozbiegu na slupach
         g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = 3.6 * sz; g.beginPath();
-        for (let v = 0; v <= hill.maxU; v += 4) { const p = hill.inrunAt(v), high = Math.max(0, p.y - (-hill.tableHeight - 1.5 + Math.max(0, -p.x - 8) * 0.36)); g.lineTo(px(p.x + dx * high * u * 2), pz(dz * high * u * 2)); }
+        for (let v = 0; v <= hill.maxU; v += 4) { const p = hill.inrunAt(v), high = Math.max(0, p.y - ground.groundHeight(hill, p.x, 0)); g.lineTo(px(p.x + dx * high * u * 2), pz(dz * high * u * 2)); }
         g.stroke();
       }
       for (let i = from; i < spots.length / 4; i++) {

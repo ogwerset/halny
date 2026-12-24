@@ -39,6 +39,7 @@ export function createWorld(hill, look, assets, quality = 'high') {
     wear(root) { order(root, FIRST); root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) lit(m, ctx.masts, { mask: true, soft: true, ...m.userData.cloth }); }); },
     setGate(gate) { moveGate(anchors, hill, gate); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
+    /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie] } */
     update(dt, state) { for (const p of parts) p.update?.(dt, state); },
     event(ev) { for (const p of parts) p.event?.(ev); },
     dispose() { for (const p of parts) p.dispose(); ctx.shade.dispose(); scene.clear(); },

@@ -2,27 +2,39 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
-/** Zbiera bryly i oddaje jedna siatke. UV sa w metrach, wiec ta sama tekstura pasuje do kazdej wielkosci. */
-export function batch() {
-  const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
-  const add = (g, x, y, z, turn) => { parts.push(g.applyMatrix4(m.compose(at.set(x, y, z), turn, one))); };
+/** Zbiera bryly i oddaje jedna siatke. UV sa w metrach, wiec ta sama tekstura pasuje do kazdej wielkosci. ink: barwa na start; z nia kazda bryla ma wlasny kolor w wierzcholkach. */
+export function batch(ink = null) {
+  const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3(), color = ink && new THREE.Color(ink);
+  const keep = (g) => { if (color) g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => color.toArray()).flat(), 3)); parts.push(g); };
+  const add = (g, x, y, z, turn) => keep(g.applyMatrix4(m.compose(at.set(x, y, z), turn, one)));
   return {
-    /** pitch: obrot wokol osi z w radianach, yaw: wokol pionu. */
-    box([sx, sy, sz], x, y, z, pitch = 0, yaw = 0) {
+    /** Barwa nastepnych bryl. */
+    ink(hex) { color.set(hex); return this; },
+    /** Gotowa siatka, na przyklad z extrude. */
+    put(...meshes) { for (const o of meshes) { o.updateMatrix(); keep(o.geometry.applyMatrix4(o.matrix)); } return this; },
+    /** pitch: obrot wokol osi z w radianach, yaw: wokol pionu, roll: wokol osi x. */
+    box([sx, sy, sz], x, y, z, pitch = 0, yaw = 0, roll = 0) {
       const g = new THREE.BoxGeometry(sx, sy, sz), uv = g.attributes.uv, size = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
       for (let i = 0; i < 24; i++) uv.setXY(i, uv.getX(i) * size[i >> 2][0], uv.getY(i) * size[i >> 2][1]);
-      q.setFromAxisAngle(Z, pitch); if (yaw) q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+      q.setFromAxisAngle(Z, pitch); if (roll) q.multiply(new THREE.Quaternion().setFromAxisAngle(X, roll)); if (yaw) q.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, yaw));
       add(g, x, y, z, q);
       return this;
     },
-    /** Rura miedzy dwoma punktami. */
-    tube(a, b, radius, sides = 8) {
+    /** Rura miedzy dwoma punktami; end: promien przy drugim z nich. */
+    tube(a, b, radius, sides = 8, end = radius) {
       const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
-      const g = new THREE.CylinderGeometry(radius, radius, len, sides, 1, true).rotateZ(-Math.PI / 2), uv = g.attributes.uv;
+      const g = new THREE.CylinderGeometry(radius, end, len, sides, 1, true).rotateZ(Math.PI / 2), uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * radius * 6.28, uv.getY(i) * len);
       add(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, q.setFromUnitVectors(X, d.normalize()));
+      return this;
+    },
+    /** Pelny walec albo scieta tarcza stojaca pionowo; y: srodek. */
+    drum(top, bottom, height, x, y, z, sides = 28) {
+      const g = new THREE.CylinderGeometry(top, bottom, height, sides), uv = g.attributes.uv;
+      for (let i = 0; i < (sides + 1) * 2; i++) uv.setXY(i, uv.getX(i) * bottom * 6.28, uv.getY(i) * height);
+      add(g, x, y, z, q.identity());
       return this;
     },
     get empty() { return parts.length === 0; },

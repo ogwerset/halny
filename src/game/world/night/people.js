@@ -8,7 +8,7 @@ import { later } from './build.js';
 import { COATS, HATS, LOOKS, crowd } from './crowd.js';
 import { flags } from './flags.js';
 
-export const STAND = { rows: 14, rise: 0.42, depth: 0.85, base: 1.1, aisle: 13, gap: 1.3 }; // co ile m schody i jak szerokie
+export const STAND = { rise: 0.42, depth: 0.85, base: 1.1, aisle: 13, gap: 1.3 }; // co ile m schody i jak szerokie
 const SEAT = 0.56, FULL = 0.9; // m na osobe w rzedzie, jaka czesc miejsc zajeta
 const WAVE = 55, SHOCK = 160; // m/s, z ta predkoscia radosc biegnie wzdluz trybuny, a groza po upadku, ktory widza wszyscy naraz
 const { puchowka, plaszcz, narciarska, parka, dziecko, klubowy } = LOOKS;
@@ -53,7 +53,7 @@ export function placePeople({ hill, anchors, ground }) {
     list.push(person(px, ground.groundHeight(hill, px, z), z, toSlope(z) + s * rnd(-0.2, 0.9), pick(STAFF), 0.75));
   }
   const workers = list.length, fans = [];
-  for (const st of anchors.stands) for (let row = 0; row < STAND.rows; row++) for (let d = rnd(0.2, 0.7); d < st.length - 0.2; d += SEAT * rnd(0.86, 1.18)) {
+  for (const st of anchors.stands) for (let row = 0; row < st.rows; row++) for (let d = rnd(0.2, 0.7); d < st.length - 0.2; d += SEAT * rnd(0.86, 1.18)) {
     if (onStairs(d) || rng.next() > FULL) continue;
     const s = Math.sign(st.z); fans.push(person(st.x - st.length / 2 + d, st.y + STAND.base + row * STAND.rise, st.z + s * (1 + row * STAND.depth + rnd(-0.12, 0.12)), toSlope(st.z) + rnd(-0.45, 0.45), pick(FANS), rnd(0, 0.5)));
   }

@@ -19,6 +19,7 @@ import { RANGE, START, STEPS, createGovernor, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
+import { groundHeight } from './world/ground.js';
 
 const save = load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
@@ -41,13 +42,14 @@ function measure() {
 }
 const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
 
-/** Tlo menu: spokojny przelot nad wybrana skocznia. */
+/** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
-  const a = time * 0.05, r = 70 + hill.n * 0.55;
-  camera.position.set(hill.n * 0.62 + Math.cos(a) * r * 0.5, hill.surface(hill.n * 0.5) + 45 + hill.n * 0.16, Math.sin(a * 0.7 + 1.3) * r);
-  camera.fov = 52; camera.lookAt(hill.n * 0.36, hill.surface(hill.n * 0.45) + 6, 0); camera.updateProjectionMatrix();
+  const top = hill.inrunAt(hill.maxU), end = hill.giant ? hill.n * 0.42 : hill.flatX + 45, low = hill.surface(end), long = Math.hypot(end - top.x, top.y - low);
+  const yaw = 0.5 + Math.sin(time * 0.045) * 0.22, x = top.x + (end - top.x) * 0.5, y = low + (top.y - low) * 0.47, away = long * 0.92 * Math.max(1, 1.15 / camera.aspect);
+  const px = x + Math.cos(yaw) * away, pz = Math.sin(yaw) * away;
+  camera.position.set(px, Math.max(y + long * 0.2, groundHeight(hill, px, pz) + 24), pz);
+  camera.fov = 44; camera.lookAt(x, y, 0); camera.updateProjectionMatrix();
 }
-
 
 perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () => perf.end() });
 
@@ -64,7 +66,7 @@ function tick(now) {
   if (mode === 'menu') flyover(camera, hill, time);
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
-  world.update(dt, { time, frame, camera, excitement, view: mode === 'menu' ? null : rig.current.id });
+  world.update(dt, { time, frame, camera, excitement, windAt: flow.windAt, view: mode === 'menu' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {

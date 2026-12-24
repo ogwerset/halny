@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later, relief } from './build.js';
 import { lit } from './lit.js';
+import { siteOf } from '../../sites.js';
 
 const OUTSIDE = [0.35, 0.8, 1.4, 2.2, 3.4, 5, 7, 9.5, 12.5, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98, 118, 142, 170];
 
@@ -14,7 +15,7 @@ export const NOISE = /* glsl */`
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks; uniform sampler2D tShade; uniform vec4 uHill, uShade; uniform vec3 uLines; uniform float uVeil;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks; uniform sampler2D tShade; uniform vec4 uHill, uShade; uniform vec3 uLines; uniform vec4 uCliff; uniform float uVeil, uWoods;
   vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
@@ -45,11 +46,23 @@ const COLOR = /* glsl */`
     slope = mix(far * .4 + steps * .45 * smoothstep(1.5, .2, out_) + grain * .1, slope, gGroom);
     tone = mix((.92 + .12 * field) * (1. - .2 * exp(-max(out_, 0.) * 1.6) * step(0., p.x)), tone, gGroom);
   }
+  gRough = mix(.92, .74, gGroom);
   gSlope = slope;
   snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka
-  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2);
+  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2) * uWoods;
   snowColor = mix(snowColor, vec3(.10, .095, .085), woods * .55);
+  // na stromiznie snieg sie nie trzyma: skala w warstwach albo lod splywajacy w dol
+  float steepness = smoothstep(.86, .56, vWorldN.y);
+  if (steepness > 0. && out_ > 1.) {
+    // te same obrazki rzucone na sciane z boku, w trzech skalach, zeby z bliska i z daleka bylo na czym oprzec wzrok
+    vec2 q = vec2(vWorld.x + vWorld.z * .3, vWorld.y);
+    float huge = texture2D(tField, q / vec2(130., 90.)).r - .62, layer = texture2D(tField, q / vec2(64., 13.)).r - .62, chip = texture2D(tField, q.yx / 11.).r - .62, streak = texture2D(tField, q / vec2(9., 95.)).r - .62;
+    float bare = smoothstep(.32, .62, steepness + 1.5 * huge + 1.1 * layer) * smoothstep(1., 4., out_);
+    vec3 wall = uCliff.rgb * clamp(1. + mix(3.2 * layer + 2. * chip + 1.6 * huge, 3.4 * streak + 1.5 * chip + 1.2 * huge, uCliff.w), .28, 2.2);
+    wall = mix(wall, vec3(.93, .96, .99), smoothstep(.05, .13, mix(layer + .5 * chip, streak + .4 * huge, uCliff.w)) * .8);
+    snowColor = mix(snowColor, wall, bare); gSlope = mix(gSlope, vec2(layer + chip, streak + chip) * 6., bare); gRough = mix(gRough, mix(.9, .3, uCliff.w), bare);
+  }
   // linie z barwnika: K czerwona, HS zielona
   float grainy = clamp(.8 + 1.6 * comb.z + .8 * grain.x, .3, 1.), edge = gGroom * smoothstep(gHalf - .4, gHalf - .9, abs(p.y));
   float k = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.x)), hs = smoothstep(.24 + w, .24 - w * .5, abs(p.x - uLines.y));
@@ -61,7 +74,6 @@ const COLOR = /* glsl */`
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
   snowColor *= mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
-  gRough = mix(.92, .74, gGroom);
   diffuseColor.rgb *= snowColor;
 `;
 const NORMAL = /* glsl */`
@@ -108,7 +120,7 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs),
-      ...shade.uniforms, uVeil: { value: look.veil },
+      ...shade.uniforms, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector3(hill.xAt(hill.K), hill.xAt(hill.HS), 0) },
     },
     head: HEAD, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,

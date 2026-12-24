@@ -1,4 +1,4 @@
-// Belka startowa: waska lawa miedzy bandami, wpieta w szyny z gniazdem na kazda belke, i tabliczki z numerami belek. Ta sama na kazdej skoczni.
+// Belka startowa: stalowy profil miedzy bandami, wpiety w szyny z gniazdem na kazdy numer, i tabliczki z numerami. Ta sama na kazdej skoczni.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { batch, canvasTexture } from './night/build.js';
@@ -7,33 +7,33 @@ const SEAT = { along: -0.51, up: 0.36, drop: 0.105 }; // biodra siedzacego skocz
 const CELL = [96, 56], COLS = 10, NAME = 72;
 
 /**
- * half: od osi rozbiegu do bandy (m), sign: na jakiej wysokosci nad sniegiem wisza numery (m), material(parametry) -> material sceny.
- * -> { fixed: szyny i numery, bar: ruchoma lawa, place(anchors.gate) }
+ * half: od osi rozbiegu do bandy (m), left/right: wysokosc band (m), material(parametry) -> material sceny.
+ * -> { fixed: szyny, slupki i numery, bar: ruchoma belka, place(anchors.gate) }
  */
-export function createStartBar({ hill, half, sign, material }) {
-  const wood = batch(), steel = batch(), grip = batch(), dark = batch(), rails = batch(), slots = batch(), long = 2 * half - 0.05;
-  // lawa z dwoch desek na stalowym profilu; w srodku mata, zeby kombinezon nie ujezdzal
-  for (const x of [-0.053, 0.053]) wood.box([0.098, 0.034, long], x, -0.017, 0);
-  dark.box([0.2, 0.006, 0.86], 0, 0.002, 0);
-  steel.box([0.07, 0.085, long], -0.035, -0.077, 0);
+export function createStartBar({ hill, half, left, right, material }) {
+  // wzor ze zdjec prawdziwych belek: ocynkowany profil z ryflowana deska, na koncach blachy ze srubami, ktore siadaja w gniazdach szyny, i lancuch z przetyczka
+  const paint = batch('#9aa3ab'), rails = batch('#8d969e'), long = 2 * half - 0.05, ZINC = '#a7afb6', DARK = '#23272c';
+  paint.ink(ZINC).box([0.09, 0.09, long], -0.02, -0.075, 0).box([0.24, 0.03, long], 0, -0.018, 0);
+  paint.ink(DARK).box([0.215, 0.008, long - 0.2], 0, 0.001, 0); for (let i = -3; i <= 3; i++) paint.ink('#3a4047').box([0.012, 0.006, long - 0.24], i * 0.03, 0.006, 0);
   for (const s of [-1, 1]) {
-    const z = s * (half - 0.03);
-    steel.box([0.24, 0.2, 0.012], 0, -0.06, z).box([0.03, 0.24, 0.03], -0.02, -0.15, z - s * 0.02);
-    // uchwyt, za ktory obsluga przeklada belke
-    const y = 0.17, h = z - s * 0.055;
-    grip.tube([-0.085, -0.01, h], [-0.085, y, h], 0.014, 8).tube([0.085, -0.01, h], [0.085, y, h], 0.014, 8).tube([-0.099, y, h], [0.099, y, h], 0.014, 8);
+    const z = s * (half - 0.045);
+    paint.ink(ZINC).box([0.3, 0.2, 0.014], 0, -0.075, z).box([0.075, 0.34, 0.075], -0.02, -0.16, z - s * 0.05).box([0.2, 0.06, 0.12], -0.02, -0.03, z - s * 0.06);
+    paint.ink('#5d666e'); for (const [x, y] of [[-0.11, -0.03], [0.11, -0.03], [-0.11, -0.13], [0.11, -0.13]]) paint.tube([x, y, z], [x, y, z - s * 0.03], 0.013, 6);
+    // lancuch z przetyczka zwisa po stronie gory, zeby nie lezal w torze
+    paint.ink('#6b747c'); for (let i = 0; i < 7; i++) paint.box(i % 2 ? [0.008, 0.034, 0.02] : [0.02, 0.034, 0.008], -0.15, -0.12 - i * 0.03, z - s * 0.04); paint.ink('#c8321f').tube([-0.15, -0.35, z - s * 0.04], [-0.15, -0.44, z - s * 0.04], 0.012, 6);
   }
 
-  // szyny z gniazdami wzdluz band
+  // szyny z gniazdami wzdluz band i slupki, ktore je trzymaja
   const at = (u, up) => { const p = hill.inrunAt(u); return [p.x + Math.sin(p.angle) * up, p.y + Math.cos(p.angle) * up, p.angle]; };
-  const from = hill.gateU(1) - 0.4, to = Math.min(hill.maxU, hill.gateU(hill.gates) + 1.4), pieces = Math.ceil((to - from) / 2), size = (to - from) / pieces;
-  for (let i = 0; i < pieces; i++) { const [x, y, angle] = at(from + (i + 0.5) * size, 0.2); for (const s of [-1, 1]) rails.box([size, 0.11, 0.024], x, y, s * (half - 0.012), -angle); }
-  const rows = Math.ceil(hill.gates / COLS), W = CELL[0] * COLS, H = CELL[1] * rows + NAME, plates = [], wide = Math.min(0.32, hill.gateStep * 0.56), turn = new THREE.Matrix4(), flip = new THREE.Matrix4().makeRotationY(Math.PI);
+  const from = hill.gateU(1) - 0.4, to = Math.min(hill.maxU, hill.gateU(hill.gates) + 1.4), pieces = Math.ceil((to - from) / 2), size = (to - from) / pieces, low = 0.17;
+  for (let i = 0; i < pieces; i++) { const [x, y, angle] = at(from + (i + 0.5) * size, low); for (const s of [-1, 1]) rails.ink('#8d969e').box([size, 0.12, 0.03], x, y, s * (half - 0.015), -angle).ink('#6d767e').box([size, 0.018, 0.05], x + Math.sin(angle) * 0.065, y + Math.cos(angle) * 0.065, s * (half - 0.02), -angle); }
+  const rows = Math.ceil(hill.gates / COLS), W = CELL[0] * COLS, H = CELL[1] * rows + NAME, plates = [], wide = Math.min(0.4, hill.gateStep * 0.7), sign = left - 0.17, turn = new THREE.Matrix4(), flip = new THREE.Matrix4().makeRotationY(Math.PI);
   const cut = (g, x, y, w, h) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / W, 1 - (y + (1 - uv.getY(i)) * h) / H); return g; };
   for (let n = 1; n <= hill.gates; n++) {
-    const u = hill.gateU(n) - SEAT.along, [x, y, angle] = at(u, 0.2), [px, py] = at(u, sign), k = n - 1;
-    for (const s of [-1, 1]) {
-      slots.box([0.05, 0.05, 0.006], x, y, s * (half - 0.025), -angle);
+    const u = hill.gateU(n) - SEAT.along, [x, y, angle] = at(u, low), [px, py] = at(u, sign), k = n - 1;
+    for (const s of [-1, 1]) rails.ink('#16191c').box([0.055, 0.055, 0.006], x, y, s * (half - 0.031), -angle).ink('#c9cfd4').box([0.012, 0.1, 0.007], x + 0.05, y, s * (half - 0.031), -angle);
+    // numer na lewej scianie, twarza do toru; na prawej tylko tam, gdzie scianka jest dosc wysoka
+    for (const s of right > 0.5 ? [-1, 1] : [-1]) {
       const g = cut(new THREE.PlaneGeometry(wide, (wide * CELL[1]) / CELL[0]), (k % COLS) * CELL[0] + 1, Math.floor(k / COLS) * CELL[1] + 1, CELL[0] - 2, CELL[1] - 2);
       if (s > 0) g.applyMatrix4(flip);
       plates.push(g.applyMatrix4(turn.makeRotationZ(-angle).setPosition(px, py, s * (half - 0.008))));
@@ -48,12 +48,11 @@ export function createStartBar({ hill, half, sign, material }) {
     }
     const y = H - NAME; g.fillStyle = '#1d2b46'; g.fillRect(0, y, W, NAME); g.fillStyle = '#ffffff'; g.font = `700 50px ${font}`; g.fillText(hill.name.toUpperCase(), W / 2, y + NAME / 2 + 3);
   });
-  const paint = material({ map: print(), roughness: 0.6 }), metal = material({ color: 0x9aa3ab, roughness: 0.4, metalness: 0.7 }), rubber = material({ color: 0x1b1d20, roughness: 0.9 });
-  // nazwa skoczni na przodzie lawy, od strony zeskoku
-  const front = cut(new THREE.PlaneGeometry(1.24, 0.093), 0, H - NAME, W, NAME).applyMatrix4(turn.makeRotationY(Math.PI / 2).setPosition(0.104, -0.048, 0));
+  const signs = material({ map: print(), roughness: 0.6 }), metal = material({ vertexColors: true, roughness: 0.42, metalness: 0.45 });
+  // nazwa skoczni na przodzie belki, od strony zeskoku
+  const front = cut(new THREE.PlaneGeometry(1.3, 0.0975), 0, H - NAME, W, NAME).applyMatrix4(turn.makeRotationY(Math.PI / 2).setPosition(0.027, -0.078, 0));
   const bar = new THREE.Group(), fixed = new THREE.Group();
-  bar.add(wood.mesh(material({ color: 0xb98f5c, roughness: 0.62 })), steel.mesh(metal), grip.mesh(material({ color: 0xe0b12c, roughness: 0.45 })), dark.mesh(rubber), new THREE.Mesh(front, paint));
-  fixed.add(rails.mesh(metal), slots.mesh(rubber), new THREE.Mesh(mergeGeometries(plates), paint));
+  bar.add(paint.mesh(metal), new THREE.Mesh(front, signs)); fixed.add(rails.mesh(metal), new THREE.Mesh(mergeGeometries(plates), signs));
   for (const o of bar.children) o.castShadow = true;
   return {
     bar, fixed,

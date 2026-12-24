@@ -61,6 +61,7 @@ export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense
     const half = ground.slopeHalfWidth(hill, x), z = s * (x > hill.endX + 170 ? rng.next() * 150 : near ? half + EDGE + rng.next() ** 1.4 * 16 : half + 14 + rng.next() ** 1.35 * 190);
     if (!clear(x, z)) continue;
     if (z < 0 && Math.abs(x - hill.xAt(hill.K * 0.86)) < 9 && z > -36) continue; // wieza sedziowska potrzebuje wolnego widoku
+    if (Math.abs(ground.groundHeight(hill, x, z + 1) - ground.groundHeight(hill, x, z - 1)) > 2.1) continue; // na scianie nic nie rosnie
     if (masts.list.some((m) => Math.hypot(m.at.x - x, m.at.z - z) < 2.5)) continue;
     const young = rng.next() < (near ? 0.62 : 0.4), y = ground.groundHeight(hill, x, z), t = young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], scale = rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), tone = rng.range(0.28, 0.48) * look.tone;
     if (!blocks(lines, x, y, z, sizes[t].height * scale, sizes[t].width * scale)) add(x, y, z, t, scale, tone);

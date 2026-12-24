@@ -1,5 +1,6 @@
 // Punkty zaczepienia: gdzie stoja maszty, wieza, trybuny i kamery. Nikt inny nie liczy tych polozen sam.
 // Punkt = { x, y, z, yaw }; yaw 0 patrzy w kierunku skoku (+x), TO_RIGHT w strone +z, TO_LEFT w strone -z.
+import { siteOf } from '../sites.js';
 import { groundHeight } from './ground.js';
 
 const TO_RIGHT = -Math.PI / 2, TO_LEFT = Math.PI / 2, UPHILL = Math.PI;
@@ -14,7 +15,7 @@ export function createAnchors(hill, look = null) {
   if (!look || look.masts) for (const side of sides) for (let x = 12; x < hill.endX; x += MAST_GAP) masts.push(on(x, side * 31, inward(side)));
 
   const from = hill.flatX - 25, to = hill.endX - 8;
-  const stands = sides.map((side) => ({ x: (from + to) / 2, y: hill.flatY, z: side * 20, yaw: inward(side), length: to - from }));
+  const site = siteOf(hill), stands = sides.map((side, i) => ({ x: (from + to) / 2, y: hill.flatY, z: side * 20, yaw: inward(side), length: to - from, rows: site.stands[i] })).filter((s) => s.rows);
 
   // Rozbieg z bliska znad schodow, lot z wysokich wiez co ok. 85 m, ladowanie z dolu. from: od ktorego x kamera przejmuje skoczka,
   // size: ile metrow wysokosci ma kadr przy skoczku, iris: przyslona pod masztami (mniej = ciemniej), edge: przyslona przy samym progu, gdzie siegaja juz lampy zeskoku.
@@ -24,6 +25,8 @@ export function createAnchors(hill, look = null) {
     ...Array.from({ length: count }, (_, i) => ({ x: gap * (i + 0.87), y: i ? hill.surface(gap * i) + 12 : 1, z: 52, yaw: TO_LEFT, from: gap * i, size: 3.4, iris: iris(0.58) })),
     { ...on(hill.n * 0.8 + Math.min(hill.n * 0.55, 90), 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5, iris: iris(0.8) },
   ];
+
+  for (const c of tv.slice(1)) c.y = Math.max(c.y, groundHeight(hill, c.x, c.z) + 4); // na skoczni w zlebie kamera stoi na zboczu
 
   const judgesX = hill.xAt(hill.K * 0.86);
   const anchors = {

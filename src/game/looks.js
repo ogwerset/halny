@@ -42,7 +42,7 @@ const OWN = {
     sky: { zenith: [0.004, 0.009, 0.021], horizon: [0.018, 0.042, 0.052], cloud: [0.02, 0.035, 0.042], cover: 0.15, glow: [0.03, 0.03, 0.02], stars: 1, aurora: 1 },
     ambient: [0.1, 0.21, 0.2], around: { sky: [0.02, 0.09, 0.075], low: [0.04, 0.1, 0.09], snow: [0.5, 0.56, 0.58] },
     fog: { color: [0.012, 0.03, 0.036], density: 0.0009 }, open: 0.16,
-    peaks: { high: 520, rough: 0.8, trees: 130, light: [0.03, 0.07, 0.072] }, flakes: 60,
+    peaks: { high: 520, rough: 0.8, trees: 130, light: [0.03, 0.07, 0.072] }, flakes: 60, forest: { dense: 0.42 },
   },
   'krucza-gran': {},
   // zmierzch nad kaldera: resztka czerwieni za graniami, fiolet nad glowa, maszty juz swieca
@@ -51,7 +51,7 @@ const OWN = {
     sky: { zenith: [0.034, 0.03, 0.082], horizon: [0.5, 0.2, 0.13], cloud: [0.34, 0.12, 0.11], cover: 0.75, glow: [1.1, 0.42, 0.14], glowDir: [0.85, 0.05, -0.5], stars: 0.35 },
     open: 0.2, ambient: [0.3, 0.24, 0.34], around: { sky: [0.12, 0.08, 0.15], low: [0.42, 0.2, 0.16], snow: [0.56, 0.53, 0.58] },
     fog: { color: [0.135, 0.075, 0.095], density: 0.0011, sun: [0.3, 0.11, 0.05] }, haze: 0.000006, exposure: 0.49, veil: 0.75,
-    peaks: { high: 720, rough: 0.62, trees: 220, light: [0.085, 0.062, 0.1] }, flakes: 160,
+    peaks: { high: 720, rough: 0.62, trees: 220, light: [0.085, 0.062, 0.1] }, flakes: 160, forest: { dense: 0.45 },
   },
   // wielki mamut w pelnym sloncu
   'wielki-orlik': {
@@ -59,7 +59,7 @@ const OWN = {
     sky: { zenith: [0.115, 0.27, 0.62], horizon: [0.8, 1.02, 1.24], cloud: [1.5, 1.52, 1.55], cover: 0.35, glow: [0.7, 0.62, 0.5], glowDir: [0.18, 0.6, -0.78], disk: 1 },
     open: 1, ambient: [0.95, 1.12, 1.36], around: { sky: [0.36, 0.48, 0.7], low: [0.74, 0.84, 0.95], snow: [1.25, 1.24, 1.24] },
     fog: { color: [0.55, 0.74, 0.98], density: 0.0011, sun: [0.3, 0.26, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0, window: [0.05, 0.07, 0.09],
-    peaks: { high: 1250, rough: 0.95, trees: 300, light: [0.46, 0.6, 0.8] }, town: 0, forest: { tone: 3 }, flakes: 0,
+    peaks: { high: 1250, rough: 0.95, trees: 300, light: [0.46, 0.6, 0.8] }, town: 0, forest: { dense: 0.5, tone: 3 }, flakes: 0,
   },
   // urwisko w ostatnim sloncu: dlugie cienie, zloto na szczytach, blekit w dolinie
   przepasc: {
@@ -67,7 +67,7 @@ const OWN = {
     sky: { zenith: [0.09, 0.15, 0.36], horizon: [0.98, 0.7, 0.52], cloud: [1.25, 0.7, 0.5], cover: 0.6, glow: [1.3, 0.72, 0.3], glowDir: [0.34, 0.46, -0.82], disk: 1 },
     open: 1, ambient: [0.72, 0.78, 1.02], around: { sky: [0.32, 0.38, 0.56], low: [0.8, 0.66, 0.56], snow: [1, 0.92, 0.9] },
     fog: { color: [0.54, 0.54, 0.66], density: 0.0009, sun: [0.75, 0.42, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0.4, window: [0.9, 0.6, 0.32],
-    peaks: { high: 1400, rough: 1, trees: 360, light: [0.3, 0.34, 0.52] }, town: 0, forest: { tone: 2.6 }, flakes: 40,
+    peaks: { high: 1400, rough: 1, trees: 360, light: [0.3, 0.34, 0.52] }, town: 0, forest: { dense: 0.35, tone: 2.6 }, flakes: 40,
   },
   // sciana zorzy: ksiezyc, wielka zorza, zadnych lamp
   lodospad: {
@@ -75,7 +75,7 @@ const OWN = {
     sky: { zenith: [0.008, 0.02, 0.05], horizon: [0.05, 0.13, 0.16], cloud: [0.06, 0.12, 0.15], cover: 0.1, glow: [0.05, 0.1, 0.1], stars: 1, aurora: 2.2 },
     open: 1, ambient: [0.2, 0.42, 0.44], around: { sky: [0.06, 0.2, 0.19], low: [0.1, 0.26, 0.26], snow: [0.62, 0.78, 0.86] },
     fog: { color: [0.05, 0.12, 0.145], density: 0.0005 }, haze: 0, exposure: 0.5, veil: 0.12, led: 1,
-    peaks: { high: 1100, rough: 1, trees: 420, light: [0.09, 0.17, 0.2] }, town: 0, forest: { dense: 0.8, tone: 2 }, flakes: 80,
+    peaks: { high: 1100, rough: 1, trees: 420, light: [0.09, 0.17, 0.2] }, town: 0, forest: { dense: 0.3, tone: 2 }, flakes: 80,
   },
   // swit ponad chmurami: niskie slonce i morze chmur zamiast doliny
   'koniec-swiata': {
@@ -83,7 +83,7 @@ const OWN = {
     sky: { zenith: [0.06, 0.13, 0.38], horizon: [1.05, 0.88, 0.78], cloud: [1.3, 0.98, 0.8], cover: 0.3, glow: [1.4, 0.9, 0.45], glowDir: [0.5, 0.36, -0.79], disk: 1 },
     open: 1, ambient: [0.66, 0.76, 1.06], around: { sky: [0.26, 0.36, 0.62], low: [0.86, 0.76, 0.72], snow: [1, 0.96, 1] },
     fog: { color: [0.62, 0.68, 0.86], density: 0.00026, sun: [0.75, 0.5, 0.26] }, haze: 0, exposure: 0.55, veil: 0, led: 0, window: [0.3, 0.26, 0.24],
-    peaks: { high: 1000, rough: 1, trees: 300, light: [0.36, 0.42, 0.62], drop: 420, clouds: -90, sea: [1.75, 1.6, 1.55] }, town: 0, forest: { dense: 0.55, tone: 2.8 }, flakes: 0,
+    peaks: { high: 1000, rough: 1, trees: 300, light: [0.36, 0.42, 0.62], drop: 420, clouds: -90, sea: [1.75, 1.6, 1.55] }, town: 0, forest: { dense: 0.1, tone: 2.8 }, flakes: 0,
   },
 };
 
