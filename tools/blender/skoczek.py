@@ -81,7 +81,7 @@ def shaped(name, geometry, mat, relax, target):
 
 
 # --- kombinezon
-cloth = ubranie.load()
+cloth = ubranie.slim(ubranie.load())
 vest, uv = ubranie.bib(cloth)
 wear('bib', vest, 'bib', uv); hem = vest.rim(.0015, .006); wear('bib_rim', hem, 'bib', ubranie.print_at(hem.at, hem.f))
 arm, fore = unit(ELBOW - SHOULDER), unit(WRIST - ELBOW)
@@ -131,6 +131,10 @@ for side_, s in (('L', 1), ('R', -1)):
         toe, high = szkielet.step(v[:, 0], .11, .155), 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
         return {f'toe_{side}': toe * (1 - high), f'foot_{side}': (1 - toe) * (1 - high), f'shin_{side}': high}
     finish(boot, on_boot)
+    # wiazanie trzyma but: czubek pod paskiem, pieta na trzpieniu, ktory w locie wyciaga sie razem z nia
+    rigid(f'toestrap_{side_}', flip(sprzet.toe_strap_at()), 'black', f'toe_{side_}', target=420)
+    v, f, high = sprzet.rod(); o = common.obj(f'rod_{side_}', *flip((v, f)), mats['boots']); finish(o, {f'toe_{side_}': 1 - szkielet.step(high, .04, .96), f'foot_{side_}': szkielet.step(high, .04, .96)})
+    rigid(f'heelclip_{side_}', flip(sprzet.heel_clip()), 'boots', f'foot_{side_}', target=160)
     y = sprzet.SKI['side'] * s; skin = {'top': 'ski_top', 'left': 'ski_base', 'right': 'ski_base', 'base': 'ski_base'}
     parts = [(name, (g[0], g[1]), skin[name], g[2]) for name, g in sprzet.ski().items()] + [('binding', sprzet.binding(), 'ski_base', None)]
     for name, geometry, mat, uv in parts:

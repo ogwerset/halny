@@ -86,6 +86,20 @@ def load():
     return c
 
 
+def slim(c, arm=.17, leg=.09):
+    """Dzisiejszy kombinezon ma najwyzej kilka centymetrow luzu, wiec rekawy i nogawki leza blizej ciala. Przy mankiecie i przy bucie obwod zostaje."""
+    from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
+    at = c.at.copy(); d = np.zeros_like(at); w = c.weights
+    for side, s in (('_L', 1), ('_R', -1)):
+        for bones, joints, k in ((('upperarm', 'forearm'), (SHOULDER, ELBOW, WRIST), arm), (('thigh', 'shin'), (HIP, KNEE, ANKLE), leg)):
+            for i, bone in enumerate(bones):
+                if bone + side not in w: continue
+                a, b = joints[i] * V(1, s, 1), joints[i + 1] * V(1, s, 1); t = np.clip((c.cut - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+                hold = 1 - np.clip((t - .62) / .3, 0, 1) if i == 1 else np.clip(t / .3, 0, 1) if k == leg else 1
+                d += ((a + np.outer(t, b - a)) - c.cut) * (k * hold * w[bone + side])[:, None]
+    out = c.copy(); out.t[:, 3:6] += relax(d, c.links(), np.full(len(d), .5), 8); return out
+
+
 ZIP = .005
 
 

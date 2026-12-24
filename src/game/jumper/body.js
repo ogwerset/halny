@@ -6,7 +6,7 @@ import { SIDES, turn } from './rig.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export const SKI = { tail: -0.925, tip: 1.575, half: 0.058 };
+export const SKI = { tail: -0.895, tip: 1.525, half: 0.056 };
 /** Zakresy stawow, ktorych nie wolno przekroczyc. dorsi: najmniejszy kat miedzy golenia a butem, dalej podnosi sie pieta. */
 export const LIMITS = { dorsi: 50, heel: 55, reach: 0.994, knee: 42 };
 

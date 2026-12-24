@@ -9,6 +9,9 @@ const { chromium } = createRequire(import.meta.url)('playwright'), o = args(), o
 const span = (from, to, n) => Array.from({ length: n }, (_, i) => +(from + ((to - from) * i) / (n - 1)).toFixed(3));
 export const SETS = {
   belka: { from: 'belka', times: [0.02, 0.2, 0.4, 0.6, 1.2], size: 2.4 },
+  wiazanie: { from: 'prog', times: [-0.6, 1.4], size: 0.9, w: 900, h: 560, cols: 2, up: 0.2 },
+  bok: { from: 'prog', times: [2.2], size: 2.7, w: 1400, h: 760, cols: 1 },
+  najazd: { from: 'prog', times: [-0.6], size: 1.9, w: 900, h: 760, cols: 1 },
   wybicie: { from: 'prog', times: span(-0.3, 0.75, 15), size: 3 },
   lot: { from: 'prog', times: [0.6, 1.2, 1.8, 2.6, 3.2], size: 3 },
   ladowanie: { from: 'ziemia', times: span(-0.5, 0.62, 15), size: 3 },

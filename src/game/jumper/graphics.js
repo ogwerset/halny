@@ -46,7 +46,7 @@ export const skiTopTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => ca
   g.fillStyle = ink; g.beginPath(); g.moveTo(w * 0.3, 0); g.lineTo(w * 0.56, 0); g.lineTo(w * 0.54, h); g.lineTo(w * 0.28, h); g.fill();
   g.fillStyle = '#ffffff'; for (const k of [0.575, 0.59]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * (k + 0.007), 0); g.lineTo(w * (k - 0.013), h); g.lineTo(w * (k - 0.02), h); g.fill(); }
   g.save(); g.translate(w * 0.8, h / 2); g.scale(1.5, 1); text(g, 'HALNY', 0, 6, 100, ink, 800); g.restore();
-  g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '250', 0, 6, 70, ink, 700); g.restore();
+  g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '242', 0, 6, 70, ink, 700); g.restore();
 });
 
 /** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). */
