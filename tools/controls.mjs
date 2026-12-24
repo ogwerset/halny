@@ -12,7 +12,7 @@ async function keyboard() {
   const g = await openGame({}), { page } = g;
   await press(g, 'Enter'); await g.tick(3);
   let s = await look(g); check('Enter w menu zaczyna trening', s.mode === 'play' && s.phase === 'gate');
-  const gate = s.gate; await press(g, 'ArrowRight', 'ArrowRight', 'ArrowLeft'); s = await look(g); check('strzalki zmieniaja belke', s.gate === gate + 1);
+  const gate = s.gate; await press(g, 'ArrowRight', 'ArrowRight', 'ArrowLeft'); s = await look(g); check('strzalka w prawo obniza belke, a w lewo podnosi', s.gate === gate - 1, `${gate} -> ${s.gate}`);
   await press(g, 'ArrowLeft', 'Space'); await g.tick(40); s = await look(g); check('spacja rusza z belki', s.phase === 'inrun');
   await press(g, 'Escape'); const a = (await look(g)); await g.tick(60); const b = await look(g); check('Esc pauzuje i czas stoi', a.sheet === 'Pauza' && a.t === b.t);
   await press(g, 'Escape'); await g.tick(30); s = await look(g); check('drugi Esc wraca do skoku', s.sheet === '' && s.t > b.t);
@@ -21,6 +21,13 @@ async function keyboard() {
   await press(g, 'KeyR'); await g.tick(2); s = await look(g); check('R zaczyna od nowa', s.phase === 'gate');
   await g.bot(); await finish(g); s = await look(g); check('skok konczy sie karta wyniku', s.mode === 'result' && s.focus === 'next', `${s.d} m`);
   await press(g, 'ArrowRight', 'Enter'); await g.tick(5); s = await look(g); check('powtorka z klawiatury', s.mode === 'replay');
+  const deck = () => page.evaluate(() => ({ t: parseFloat(document.querySelector('.odczyt span').textContent.replace(',', '.')), rate: document.querySelector('.tempa [aria-pressed=true]').textContent, x: __halny.frame.x }));
+  await g.tick(40); let d0 = await deck(); await page.keyboard.down('ArrowLeft'); await g.tick(25); await page.keyboard.up('ArrowLeft'); let d1 = await deck(); check('powtorka: trzymana ← cofa', d1.t < d0.t - 0.8 && d1.x < d0.x, `${d0.t} -> ${d1.t} s`);
+  await page.keyboard.down('ArrowRight'); await g.tick(25); await page.keyboard.up('ArrowRight'); d0 = await deck(); check('powtorka: trzymana → przewija w przod', d0.t > d1.t + 0.8, `${d1.t} -> ${d0.t} s`);
+  await press(g, 'ArrowDown', 'ArrowDown'); d0 = await deck(); await g.tick(1); d0 = await deck(); await g.tick(60); d1 = await deck(); check('powtorka: ↓ zwalnia', d1.rate === '0,25×' && Math.abs(d1.t - d0.t - 0.25) < 0.03, `${d1.rate}, ${(d1.t - d0.t).toFixed(2)} s`);
+  await press(g, 'ArrowUp', 'ArrowUp', 'ArrowUp'); await g.tick(1); d0 = await deck(); await g.tick(30); d1 = await deck(); check('powtorka: ↑ przyspiesza', d1.rate === '2×' && Math.abs(d1.t - d0.t - 1) < 0.05, `${d1.rate}, ${(d1.t - d0.t).toFixed(2)} s`);
+  await press(g, 'KeyR'); await g.tick(5); await press(g, 'Space'); await g.tick(1); d0 = await deck(); await g.tick(30); d1 = await deck(); await press(g, 'ArrowRight'); await g.tick(2); const d2 = await deck(); check('powtorka: spacja zatrzymuje, a → w pauzie to jedna klatka', d1.x === d0.x && d2.x > d1.x && d2.x < d1.x + 1, `${d1.x.toFixed(2)} -> ${d2.x.toFixed(2)} m`);
+  { const b = await page.locator('.os').boundingBox(); await page.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.9, b.y + b.height / 2, { steps: 3 }); await g.tick(2); d1 = await deck(); await page.mouse.up(); check('powtorka: os ciagnieta mysza', d1.x > d2.x + 50, `${d1.x.toFixed(0)} m`); await page.click('.tempa [data-v="0"]'); await page.click('[data-do=toggle]'); await g.tick(2); check('powtorka: przyciski mysza', (await deck()).rate === '0,1×' && !(await page.evaluate(() => document.activeElement?.closest('.powtorka')))); }
   await press(g, 'Escape'); await g.tick(2); s = await look(g); check('Esc konczy powtorke', s.mode === 'result');
   await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter daje kolejny skok', s.mode === 'play');
   await page.evaluate(() => { __B.on = false; }); await press(g, 'Space'); await g.tick(30); await page.evaluate(() => dispatchEvent(new Event('blur'))); s = await look(g); check('utrata okna pauzuje', s.sheet === 'Pauza');
@@ -30,8 +37,8 @@ async function keyboard() {
 async function windEditor() {
   const g = await openGame({}), { page } = g;
   await g.click('[data-do=train]'); await g.tick(2); await press(g, 'KeyV'); await g.tick(2);
-  let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Edytor wiatru');
-  await press(g, 'ArrowRight', 'Enter'); await g.tick(2); let w = (await saved(g)).wind; check('chory wiatr wlacza sie z klawiatury', w.on && w.wild.on);
+  let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Własny wiatr');
+  await press(g, 'ArrowRight', 'Enter'); await g.tick(2); let w = (await saved(g)).wind; check('kominy i huragan wlaczaja sie z klawiatury', w.on && w.wild.on);
   const masts = await page.locator('#windview').boundingBox(), handle = await page.evaluate(() => { const r = document.querySelector('#w-p2').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 2]; });
   await page.mouse.move(...handle); await page.mouse.down(); await page.mouse.move(handle[0] - 40, handle[1] - 14, { steps: 5 }); await page.mouse.up(); const pulled = (await saved(g)).wind.profile; check('maszt przeciagniety w gore stoku wieje pod narty', pulled[2] > 0.5 && pulled[1] === 0 && (await look(g)).focus === 'w-p2' && masts.width > 900, pulled.join());
   await press(g, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'); const keyed = (await saved(g)).wind.profile; check('strzalka w lewo dodaje wiatru w lewo, w dol to nastepny maszt', keyed[2] < pulled[2] && keyed[3] > 0, keyed.join());
@@ -44,7 +51,7 @@ async function windEditor() {
   const code = await page.inputValue('#w-code'); await page.focus('[data-do=sick][data-v="Winda"]'); await press(g, 'Enter'); await page.fill('#w-code', code); const back = (await saved(g)).wind; check('kod przywraca wiatr', back.wild.spots.length === 1 && back.wild.spots[0].power === moved.power);
   await page.fill('#w-code', 'bzdura'); check('zly kod niczego nie psuje', JSON.stringify((await saved(g)).wind) === JSON.stringify(back));
   await page.fill('#w-code', code.replace(/_-?[\d.]+(_[\d.]+)$/, '_-5$1')); await page.focus('#w-base'); await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter na suwaku od razu skacze', s.mode === 'play' && s.phase === 'gate' && s.wild);
-  await g.bot(); await finish(g); s = await look(g); const best = (await saved(g)).best; check('chory rekord osobno', !('krucza-gran' in best) && best['krucza-gran:chory'] > 0, `${s.d} m, ${s.fall ?? 'ustany'}, ${JSON.stringify(best)}`);
+  await g.bot(); await finish(g); s = await look(g); const best = (await saved(g)).best; check('wlasny wiatr ma osobny rekord', !('krucza-gran' in best) && best['krucza-gran:wlasny'] > 0, `${s.d} m, ${s.fall ?? 'ustany'}, ${JSON.stringify(best)}`);
   errors.push(...g.errors); await g.close();
 }
 async function pointer() {
@@ -56,8 +63,8 @@ async function pointer() {
   await tap(); await m.tick(20); let t = await look(m); check('dotkniecie rusza z belki', t.phase === 'inrun');
   await m.tick(3000, 'j.u / Math.max(j.v, 1) <= 0.27'); await tap(); await m.tick(200, "j.phase === 'flight'"); t = await page.evaluate(() => ({ phase: __halny.jump.phase, push: __halny.jump.pushT, buttons: [...document.querySelectorAll('#hud button')].filter((b) => b.offsetParent).map((b) => b.innerText || b.ariaLabel) }));
   check('dotkniecie wybija', t.phase === 'flight' && t.push !== null, `przyciski: ${t.buttons.join(', ') || 'brak'}`);
-  const lean = await page.evaluate(() => { const c = document.querySelector('#stage'), at = (type, y) => c.dispatchEvent(new PointerEvent(type, { clientX: 100, clientY: y, pointerType: 'touch', button: 0, bubbles: true })); const b = __halny.jump.balance; at('pointerdown', 400); at('pointermove', 330); __tick(20); return [b, __halny.jump.balance]; });
-  check('przesuniecie palca steruje', lean[1] < lean[0], lean.map((v) => v.toFixed(2)).join(' -> '));
+  const lean = await page.evaluate(() => { const c = document.querySelector('#stage'), at = (type, y) => c.dispatchEvent(new PointerEvent(type, { clientX: 100, clientY: y, pointerType: 'touch', button: 0, bubbles: true })); at('pointerdown', 400); at('pointermove', 330); __tick(6); const up = __halny.jump.lean; at('pointermove', 470); __tick(6); return [up, __halny.jump.lean]; });
+  check('przesuniecie palca steruje', lean[0] < -0.3 && lean[1] > 0.3, lean.map((v) => v.toFixed(2)).join(' -> '));
   errors.push(...m.errors); await m.close();
 }
 async function contest() {
@@ -92,7 +99,7 @@ async function selection() {
   await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
   await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'physics');
-  await press(g, 'Enter', 'ArrowUp', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] small`).textContent).join()); check('sterowanie i fizyka przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'trudne,arcade', says);
+  await press(g, 'Enter', 'ArrowUp', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] small`).textContent).join()); check('sterowanie i tryb przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'trudne,Arcade', says);
   await press(g, 'Enter', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp');
   await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
   await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
@@ -106,7 +113,7 @@ async function selection() {
   });
   check('strzalki siegaja wszedzie w menu', (await reach()).join() === ''); await page.focus('[data-do=settings]'); await press(g, 'Enter'); let missed = await reach(); check('strzalki siegaja wszedzie w ustawieniach', !missed.length, missed.join());
   await press(g, 'Escape'); await page.focus('[data-do=wind]'); await press(g, 'Enter'); await page.waitForTimeout(100); missed = await reach(); check('strzalki siegaja wszedzie w edytorze wiatru', !missed.length, missed.join());
-  await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z chorym wiatrem', !missed.length, missed.join());
+  await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z kominami', !missed.length, missed.join());
   errors.push(...g.errors); await g.close();
 }
 /** Nowe sterowanie z prawdziwych klawiszy i myszy: przysiad i puszczenie, dzwignia, ktora zostaje, boki w trudnym, a w arcade beczka i podmuch. */
@@ -116,12 +123,13 @@ async function modes() {
   const edge = (t) => `j.phase==='inrun'&&j.u/Math.max(j.v,1)<${t}`;
   async function plain() {
     const g = await openGame({}), k = g.page.keyboard; await start(g); let j = await jump(g); check('trzymana spacja: start i przysiad', j.phase === 'inrun' && j.load !== null);
-    await k.up('Space'); j = await jump(g); check('za wczesne puszczenie nie marnuje wybicia', j.load === null && j.push === null); await k.down('Space');
+    await k.up('Space'); await g.tick(4000, 'j.hopped!==null'); await g.tick(2); j = await jump(g); const hint = await g.page.innerText('#h-hint'); await g.tick(4000, 'j.phase==="flight"'); const early = await jump(g); check('za wczesne puszczenie to podskok na rozbiegu', j.phase === 'inrun' && /Podskok/.test(hint) && early.takeoff < 0.3, `${hint}, ocena ${early.takeoff.toFixed(2)}`);
+    await press(g, 'KeyR'); await g.tick(3); await k.down('Space');
     await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(30); j = await jump(g); check('puszczenie na progu to pelne wybicie', j.phase === 'flight' && j.takeoff > 0.9, j.takeoff.toFixed(2));
     await g.tick(4000, 'j.airTime>1'); await k.down('ArrowUp'); await g.tick(18); await k.up('ArrowUp'); await g.tick(1); const a = await jump(g); await g.tick(14); const b = await jump(g); check('↑ kladzie na narty, a puszczona oddaje pozycje', a.lean < b.lean - 0.04, `${a.lean.toFixed(2)} -> ${b.lean.toFixed(2)}`);
     await press(g, 'Space'); await g.tick(2); j = await jump(g); check('spacja wysoko w locie nie zaczyna ladowania', j.landing === null); await g.bot({ tau: null, land: 0 }); // do ziemi trzeba skoczka prowadzic
     await g.tick(4000, "j.phase==='flight'&&j.airTime>1&&(()=>{const a=j.hill.slope(Math.max(j.x,1)),c=-(j.vy+j.vx*Math.tan(a));return c>.2&&j.height/c<.6})()"); check('pasek ladowania widoczny', await g.page.isVisible('#h-timing')); await g.page.evaluate(() => { __B.on = false; }); await press(g, 'Space'); j = await jump(g); check('spacja przed ziemia to telemark', j.landing === 'telemark');
-    await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await k.down('Space'); await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(4000, 'j.fall||m!=="play"'); check('bez steru skoczek spada na glowe', (await g.page.evaluate(() => __halny.jump.fall)) === 'tumble');
+    await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await k.down('Space'); await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(4000, 'j.fall||m!=="play"'); { const fall = await g.page.evaluate(() => __halny.jump.fall); check('bez steru skoczek nie doleci', ['tumble', 'stall'].includes(fall), fall ?? 'ustany'); }
     await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await g.page.mouse.move(600, 200); await g.page.mouse.down(); await g.tick(4000, edge(0.27)); await g.page.mouse.up(); await g.tick(30); j = await jump(g); await g.page.mouse.move(600, 150, { steps: 4 }); await g.tick(4); const m = await jump(g); check('mysz: przycisk to przysiad i wybicie, ruch to pochylenie', j.takeoff > 0.9 && m.lean < -0.3, `${j.takeoff.toFixed(2)}, ${m.lean.toFixed(2)}`);
     errors.push(...g.errors); await g.close();
   }

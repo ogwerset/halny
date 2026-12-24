@@ -59,7 +59,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
     stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
-    ui.tv.jumper(entry, { hill, gate, wild: !!wind.wild, arcade, ...info });
+    ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     mode = 'play'; rig.select(save.camera);
   }
@@ -70,7 +70,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: chooseGate(hill, usual) };
     startTraining(wind, trainGate[hill.id].gate, 0);
   }
-  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.wild, modeOf(save))] });
+  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });
 
   /** Kroki symulacji mieszczace sie w dt, migawka miedzy dwoma ostatnimi krokami i zdarzenia z tej klatki. */
   function simulate(dt, leanOf, steerOf = () => 0) {
@@ -114,13 +114,13 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       r = judgeJump(jump, createRng(seed + jump.t * 1000), jump.gate);
       shown = { total: r.total }; next = 'Kolejny skok'; on = train; seed++;
     }
-    const wild = !!jump.wind.wild, key = recordKey(hill.id, wild, jump), record = !r.fall && r.distance > (save.best[key] ?? 0);
+    const wild = !!jump.wind.wild, own = !!jump.wind.custom, key = recordKey(hill.id, own, jump), record = !r.fall && r.distance > (save.best[key] ?? 0);
     if (record) { save.best[key] = r.distance; store(); }
     const shaky = (jump.wobble * 9 + jump.deviation * 24) / Math.max(jump.airTime, 1), hard = jump.strain > 0.5; // tak samo licza sedziowie
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, wild, shaky, hard, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
+      ui.result(r, { note, next, own, wild, shaky, hard, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
     };
     lastResult(!!contest);
   }
@@ -157,7 +157,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   };
 
   // --- zatrzymany kadr ---
-  let shots = null, before = null;
+  let shots = null, before = null, deck = null, winding = 0, nudge = 0; // deck: pasek powtorki, winding: przewijanie trzymanym przyciskiem na nim
   /** Skok pilota zatrzymany w chwili when(jump). before: migawka klatke wczesniej, z niej kamera bierze rozmycie ruchu. */
   function freeze(id, { when, camera }, { shot, close }) {
     setHill(hillById(id));
@@ -196,12 +196,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames); frame = replay.first;
-    jumper.snap(frame); ui.tv.hide(); ui.replayBar(); rig.select(DIRECTOR);
+    jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); winding = 0;
+    deck = ui.replayBar(replay, { wind: (way) => { winding = way; }, end: endReplay, act });
   }
-  function endReplay() { replay = null; mode = 'result'; frame = frames.at(-1); rig.select(save.camera); lastResult(); }
+  function endReplay() { replay = deck = null; mode = 'result'; frame = frames.at(-1); rig.select(save.camera); lastResult(); }
   function playReplay(dt) {
-    const next = replay.next(dt);
-    if (next) frame = next; else endReplay();
+    const was = frame, { frame: next, cut } = replay.next(dt, winding || input.winding || nudge), back = !!was.fall && !next.fall;
+    frame = next; nudge = 0;
+    if (cut || back) { jumper.snap(frame); if (cut) rig.snap(); }
+    deck.show(frame);
   }
 
   // --- wejscie gracza ---
@@ -220,8 +223,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     const main = what === 'main' || what === 'touch';
     if (mode === 'replay') {
-      if (main) ui.toast(replay.toggleSlow() ? 'Zwolnione tempo' : 'Normalne tempo');
-      if (what === 'pause') endReplay();
+      if (main) replay.toggle();
+      else if (what === 'tempo') replay.faster(v);
+      else if (what === 'gate') nudge = v; // stukniecie krotsze niz klatka tez przesuwa
+      else if (what === 'restart') replay.rewind();
+      else if (what === 'pause') endReplay();
       return;
     }
     if (mode === 'watch' && !paused) {
@@ -270,7 +276,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get training() { return !contest; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
     get grip() { return grip; },
-    /** Tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtorce. */
+    /** Tempo obrazu: 0 w pauzie, 0,1-2 w powtorce, ujemne przy cofaniu. */
     get rate() { return paused || mode === 'still' ? 0 : replay?.rate ?? 1; },
     act,
     /** Trening na danej skoczni, z pominieciem menu: dla pomiaru i narzedzi. */

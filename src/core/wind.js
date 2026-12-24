@@ -32,7 +32,7 @@ export function windProfile(profile, k) {
   const t = p - i, e = t * t * (3 - 2 * t);
   return profile[i] + (profile[i + 1] - profile[i]) * e;
 }
-// --- chory wiatr ---
+// --- kominy i huragan: czesc edytora, w ktorej wieje mocniej niz na prawdziwej skoczni ---
 export const WILD_LIMITS = { along: 40, up: 30, spots: 5, power: 30, width: [6, 80], reach: [20, 250] };
 /** along: dodatkowo wzdluz stoku, up: pion wszedzie, spots: kominy (power > 0) i dociski (power < 0). at: ulamek drogi do HS. */
 export const DEFAULT_WILD = { on: false, along: 0, up: 0, spots: [] };
@@ -80,6 +80,7 @@ export function windFromCode(code) {
 }
 const fade = (v, from, to) => { const t = Math.max(0, Math.min(1, (to - v) / (to - from))); return t * t * (3 - 2 * t); };
 
+/** Wiatr z edytora. custom: tryb "wlasny wiatr" z osobnymi rekordami; wild: do tego kominy albo huragan, wiec lagodniejsze zasady ladowania. */
 export function createCustomWind(hill, cfg, seed) {
   const rng = createRng(seed);
   const waves = [0.19, 0.47, 1.1, 2.3].map((f, i) => ({ f: f * cfg.tempo, phase: rng.range(0, 6.28), k: rng.range(0.01, 0.04), amp: [0.55, 0.4, 0.22, 0.12][i] }));
@@ -90,14 +91,14 @@ export function createCustomWind(hill, cfg, seed) {
     for (const w of waves) g += w.amp * Math.sin(6.283 * w.f * t + w.phase + x * w.k);
     return cfg.base + windProfile(cfg.profile, x / end) + g * cfg.gust;
   };
-  if (!cfg.wild?.on) return { mean: usual, at: (t, x = 0) => usualAt(t, x) };
+  if (!cfg.wild?.on) return { custom: true, mean: usual, at: (t, x = 0) => usualAt(t, x) };
 
   const wild = cleanWild(cfg.wild), ceiling = 80 + hill.HS * 0.4;
   const spots = wild.spots.map((s) => ({ ...s, x: s.at * end }));
   return {
-    wild: true,
+    custom: true, wild: true,
     mean: usual + wild.along,
-    gateMean: usual, // jury ustawia belke tak, jakby chorego wiatru nie bylo
+    gateMean: usual, // jury ustawia belke tak, jakby kominow i huraganu nie bylo
     at: (t, x = 0, h = 0) => usualAt(t, x) + wild.along * (0.25 + 0.75 * fade(h, ceiling * 0.5, ceiling)),
     // za skocznia i nad pulapem prady gasna, wiec skoczek zawsze wraca na ziemie
     up(t, x, h) {

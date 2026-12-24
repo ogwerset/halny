@@ -42,7 +42,11 @@ input[type=text] { border:0; width:100%; } input[type=color] { border:0; backgro
 .card { position:absolute; left:var(--brzeg); bottom:calc(var(--dol) + 9.4em); width:min(25em,calc(100% - 24px)); background:var(--szyba-pelna); box-shadow:var(--rant); border-radius:.6em 0 0 0; padding-bottom:.7em; overflow:hidden; } .card h2 { font-size:1.4em; padding:.42em .75em; background:var(--pas); box-shadow:var(--rant); border-radius:.42em 0 0 0; }
 .card p { padding:.6em 1.05em 0; } .card .stan { padding:.45em 1.05em; background:var(--szyba-pelna2); box-shadow:var(--spod); } .card dl { margin:.6em 0 0; } .card dl > div { display:grid; grid-template-columns:7em 1fr; gap:.8em; padding:.2em 1.05em; } .card dt { color:var(--cichy); } .card dd { margin:0; }
 .dalej { position:absolute; left:var(--brzeg); bottom:calc(var(--dol) + 6.2em); display:flex; gap:.3em; }
-.replaybar { position:absolute; left:50%; bottom:var(--dol); transform:translateX(-50%); display:flex; gap:1.4em; align-items:center; background:var(--pas); box-shadow:var(--rant); border-radius:.5em 0 0 0; padding:.6em 1.2em; white-space:nowrap; } .replaybar .klocek { margin:0; }
+.powtorka { position:absolute; left:var(--brzeg); right:var(--brzeg); bottom:var(--dol); display:grid; gap:.55em; padding:1.35em 1.1em .8em; background:var(--szyba-pelna); box-shadow:var(--rant); border-radius:.6em 0 0 0; user-select:none; -webkit-user-select:none; touch-action:none; }
+.powtorka .os { position:relative; height:1.9em; cursor:pointer; touch-action:none; } .powtorka .os::before, .powtorka .gotowe { content:''; position:absolute; left:0; top:.75em; height:.4em; background:rgba(255,255,255,.38); } .powtorka .os::before { right:0; } .powtorka .gotowe { background:#fff; }
+.powtorka .glowka { position:absolute; top:.2em; width:.5em; height:1.5em; margin-left:-.25em; background:linear-gradient(#fff36b,#ffd900); box-shadow:0 0 0 .1em #1b0e7d; } .powtorka .chwila { position:absolute; top:.45em; width:.16em; height:1em; margin-left:-.08em; background:#fff; } .powtorka .chwila span { position:absolute; bottom:1.25em; left:50%; transform:translateX(-50%); font-style:normal; font-size:.9em; line-height:1; white-space:nowrap; }
+.powtorka .pulpit { display:flex; align-items:center; gap:.6em 1.2em; } .powtorka .pulpit > div { display:flex; gap:.2em; } .powtorka button { padding:.5em .8em; } .powtorka button:not([aria-pressed=true]):not(:active)::before { background:var(--pas); } .powtorka svg { display:block; width:1.15em; height:1.3em; } .powtorka path { fill:currentColor; } .powtorka .graj { padding-left:1.2em; padding-right:1.2em; } .powtorka .tempa button { min-width:3em; text-align:center; }
+.powtorka .odczyt { display:flex; gap:1em; margin-left:auto; } .powtorka .odczyt span { min-width:4.3em; text-align:right; } .powtorka .lupa { display:none; } .powtorka .keys { font-size:.92em; }
 #toast { position:fixed; left:50%; top:calc(max(4.6vh, env(safe-area-inset-top)) + 3.4em); transform:translateX(-50%); background:var(--pas); box-shadow:var(--rant); border-radius:.5em 0 0 0; color:#fff; text-shadow:var(--cien); padding:.55em 1.1em; font-size:clamp(14.5px, min(1.33vw, 2.36vh), 34px); opacity:0; transition:opacity .2s; pointer-events:none; } #toast.on { opacity:1; }
 @media (prefers-reduced-motion:reduce) { #toast { transition:none; } }
 
@@ -53,8 +57,10 @@ input[type=text] { border:0; width:100%; } input[type=color] { border:0; backgro
 }
 @media (max-width:620px) and (orientation:portrait) {
   .sheet.bok { left:var(--brzeg); width:auto; } .sheet.bok .keys { display:none; }
-  .card { bottom:calc(var(--dol) + 13.4em); } .dalej { bottom:calc(var(--dol) + 9.8em); } .replaybar span:not(:last-child) { display:none; }
+  .card { bottom:calc(var(--dol) + 13.4em); } .dalej { bottom:calc(var(--dol) + 9.8em); }
+  .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }
+@media (pointer:coarse) { .powtorka .keys { display:none; } .powtorka .lupa { display:flex; gap:.2em; } .powtorka .lupa button { width:2.4em; text-align:center; } }
 .perf { position:fixed; left:50%; top:16px; transform:translateX(-50%); width:max-content; max-width:min(1100px, calc(100% - 24px)); max-height:calc(100% - 32px); background:var(--szyba-pelna); box-shadow:var(--rant); border-radius:10px 0 0 0; color:#fff; padding:14px 18px; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; justify-items:start; } .perf pre { margin:0; max-height:100%; overflow:auto; font:500 16px/1.45 'Halny Pismo','Arial Narrow',sans-serif; text-shadow:var(--cien); white-space:pre-wrap; }
 
 /* pasek trybu zatrzymanych kadrow (kadr.js) */

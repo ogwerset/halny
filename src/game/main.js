@@ -59,7 +59,7 @@ function tick(now) {
   requestAnimationFrame(tick);
   const delta = now - last, dt = Math.min(0.1, delta / 1000), began = performance.now(); last = now; time += dt;
   flow.update(dt);
-  const { mode, frame, hill, world, fx, rate, excitement } = flow;
+  const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
@@ -73,9 +73,9 @@ function tick(now) {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut });
     if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip });
   }
-  // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo
-  const aside = mode === 'result' && innerWidth > 820 ? innerWidth * 0.2 : 0;
-  if (aside) camera.setViewOffset(innerWidth, innerHeight, -aside, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
+  // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
+  const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;
+  if (aside || above) camera.setViewOffset(innerWidth, innerHeight, -aside, above, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   view.follow(camera, rig.cut);
   const js = performance.now() - began;
   if (ui.covers) return;

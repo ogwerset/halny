@@ -11,7 +11,7 @@ const MAX_SETS = 12;
 const metres = (v) => `${num(v, 0)} m`, force = (v) => `${num(Math.abs(v))} m/s`;
 const along = (v) => (Math.abs(v) < 0.05 ? 'cisza' : `${force(v)} ${v > 0 ? 'pod narty' : 'w plecy'}`), upward = (v) => (Math.abs(v) < 0.05 ? 'brak' : `${force(v)} ${v > 0 ? 'w górę' : 'w dół'}`);
 
-/** Ten sam wiatr? Wylaczony chory wiatr sie nie liczy. */
+/** Ten sam wiatr? Wylaczone kominy i huragan sie nie licza. */
 const print = (w) => { const c = cleanWind(w); return windCode(c.wild.on ? c : { ...c, wild: DEFAULT_WILD }); };
 const usual = (name) => ({ ...WIND_PRESETS[name], wild: { on: false } });
 const sick = (name) => ({ base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0], wild: { ...WILD_PRESETS[name], on: true } });
@@ -52,7 +52,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     const now = print(w), like = (x) => w.on && print(x) === now, known = [...Object.keys(WIND_PRESETS).map(usual), ...Object.keys(WILD_PRESETS).map(sick), ...save.windSets.map((s) => s.wind)];
     $('#w-zwykle').innerHTML = `<button data-do="toggle" aria-pressed="${!w.on}"><span>Pogoda skoczni</span><small>losowa</small></button>${Object.keys(WIND_PRESETS).map((n) => row('preset', n, n, usual(n), like(usual(n)))).join('')}<button data-do="own" aria-pressed="${w.on && !known.some(like)}"><span>Ustawiony ręcznie</span></button>
       ${save.windSets.map((s, i) => `<span class="moj">${row('mine', i, s.name, s.wind, like(s.wind))}<button data-do="forget" data-v="${i}" aria-label="Usuń zestaw ${esc(s.name)}">×</button></span>`).join('')}`;
-    $('#w-chore').innerHTML = `<button data-do="wild" aria-pressed="${w.on && w.wild.on}"><span>Chory wiatr</span></button>${Object.keys(WILD_PRESETS).map((n) => row('sick', n, n, sick(n), like(sick(n)))).join('')}`;
+    $('#w-chore').innerHTML = `<button data-do="wild" aria-pressed="${w.on && w.wild.on}"><span>Kominy i huragan</span></button>${Object.keys(WILD_PRESETS).map((n) => row('sick', n, n, sick(n), like(sick(n)))).join('')}`;
   }
   function labels() {
     for (const id of shown()) $(`output[for=w-${id}]`).textContent = set[id][6](set[id][4]());
@@ -71,7 +71,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     $('#w-stroje').innerHTML = [...WHOLE, ...(w.wild.on ? WILD : [])].map(slide).join('');
     $('#w-kominy').innerHTML = w.wild.on ? `<div class="row">${spots.map((s, i) => `<button data-do="spot" data-v="${i}" class="${s.power >= 0 ? 'komin' : 'docisk'}" aria-label="${title(s, i)}" aria-pressed="${i === model.selected}">${i + 1}</button>`).join('')}</div>${spot() ? LOCAL.map(slide).join('') : '<p>Komin wyrzuca w niebo, docisk wgniata w zeskok. Postaw je, gdzie chcesz, i przeciągnij na obrazie.</p>'}
       <div class="row">${spots.length < L.spots ? '<button data-do="add" data-v="25">+Komin</button><button data-do="add" data-v="-25">+Docisk</button>' : ''}${spot() ? '<button data-do="drop">Usuń</button>' : ''}</div>`
-      : '<p>Złap strzałkę na stoku i pociągnij. W górę stoku wieje pod narty i niesie, w dół wieje w plecy.</p><p>Twój wiatr działa w treningu i w konkursie. Puchar ma własną pogodę.</p>';
+      : '<p>Złap strzałkę na stoku i pociągnij. W górę stoku wieje pod narty i niesie, w dół wieje w plecy.</p><p>Własny wiatr działa w treningu i w konkursie, a rekordy ma osobne. Puchar ma własną pogodę.</p>';
     // suwak bierze strzalki w bok dla siebie, wiec z kolumny strojenia do kominow schodzi sie w dol, a wraca w gore
     const last = $('#w-up'), first = $('#w-kominy button'); if (last && first) { last.dataset.dol = '#w-kominy button'; $('#w-kominy').querySelectorAll('.row:first-child button').forEach((b) => { b.dataset.gora = '#w-up'; }); }
     for (const id of shown()) $(`#w-${id}`).addEventListener('input', (e) => { set[id][5](+e.target.value); labels(); changed(); });
@@ -100,7 +100,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     copy: async () => { const f = $('#w-code'); try { await navigator.clipboard.writeText(f.value); toast('Kod skopiowany'); } catch { f.focus(); f.select(); toast('Skopiuj zaznaczony kod'); } },
   };
 
-  screen.show(`<section class="tele gra pogoda" data-pelny>${header(PAGES.wind)}<h2>Edytor wiatru</h2><div class="widok"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i lotem dobrego skoczka"></canvas>
+  screen.show(`<section class="tele gra pogoda" data-pelny>${header(PAGES.wind)}<h2>Własny wiatr</h2><div class="widok"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i lotem dobrego skoczka"></canvas>
       ${MASTS.map((m, i) => `<input type="range" class="maszt" id="w-p${i}" data-name="${m}" aria-label="Wiatr: ${m}" min="${WIND_LIMITS.point[0]}" max="${WIND_LIMITS.point[1]}" step="0.1" dir="rtl" value="${w.profile[i]}" ${i ? `data-gora="#w-p${i - 1}"` : ''} ${i < 4 ? `data-dol="#w-p${i + 1}"` : ''}>`).join('')}
       <div class="wynik"><p id="w-path"></p><p id="w-more"></p></div></div>
     <div class="snieg"><div class="lista" id="w-zwykle"></div><div class="lista" id="w-chore"></div><div class="stroje" id="w-stroje"></div><div class="stroje" id="w-kominy"></div></div>

@@ -27,6 +27,13 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
   #endif
 ${source.slice(to)}`;
 
+/**
+ * Co stoi miedzy kamera z boku a skoczkiem, znika z obrazu, a jego cien i swiatlo zostaja: maszt, statyw, obsluga przy bandzie.
+ * x i z kamery, x skoczka i ile metrow od linii wzroku sprzatac (0: nic).
+ */
+export const FRONT = { value: new THREE.Vector4() };
+export const inFront = (p) => `(uFront.w > 0. && ${p}.z * sign(uFront.y) > 1.8 && ${p}.z / uFront.y < 1.04 && abs(${p}.x - mix(uFront.z, uFront.x, ${p}.z / uFront.y)) < uFront.w)`;
+
 const live = new WeakMap(); // material -> zmienne, ktore teraz czyta jego program
 const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 
@@ -36,9 +43,11 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  * attrs: atrybuty siatki (deklaracja), widoczne tylko w wierzcholkach.
  * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
+ * front: to moze stanac przed kamera z boku.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
-export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, soft = false } = {}) {
+export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, front = false, soft = false } = {}) {
+  if (front) { uniforms = { ...uniforms, uFront: FRONT }; head = `uniform vec4 uFront;\n${head}`; color = `if (${inFront('vWorld')}) discard;\n${color}`; }
   const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}|${attrs}|${shape}`;
   material.needsUpdate = true;
   // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie

@@ -1,6 +1,7 @@
 // Tlum jako obrazy z atlasu tools/blender/kibic.py: szesc osob, cztery pozy, piec stron. Jedno wywolanie rysowania na wszystkich.
 // Kazdy ma swoja barwe kurtki i czapki, swoj temperament i sam wybiera poze z nastroju trybun.
 import * as THREE from 'three';
+import { FRONT, inFront } from './lit.js';
 
 const COLS = 16, ROWS = 8, WHO = 6; // uklad atlasu, zgodny z kibic_atlas.py
 export const SIZE = [1.15, 2.3]; // m jednego kafla
@@ -13,7 +14,7 @@ const VERTEX = (masts) => /* glsl */`
   attribute vec4 spot, kind; // spot = x, y, z, kierunek twarzy; kind = osoba, skala, barwa kurtki + czapki / 16, spokoj 0..1
   uniform float uTime; uniform vec3 uWave; // skad idzie fala i jak daleko doszla
   uniform vec4 uBefore, uAfter; // nastroj przed fala i za nia: rece w gorze, brawa, za glowe, podskoki
-  uniform vec3 uCoats[${COATS.length}], uHats[${HATS.length}];
+  uniform vec4 uFront; uniform vec3 uCoats[${COATS.length}], uHats[${HATS.length}];
   varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide, vCoat, vHat; varying float vMix;
   ${masts.glsl}
   float hash(float n) { return fract(sin(n * 91.7) * 4375.85); }
@@ -43,7 +44,7 @@ const VERTEX = (masts) => /* glsl */`
     mastLight(p, vL, vCL, vR, vCR);
     float paint = floor(kind.z); vCoat = uCoats[int(paint)]; vHat = uHats[int(fract(kind.z) * 16. + .5)];
     vSide = side * flip; vPos = p;
-    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+    gl_Position = ${inFront('spot')} ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.);
   }`;
 const FRAGMENT = /* glsl */`
   uniform sampler2D tColor, tNormal; uniform vec3 uAmbient, uSnow;
@@ -77,7 +78,7 @@ export function crowd({ masts, spots, kinds, color, normal, ambient, snow }) {
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
   g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4)); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4));
   g.instanceCount = spots.length / 4;
-  const uniforms = { ...masts.uniforms, uTime: { value: 0 }, uWave: { value: new THREE.Vector3() }, uBefore: { value: new THREE.Vector4() }, uAfter: { value: new THREE.Vector4() },
+  const uniforms = { ...masts.uniforms, uFront: FRONT, uTime: { value: 0 }, uWave: { value: new THREE.Vector3() }, uBefore: { value: new THREE.Vector4() }, uAfter: { value: new THREE.Vector4() },
     uCoats: tints(COATS), uHats: tints(HATS), uAmbient: { value: new THREE.Vector3(...ambient) }, uSnow: { value: new THREE.Vector3(...snow).multiplyScalar(1.9) }, tColor: color, tNormal: normal };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX(masts), fragmentShader: FRAGMENT, side: THREE.DoubleSide, uniforms,

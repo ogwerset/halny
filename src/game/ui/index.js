@@ -20,7 +20,7 @@ export function createUi() {
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
     standings: (...a) => showStandings(screen, ...a),
-    replayBar: () => showReplayBar(screen),
+    replayBar: (...a) => showReplayBar(screen, ...a),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */
     get covers() { return !!screen.root.firstElementChild?.dataset.pelny; },

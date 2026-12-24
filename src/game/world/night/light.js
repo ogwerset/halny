@@ -34,7 +34,7 @@ export function createNightLight({ masts, scene, look }) {
     return l;
   });
 
-  const steel = lit(new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.55, metalness: 0.6 }), masts), frame = batch(), glow = [];
+  const steel = lit(new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.55, metalness: 0.6 }), masts, { front: true }), frame = batch(), glow = [];
   const q = new THREE.Quaternion(), face = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3();
   for (const m of masts.list) {
     if (m.loose) continue;

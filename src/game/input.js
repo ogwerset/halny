@@ -35,7 +35,8 @@ export function createInput(canvas, act) {
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return;
     if (e.code === 'Space' || e.code === 'Enter') act('main');
     else if (e.code === 'KeyX' || e.code.startsWith('Shift')) act('parallel');
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { if (e.timeStamp - up < TWICE) act('flip'); up = e.timeStamp; }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { if (e.timeStamp - up < TWICE) act('flip'); up = e.timeStamp; act('tempo', 1); }
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') act('tempo', -1);
     else if (e.code === 'KeyC') act('camera');
     else if (/^Digit[1-6]$/.test(e.code)) act('camera', +e.code.at(-1) - 1);
     else if (e.code === 'KeyR') act('restart');
@@ -64,6 +65,8 @@ export function createInput(canvas, act) {
     get device() { return device; },
     /** Czy gracz trzyma spacje, Enter, przycisk myszy albo palec na ekranie. */
     get holding() { return pressed || held.has('Space') || held.has('Enter'); },
+    /** Przewijanie powtorki strzalkami: -1 wstecz, 1 w przod. */
+    get winding() { return (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0); },
     /** Ster i mysz od zera: na progu, po figurze i po ladowaniu. */
     center() { stickY = stickX = 0; along.reset(); across.reset(); },
     lean(dt) { const key = along.read(dt); return device === 'key' ? key : stickY; },

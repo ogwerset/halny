@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clamp } from '../../../core/hill.js';
 import { disposeTree } from '../kit.js';
 import { band, batch, canvasTexture, fuse, scanned } from './build.js';
-import { lit } from './lit.js';
+import { FRONT, inFront, lit } from './lit.js';
 import { STAND } from './people.js';
 import { screenAt } from './screen.js';
 import { SOCK, SOCK_SHAPE, sockPose } from './socks.js';
@@ -31,13 +31,15 @@ const print = (place, { inks, planks }) => canvasTexture(4096, 80, (g, w, h) => 
 /** Wszystkie tablice na jednym obrazie, jedna pod druga. */
 const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = ink; g.font = `800 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 7); }));
 
+const front = { front: true };
 export function createNightArena({ hill, anchors, ground, masts, assets, look }) {
   const object = new THREE.Group(), jobs = [], on = (x, z) => ground.groundHeight(hill, x, z);
-  const site = siteOf(hill), paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), masts);
-  const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
+  const site = siteOf(hill), paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), masts, front);
+  const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts, front), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts, front), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
-  const board = lit(new THREE.MeshStandardMaterial({ map: print(hill.name.toUpperCase(), site.boards), roughness: 0.55, side: THREE.DoubleSide }), masts), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  const board = lit(new THREE.MeshStandardMaterial({ map: print(hill.name.toUpperCase(), site.boards), roughness: 0.55, side: THREE.DoubleSide }), masts, front), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uFront;').replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')}) discard;`); };
   const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch() }, poles = k.paint, boards = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
@@ -67,7 +69,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   }));
   for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
   plate('K', '#a3231b', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#12603a', '#f4f4f2', hill.xAt(hill.HS), 1.7);
-  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts);
+  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, front);
   object.add(fuse(plates.flatMap(hang)));
 
   // --- wieza sedziowska i trybuny ---
@@ -112,7 +114,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   // czlony siedza w jednej siatce: part mowi, ktory to, a bend (osobny dla kazdego rekawa) niesie ich cztery katy
   const cone = mergeGeometries(cones), each = cones[0].attributes.position.count, bend = new THREE.InstancedBufferAttribute(new Float32Array(socks.length * 4), 4);
   cone.setAttribute('part', new THREE.Float32BufferAttribute(Array.from({ length: each * SOCK.parts }, (_, i) => Math.floor(i / each)), 1)); cone.setAttribute('bend', bend);
-  const flags = new THREE.InstancedMesh(cone, lit(cloth, masts, { attrs: 'attribute float part; attribute vec4 bend;\n', shape: SOCK_SHAPE }), socks.length); flags.frustumCulled = false;
+  const flags = new THREE.InstancedMesh(cone, lit(cloth, masts, { attrs: 'attribute float part; attribute vec4 bend;\n', shape: SOCK_SHAPE, ...front }), socks.length); flags.frustumCulled = false;
   object.add(poles.mesh(paint), flags);
   const flow = socks.map(() => ({ a: 0, b: 0 }));
   return {

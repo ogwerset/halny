@@ -26,10 +26,39 @@ const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejn
 export const showResult = (screen, r, info, on) => {
   const [head, why] = r.fall ? FALLS[r.fall](r) : ['', ''];
   const rows = [['Wybicie', takeoff(r)], ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
-  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}">${head ? `<h2>${head}</h2><p>${why}</p>` : '<h2>Twój skok</h2>'}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
+  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}">${head ? `<h2>${head}</h2><p>${why}</p>` : '<h2>Twój skok</h2>'}${info.own ? '<p class="stan">Własny wiatr, osobny rekord</p>' : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
     <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);
 };
 
-export const showReplayBar = (screen) => {
-  screen.show(`<div class="replaybar gra"><b class="klocek">Powtórka</b><span>${key('C')} kamera</span><span><span class="para">${key('+')}${key('−')}</span> zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
+const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const PLAY = icon('M4 2 14 8 4 14Z'), PAUSE = icon('M3 2H7V14H3ZM9 2H13V14H9Z'), BACK = icon('M8 2V14L1 8ZM15 2V14L8 8Z'), ON = icon('M8 2V14L15 8ZM1 2V14L8 8Z'), START = icon('M2 2H4V14H2ZM14 2V14L5 8Z');
+const speedName = (v) => `${String(v).replace('.', ',')}×`;
+
+/** Pasek powtorki. replay: createReplay(), on: { wind(way), end(), act(co, ile) } -> { show(frame) }: os z progiem i ladowaniem, przyciski, tempa i odczyt. */
+export const showReplayBar = (screen, replay, on) => {
+  const { marks } = replay, quiet = 'data-quiet tabindex="-1"', mark = (at, name) => (at === null ? '' : `<i class="chwila" style="left:${at * 100}%"><span>${name}</span></i>`);
+  screen.show(`<section class="powtorka gra" aria-label="Powtórka"><div class="os" role="slider" aria-label="Miejsce w powtórce" aria-valuemin="0" aria-valuemax="100"><b class="gotowe"></b>${mark(marks.takeoff, 'Próg')}${mark(marks.touchdown, 'Lądowanie')}<b class="glowka"></b></div>
+    <div class="pulpit"><div class="tasma"><button ${quiet} data-do="rewind" aria-label="Od początku">${START}</button><button ${quiet} data-way="-1" aria-label="Przewijaj wstecz">${BACK}</button><button ${quiet} class="graj" data-do="toggle" aria-label="Odtwarzaj albo zatrzymaj"></button><button ${quiet} data-way="1" aria-label="Przewijaj w przód">${ON}</button></div>
+      <div class="tempa" role="group" aria-label="Tempo">${replay.rates.map((v, n) => `<button ${quiet} data-do="tempo" data-v="${n}">${speedName(v)}</button>`).join('')}</div>
+      <p class="odczyt"><span></span><span></span><span></span></p>
+      <div class="obok"><span class="lupa"><button ${quiet} data-do="zoom" data-v="1.25" aria-label="Przybliż">+</button><button ${quiet} data-do="zoom" data-v="0.8" aria-label="Oddal">−</button></span><button ${quiet} data-do="camera">Kamera</button><button ${quiet} data-do="end">Koniec</button></div></div>
+    <p class="keys">${key('Spacja')} stop i start <span class="para">${key('←')}${key('→')}</span> przewijanie, w pauzie co klatkę <span class="para">${key('↑')}${key('↓')}</span> tempo ${key('R')} od początku ${key('C')} kamera ${key('Esc')} koniec</p></section>`,
+  { rewind: () => replay.rewind(), toggle: () => replay.toggle(), tempo: (n) => replay.pick(+n), zoom: (v) => on.act('zoom', +v), camera: () => on.act('camera'), end: on.end }, null, () => { removeEventListener('pointerup', let_); removeEventListener('pointercancel', let_); on.wind(0); });
+  const root = screen.root, axis = root.querySelector('.os'), done = root.querySelector('.gotowe'), head = root.querySelector('.glowka'), play = root.querySelector('.graj'), rates = [...root.querySelectorAll('.tempa button')], out = [...root.querySelectorAll('.odczyt span')];
+  let drag = false, was = false, state = '';
+  function let_() { on.wind(0); if (drag) { drag = false; if (!was) replay.toggle(); } }
+  const seek = (e) => { const r = axis.getBoundingClientRect(); replay.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
+  // zlapana os trzyma obraz w miejscu, a puszczona wraca do tego, co bylo: gralo albo stalo
+  axis.addEventListener('pointerdown', (e) => { e.preventDefault(); axis.setPointerCapture(e.pointerId); drag = true; was = replay.paused; replay.pause(); seek(e); });
+  axis.addEventListener('pointermove', (e) => { if (drag) seek(e); });
+  root.querySelectorAll('[data-way]').forEach((b) => b.addEventListener('pointerdown', () => on.wind(+b.dataset.way)));
+  addEventListener('pointerup', let_); addEventListener('pointercancel', let_);
+  return {
+    show(f) {
+      const at = `${(replay.place * 100).toFixed(2)}%`; done.style.width = head.style.left = at; axis.ariaValueNow = Math.round(replay.place * 100);
+      const now = `${replay.paused}${replay.step}`;
+      if (now !== state) { state = now; play.innerHTML = replay.paused ? PLAY : PAUSE; rates.forEach((b, n) => b.setAttribute('aria-pressed', n === replay.step)); }
+      const say = [`${num(replay.time, 2)} s`, f.phase === 'inrun' ? 'rozbieg' : `${num(f.distance)} m`, `${num(f.speed * 3.6, 0)} km/h`]; say.forEach((t, n) => { if (out[n].textContent !== t) out[n].textContent = t; });
+    },
+  };
 };

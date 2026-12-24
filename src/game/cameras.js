@@ -12,7 +12,7 @@ export const CAMERAS = [
     const air = f.phase === 'flight', low = air ? clamp(f.height, 0, 16) : 0, run = clamp((4 - f.x) / 10, 0, 1); // im wyzej nad zeskokiem, tym dalej i szerzej
     const z = lerp(10.5, 9, run) + low * 0.32, ahead = lerp(1.6, 1, run), x = f.x + ahead, up = lerp(1.5, 2.6, run) + low * 0.1;
     const y = Math.max(f.y + up, groundHeight(h, x, z) + 1.5);
-    return { pos: V(x, y, z), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: 28, wide: 5.2 };
+    return { pos: V(x, y, z), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: 28, wide: 5.2, lead: ahead };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
@@ -46,9 +46,10 @@ const byId = (id) => CAMERAS.find((c) => c.id === id) ?? CAMERAS[0];
 
 export const ZOOM = { min: 0.35, max: 5, step: 1.18 };
 
-/** wide: ile metrow szerokosci musi miescic kadr przy skoczku. Na telefonie w pionie obiektyw robi sie szerszy. */
+/** wide: ile metrow szerokosci musi miescic kadr przy skoczku, lead: ile metrow kamera patrzy przed niego. Na telefonie w pionie obiektyw robi sie szerszy. */
 function framed(v, aspect) {
   if (!v.wide) return v;
+  if (aspect < 1) { const back = Math.max(0, v.lead - 0.4); v.pos.x -= back; v.look.x -= back; } // w waskim kadrze nie ma miejsca na luz przed nartami
   const need = (360 / Math.PI) * Math.atan(v.wide / 2 / aspect / v.pos.distanceTo(v.look));
   return need > v.fov ? { ...v, fov: Math.min(need, 74) } : v;
 }

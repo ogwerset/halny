@@ -12,7 +12,7 @@ export const showSettings = (screen, save, change, back, picture) => {
     ${choice('quality', 'Jakość obrazu', CHOICES, save.quality)}
     <p class="dim">Automatyczna sama dobiera wygląd. Inne przy braku klatek zmieniają tylko ostrość.</p>
     ${choice('control', 'Sterowanie', [['simple', 'Proste'], ['hard', 'Trudne']], save.control)}
-    ${choice('physics', 'Fizyka', [['normal', 'Normalna'], ['arcade', 'Arcade']], save.physics)}
+    ${choice('physics', 'Tryb', [['normal', 'Symulacja'], ['arcade', 'Arcade']], save.physics)}
     <p class="dim" id="jak"></p>
     ${choice('hints', 'Wskazówki', [[true, 'Włączone'], [false, 'Wyłączone']], save.hints)}
     ${slider('assist', 'Asysta balansu', 0, 1, 0.05, save.assist)}
@@ -31,7 +31,7 @@ export const showSettings = (screen, save, change, back, picture) => {
   }, back, () => top.stop());
   top = liveHeader(screen.root);
   screen.pick($('[data-do=quality][aria-pressed=true]', screen.root));
-  const HOW = { simple: 'Proste: wybicie i pochylenie.', hard: 'Trudne: dochodzą boki, krótsze wybicie bez paska, a na krawędzi nic Cię nie cofnie.', normal: 'Normalna: jak na prawdziwej skoczni.', arcade: 'Arcade: wyżej, salta zamiast upadków w locie i podmuch na spację.' };
+  const HOW = { simple: 'Proste: wybicie i pochylenie.', hard: 'Trudne: dochodzą boki, krótsze wybicie bez paska, a na krawędzi nic Cię nie cofnie.', normal: 'Symulacja: jak na prawdziwej skoczni.', arcade: 'Arcade: wyżej, salta zamiast upadków w locie i podmuch na spację.' };
   function how() { $('#jak', screen.root).textContent = `${HOW[save.control]} ${HOW[save.physics]}`; $('#klawisze', screen.root).innerHTML = controls(modeOf(save)); }
   how();
   const out = () => { $('output', screen.root).textContent = `${Math.round(save.assist * 100)}%`; };

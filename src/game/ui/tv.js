@@ -56,11 +56,11 @@ export function createTv(root) {
     if (n > 2) panel(`<strong>${info.place || 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>${r.trickPts ? `<span>${pair('Figury', signed(r.trickPts))}</span>` : ''}`); else panel('');
   }
   return {
-    /** info: { hill, round (brak w treningu), gate, goal, first, best, wild, short: rywal pokazany dopiero przed ladowaniem } */
+    /** info: { hill, round (brak w treningu), gate, goal, first, best, own, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       frame(info.hill);
       who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
-      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = ''; $('.wiatr .klocek', root).textContent = info.wild ? 'Chory wiatr' : 'Halny';
+      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = ''; $('.wiatr .klocek', root).textContent = info.own ? 'Własny wiatr' : 'Halny';
       const { goal, first, best, round, gate } = info;
       bar(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? 'Otwiera serię' : best ? pair('Rekord', `${num(best)} m`) : 'Jeszcze bez rekordu', `${round ? `${round}. seria` : 'Trening'}, belka <b>${gate}</b>`);
       if (first) panel(`<span class="nazwisko">Prowadzi</span><b class="suma">${num(first.total)}</b>`, `<span>${esc(first.name)}</span>${club(first.club)}`, 'prowadzi'); else panel('');

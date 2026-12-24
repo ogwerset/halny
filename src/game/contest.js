@@ -32,7 +32,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp) : createCompetition(onHill, save, seed(), { arcade: !!save.cup.arcade }), quit = save.cup.comp?.started;
     keep(next); open(next, true);
     if (quit) ui.toast('Przerwany skok: 0 punktów');
-    else if (!!save.cup.arcade !== modeOf(save).arcade) ui.toast(save.cup.arcade ? 'Ten puchar idzie w fizyce arcade' : 'Ten puchar idzie w normalnej fizyce');
+    else if (!!save.cup.arcade !== modeOf(save).arcade) ui.toast(save.cup.arcade ? 'Ten puchar idzie w trybie Arcade' : 'Ten puchar idzie w trybie Symulacja');
   }
   function keep(next = comp, started = false) { save.cup.comp = saveCompetition(next, started); store(); }
   /** Gracz ruszyl z belki. Od teraz wyjscie z pucharu kosztuje ten skok. */

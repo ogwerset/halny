@@ -4,7 +4,7 @@ import { read, recordKey } from '../src/game/store.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
 import { DEFAULT_WIND, WILD_PRESETS, WIND_PRESETS, cleanWind, windCode, windFromCode } from '../src/core/wind.js';
 
-test('stary zapis wczytuje sie bez strat i dostaje chory wiatr wylaczony', () => {
+test('stary zapis wczytuje sie bez strat i dostaje kominy i huragan wylaczone', () => {
   const old = { name: 'Adam', suit: '#112233', assist: 0.35, best: { 'krucza-gran': 131.5 }, cup: { round: 2, points: { player: 100 } }, wind: { on: true, base: 1.5, gust: 0.2, tempo: 0.6, profile: [0, 1, 0, 0, -1] } };
   const s = read(JSON.stringify(old));
   assert.deepEqual([s.name, s.suit, s.best, s.cup, s.assist], [old.name, old.suit, old.best, old.cup, BASE_ASSIST]);
@@ -19,7 +19,12 @@ test('pusty albo zepsuty zapis daje ustawienia startowe', () => {
     assert.ok(s.wind.profile.length === 5 && Number.isFinite(s.wind.base));
   }
 });
-test('rekord chorego wiatru ma osobne miejsce', () => {
+test('rekordy z edytora przechodza na wlasny wiatr, a domyslna kamera na widok z boku', () => {
+  const s = read(JSON.stringify({ v: 2, best: { 'krucza-gran': 131, 'krucza-gran:chory': 210, 'sorholm:chory:arcade:trudny': 160 }, camera: 0 }));
+  assert.deepEqual(s.best, { 'krucza-gran': 131, 'krucza-gran:wlasny': 210, 'sorholm:wlasny:arcade:trudny': 160 }); assert.equal(s.camera, 'side');
+  assert.equal(read(JSON.stringify({ v: 2, camera: 3 })).camera, 'runout'); assert.equal(read(JSON.stringify({ v: 3, camera: 'chase' })).camera, 'chase'); assert.deepEqual(read(JSON.stringify(s)), s);
+});
+test('rekord z wlasnym wiatrem ma osobne miejsce', () => {
   assert.equal(recordKey('krucza-gran', false), 'krucza-gran');
   assert.notEqual(recordKey('krucza-gran', true), 'krucza-gran');
 });
