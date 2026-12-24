@@ -12,7 +12,9 @@ for (const name of readdirSync(assets, { recursive: true })) {
   const path = join(assets, name), type = TYPES[extname(name)];
   if (type && statSync(path).isFile()) files[relative(assets, path).replaceAll('\\', '/')] = `data:${type};base64,${readFileSync(path).toString('base64')}`;
 }
-const page = readFileSync(join(root, 'out', 'plik', 'index.html'), 'utf8'), at = page.indexOf('<script type="module"');
+// opis dla wyszukiwarki strony, na ktorej lezy podglad
+const ABOUT = 'Halny: przeglądarkowa gra o skokach narciarskich w 3D. Wybierasz skocznię, startujesz z belki, wybijasz się na progu, prowadzisz skoczka w locie i lądujesz telemarkiem. Trening, konkurs, puchar i edytor wiatru, menu jak telegazeta, wyniki jak w transmisji z sezonu 2001/02.';
+const page = readFileSync(join(root, 'out', 'plik', 'index.html'), 'utf8').replace('</title>', `</title>\n<meta name="claude:search" content="${ABOUT}">`), at = page.indexOf('<script type="module"');
 if (at < 0) throw new Error('Brak skryptu gry w out/plik/index.html');
 const kadr = process.argv.includes('--kadr') ? 'window.__KADR=1;' : '';
 writeFileSync((mkdirSync(join(root, 'out'), { recursive: true }), out), `${page.slice(0, at)}<script>${kadr}window.__PLIKI=${JSON.stringify(files)}</script>\n${page.slice(at)}`);
