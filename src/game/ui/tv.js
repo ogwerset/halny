@@ -15,13 +15,18 @@ export const MARK = '<svg class="znak" viewBox="0 0 34 20" aria-hidden="true"><p
 export const club = (name) => { const c = CLUBS[name]; return `<span class="klub"><b>${name.slice(0, 3).toUpperCase()}</b><i style="--g:${c.suit};--d:${c.trim}"></i></span>`; };
 
 /** Profil skoczni w polu 100 x 62: rozbieg wypelniony, zeskok sama kreska. */
-export function hillProfile(hill) {
+/** Profil skoczni od belki do konca zeskoku w polu 100 x 62, y w dol. tower: ile punktow to najazd. */
+export function hillPoints(hill) {
   const from = hill.inrunAt(hill.baseInrun), to = hill.n * 1.35, points = [], low = hill.surface(to);
   for (let i = 0; i <= 12; i++) { const p = hill.inrunAt(hill.baseInrun * (1 - i / 12)); points.push([p.x, p.y]); }
   const edge = points.length;
   for (let i = 0; i <= 24; i++) { const x = (to * i) / 24; points.push([x, hill.surface(x)]); }
-  const k = 100 / (to - from.x), rise = 62 / (from.y - low), at = ([x, y]) => `${((x - from.x) * k).toFixed(1)} ${((from.y - y) * rise).toFixed(1)}`;
-  return { line: `M${points.map(at).join('L')}`, tower: `M${points.slice(0, edge).map(at).join('L')}V62H0Z` };
+  const k = 100 / (to - from.x), rise = 62 / (from.y - low), all = points.map(([x, y]) => [(x - from.x) * k, (from.y - y) * rise]);
+  return Object.assign(all, { tower: edge });
+}
+export function hillProfile(hill) {
+  const all = hillPoints(hill), text = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+  return { line: `M${text(all)}`, tower: `M${text(all.slice(0, all.tower))}V62H0Z` };
 }
 
 export function createTv(root) {

@@ -4,7 +4,7 @@ import { openGame } from './page.mjs';
 const out = [], errors = [];
 const check = (name, ok, more = '') => { out.push(`${ok ? 'ok ' : 'ZLE'} ${name}${more ? ` (${more})` : ''}`); };
 const saved = (g) => g.page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')));
-const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2, .pogoda h2')?.innerText ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
+const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2, .pogoda h2, .tele .tytul h2')?.textContent ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
 const press = async (g, ...keys) => { for (const k of keys) await g.page.keyboard.press(k); };
 const finish = (g) => g.tick(12000, "m === 'result'");
 

@@ -94,6 +94,7 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 | `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
 | `skoczek` | ciało, twarz i dłonie: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, autor Dan Ulrich. Kombinezon i sprzęt własne | CC0 i własna |
 | `src/game/ui/pismo` | [Fira Sans Condensed](https://www.npmjs.com/package/@fontsource/fira-sans-condensed) 5.3.1, Carrois i Edenspiekermann dla Mozilli | OFL 1.1 |
+| `src/game/ui/pismo` | [VT323](https://www.npmjs.com/package/@fontsource/vt323) 5.3.1, Peter Hull, tylko menu | OFL 1.1 |
 
 Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 

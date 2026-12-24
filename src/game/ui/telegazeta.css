@@ -1,0 +1,51 @@
+/* Telegazeta: tylko menu glowne, ustawienia i pauza. Osiem kolorow, jeden kroj, siatka znakow: 1ch w poziomie, --w (wiersz) w pionie.
+   Znak VT323 jest waski, a znak telegazety prawie kwadratowy, dlatego cala strona jest rozciagnieta w poziomie. Zolty pas to zawsze miejsce, w ktore trafi Enter. */
+.tele { --szer:1.39; --kol:40; --wie:25; --w:.862em; --zolty:#ff0; --cyjan:#0ff; --zielony:#0f0; --czerwony:#f00; --niebieski:#00f;
+  position:absolute; left:calc(50% - var(--kol) * .2em * var(--szer)); top:50%; width:calc(var(--kol) * 1ch); transform-origin:0 50%; transform:translateY(-50%) scaleX(var(--szer));
+  font-family:'Halny Telegazeta',monospace; font-weight:400; font-size:min(calc(95vh / (var(--wie) * .862)), calc(96vw / (var(--kol) * .4 * var(--szer)))); line-height:var(--w); color:#fff; -webkit-font-smoothing:none; font-smooth:never; }
+.tele.menu { left:max(4vw, env(safe-area-inset-left)); }
+.tele h1,.tele h2,.tele h3,.tele b,.tele small { font-weight:400; font-size:1em; line-height:var(--w); }
+.tele h2,.tele h3 { text-transform:uppercase; } .tele h2 { color:var(--zolty); transform:scaleY(2); transform-origin:0 0; margin-bottom:var(--w); }
+.tele .n { color:var(--cyjan); } .tele .z,.tele .z h1 { color:var(--zielony); display:inline; }
+.tele p,.tele h1,.tele h2,.tele h3,.tele span,.tele time,.tele u { white-space:pre; }
+.naglowek { display:flex; background:#000; padding:0 1ch; height:var(--w); margin-bottom:var(--w); } .naglowek .z { margin-left:3ch; } .naglowek .nr { margin-left:2ch; } .naglowek .data { margin-left:auto; } .naglowek time { color:var(--zolty); margin-left:1ch; }
+
+/* przyciski: wiersz tekstu na czarnym pasku */
+.tele button { font:inherit; color:#fff; background:#000; padding:0 1ch; height:var(--w); line-height:var(--w); white-space:pre; } .tele button::before,.tele button[aria-pressed=true]::after { content:none; }
+.tele button:focus,.tele button:active { background:var(--zolty); color:#000; } .tele button:focus > *,.tele button:active > * { color:#000 !important; }
+.tele .tryby { position:static; width:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:var(--w); } .tele .tryby button { display:flex; justify-content:flex-start; gap:0; font-size:1em; padding:0 1ch; }
+.tele .tryby i { font-style:normal; width:5ch; color:var(--zolty); } .tele .tryby u { flex:1 1 0; min-width:0; height:var(--w); overflow:hidden; text-decoration:none; color:var(--zielony); margin:0 1ch; } .tele .tryby u::before { content:'........................................'; } .tele .tryby small { font-size:1em; color:var(--cyjan); }
+
+.tele .tryby button::after { content:''; position:absolute; inset:calc(var(--w) * -.5) 0; } /* odstep miedzy wierszami tez jest do klikania */
+
+/* skocznia */
+.tele .skocznia { position:relative; right:auto; bottom:auto; width:auto; display:block; padding:0 1ch; height:calc(var(--w) * 7); background:var(--niebieski); margin-bottom:var(--w); overflow:hidden; }
+.tele #m-hill h2 { font-size:1em; margin:calc(var(--w) * .5) 0 calc(var(--w) * 1.5); } .tele #m-which { position:absolute; right:1ch; top:0; margin:0; color:#fff; }
+.tele .skocznia svg { position:absolute; right:0; bottom:0; width:14ch; height:100%; shape-rendering:crispEdges; } #m-mass { fill:var(--cyjan); } #m-edge { fill:#fff; }
+
+/* cztery kolorowe klawisze pilota */
+.kolory { display:flex; margin-top:var(--w); } .tele .kolory button:nth-child(1) { background:var(--czerwony); } .tele .kolory button:nth-child(2) { background:var(--zielony); color:#000; } .tele .kolory button:nth-child(3) { background:var(--zolty); color:#000; } .tele .kolory button:nth-child(4) { background:var(--cyjan); color:#000; }
+.tele .kolory button:hover,.tele .kolory button:focus { background:#fff; color:#000; }
+.tele kbd { all:unset; display:inline-block; white-space:pre; color:var(--zolty); } .tele button kbd { color:inherit; } .tele kbd svg { width:1.6ch; height:.64em; margin:0 -.3ch; vertical-align:-.05em; } .tele kbd path { fill:none; stroke:currentColor; stroke-width:1.9; }
+
+/* ustawienia */
+.tele .tytul { background:var(--niebieski); padding:calc(var(--w) * .5) 1ch; height:calc(var(--w) * 3); margin-bottom:var(--w); overflow:hidden; }
+.tele.ustawienia { --kol:86; --wie:32; } .ustawienia .naglowek { margin-bottom:0; } .ustawienia .tytul { padding:0 1ch; height:calc(var(--w) * 2); margin:0; } .tele .dwie { display:grid; grid-template-columns:44ch 41ch; gap:1ch; background:#000; padding:var(--w) 0; } .tele .dwie > div { display:block; padding:0 1ch; }
+.tele .f { display:grid; grid-template-columns:17ch 1fr; gap:0; min-height:0; margin-bottom:var(--w); } .tele .f:has(output) { grid-template-columns:17ch 1fr 6ch; } .tele .f > :last-child { grid-column:auto; } .tele .f > span { color:var(--cyjan); }
+.tele .f[aria-label='Jakość obrazu'] { grid-template-columns:1fr; }
+.tele .wybory { display:block; font-size:1em; white-space:nowrap; } .tele .wybory button { padding:0 .5ch; } .tele .wybory button::before { content:'  '; position:static; background:none; transform:none; } .tele .wybory button[aria-pressed=true]::before { content:'• '; }
+.tele button[aria-pressed=true] { color:var(--zielony); } .tele button[aria-pressed=true]:focus { color:#000; }
+.tele .dim,.tele .uwaga { white-space:pre-wrap; color:#fff; } .tele .dwie .dim { margin-bottom:var(--w); } .tele .uwaga { background:#000; color:var(--czerwony); padding:0 1ch; margin-top:var(--w); }
+.tele h3 { color:var(--zolty); margin-bottom:var(--w); } .tele .f:has(+ .dim) { margin-bottom:0; } .tele .dwie > div:last-child .dim { margin:0; } .tele .sciaga { display:grid; grid-template-columns:auto 1fr; gap:0 1ch; margin:0 0 var(--w); align-items:start; } .tele .sciaga dd,.tele .sciaga dt { margin:0; } .tele .sciaga dd { white-space:pre-wrap; } .tele .sciaga dt { color:var(--zolty); }
+.tele input[type=text] { font:inherit; background:var(--niebieski); color:#fff; padding:0 .5ch; height:var(--w); width:100%; border-radius:0; } .tele input[type=color] { width:8ch; height:var(--w); } .tele input[type=color]::-webkit-color-swatch-wrapper { padding:0; } .tele input[type=color]::-webkit-color-swatch { border:0; }
+.tele input:focus,.tele input:focus-visible { outline:.12em solid var(--zolty); outline-offset:0; } .tele input[type=range] { height:var(--w); } .tele input[type=range]::-webkit-slider-runnable-track { height:var(--w); background:var(--niebieski); } .tele input[type=range]::-moz-range-track { height:var(--w); background:var(--niebieski); }
+.tele input[type=range]::-webkit-slider-thumb { width:2ch; height:var(--w); margin:0; transform:none; background:var(--cyjan); } .tele input[type=range]::-moz-range-thumb { width:2ch; height:var(--w); background:var(--cyjan); border-radius:0; } .tele input[type=range]:focus::-webkit-slider-thumb { background:var(--zolty); }
+.ustawienia .kolory .dim { background:#000; padding:0 1ch; }
+
+/* pauza: skok widac obok */
+.tele.pauza { --wie:27; left:max(4vw, env(safe-area-inset-left)); max-height:96vh; } .tele details { margin-top:var(--w); background:#000; padding:0 1ch; } .tele summary { cursor:pointer; font-weight:400; color:var(--cyjan); list-style:none; } .tele summary::-webkit-details-marker { display:none; } .tele summary::after { content:' >'; } .tele details[open] summary { margin-bottom:var(--w); } .tele summary:focus,.tele summary:focus-visible { outline:none; background:var(--zolty); color:#000; margin-left:-1ch; margin-right:-1ch; padding:0 1ch; }
+.tele.pauza:has(details[open]) { --wie:38; } .tele.pauza details .dim { padding-bottom:var(--w); }
+
+@media (max-width:620px) and (orientation:portrait) {
+  .tele.menu,.tele.pauza,.tele.ustawienia { left:2vw; } .tele.ustawienia { --kol:45; max-height:96vh; overflow:auto; font-size:calc(96vw / (45 * .4 * var(--szer))); } .tele .dwie { grid-template-columns:1fr; }
+}

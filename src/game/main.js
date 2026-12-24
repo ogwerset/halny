@@ -5,6 +5,7 @@ import './style.css';
 import './ui/hud.css';
 import './ui/tv.css';
 import './ui/wind-editor.css';
+import './ui/telegazeta.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';

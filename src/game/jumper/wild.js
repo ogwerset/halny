@@ -36,22 +36,22 @@ const HOLD = 1.5, FADE = 0.4; // s: najkrocej tyle trwa jedna odklejka; tyle prz
 /** Ktora odklejka pasuje do tej chwili. last: poprzednia, zeby sie nie powtarzaly. */
 export function choose(f, last, turnOf) {
   const list = [];
-  if (Math.abs(f.balance) > 0.5) list.push('wiatraki', 'szpagat');
+  if (Math.abs(f.balance) > 0.85) list.push('wiatraki', 'szpagat');
   if (f.windUp < -5) list.push('kulka', 'wiatraki', 'bieg');
   if (f.windUp > 5) list.push('bieg', 'zabka', 'choragiewka');
   if (f.wind > 7) list.push('superman', 'choragiewka', 'zabka');
   if (f.wind < -7) list.push('bieg', 'wiatraki', 'szpagat');
   if (f.height > 22) list.push('zabka', 'macha', 'superman');
-  if (!list.length && f.height > 2.5) list.push('szpagat', 'macha', 'zabka');
+  // w chwili spokoju zadna: skoczek wraca na narty i trzyma pozycje
   const free = list.filter((n) => n !== last);
   return free.length ? free[turnOf % free.length] : null;
 }
 
 /** Stan jednego lotu. Kolejnosc odklejek zapisuje sie w planie, a powtorka odgrywa plan, zamiast wybierac od nowa. */
 export function createWild() {
-  let now = null, since = 0, k = 0, only = null, plan = [], at = 0, known = false, turn = 0;
+  let now = null, want = null, since = 0, k = 0, only = null, plan = [], at = 0, known = false, turn = 0;
   const goal = {};
-  const quiet = () => { now = null; since = 0; k = 0; at = 0; };
+  const quiet = () => { now = want = null; since = 0; k = 0; at = 0; };
   return {
     get now() { return now; },
     /** Do podgladu: zawsze ta sama odklejka. */
@@ -63,14 +63,17 @@ export function createWild() {
     /** Dolozona do celu lotu `out`. -> czy cos robi */
     apply(f, dt, out) {
       const free = f.phase === 'flight' && !f.landing && !f.trick && f.air >= 0.7 && f.ttg >= 0.8;
-      if (known) { while (at < plan.length && f.t >= plan[at].t) { now = plan[at++].name; since = f.air; } }
-      else if (free && (!now || f.air - since > HOLD)) {
-        const next = only ?? choose(f, now, turn++); // kolejka idzie dalej miedzy skokami, wiec nastepny skok zaczyna od innej
-        if (next && next !== now) plan.push({ t: f.t, name: next });
-        now = next; since = f.air;
+      if (known) { while (at < plan.length && f.t >= plan[at].t) { want = plan[at++].name; since = f.air; } }
+      else if (free && (!want || f.air - since > HOLD)) {
+        const next = only ?? choose(f, want, turn);
+        if (next) turn++; // kolejka idzie dalej miedzy skokami, wiec nastepny skok zaczyna od innej
+        if (next !== want) plan.push({ t: f.t, name: next });
+        if (next) since = f.air;
+        want = next;
       }
-      k = Math.min(1, Math.max(0, k + (free && now ? dt : -dt) / FADE));
-      if (!free && k === 0) now = null;
+      if (want && free) now = want;
+      k = Math.min(1, Math.max(0, k + (free && want ? dt : -dt) / FADE));
+      if (k === 0) { now = null; if (!free) want = null; }
       if (!now || k <= 0) return false;
       mixPoses(P[now], P[now], 0, goal); MOVE[now](f.t, goal); mixPoses(out, goal, smooth(k), out);
       return true;

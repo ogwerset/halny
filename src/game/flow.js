@@ -181,7 +181,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     ui.hud.hide(); ui.tv.hide(); backdrop();
     ui.menu(save, hill, {
       train, comp: () => startContest(false), cup: () => startContest(true),
-      set: () => store(),
+      set: () => store(), mute: () => act('mute'),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
       settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu, picture),

@@ -23,6 +23,7 @@ src/core/
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
   ragdoll.js      ciało przy upadku: 19 punktów z masą, stawy, zderzenia
   pro.js arcade.js   trudne sterowanie i figury
+  hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step(), chwianie bez steru
   hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
@@ -71,7 +72,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `pitch`, `spin` | obrót skoczka i prędkość obrotu |
 | `slope` | nachylenie podłoża pod skoczkiem, dodatnie w dół |
 | `attack`, `gamma` | kąt natarcia i kąt toru lotu |
-| `lean` | wejście gracza od -1 (przód) do 1 (tył) |
+| `lean` | pochylenie podane do `step()` od -1 (przód) do 1 (tył); w locie gracza liczy je `hold(s, ster)` z `hands.js`, rywala `pilot.js` |
 | `balance` | -1 przewrót do przodu, 0 równowaga, 1 przewrót do tyłu; w locie i na odjeździe |
 | `pushed`, `pushAge` | czy było wybicie i ile sekund temu |
 | `takeoff` | jakość wybicia 0..1 |

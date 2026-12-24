@@ -1,4 +1,4 @@
-# Stan na 23.12.2026
+# Stan na 24.12.2026
 
 ## Co działa
 
@@ -9,7 +9,7 @@
 - **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz. Puchar wraca w połowie konkursu.
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę.
 - **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
-- **Sterowanie** (`src/game/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, pochylenie zostaje tam, gdzie je ustawisz. Proste albo trudne, klawiatura, mysz i dotyk. [Raport](raporty/28.md).
+- **Sterowanie** (`src/core/hands.js`, `src/game/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. [Raport](raporty/28.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): salta, beczki i podmuch pod narty. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Osiem skoczni na jednym silniku obrazu** (`src/game/world/night/`), wygląd każdej to opis w `src/game/looks.js`: nocne maszty, słońce, zachód, zorza, morze chmur. Trzy kadry wzorcowe Kruczej Grani pod `?kadr=1..3`. [Raport](raporty/29.md).
@@ -17,7 +17,7 @@
 - **Śnieg reaguje:** pył, wyrzut przy lądowaniu, bruzdy i kurzawa przy upadku, oddech (`src/game/fx/`).
 - **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`). [Raport](raporty/27.md).
 - **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 i fałdami w stawach. Ruch liczony z fizyki skoku, uginające się narty, falujący materiał, rytuał na belce i reakcje po skoku. [Raport](raporty/12.md), [zmiany](raporty/29.md).
-- **Zegary i interfejs gry:** dwie osobne warstwy, na komputer i telefon. [Raport](raporty/21.md).
+- **Zegary i interfejs gry:** dwie osobne warstwy, na komputer i telefon. [Raport](raporty/21.md). Menu główne, ustawienia i pauza to strony telegazety. [Raport](raporty/24.md).
 - **Dźwięk** syntezowany w WebAudio: wiatr, łopot kombinezonu, narty, uderzenia ciała, trybuny.
 - **Odklejka w chorym wietrze:** osiem szkiców animacji (`src/game/jumper/wild.js`), do wyboru. [Raport](raporty/26.md).
 
@@ -36,8 +36,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 ## Znane braki
 
 - **Płynność na prawdziwej karcie: niezmierzona.** Obraz jest o 33-46% tańszy niż przed zmianami, ale rozstrzyga pomiar Adama w Ustawieniach.
-- **Menu i belki z wynikami** są jeszcze w starym stylu. Trzy plansze czekają na wybór: [raport 24](raporty/24.md).
-- **Odklejki** to szkice, dopracowanie dopiero po wyborze.
+- **Odklejki** to dalej szkice. Adam chce wszystkich ośmiu dopracowanych.
 - **Skoczek z bliska:** dłonie szczuplejsze niż w ocieplanych rękawicach, a materiał w locie ma jeden kształt, niezależny od siły wiatru.
 - Na telefonie w pionie karta po skoku zasłania większość skoczka.
 - Brak klimatu zawodów: komentarza, podium, sędziów i kamerzystów.
@@ -45,7 +44,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
 - Nie sprawdzono działania na prawdziwym telefonie. Dźwięku nikt jeszcze nie ocenił na słuch.
-- `dist/index.html` nie działa już po dwukliku, bo tekstury i model są osobnymi plikami. Do testów służy `npm run plik`: robi `out/halny.html` ze wszystkim w środku.
+- **Na serwer idzie folder `dist`** z `npm run build`: strona, kod w `dist/kod`, zasoby w `dist/assets`, ścieżki względne. Wystarczy zwykły serwer plików. `npm run plik` składa to samo w jeden plik do podglądu pod linkiem, bo tamta strona blokuje pobieranie.
 
 ## Oględziny z 23.12.2026, przed zmianami
 

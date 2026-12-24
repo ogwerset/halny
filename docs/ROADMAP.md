@@ -1,23 +1,23 @@
 # Mapa rozbudowy Halnego
 
-Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (27, 24, 25, 26 i dwa zadania spoza mapy, 28 i 29) są w grze i czekają na jego ocenę.
+Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (27, 24, 25, 26 i dwa zadania spoza mapy, 28 i 29) są w grze i czekają na jego ocenę.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
 - **W grze, czekają na ocenę Adama:** [27](raporty/27.md) płynność, [24](raporty/24.md) poprawki, [25](raporty/25.md) lot i zderzenia, [28](raporty/28.md) sterowanie i tryby, [29](raporty/29.md) wygląd skoczka i wszystkich skoczni, [18](raporty/18.md) kibice i stadion.
-- **Czekają na wybór Adama:** styl menu i belek (trzy plansze w [raporcie 24](raporty/24.md)), odklejki (osiem szkiców w [raporcie 26](raporty/26.md)).
+- **Wybrane przez Adama:** telegazeta tylko w menu ([raport 24](raporty/24.md), jest w grze) i wszystkie osiem odklejek ([raport 26](raporty/26.md), do dopracowania).
 - **Zrobione przy okazji w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 22 (dźwięk), 50-52 (wygląd pozostałych skoczni). Przed startem każdego z nich sprawdź, co z promptu jeszcze zostało.
 - **Nie zaczęte:** 23, 41-44, 60-62.
 
-**Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstają: szablonowe menu i belki oraz brak klimatu zawodów poza trybunami. Płynność na prawdziwym komputerze jest dalej niewiadomą.
+**Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstaje brak klimatu zawodów poza trybunami. Płynność na prawdziwym komputerze jest dalej niewiadomą.
 
 ## Następny krok: ocena Adama, potem reszta Kruczej Grani
 
 1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień.
-2. **Dwa wybory:** plansza A, B albo C i odklejki do dopracowania.
-3. **Wdrożenie wybranego stylu** w menu, belkach, ustawieniach i edytorze wiatru.
+2. **Nowe pomysły po testach:** Adam zapowiedział, że wymyślimy lepsze rzeczy. Gra stanie na jego serwerze i nie musi być jednym plikiem, więc cięższe zasoby mogą się doczytywać.
+3. **Osiem odklejek** dopracowanych: pozy, przejścia, narty z dala od ciała.
 4. **Reszta Kruczej Grani:** resztki 14, 19, 20 i 22, odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
@@ -169,7 +169,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
 - **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
 
-**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - w grze, styl menu i belek czeka na wybór: [raport](raporty/21.md)
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - w grze: [raport](raporty/21.md)
 
 - **Cel:** Zrobić dwie warstwy: zegary w stylu transmisji z lat 2000-2005 i osobny interfejs gry, spójny z nimi, ale wyraźnie inny.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`
@@ -188,7 +188,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** 60 klatek w pomiarze Adama, bez widocznej różnicy w obrazie
 - **Sprawdzenie:** `npm test`, `npm run budget` na trzech poziomach jakości, `npm run shots` przed i po, pomiar Adama przed i po.
 
-**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - w grze, menu i belki czekają na wybór: [raport](raporty/24.md)
+**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - w grze, czeka na ocenę: [raport](raporty/24.md)
 
 - **Cel:** Naprawić osiem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
 - **Uwagi:**

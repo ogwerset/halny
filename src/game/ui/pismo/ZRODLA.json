@@ -1,3 +1,4 @@
 [
-  { "plik": "fira-sans-condensed-*.woff2", "autor": "Carrois Corporate, Edenspiekermann (dla Mozilli)", "zrodlo": "https://www.npmjs.com/package/@fontsource/fira-sans-condensed (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-23", "zmiany": "bez zmian, tylko dwie grubosci" }
+  { "plik": "fira-sans-condensed-*.woff2", "autor": "Carrois Corporate, Edenspiekermann (dla Mozilli)", "zrodlo": "https://www.npmjs.com/package/@fontsource/fira-sans-condensed (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-23", "zmiany": "bez zmian, tylko dwie grubosci" },
+  { "plik": "vt323-*.woff2", "autor": "Peter Hull (The VT323 Project Authors)", "zrodlo": "https://www.npmjs.com/package/@fontsource/vt323 (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL-vt323.txt", "data": "2026-12-24", "zmiany": "bez zmian" }
 ]

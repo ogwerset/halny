@@ -2,7 +2,7 @@
 
 Oryginalna gra o skokach narciarskich w przeglądarce. Własna nazwa, kod, skocznie, zawodnicy, grafika i dźwięk.
 
-**Status: grywalny prototyp.** Mechanika działa i ma testy. Oprawa powstaje od nowa: Krucza Grań jest pierwsza, reszta skoczni ma jeszcze tymczasową (patrz [docs/STAN.md](docs/STAN.md)).
+**Status: grywalny prototyp.** Mechanika działa i ma testy. Co już jest, a czego brakuje: [docs/STAN.md](docs/STAN.md).
 
 ## Uruchomienie
 
@@ -10,7 +10,7 @@ Oryginalna gra o skokach narciarskich w przeglądarce. Własna nazwa, kod, skocz
 npm install
 npm run dev      # http://localhost:5188
 npm test         # testy fizyki, skoczni, wiatru i zawodów
-npm run build    # dist: strona do postawienia na serwerze
+npm run build    # folder dist: wrzuć go w całości na serwer, może stać w podkatalogu
 npm run plik     # out/halny.html: cała gra w jednym pliku, działa po dwukliku
 npm run balance  # raport: prędkości, długości i czasy lotu na każdej skoczni
 npm run risk     # ile razy upada bezbłędny, spóźniony, bierny... gracz
@@ -29,8 +29,8 @@ Model skoczka przebudowuje `python tools/blender/skoczek.py` (biblioteki: `tools
 
 | Akcja | Klawiatura | Mysz |
 |---|---|---|
-| Start, wybicie | Spacja | klik |
-| Balans | ↑ ↓ lub W S | ruch góra i dół |
+| Start i wybicie | trzymana spacja, puszczona na progu | trzymany przycisk |
+| Lot | ↑ na narty, ↓ do pionu, bez steru upadek | ruch góra i dół |
 | Telemark | Spacja | klik |
 | Lądowanie na dwie nogi | X lub Shift | prawy klik |
 | Kamera | C lub 1–6 | |
