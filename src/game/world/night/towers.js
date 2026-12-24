@@ -54,12 +54,12 @@ export const RUNS = {
     k.paint.ink('#f2c530'); for (let u = 0; u < max; u += 2) for (const z of [-W - 0.02, W + 0.02]) k.paint.tube(at(u, -0.35, z), at(Math.min(max, u + 2), -0.35, z), 0.07, 6);
   },
   liny(k, { at, high, floor, W, max, steel }) {
-    const mast = max * 0.6, [x, y] = at(mast, -0.8, 0), foot = floor(mast) - 2, top = y + 31, side = W + 1.1;
+    const mast = max * 0.6, [x, y] = at(mast, -0.8, 0), foot = floor(mast) - 2, top = y + 31, side = W + 1.1, far = 2.4; // liny ida obok toru, nie nad nim: z boku nie moga przeciac skoczka
     k.paint.ink(steel);
-    for (const s of [-1, 1]) k.paint.tube([x, foot, s * (side + 3.2)], [x, y, s * side], 0.75, 10, 0.62).tube([x, y, s * side], [x, top, s * 0.55], 0.62, 10, 0.4);
-    k.paint.box([0.9, 0.9, 2 * side], x, y - 0.3, 0).box([0.7, 0.7, 2.2], x, y + 17, 0).box([1, 2.4, 1.7], x, top, 0);
+    for (const s of [-1, 1]) k.paint.tube([x, foot, s * (side + 3.2)], [x, y, s * (side + 0.9)], 0.75, 10, 0.62).tube([x, y, s * (side + 0.9)], [x, top, s * far], 0.62, 10, 0.4).box([1, 2.4, 1], x, top, s * far);
+    k.paint.box([0.9, 0.9, 2 * side + 1.8], x, y - 0.3, 0).box([0.7, 0.9, 2 * far + 0.5], x, y + 17, 0).box([0.7, 0.9, 2 * far], x, top, 0);
     k.paint.ink('#d9dde0');
-    for (let i = 1; i <= 9; i++) for (const s of [-1, 1]) for (const way of [-1, 1]) { const u = mast + way * i * (way > 0 ? (max - mast - 1) / 9 : (mast - 8) / 9); k.paint.tube(at(u, -0.5, s * (W + 0.1)), [x, top - 1.6 - (9 - i) * 1.25, s * 0.6], 0.035, 5); }
+    for (let i = 1; i <= 9; i++) for (const s of [-1, 1]) for (const way of [-1, 1]) { const u = mast + way * i * (way > 0 ? (max - mast - 1) / 9 : (mast - 8) / 9); k.paint.tube(at(u, -0.5, s * far), [x, top - 1.6 - (9 - i) * 1.25, s * far], 0.035, 5).tube(at(u, -0.5, s * W), at(u, -0.5, s * (far + 0.05)), 0.05, 6); }
     k.paint.ink('#7d868d'); for (let u = 6; u < max; u += 5) { const [bx, by] = at(u, -1, 0); k.paint.box([0.35, 0.6, 2 * W + 0.3], bx, by, 0); }
     for (const u of [9, 20]) if (high(u) > 1) { const [bx] = at(u, 0, 0); k.concrete.box([1, high(u) + 1, 2.4], bx, floor(u) + high(u) / 2 - 0.5, 0); }
   },

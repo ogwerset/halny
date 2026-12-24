@@ -14,7 +14,7 @@ import { createNightForest } from './night/forest.js';
 import { createNightPeople, placePeople } from './night/people.js';
 import { createNightScreen } from './night/screen.js';
 import { createNightMountains } from './night/mountains.js';
-import { FRONT, lit } from './night/lit.js';
+import { FRONT, lit, UNDER } from './night/lit.js';
 
 /**
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
@@ -43,6 +43,8 @@ export function createWorld(hill, look, assets, quality = 'high') {
     update(dt, state) {
       const { camera: { position: c }, frame: f, view } = state, deep = Math.abs(c.z), riding = deep > 5 && deep < 18 && Math.abs(c.x - f.x) < 6;
       FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy
+      const up = f.phase === 'gate' || f.phase === 'inrun';
+      UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6));
       for (const p of parts) p.update?.(dt, state);
     },
     event(ev) { for (const p of parts) p.event?.(ev); },
