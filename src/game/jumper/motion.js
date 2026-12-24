@@ -40,10 +40,10 @@ function sway(f, out, k) {
 function flying(f, out) {
   const prep = f.landing ? clamp(f.landAge / 0.35, 0, 1) : 0;
   flightPose(f.body * DEG - prep * 40, f.vOpen, out);
-  // drobne poprawki rak i barkow: reka po stronie, na ktora ucieka cialo, wychodzi szerzej
-  const lost = Math.abs(f.balance) ** 1.5, live = 0.5 + 2.6 * lost + Math.min(1, Math.abs(f.windUp) / 12), side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2);
+  // w dobrej pozycji cialo stoi jak wryte. Dopiero blisko krawedzi rece i barki lapia rownowage: reka po stronie, na ktora ucieka cialo, wychodzi szerzej
+  const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.35 + 2.6 * lost + Math.min(1, Math.abs(f.windUp) / 12), side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2);
   out.roll += live * 0.9 * side; out.twist += live * 0.7 * drift(f.t, 0.37, 2.2); out.tilt += live * 0.9 * drift(f.t, 0.6, 0.4); out.skew += live * 0.8 * drift(f.t, 0.52, 5.1);
-  const wide = Math.abs(f.lean) * 5 + lost * 34;
+  const wide = lost * 30;
   out.outL += wide + live * (2.2 * side + 1.6 * quick); out.outR += wide - live * (2.2 * side - 1.4 * drift(f.t, 1.21, 0.8));
   out.armL += f.lean * 6 + live * 2 * quick; out.armR += f.lean * 6 - live * 2 * quick;
   if (f.pro) { out.outL += Math.max(0, f.side) * 38 + Math.max(0, f.steer) * 10; out.outR += Math.max(0, -f.side) * 38 + Math.max(0, -f.steer) * 10; out.roll -= f.side * 10; out.skew += f.steer * 3; }

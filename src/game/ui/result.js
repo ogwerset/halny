@@ -12,8 +12,8 @@ const takeoff = (r) => {
 };
 /** Co sie stalo i co zrobic inaczej nastepnym razem. */
 const FALLS = {
-  tumble: (r) => ['Przewrót przez dzioby', r.airTime < 1.3 && r.tau !== null && r.takeoff < 0.7 ? 'Spóźnione wybicie rzuciło Cię do przodu już za progiem. Wybij się wcześniej, w zielonym polu.' : 'Poprzeczka weszła w górne czerwone pole. Zostaw jej zapas na podmuch albo od razu cofnij (↓).'],
-  stall: () => ['Zerwanie na plecy', 'Poprzeczka weszła w dolne czerwone pole. Dociśnij w przód (↑).'],
+  tumble: (r) => ['Przewrót przez dzioby', r.airTime < 1.3 && r.tau !== null && r.takeoff < 0.7 ? 'Spóźnione wybicie rzuciło Cię do przodu już za progiem. Wybij się wcześniej, w zielonym polu.' : 'Skoczek stracił równowagę i poszedł na głowę. Gdy poprzeczka zbliża się do górnego czerwonego pola, stawiaj go strzałką ↓.'],
+  stall: () => ['Zerwanie na plecy', 'Za długo na hamulcu. Gdy poprzeczka dotyka dolnego czerwonego pola, połóż go strzałką ↑.'],
   unprepared: () => ['Lądowanie bez przygotowania', 'Wciśnij spację albo X, gdy znacznik na pasku lądowania wejdzie w zielone pole.'],
   impact: (r) => ['Nieustane lądowanie', r.landT < 0.3 ? `Przygotowanie zaczęte ${ms(r.landT)} przed ziemią to za późno. Celuj w pół sekundy.` : `Uderzenie jak przy zeskoku z ${num(r.impact)} m. Przy dalekim skoku ląduj na dwie nogi (X) albo obniż belkę.`],
   balance: () => ['Upadek na odjeździe', 'Po lądowaniu balansujesz dalej. Kontruj ↑ i ↓ małymi ruchami aż za linię na dole.'],

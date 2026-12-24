@@ -113,9 +113,9 @@ def bib(c):
     soft = relax(under, links, np.clip(edge / .02, 0, 1) * .5, 16); soft = under + n * relax(((soft - under) * n).sum(1, keepdims=True).repeat(3, 1), links, np.full(len(under), .5), 3)
     x, y, z = c.cut.T
     # material sciaga sie pod pachami i nad pasem
-    crease = np.sin(z * 88 + 5 * np.abs(y) * np.sign(x + .01) + 1.7 * np.sin(y * 31)) * bump(z - 1.08, .06) * bump(np.abs(y) - .15, .06) * .0026
-    crease += np.sin(y * 55 + z * 34 * np.sign(y)) * bump(z - 1.3, .08) * bump(np.abs(y) - .13, .045) * .002
-    loose = bump(z - 1.0, .03) * (.0035 + .002 * np.sin(np.arctan2(y, x) * 5 + 1))
+    crease = np.sin(z * 88 + 5 * np.abs(y) * np.sign(x + .01) + 1.7 * np.sin(y * 31)) * bump(z - 1.08, .06) * bump(np.abs(y) - .15, .06) * .0009
+    crease += np.sin(y * 55 + z * 34 * np.sign(y)) * bump(z - 1.3, .08) * bump(np.abs(y) - .13, .045) * .0007
+    loose = bump(z - 1.0, .03) * (.0035 + .0007 * np.sin(np.arctan2(y, x) * 5 + 1))
     # plastron nie jest dopasowany: od klatki zwisa prosto, wiec w pasie odstaje po bokach
     waist = .019 * bump(z - 1.12, .115) * np.clip((np.abs(y) - .05) / .07, 0, 1)
     out = soft + n * (waist[:, None] + (.004 + .003 * np.clip(edge / .012, 0, 1) + crease + loose)[:, None])

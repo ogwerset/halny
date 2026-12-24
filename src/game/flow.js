@@ -4,6 +4,7 @@ import { DT, createJump, gust, load, release, push, prepareLanding, step, timeTo
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
+import { hold, holdSide } from '../core/hands.js';
 import { chooseGate, createPilot } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
@@ -60,7 +61,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
     stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
     ui.tv.jumper(entry, { hill, gate, wild: !!wind.wild, arcade, ...info });
-    ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade });
+    ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     mode = 'play'; rig.select(save.camera);
   }
   function train() {
@@ -96,7 +97,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Rosnie, odkad skok jest rozstrzygniety: ustany za linia upadku albo lezy na sniegu. */
   const settle = (dt) => { if (jump.safe || jump.phase === 'crash') wait += dt; };
   function play(dt) {
-    simulate(dt, (d) => (jump.phase === 'flight' ? input.lever(d) : input.lean(d)), input.steer);
+    simulate(dt, (d) => { const stick = input.lean(d); return jump.phase === 'flight' ? hold(jump, stick) : stick; }, (d) => { const steer = input.steer(d); return jump.phase === 'flight' ? holdSide(jump, steer) : steer; });
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
@@ -239,6 +240,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       return;
     }
     if (what === 'gate' && phase === 'flight' && jump.arcade && !jump.pro) return trick(jump, v < 0 ? 'left' : 'right');
+    if (what === 'flip') return phase === 'flight' && jump.arcade ? trick(jump, 'front') : undefined;
     if (what === 'gate' && !contest && phase === 'gate') {
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate + v));
       return startTraining(jump.wind, gate, jump.clock);

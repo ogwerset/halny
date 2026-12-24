@@ -83,11 +83,9 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
-  const paint = { suit: suit ?? '#ff6a3d', trim: trim ?? '#16324f' };
   let helmet = trim, print = `${number}|${place}`;
   const recolor = (look) => {
-    for (const key of ['suit', 'trim']) if (look[key]) { paint[key] = look[key]; for (const m of mats[key] ?? []) m.color.set(look[key]); }
-    cloth.colors(paint.suit, paint.trim);
+    for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
     const next = `${look.number ?? number}|${look.place ?? place}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();

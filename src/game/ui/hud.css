@@ -4,7 +4,7 @@
 .rywal .hint { left:var(--brzeg); transform:none; font-size:1em; }
 #hud > .wild { position:absolute; left:var(--brzeg); top:var(--gora); }
 /* wskaznik: przod na gorze, czerwone pola to granice, ktore przesuwa wiatr. Ksztalt poprzeczki mowi to samo co kolor */
-.gauge { position:absolute; left:calc(50% + 9.4em); top:50%; width:1.15em; height:13.5em; transform:translateY(-50%); background:var(--pole); }
+.gauge { position:absolute; left:calc(50% + 15em); top:50%; width:1.15em; height:13.5em; transform:translateY(-50%); background:var(--pole); }
 .gauge .rail { position:absolute; inset:.3em; background:var(--tor); overflow:hidden; } .gauge .rail i { position:absolute; left:0; right:0; background:var(--bad); } .gauge .gora { top:0; } .gauge .dol { bottom:0; }
 .gauge .pin { position:absolute; left:-.55em; right:-.55em; height:.42em; margin-top:-.21em; background:var(--tekst); box-shadow:0 0 0 .14em var(--pole); top:50%; transform:skewY(calc(var(--skos) / -2)); }
 .gauge[data-state=warn] .pin { background:var(--warn); left:-.9em; right:-.9em; height:.6em; margin-top:-.3em; } .gauge[data-state=danger] .pin { background:var(--bad); left:-1.25em; right:-1.25em; height:.9em; margin-top:-.45em; }

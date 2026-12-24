@@ -10,9 +10,9 @@ const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
 const row = (keys, what) => `<dt>${keys}</dt><dd>${what}</dd>`, pair = (a, b) => `<span class="para">${key(a)}${key(b)}</span>`;
 /** Sciaga klawiszy w ustawieniach i w pauzie, zawsze dla wybranego sterowania i fizyki. */
 export const controls = ({ pro, arcade }) => `<dl class="sciaga">${[
-  row(key('Spacja'), 'trzymaj od belki, puść na progu: wybicie'), row(key('↑'), 'w locie: mocniej na narty, dalej'), row(key('↓'), 'w locie: bezpieczniej'), pro ? row(pair('←', '→'), 'w locie i na odjeździe: boki') : '',
+  row(key('Spacja'), 'trzymaj od belki, puść na progu: wybicie'), row(key('↑'), 'w locie: na narty, dalej'), row(key('↓'), 'w locie: do pionu, ratuje przed przewrotką'), row('Bez steru', 'skoczek traci równowagę'), pro ? row(pair('←', '→'), 'w locie i na odjeździe: boki') : '',
   row(key('Spacja'), 'przed ziemią: telemark'), row(key('X'), 'przed ziemią: dwie nogi'), row(pair('↑', '↓'), 'po lądowaniu: równowaga'),
-  arcade ? row(pair('↑', '↓'), 'do oporu w locie: salto') : '', arcade ? row(pair('←', '→'), pro ? 'do oporu w locie: beczka' : 'w locie: beczka') : '', arcade ? row(key('Spacja'), 'w locie: podmuch pod narty') : '',
+  arcade ? row(key('↓'), 'do oporu w locie: salto w tył') : '', arcade ? row(pair('↑', '↑'), 'szybko dwa razy: salto w przód') : '', arcade ? row(pair('←', '→'), pro ? 'do oporu w locie: beczka' : 'w locie: beczka') : '', arcade ? row(key('Spacja'), 'w locie: podmuch pod narty') : '',
   row(pair('←', '→'), 'belka przed startem'), row(key('C'), `kamera, także ${key('1')}-${key('6')}`), row(pair('+', '−'), `zoom, ${key('0')} zwykły kadr`), row(key('R'), 'od nowa'), row(key('M'), 'dźwięk')].join('')}</dl>
   <p class="dim">Mysz: trzymaj przycisk od belki i puść na progu, ruch ${pro ? 'w każdą stronę' : 'góra i dół'} to pochylenie, klik to telemark, prawy klik to dwie nogi, kółko to zoom.</p>`;
 

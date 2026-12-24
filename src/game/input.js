@@ -1,20 +1,22 @@
-// Klawiatura, mysz i dotyk daja ten sam wynik: lever (pochylenie w locie, zostaje tam, gdzie je zostawisz), lean (przeciwwaga na sniegu), steer (w bok) i akcje. 'let' to puszczenie spacji, przycisku albo palca.
+// Klawiatura, mysz i dotyk daja ten sam wynik: lean (w przod i w tyl, puszczone wraca do zera), steer (w bok) i akcje. Co z tego wynika w locie, liczy core/hands.js. 'let' to puszczenie spacji, przycisku albo palca.
 import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
-import { keyLean, keyLever } from './keys.js';
+import { keyLean } from './keys.js';
+
+const TWICE = 280; // ms miedzy dwoma stuknieciami w jeden klawisz
 
 export function createInput(canvas, act) {
   const held = new Set();
-  let device = 'key', originY = 0, originX = 0, y = 0, x = 0, pressed = false, active = () => false;
+  let up = 0, device = 'key', originY = 0, originX = 0, y = 0, x = 0, pressed = false, active = () => false;
   /** Jedna os steru z dwoch par klawiszy: minus i plus. */
   const axis = (minus, plus) => {
     let key = 0, dir = 0, since = 0;
     return {
       reset() { key = 0; },
-      read(dt, move = keyLean) {
+      read(dt) {
         const now = (plus.some((k) => held.has(k)) ? 1 : 0) - (minus.some((k) => held.has(k)) ? 1 : 0);
         since = now === dir ? since + dt : 0; dir = now;
-        return (key = move(key, dir, since, dt));
+        return (key = keyLean(key, dir, since, dt));
       },
     };
   };
@@ -30,6 +32,7 @@ export function createInput(canvas, act) {
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return;
     if (e.code === 'Space' || e.code === 'Enter') act('main');
     else if (e.code === 'KeyX' || e.code.startsWith('Shift')) act('parallel');
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { if (e.timeStamp - up < TWICE) act('flip'); up = e.timeStamp; }
     else if (e.code === 'KeyC') act('camera');
     else if (/^Digit[1-6]$/.test(e.code)) act('camera', +e.code.at(-1) - 1);
     else if (e.code === 'KeyR') act('restart');
@@ -41,7 +44,7 @@ export function createInput(canvas, act) {
   });
   addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space' || e.code === 'Enter') act('let'); });
   addEventListener('blur', () => { held.clear(); pressed = false; act('blur'); });
-  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { if (pressed) act('let'); pressed = false; });
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, (e) => { if (pressed) act('let'); pressed = false; if (e.pointerType === 'touch') { originY = y; originX = x; } }); // oderwany palec to puszczony ster
   addEventListener('pointermove', (e) => { if (e.movementY || e.movementX || e.pointerType === 'touch') { y = e.clientY; x = e.clientX; } });
   canvas.addEventListener('pointerdown', (e) => {
     if (!active()) return;
@@ -59,10 +62,9 @@ export function createInput(canvas, act) {
     get device() { return device; },
     /** Czy gracz trzyma spacje, Enter, przycisk myszy albo palec na ekranie. */
     get holding() { return pressed || held.has('Space') || held.has('Enter'); },
-    /** Dzwignia i mysz od zera: na progu, po figurze i po ladowaniu. */
+    /** Ster i mysz od zera: na progu, po figurze i po ladowaniu. */
     center() { originY = y; originX = x; along.reset(); across.reset(); },
     lean(dt) { const key = along.read(dt); return device === 'key' ? key : pull(y - originY); },
-    lever(dt) { const key = along.read(dt, keyLever); return device === 'key' ? key : pull(y - originY); },
     /** W bok: -1 lewo, 1 prawo. */
     steer(dt) { const key = across.read(dt); return device === 'key' ? key : pull(x - originX); },
   };

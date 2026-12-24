@@ -127,8 +127,8 @@ def threads(f, n):
     return e, cross, pairs(2), pairs(4)
 
 
-SLACK = .06         # zapas materialu ponad kroj: tyle zbiera sie w miekkie faldy
-STIFF = {'krawedz': 1.0, 'przekatna': .45, 'dwie': .55, 'cztery': .16}
+SLACK = .01         # zapas materialu ponad kroj: stroj jest szyty na miare, luzu jest tyle, co na oddech
+STIFF = {'krawedz': 1.0, 'przekatna': .6, 'dwie': .9, 'cztery': .8}
 
 
 # m na krok ukladania: w locie powietrze wchodzi przez pianke od przodu i wypycha material z tylu, od posladkow do lydek
@@ -168,7 +168,27 @@ def settle(name, rounds=700):
             away = x[:, None] - body[under]; dist = np.einsum('nkc,nkc->nk', away, away); pick = np.argpartition(dist, 3, 1)[:, :3]; at = np.take_along_axis(under, pick, 1)
             deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); free = np.clip((away_most - room + deep) / .012, 0, 1)[:, None]; hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
             side = out[at].mean(1); x[hit] += (side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6))[hit] * np.minimum(deep[hit], .01)[:, None]
-    return x
+    return foam(name, tidy(name, x, a, threads(b, n)[0]), a, threads(b, n)[0], body, out, under, room)
+
+
+KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15}        # ile zostaje z faldy w samym zgieciu, pod kolanem i w pachwinie
+
+
+def foam(name, x, a, links, body, out, under, room):
+    """Pianka ma kilka milimetrow grubosci i nie sklada sie w drobne zagniecenia: znikaja fale krotsze niz okolo 15 cm, a obwod nogawki i rekawa zostaje."""
+    py, pz = np.abs(a[:, 1]), a[:, 2]; n, (p, q) = len(x), links.T; count = np.maximum(np.bincount(p, minlength=n) + np.bincount(q, minlength=n), 1)[:, None]
+    leg = 1 - step(py, .24, .3) * step(pz, .9, 1.0)
+    fold = leg * np.maximum(np.exp(-((pz - .51) / .05) ** 2) * step(-a[:, 0], -.01, .03), np.exp(-((pz - .87) / .05) ** 2) * step(a[:, 0], .0, .04))
+    free = np.clip(-stroj.lids(a) / .02, 0, 1)[:, None]; y = x.copy()
+    for r in range(260):
+        near = np.stack([np.bincount(p, y[q, i], n) + np.bincount(q, y[p, i], n) for i in range(3)], 1) / count
+        y = y + (near - y) * free * (.5 if r % 2 == 0 else -.514)
+    y += (x - y) * (KEEP[name] * fold)[:, None]
+    for _ in range(12):         # cialo dalej jest pod spodem
+        away = y[:, None] - body[under]; near = np.argpartition(np.einsum('nkc,nkc->nk', away, away), 3, 1)[:, :3]; at = np.take_along_axis(under, near, 1)
+        deep = np.clip(room * .7 - ((y[:, None] - body[at]) * out[at]).sum(2).mean(1), 0, .01); side = out[at].mean(1)
+        lift = side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6) * deep[:, None]; y = y + czlowiek.relax(lift, links, np.full(n, .5), 6)
+    return y
 
 
 def tidy(name, x, a, links):
@@ -222,12 +242,11 @@ if __name__ == '__main__':
     if '--kroj' in sys.argv or not os.path.exists(TEMP):
         v, f, wb, a, b, ws = cut_out()
         np.savez(TEMP, v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()})
-    # --wygladz: samo wyrownanie i zapis, z polozen z poprzedniego ukladania
-    jobs = [] if '--wygladz' in sys.argv else [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
+    jobs = [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
     if any([j.wait() for j in jobs]): sys.exit('ukladanie materialu padlo')
     d = np.load(TEMP); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}
     links, all_ = threads(b, len(a))[0], np.full(len(a), .5)
-    laid = {n: tidy(n, np.load(f'{TEMP}.{n}.npy'), a, links) for n in POSES}
+    laid = {n: np.load(f'{TEMP}.{n}.npy') for n in POSES}
     done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, all_, 3) for n in POSES}
     parts = split_up(a, *[done[n] for n in POSES])
     np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})

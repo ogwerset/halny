@@ -39,10 +39,13 @@ test('im blizej granicy, tym dalej, a na samej granicy leci sie na glowe', () =>
   assert.ok(bold.falls <= 0.15 && mad.falls >= 0.7, `${bold.falls} ${mad.falls}`);
 });
 test('klawiatura z ludzkim refleksem pozwala skakac daleko i ustac', () => {
-  const keys = PLAYERS['klawiatura, reakcja 0,2 s'], short = series('mglawy-zleb', keys), big = series(K122, keys), giant = series('koniec-swiata', keys, 12);
+  const keys = PLAYERS['klawiatura, reakcja 0,2 s'], short = series('mglawy-zleb', keys), big = series(K122, keys);
+  // na gigancie ten gracz leci pod sam HS, a tam telemark puszcza kazdemu, wiec laduje na dwie nogi; telemark sprawdza spokojniejszy skok
+  const giant = series('koniec-swiata', { ...keys, type: 'parallel' }, 12), calm = series('koniec-swiata', PLAYERS['klawiatura, ostrozny'], 12);
   assert.ok(short.falls <= 0.05, `K65 ${short.falls}`);
   assert.ok(big.falls <= 0.12 && big.mean > 115, `K122 ${big.falls} ${big.mean}`);
   assert.ok(giant.falls <= 0.2 && giant.mean > 700, `K1000 ${giant.falls} ${giant.mean}`);
+  assert.ok(calm.falls <= 0.1 && calm.mean > 700, `K1000 telemark ${calm.falls} ${calm.mean}`);
 });
 test('szarpanie sterem kosztuje metry, a ze spozniona reakcja nie da sie jechac po krawedzi', () => {
   assert.ok(series(K122, PLAYERS['szarpie sterem']).mean < series(K122, PLAYERS['bezbledny']).mean * 0.93);
