@@ -37,6 +37,8 @@ export function createShade({ hill, masts, look }) {
   };
   return {
     uniforms,
+    /** Tylko ludzie na sniegu. Wolac przed trees, ktore zamyka mape. */
+    people({ list, workers }) { for (const { spot: [x, , z] } of list.slice(0, workers)) { under(x, z, 0.65, 0.7); if (sun) cast(x, z, 1.8, 0.95, 0.9); } },
     trees(spots, kinds, sizes, from) {
       if (sun) for (const u of [0.5]) { // pomost rozbiegu na slupach
         g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = 3.6 * sz; g.beginPath();

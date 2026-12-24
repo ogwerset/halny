@@ -7,7 +7,7 @@ Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (
 
 START
 - Aktualna wersja gry jest na main.
-- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md i raporty 24-29 w docs/raporty/.
+- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md i raporty 18 i 24-29 w docs/raporty/.
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
 MOJE DECYZJE
@@ -25,7 +25,7 @@ KOLEJNOŚĆ
 1. Poprawki z mojej oceny. Jeśli pomiar pokazuje poniżej 60 klatek, płynność idzie pierwsza.
 2. Wybrany styl we wszystkich ekranach: menu, wynik, tabela, ustawienia, pauza, edytor wiatru. Zegary w trakcie skoku tylko tyle, żeby do niego pasowały.
 3. Wybrane odklejki dopracowane.
-4. Kibice (zadanie 18) i to, co zostało z 14, 19, 20 i 22.
+4. To, co zostało z 14, 18, 19, 20 i 22.
 5. Pokaż przed i po, w ruchu. STOP i czekasz na moją ocenę.
 
 ZASADY

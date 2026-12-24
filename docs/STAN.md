@@ -13,6 +13,7 @@
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): salta, beczki i podmuch pod narty. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Osiem skoczni na jednym silniku obrazu** (`src/game/world/night/`), wygląd każdej to opis w `src/game/looks.js`: nocne maszty, słońce, zachód, zorza, morze chmur. Trzy kadry wzorcowe Kruczej Grani pod `?kadr=1..3`. [Raport](raporty/29.md).
+- **Kibice** reagują na skok, do tego flagi, schody i telebim z odległością (`src/game/world/night/people.js`, `crowd.js`, `flags.js`, `screen.js`). [Raport](raporty/18.md).
 - **Śnieg reaguje:** pył, wyrzut przy lądowaniu, bruzdy i kurzawa przy upadku, oddech (`src/game/fx/`).
 - **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`). [Raport](raporty/27.md).
 - **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 i fałdami w stawach. Ruch liczony z fizyki skoku, uginające się narty, falujący materiał, rytuał na belce i reakcje po skoku. [Raport](raporty/12.md), [zmiany](raporty/29.md).
@@ -38,9 +39,8 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - **Menu i belki z wynikami** są jeszcze w starym stylu. Trzy plansze czekają na wybór: [raport 24](raporty/24.md).
 - **Odklejki** to szkice, dopracowanie dopiero po wyborze.
 - **Skoczek z bliska:** gładkie plecy i plastron, chude dłonie, materiał pod udami za mało się wydyma.
-- **Kibice** to proste sylwetki.
 - Na telefonie w pionie karta po skoku zasłania większość skoczka.
-- Brak klimatu zawodów: komentarza, żywych kibiców, podium.
+- Brak klimatu zawodów: komentarza, podium, sędziów i kamerzystów.
 - Tor lotu jest liczony w płaszczyźnie pionowej. Przechył na boki liczy tylko tryb trudny, bocznego wiatru nie ma.
 - Konkursu nie przerywa wiatr, jury tylko obniża belkę.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.

@@ -5,6 +5,7 @@ import { disposeTree } from '../kit.js';
 import { band, batch, canvasTexture, fuse, scanned } from './build.js';
 import { lit } from './lit.js';
 import { STAND } from './people.js';
+import { screenAt } from './screen.js';
 
 const FONT = "'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif", HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
 const BRANDS = [['HALNY', '#e9ecee', '#14304c'], ['REGLE', '#12331f', '#e6ebe4'], ['WIERCH', '#e9ecee', '#a3231b'], ['GRAŃ', '#14304c', '#eef1f3'], ['HALNY', '#e9ecee', '#c25a1c'], [null, '#12331f', '#e6ebe4'], ['REGLE', '#e9ecee', '#1c5a38'], ['WIERCH', '#a3231b', '#f2efe9']];
@@ -47,21 +48,22 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     for (let x = 4; x <= hill.endX; x += 4.5) { const z = s * (ground.slopeHalfWidth(hill, x) + 0.17), y = on(x, z), tall = x > hill.n * 0.5 && x < hill.flatX + 30; poles.tube([x, y - 0.3, z], [x, up(x) + (tall ? 1.55 : 0.02), z], 0.03, 6); if (!tall) continue; poles.tube([x, y, z + s * 1.1], [x, up(x) + 0.4, z], 0.022, 5); }
   }
 
-  object.add(fuse(boards), fuse(caps), fuse(nets));
+  object.add(fuse(boards), fuse(nets));
 
   // --- tablice odleglosci ---
   const plates = [];
   const plate = (text, back, ink, x, w) => plates.push({ text, back, ink, x, w });
-  const hang = ({ x, w }, k, list) => [-1, 1].map((s) => {
+  // kazda tablica ma dwie strony, zeby z tylu napis nie byl lustrzany
+  const hang = ({ x, w }, k, list) => [-1, 1].flatMap((s) => [0, 1].map((back) => {
     const z = s * (ground.slopeHalfWidth(hill, x) + 0.45), y = hill.surface(x) + HEIGHT + 0.25 + w / 4, o = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), face), uv = o.geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, (list.length - 1 - k + uv.getY(i)) / list.length);
-    o.position.set(x, y, z); o.rotation.y = s < 0 ? -0.6 : -2.54;
-    poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
+    o.rotation.y = (s < 0 ? -0.6 : -2.54) + back * Math.PI; o.position.set(x + Math.sin(o.rotation.y) * 0.012, y, z + Math.cos(o.rotation.y) * 0.012);
+    if (!back) poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
     return o;
-  });
+  }));
   for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
   plate('K', '#a3231b', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#12603a', '#f4f4f2', hill.xAt(hill.HS), 1.7);
-  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6, side: THREE.DoubleSide }), masts);
+  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts);
   object.add(fuse(plates.flatMap(hang)));
 
   // --- wieza sedziowska i trybuny ---
@@ -75,10 +77,21 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     clad.box([st.length + 1.2, STAND.base + 0.9, 0.12], st.x, st.y + (STAND.base + 0.9) / 2, st.z + s * 0.4).box([st.length + 1.2, STAND.rows * STAND.rise + 2.2, 0.14], st.x, st.y + (STAND.rows * STAND.rise + 2.2) / 2, st.z + s * (1.4 + STAND.rows * STAND.depth));
     for (const e of [-1, 1]) for (let r = 0; r < STAND.rows; r += 1) clad.box([0.12, STAND.base + r * STAND.rise, STAND.depth], st.x + e * (st.length / 2 + 0.6), st.y + (STAND.base + r * STAND.rise) / 2, st.z + s * (1 + r * STAND.depth));
   }
+  // schody: polstopnie z betonu i porecz posrodku
+  for (const st of anchors.stands) for (let s = Math.sign(st.z), d = 0; d < st.length; d += STAND.aisle) {
+    const x = st.x - st.length / 2 + d, at = (r) => [st.y + STAND.base + r * STAND.rise, st.z + s * (1 + r * STAND.depth)];
+    for (let r = 0; r < STAND.rows; r++) { const [y, z] = at(r); base.box([STAND.gap, 0.05, STAND.depth], x, y + 0.02, z); if (r < STAND.rows - 1) base.box([STAND.gap, STAND.rise / 2, STAND.depth * 0.45], x, y + STAND.rise / 4, z + s * STAND.depth * 0.27); }
+    for (let r = 1; r < STAND.rows; r += 3) { const [y, z] = at(r); poles.tube([x, y, z], [x, y + 0.95, z], 0.025, 4); }
+    { const [y, z] = at(1), [Y, Z] = at(STAND.rows - 1); poles.tube([x, y + 0.95, z], [x, Y + 0.95, Z], 0.025, 4); }
+  }
+  // stelaz telebimu
+  { const t = screenAt(hill, ground), c = Math.cos(t.yaw), k = Math.sin(t.yaw), put = (along, back) => [t.x + along * c + back * k, t.z - along * k + back * c], top = t.y + t.up + t.high;
+    { const [x, z] = put(0, 0); clad.box([t.wide + 0.5, t.high + 0.5, 0.28], x, top - t.high / 2, z, 0, t.yaw); }
+    for (const e of [-0.42, 0.42]) { const [x, z] = put(e * t.wide, -0.45), [X, Z] = put(e * t.wide, -3.2); poles.tube([x, t.y - 0.6, z], [x, top, z], 0.12, 8).tube([X, t.y - 0.6, Z], [x, top - 0.8, z], 0.08, 8).tube([X, t.y + 0.2, Z], [x, t.y + 2.4, z], 0.05, 6); } }
   // podest trenerow przy progu
   { const { x, y, z } = anchors.coach; walls.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const k of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + k], [x + e, y + 4.3, z + k], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
   const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(...look.window), toneMapped: false });
-  object.add(walls.mesh(wood), glass.mesh(pane), base.mesh(concrete), roof.mesh(white), clad.mesh(tin));
+  object.add(walls.mesh(wood), glass.mesh(pane), base.mesh(concrete), fuse([...caps, roof.mesh(white)]), clad.mesh(tin));
 
   // --- rekawy wiatrowe ---
   const socks = [], sock = new THREE.Object3D(), cloth = lit(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(4, 64, (g) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#eceff1' : '#c8391f'; g.fillRect(0, i * 11, 4, 11); } }) }), masts), cone = new THREE.CylinderGeometry(0.12, 0.27, 1.9, 12, 1, true).rotateZ(-Math.PI / 2).translate(0.95, 0, 0);

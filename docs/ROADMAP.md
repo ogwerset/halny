@@ -6,19 +6,19 @@ Stan na 23.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (2
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
-- **W grze, czekają na ocenę Adama:** [27](raporty/27.md) płynność, [24](raporty/24.md) poprawki, [25](raporty/25.md) lot i zderzenia, [28](raporty/28.md) sterowanie i tryby, [29](raporty/29.md) wygląd skoczka i wszystkich skoczni.
+- **W grze, czekają na ocenę Adama:** [27](raporty/27.md) płynność, [24](raporty/24.md) poprawki, [25](raporty/25.md) lot i zderzenia, [28](raporty/28.md) sterowanie i tryby, [29](raporty/29.md) wygląd skoczka i wszystkich skoczni, [18](raporty/18.md) kibice i stadion.
 - **Czekają na wybór Adama:** styl menu i belek (trzy plansze w [raporcie 24](raporty/24.md)), odklejki (osiem szkiców w [raporcie 26](raporty/26.md)).
 - **Zrobione przy okazji w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 22 (dźwięk), 50-52 (wygląd pozostałych skoczni). Przed startem każdego z nich sprawdź, co z promptu jeszcze zostało.
-- **Nie zaczęte:** 18, 23, 41-44, 60-62.
+- **Nie zaczęte:** 23, 41-44, 60-62.
 
-**Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstają: szablonowe menu i belki, kibice jak pionki i brak klimatu zawodów. Płynność na prawdziwym komputerze jest dalej niewiadomą.
+**Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstają: szablonowe menu i belki oraz brak klimatu zawodów poza trybunami. Płynność na prawdziwym komputerze jest dalej niewiadomą.
 
 ## Następny krok: ocena Adama, potem reszta Kruczej Grani
 
 1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień.
 2. **Dwa wybory:** plansza A, B albo C i odklejki do dopracowania.
 3. **Wdrożenie wybranego stylu** w menu, belkach, ustawieniach i edytorze wiatru.
-4. **Reszta Kruczej Grani:** 18 (kibice), resztki 14, 19, 20 i 22, odbiór w 23.
+4. **Reszta Kruczej Grani:** resztki 14, 19, 20 i 22, odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -153,7 +153,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynny skok bez przeskoków póz, wejście gracza widać w ciele
 - **Sprawdzenie:** `npm test`, `npm run shots` przed i po. Krótki film całego skoku z boku i z tyłu, w normalnym i zwolnionym tempie. Porównanie z opisem faz w KIERUNEK.md, punkt po punkcie.
 
-**[18. Stadion i kibice](zadania/18-stadion-i-kibice.md)**
+**[18. Stadion i kibice](zadania/18-stadion-i-kibice.md)** - w grze, czeka na ocenę: [raport](raporty/18.md)
 
 - **Cel:** Zapełnić skocznię ludźmi i ruchem, żeby lądowanie było wejściem na stadion, a nie na pusty śnieg.
 - **Pliki:** `src/game/world/stadium.js`, `src/game/world/crowd.js`, `tools/blender/kibic.py`, `public/assets/kibice/`, `public/assets/stadion/`

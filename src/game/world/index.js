@@ -11,15 +11,16 @@ import { createNightSnow } from './night/snow.js';
 import { createNightInrun } from './night/inrun.js';
 import { createNightArena } from './night/arena.js';
 import { createNightForest } from './night/forest.js';
-import { createNightPeople } from './night/people.js';
+import { createNightPeople, placePeople } from './night/people.js';
+import { createNightScreen } from './night/screen.js';
 import { createNightMountains } from './night/mountains.js';
 import { lit } from './night/lit.js';
 
 /**
- * Las, publicznosc i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
+ * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
  * Trzecia liczba to kolejnosc rysowania: najpierw to, co zaslania. Snieg pod lasem i niebo za gorami nie licza wtedy pikseli, ktorych nie widac.
  */
-const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightMountains, 'góry', 3]];
+const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3]];
 const FIRST = -5; // skoczek
 function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = place; }); }
 
@@ -27,7 +28,7 @@ function order(root, place) { root.traverse((o) => { if (o.material && ![o.mater
 export function createWorld(hill, look, assets, quality = 'high') {
   const scene = new THREE.Scene(), anchors = createAnchors(hill, look), ctx = { hill, look, assets, anchors, ground, rng: createRng(hill.K * 7919), quality, scene };
   ctx.masts = look.masts ? createMasts(ctx) : createSun(ctx);
-  ctx.shade = createShade(ctx);
+  ctx.shade = createShade(ctx); ctx.people = placePeople(ctx); ctx.shade.people(ctx.people);
   const parts = PARTS.map(([create, name, place]) => { const p = create(ctx); order(p.object, place); return Object.assign(p, { name }); });
   scene.add(...parts.map((p) => p.object));
   return {

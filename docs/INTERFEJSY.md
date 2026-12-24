@@ -40,7 +40,7 @@ src/game/
             cloth.js (wygląd i ruch materiału)  moods.js (belka i reakcje po skoku)  wild.js (odklejki)
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
-            snow, inrun, arena, forest, sprites, people, sky, mountains
+            snow, inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
