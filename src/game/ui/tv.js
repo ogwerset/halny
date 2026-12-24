@@ -1,4 +1,4 @@
-// Zegary: grafika transmisji nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
+// Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { CLUBS } from '../clubs.js';
 import { $, esc, num, signed } from './dom.js';
 import { createWindArrow } from './wind-arrow.js';
@@ -9,12 +9,11 @@ const JUDGES = 'ABCDE';
 const READ = 0.25; // s miedzy odczytami liczby, zeby cyfry nie migotaly
 const UPDRAFT = 0.5; // m/s wiatru w pionie, od ktorego go pokazujemy
 
-/** Znak Halnego: kreska stoku. */
-export const MARK = '<svg class="znak" viewBox="0 0 34 20" aria-hidden="true"><path d="M2 3C13 3 14 15 32 17"/></svg>';
+/** Znak Halnego: dwie kreski stoku, szpiczaste na koncach. */
+export const MARK = '<svg class="znak" viewBox="0 0 36 24" aria-hidden="true"><path d="M1 3C15 3 17 17 35 22C15 21 12 8 1 3Z"/><path d="M9 2C20 3 21 14 35 18C20 16 18 6 9 2Z"/></svg>';
 /** Skrot i barwy klubu obok siebie. */
 export const club = (name) => { const c = CLUBS[name]; return `<span class="klub"><b>${name.slice(0, 3).toUpperCase()}</b><i style="--g:${c.suit};--d:${c.trim}"></i></span>`; };
 
-/** Profil skoczni w polu 100 x 62: rozbieg wypelniony, zeskok sama kreska. */
 /** Profil skoczni od belki do konca zeskoku w polu 100 x 62, y w dol. tower: ile punktow to najazd. */
 export function hillPoints(hill) {
   const from = hill.inrunAt(hill.baseInrun), to = hill.n * 1.35, points = [], low = hill.surface(to);
@@ -26,7 +25,7 @@ export function hillPoints(hill) {
 }
 export function hillProfile(hill) {
   const all = hillPoints(hill), text = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
-  return { line: `M${text(all)}`, tower: `M${text(all.slice(0, all.tower))}V62H0Z` };
+  return { line: `M${text(all)}`, mass: `M${text(all)}V62H0Z` };
 }
 
 export function createTv(root) {
@@ -38,15 +37,15 @@ export function createTv(root) {
     if (shownHill === hill) return;
     shownHill = hill;
     const p = hillProfile(hill);
-    root.innerHTML = `<div class="wiatr" role="img"><div class="pole"><svg class="profil" viewBox="-3 -3 106 68" preserveAspectRatio="none"><path class="wieza" d="${p.tower}"/><path class="stok" d="${p.line}"/></svg><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-10 -2.3H1V-6.5L10 0L1 6.5V2.3H-10Z"/></svg></div><b class="ile"></b><b class="pion" hidden></b></div>
-      <div class="predkosc"><b class="nazwa">HALNY</b><b class="ile"></b><b class="nad" hidden></b></div>
+    root.innerHTML = `<div class="wiatr" role="img"><div class="pole"><svg class="profil" viewBox="0 0 100 62" preserveAspectRatio="none"><defs><linearGradient id="srebro" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fdfdff"/><stop offset=".5" stop-color="#ccd2dd"/><stop offset="1" stop-color="#8e99ad"/></linearGradient></defs><path fill="url(#srebro)" d="${p.mass}"/><path class="kontur" d="${p.line}"/></svg><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-8 -3.6H0V-8.6L10 0L0 8.6V3.6H-8Z"/></svg><b class="ile"></b></div><b class="pion" hidden></b><b class="klocek"></b></div>
+      <div class="predkosc"><b class="klocek">Halny</b><b class="ile"></b><b class="nad" hidden></b></div>
       <ol class="noty"></ol><div class="tvbar"><div class="belka"></div><div class="panel"></div></div>`;
   }
   /** Rozjezdza belke na dole. right: prawa polowa dolnego pasa */
   function bar(left, right) {
-    $('.belka', root).innerHTML = `<div class="gora">${MARK}${who.entry.bib ? `<b class="numer">${who.entry.bib}</b>` : ''}<span class="nazwisko">${esc(who.entry.name)}</span>${club(who.entry.club)}</div><div class="dol"><span>${left}</span><span>${right}</span></div>`;
+    $('.belka', root).innerHTML = `<div class="gora">${MARK}<b class="numer">${who.entry.bib ?? ''}</b><span class="nazwisko">${esc(who.entry.name)}</span>${club(who.entry.club)}</div><div class="dol"><span>${left}</span><span>${right}</span></div>`;
   }
-  const panel = (top, bottom) => { $('.panel', root).innerHTML = top ? `<div class="gora">${top}</div><div class="dol">${bottom}</div>` : ''; };
+  const panel = (top, bottom, red = '') => { $('.panel', root).innerHTML = top ? `<div class="gora">${top}</div><div class="dol ${red}">${bottom}</div>` : ''; };
   const pair = (name, value) => `${name} <b>${value}</b>`;
   /** Odslania kolejne kroki po skoku: 1 odleglosc, 2 noty, 3 miejsce. */
   function show(n) {
@@ -54,17 +53,17 @@ export function createTv(root) {
     set('schowana', false);
     bar(`<b class="duza">${num(r.distance)} m</b>`, r.fall || who.fallen ? 'Upadek' : info.record ? 'Nowy rekord' : info.round === 2 && n > 2 ? pair('Nota za skok', num(r.total)) : '');
     $('.noty', root).innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}"><span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
-    if (n > 2) panel(`<strong>${info.place ? `${info.place}.` : 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>${r.trickPts ? `<span>${pair('Figury', signed(r.trickPts))}</span>` : ''}`); else panel('');
+    if (n > 2) panel(`<strong>${info.place || 'Nota'}</strong><b class="suma">${num(info.total)}</b>`, `<span>${pair('Wiatr', signed(r.windPts))}</span><span>${pair('Belka', signed(r.gatePts))}</span>${r.trickPts ? `<span>${pair('Figury', signed(r.trickPts))}</span>` : ''}`); else panel('');
   }
   return {
     /** info: { hill, round (brak w treningu), gate, goal, first, best, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       frame(info.hill);
       who = { entry, info, r: null, fallen: false }; step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
-      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = '';
+      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = ''; $('.wiatr .klocek', root).textContent = info.wild ? 'Chory wiatr' : 'Halny';
       const { goal, first, best, round, gate } = info;
       bar(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? 'Otwiera serię' : best ? pair('Rekord', `${num(best)} m`) : 'Jeszcze bez rekordu', `${round ? `${round}. seria` : 'Trening'}, belka <b>${gate}</b>`);
-      if (first) panel(`<span class="nazwisko">Prowadzi</span><b class="suma">${num(first.total)}</b>`, `<span>${esc(first.name)}</span>${club(first.club)}`); else panel('');
+      if (first) panel(`<span class="nazwisko">Prowadzi</span><b class="suma">${num(first.total)}</b>`, `<span>${esc(first.name)}</span>${club(first.club)}`, 'prowadzi'); else panel('');
     },
     event(e) {
       if (!who || root.hidden) return;

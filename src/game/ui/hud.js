@@ -44,11 +44,11 @@ export function createHud(root) {
     if (Math.abs(f.balance) > WARN) return save(f);
     return f.balance > -0.66 ? (onTouch ? 'Palec w górę: dalej' : `${key('↑')} dalej`) : '';
   }
-  const say = (html) => { if (html !== shown) { shown = html; const el = $('#h-hint'); el.innerHTML = html; el.hidden = !html; } };
+  const say = (html) => { if (html !== shown) { shown = html; const el = $('#h-hint'); el.innerHTML = html && `<i class="lampa"></i><span>${html}</span>`; el.hidden = !html; } };
   return {
     init({ hints: showHints, touch, act, wild: sick = false, training: alone = false, watching: rival = false, pro: hard = false, arcade: loose = false, hs: size = Infinity }) {
       root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; shown = null;
-      root.innerHTML = `${wild ? '<em class="wild">Chory wiatr</em>' : ''}<div class="hint" id="h-hint" hidden></div>
+      root.innerHTML = `<div class="hint" id="h-hint" hidden></div>
         <div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><i class="gora"></i><i class="dol"></i></div><div class="pin"></div><span>przód</span><span>tył</span></div>
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}

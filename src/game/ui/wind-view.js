@@ -1,14 +1,15 @@
 // Obraz edytora wiatru: przekroj skoczni, wiatr plynacy w powietrzu, piec masztow do ustawiania, kominy i lot dobrego skoczka.
+// Rysuje go jak telegazeta: wszystko poza napisami powstaje na malym plotnie, gdzie jeden piksel to klocek (pol znaku na jedna trzecia wiersza), i zostaje w nim osiem kolorow.
 import { chooseGate, createPilot, settled } from '../../core/pilot.js';
 import { createCustomWind, createWind } from '../../core/wind.js';
 import { step } from '../../core/physics.js';
 import { signed } from './dom.js';
 
-const SKY = [36, 78, 130], STORM = [58, 47, 112], SNOW = '#e8eef1', INK = '#16191d', QUIET = '#52616c';
-const FOR = '#5fe39a', AGAINST = '#ff7a68', STILL = '#cfdceb', PICKED = '#ff6a3d'; // pod narty i w gore, w plecy i w dol, bez wiatru, zaznaczenie
+const SNOW = '#0ff', EDGE = '#fff', FOR = '#0f0', AGAINST = '#f00', STILL = '#fff', PICKED = '#ff0'; // skocznia, jej krawedz, pod narty i w gore, w plecy i w dol, bez wiatru, zaznaczenie
+const CELL = [0.2, 0.862 / 3], WIDE = 1.39; // klocek w em; o tyle strona telegazety jest rozciagnieta w poziomie
 const PATH_DELAY = 200; // ms od ostatniej zmiany do przeliczenia lotu
 const SEED = 7;
-const FLAKES = 240, TAIL = 0.34, STEPS = 7; // platki, ile s drogi ciagna za soba i z ilu kawalkow jest ten slad
+const FLAKES = 120, TAIL = 0.3, STEPS = 4; // platki, ile s drogi ciagna za soba i z ilu kawalkow jest ten slad
 const STRETCH = 1.45, SQUASH = 1.25; // o ile wolno rozciagnac przekroj w poziomie i w pionie, zeby wypelnil miejsce
 const LEFT = 20; // m przed progiem na lewym brzegu, na gigantach wiecej
 const PER_MS = 1.15; // o ile em wydluza strzalke kazdy m/s
@@ -32,9 +33,9 @@ export function flyPath(hill, wind, arcade = false) {
  * on: path(jump), mast(i, v): przeciagniety maszt, pick(i) i move(i, at): zaznaczony i przesuniety komin
  */
 export function createWindView(canvas, hill, model, masts, on) {
-  const k = canvas.getContext('2d'), end = hill.xAt(hill.HS), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let raf = 0, timer = 0, path = null, flown = 0, drag = null, last = performance.now(), storm = +model.wind.wild.on, box = null, W = 0, H = 0, em = 16, air = blowing(hill, model.wind), hovered = '';
-  let perX = 1, perY = 1, X = (x) => x, Y = (y) => y, unX = (px) => px, unY = (py) => py;
+  const face = canvas.getContext('2d'), low = document.createElement('canvas'), k = low.getContext('2d', { willReadFrequently: true }), words = [], end = hill.xAt(hill.HS), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let raf = 0, timer = 0, path = null, flown = 0, drag = null, last = performance.now(), box = null, W = 0, H = 0, em = 16, air = blowing(hill, model.wind), hovered = '';
+  let cell = [4, 6], perX = 1, perY = 1, X = (x) => x, Y = (y) => y, unX = (px) => px, unY = (py) => py;
   const flakes = Array.from({ length: FLAKES }, () => ({ x: 0, y: 0, age: 1, life: 0, tail: [] })), handles = [];
   const recount = () => { air = blowing(hill, model.wind); clearTimeout(timer); timer = setTimeout(() => { path = flyPath(hill, model.wind, model.arcade); flown = 0; on.path(path.jump); if (still) settle(); }, PATH_DELAY); };
   const spots = () => (model.wind.on && model.wind.wild.on ? model.wind.wild.spots : []);
@@ -67,75 +68,68 @@ export function createWindView(canvas, hill, model, masts, on) {
   }
   const settle = () => { for (const f of flakes) { born(f); f.life = 99; for (let i = 0; i < 24; i++) drift(f, 1 / 60, 1); } };
   function drawAir() {
-    const lines = new Map(), dots = new Path2D();
+    const lines = { [FOR]: new Path2D(), [AGAINST]: new Path2D() }; k.fillStyle = STILL;
     for (const f of flakes) {
       if (f.tail.length < 2) continue;
-      if (f.v < 0.15) { const x = X(f.x), y = Y(f.y); dots.moveTo(x + 1.6, y); dots.arc(x, y, 1.6, 0, 7); continue; }
-      const color = f.sign >= 0 ? FOR : AGAINST, fade = Math.min(1, f.age * 4, (f.life - f.age) * 3), n = f.tail.length / 2;
-      for (let i = 0; i < n; i++) {
-        const [bx, by] = i + 1 < n ? [f.tail[i * 2 + 2], f.tail[i * 2 + 3]] : [f.x, f.y], alpha = Math.ceil(((i + 1) / n) * fade * 4) / 4;
-        if (alpha <= 0) continue;
-        const id = `${color}${alpha}`; if (!lines.has(id)) lines.set(id, [color, alpha, new Path2D()]);
-        const p = lines.get(id)[2]; p.moveTo(X(f.tail[i * 2]), Y(f.tail[i * 2 + 1])); p.lineTo(X(bx), Y(by));
-      }
+      if (f.v < 0.15) { k.fillRect(X(f.x), Y(f.y), cell[0], cell[1]); continue; }
+      const p = lines[f.sign >= 0 ? FOR : AGAINST]; p.moveTo(X(f.tail[0]), Y(f.tail[1])); for (let i = 2; i < f.tail.length; i += 2) p.lineTo(X(f.tail[i]), Y(f.tail[i + 1])); p.lineTo(X(f.x), Y(f.y));
     }
-    k.lineCap = 'round'; k.lineWidth = Math.max(1.5, em * 0.11);
-    for (const [color, alpha, p] of lines.values()) { k.globalAlpha = alpha * 0.8; k.strokeStyle = color; k.stroke(p); }
-    k.globalAlpha = 0.7; k.fillStyle = STILL; k.fill(dots); k.globalAlpha = 1;
+    k.lineCap = 'butt'; k.lineWidth = cell[1] * 0.95; for (const color in lines) { k.strokeStyle = color; k.stroke(lines[color]); }
   }
 
   // --- rysunek ---
-  /** Ta sama strzalka co w oprawie TV. dx, dy: kierunek na ekranie, len: dlugosc w px */
+  /** Strzalka z klockow. dx, dy: kierunek na ekranie, len: dlugosc w px */
   function arrow(x, y, dx, dy, len, fat, color) {
     k.save(); k.transform(dx, dy, -dy, dx, x, y); k.fillStyle = color;
     const head = Math.min(len * 0.6, fat * 1.5), neck = len - head;
-    k.beginPath(); k.moveTo(0, -fat * 0.36); k.lineTo(neck, -fat * 0.36); k.lineTo(neck, -fat); k.lineTo(len, 0); k.lineTo(neck, fat); k.lineTo(neck, fat * 0.36); k.lineTo(0, fat * 0.36); k.closePath(); k.fill(); k.restore();
+    k.beginPath(); k.moveTo(0, -fat * 0.36); k.lineTo(neck, -fat * 0.36); k.lineTo(neck, -fat); k.lineTo(len, 0); k.lineTo(neck, fat); k.lineTo(neck, fat * 0.36); k.lineTo(0, fat * 0.36); k.closePath(); k.strokeStyle = '#000'; k.lineWidth = cell[1] * 2.4; k.stroke(); k.fill(); k.restore(); // czarny brzeg odcina strzalke od smug wiatru
   }
-  function label(text, x, y, size, color, weight = 700, align = 'center') { k.font = `${weight} ${em * size}px 'Halny Pismo','Arial Narrow',sans-serif`; k.textAlign = align; k.textBaseline = 'alphabetic'; k.fillStyle = color; k.fillText(text, x, y); }
+  /** Strzalka masztu, prosto z klockow i zawsze pozioma: obrocona i mala zamienia sie w kleks. x, y: srodek, way: 1 w prawo, n: dlugosc trzonu w klockach */
+  function flag(x, y, way, n, color) {
+    const [w, h] = cell, col = Math.round(x / w) + way * Math.round((n + 4) / 2), row = Math.round(y / h);
+    for (const [edge, paint] of [[1, '#000'], [0, color]]) { k.fillStyle = paint; for (let i = -edge; i < n + 4 + edge; i++) { const tall = (i < 0 ? 0 : i < 4 ? i : 1) + edge; k.fillRect((col - way * i - (way < 0 ? 0 : 1)) * w, (row - tall) * h, w, (tall * 2 + 1) * h); } }
+  }
+  /** Napis w siatce znakow; trafia na duze plotno dopiero po klockach, wiec zostaje ostry. */
+  const label = (text, x, y, color, back = null) => words.push([text, x, y, color, back]);
 
   function drawSpots() {
     spots().forEach((s, i) => {
-      const x = s.at * end, a = X(x - s.width * 1.5), b = X(x + s.width * 1.5), ground = Y(hill.surface(x)), roof = Math.max(-10, Y(hill.surface(x) + s.reach)), up = s.power >= 0, g = k.createLinearGradient(a, 0, b, 0), c = up ? '95,227,154' : '255,122,104', force = 0.1 + 0.3 * Math.abs(s.power) / 30;
-      for (let n = 0; n <= 6; n++) { const u = n / 6; g.addColorStop(u, `rgba(${c},${(force * Math.exp(-(((u - 0.5) * 3) ** 2))).toFixed(3)})`); }
-      k.fillStyle = g; k.fillRect(a, roof, b - a, H - roof);
-      const len = em * (1.6 + Math.abs(s.power) * 0.09), mid = Math.max(em * 2, Math.min(ground - len * 0.9, (roof + ground) / 2)), way = up ? -1 : 1;
-      arrow(X(x), mid - way * len / 2, 0, way, len, em * 0.95, up ? FOR : AGAINST);
-      if (i === model.selected) { k.strokeStyle = '#fff'; k.lineWidth = 1.5; k.setLineDash([5, 5]); k.beginPath(); k.moveTo(X(x), Math.max(0, roof)); k.lineTo(X(x), mid - len * 0.75); k.moveTo(X(x), mid + len * 0.75); k.lineTo(X(x), ground); k.stroke(); k.setLineDash([]); }
-      label(`${i + 1}`, X(x) + em * 1.5, mid + em * 0.35, 1.1, '#fff');
+      const x = s.at * end, a = X(x - s.width), b = X(x + s.width), ground = Y(hill.surface(x)), roof = Math.max(-10, Y(hill.surface(x) + s.reach)), up = s.power >= 0, thin = Math.abs(s.power) > 18 ? 3 : 4; k.fillStyle = up ? FOR : AGAINST;
+      for (let n = Math.floor(a / cell[0]); n * cell[0] < b; n++) for (let m = Math.max(0, Math.floor(roof / cell[1])); m * cell[1] < H; m++) if ((n + m * 2) % thin === 0) k.fillRect(n * cell[0], m * cell[1], cell[0], cell[1]);
+      const len = em * (2 + Math.abs(s.power) * 0.09), mid = Math.max(em * 2, Math.min(ground - len * 0.9, (roof + ground) / 2)), way = up ? -1 : 1;
+      k.fillStyle = '#000'; k.fillRect(X(x) - em * 1.2, mid - len * 0.62, em * 2.4, len * 1.24); arrow(X(x), mid - way * len / 2, 0, way, len, em * 0.95, i === model.selected ? PICKED : up ? FOR : AGAINST);
+      label(`${i + 1}`, X(x) + em * 1.45, mid, i === model.selected ? PICKED : '#fff', '#000');
     });
   }
   function drawHill() {
-    k.beginPath(); k.moveTo(0, H);
-    for (let px = 0; px <= W; px += 4) k.lineTo(px, Y(hill.floor(unX(px))));
-    k.lineTo(W, Y(hill.floor(unX(W)))); k.lineTo(W, H); k.closePath(); k.fillStyle = SNOW; k.fill();
+    const top = new Path2D(), mass = new Path2D(); mass.moveTo(-em, H + em);
+    for (let px = -em; px <= W + em; px += 4) { const y = Y(hill.floor(unX(px))); top[px === -em ? 'moveTo' : 'lineTo'](px, y); mass.lineTo(px, y); }
+    mass.lineTo(W + em, H + em); mass.closePath(); k.fillStyle = SNOW; k.fill(mass); k.strokeStyle = EDGE; k.lineWidth = cell[1] * 2; k.stroke(top);
   }
   function drawPath(dt) {
     if (!path) return;
-    const { points, jump } = path; k.strokeStyle = '#fff'; k.lineWidth = Math.max(1.5, em * 0.1); k.globalAlpha = 0.55; k.beginPath();
-    points.forEach(([x, y], i) => k[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); k.stroke(); k.globalAlpha = 1;
+    const { points, jump } = path; let dot = -Infinity; k.fillStyle = '#fff'; for (const [x, y] of points) if (X(x) - dot > cell[0] * 3.5) { dot = X(x); k.fillRect(Math.floor(dot / cell[0]) * cell[0], Math.floor(Y(y) / cell[1]) * cell[1], cell[0], cell[1]); }
     // maly skoczek leci w kolko tak dlugo, jak trwa ten lot
     const lasts = points.length * 0.05; flown = still ? lasts * 0.45 : (flown + dt) % (lasts + 1.2);
     const at = Math.min(points.length - 1.001, flown / 0.05), i = Math.floor(at), u = at - i, [ax, ay] = points[i], [bx, by] = points[i + 1], x = X(ax + (bx - ax) * u), y = Y(ay + (by - ay) * u);
     const a = Math.atan2(Y(by) - Y(ay), X(bx) - X(ax)), down = at > points.length - 1.1 && jump.fall;
-    k.save(); k.translate(x, y); k.rotate(down ? a + 0.9 : a - 0.12); k.lineCap = 'round'; k.strokeStyle = '#fff';
-    k.lineWidth = em * 0.13; k.beginPath(); k.moveTo(-em * 0.95, 0); k.lineTo(em * 1.15, -em * 0.1); k.stroke();
-    k.lineWidth = em * 0.27; k.beginPath(); k.moveTo(-em * 0.15, -em * 0.12); k.lineTo(em * 0.62, -em * 0.55); k.stroke();
-    k.fillStyle = '#fff'; k.beginPath(); k.arc(em * 0.86, -em * 0.7, em * 0.2, 0, 7); k.fill(); k.restore();
-    const [ex, ey] = points.at(-1); k.fillStyle = jump.fall ? AGAINST : '#fff'; k.beginPath(); k.arc(X(ex), Y(ey), em * 0.26, 0, 7); k.fill();
+    k.save(); k.translate(x, y); k.rotate(down ? a + 0.9 : a - 0.12); k.lineCap = 'butt'; k.strokeStyle = PICKED;
+    k.lineWidth = cell[1] * 1.1; k.beginPath(); k.moveTo(-em * 0.95, 0); k.lineTo(em * 1.15, -em * 0.1); k.stroke();
+    k.strokeStyle = '#fff'; k.lineWidth = cell[1] * 1.6; k.beginPath(); k.moveTo(-em * 0.15, -em * 0.35); k.lineTo(em * 0.62, -em * 0.8); k.stroke(); k.fillStyle = '#fff'; k.fillRect(em * 0.62, -em * 1.2, cell[0] * 2, cell[1] * 1.6); k.restore();
+    const [ex, ey] = points.at(-1); k.fillStyle = jump.fall ? AGAINST : '#fff'; k.fillRect(X(ex) - cell[0], Y(ey) - cell[1], cell[0] * 2, cell[1] * 2);
   }
   function drawMasts(t) {
-    const small = W < em * 45; handles.length = 0;
+    const small = W < em * 26; handles.length = 0;
     masts.forEach((el, i) => {
       const x = Math.max(1.5, (end * i) / (masts.length - 1)), foot = [X(x), Y(hill.surface(x))], a = Math.atan2(Y(hill.surface(x + 1)) - Y(hill.surface(x - 0.4)), X(x + 1) - X(x - 0.4)), dx = -Math.cos(a), dy = -Math.sin(a); // w gore stoku: tam wieje wiatr pod narty
       const v = mean(i), lively = still || !model.wind.on ? 0 : model.wind.gust * 0.16 * Math.sin(t * model.wind.tempo * 2.2 + i), force = Math.abs(v), way = v >= 0 ? 1 : -1, picked = document.activeElement === el;
       const top = foot[1] - em * 3.1, len = em * (0.9 + Math.min(5.2, (force + lively * way * 0.5) * PER_MS)), color = force < 0.05 ? STILL : v > 0 ? FOR : AGAINST;
-      k.strokeStyle = picked ? PICKED : '#fff'; k.lineWidth = em * (picked ? 0.2 : 0.1); k.lineCap = 'butt'; k.beginPath(); k.moveTo(foot[0], foot[1]); k.lineTo(foot[0], top); k.stroke();
-      if (force < 0.05) { k.fillStyle = color; k.beginPath(); k.arc(foot[0], top, em * 0.34, 0, 7); k.fill(); } else arrow(foot[0] - dx * way * len * 0.25, top - dy * way * len * 0.25, dx * way, dy * way, len, em * 0.62, color);
+      k.strokeStyle = picked ? PICKED : '#fff'; k.lineWidth = cell[0] * (picked ? 2.2 : 1.2); k.lineCap = 'butt'; k.beginPath(); k.moveTo(foot[0], foot[1]); k.lineTo(foot[0], top); k.stroke();
+      if (force < 0.05) { k.fillStyle = color; k.fillRect(foot[0] - cell[0] * 1.5, top - cell[1], cell[0] * 3, cell[1] * 2); } else flag(foot[0], top - cell[1] * 3, dx * way < 0 ? -1 : 1, Math.round(len / cell[0] / 2.2), color);
       // tabliczka na sniegu pod masztem
-      const high = small ? 1.5 : 2.7, wide = small ? 3 : 5.2, px = Math.max(em * wide / 2, foot[0]), py = foot[1] + em * 0.55;
-      if (picked) { k.fillStyle = PICKED; k.fillRect(px - em * wide / 2, py, em * wide, em * high); }
-      if (!small) label(el.dataset.name, px, py + em * 1.05, 0.86, picked ? INK : QUIET, 500);
-      label(signed(v), px, py + em * (small ? 1.1 : 2.25), 1.15, INK);
+      const high = small ? 1 : 2, wide = small ? 2.4 : 4.4, px = Math.max(em * wide / 2, Math.min(W - em * wide / 2, foot[0])), py = foot[1] + em * 1.1, back = picked ? PICKED : SNOW;
+      if (!small) label(el.dataset.name, px, py, '#000', back);
+      label(signed(v), px, py + (small ? 0 : em * 0.862), '#000', back);
       handles.push({ x: foot[0], top: top - em * 1.4, low: py + em * high, dx, dy });
       const put = `translate(${Math.round(px - em * 1.5)}px,${Math.round(top)}px)`; if (el.style.transform !== put) el.style.transform = put;
     });
@@ -148,17 +142,27 @@ export function createWindView(canvas, hill, model, masts, on) {
     const r = Math.min(2, devicePixelRatio), dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     em = parseFloat(getComputedStyle(canvas).fontSize);
-    if (canvas.width !== Math.round(W * r) || canvas.height !== Math.round(H * r)) { canvas.width = Math.round(W * r); canvas.height = Math.round(H * r); }
-    k.setTransform(r, 0, 0, r, 0, 0); frame(dt);
-    storm += ((model.wind.on && model.wind.wild.on ? 1 : 0) - storm) * (1 - Math.exp(-6 * dt));
-    k.fillStyle = `rgb(${SKY.map((c, i) => Math.round(c + (STORM[i] - c) * storm)).join(' ')})`; k.fillRect(0, 0, W, H);
+    if (canvas.width !== Math.round(W * r * WIDE) || canvas.height !== Math.round(H * r)) { canvas.width = Math.round(W * r * WIDE); canvas.height = Math.round(H * r); }
+    cell = [em * CELL[0], em * CELL[1]]; const w = Math.ceil(W / cell[0]), h = Math.ceil(H / cell[1]); if (low.width !== w || low.height !== h) { low.width = w; low.height = h; }
+    k.setTransform(1 / cell[0], 0, 0, 1 / cell[1], 0, 0); frame(dt); words.length = 0;
+    k.fillStyle = '#000'; k.fillRect(0, 0, W + em, H + em);
     drawSpots();
     if (!still) for (const f of flakes) drift(f, dt, t);
-    drawAir(); drawPath(dt); drawHill(); drawMasts(t);
+    drawAir(); drawHill(); drawPath(dt); drawMasts(t);
+    // osiem kolorow: kazda skladowa jest wlaczona albo nie
+    const image = k.getImageData(0, 0, w, h), d = image.data; for (let i = 0; i < d.length; i++) d[i] = d[i] > 127 ? 255 : 0;
+    k.putImageData(image, 0, 0);
+    face.setTransform(r * WIDE, 0, 0, r, 0, 0); face.imageSmoothingEnabled = false; face.drawImage(low, 0, 0, w * cell[0], h * cell[1]);
+    face.font = `${em}px 'Halny Telegazeta',monospace`; face.textAlign = 'left'; face.textBaseline = 'middle';
+    for (const [text, x, y, color, back] of words) {
+      const long = text.length * em * 0.4, line = em * 0.862, left = Math.round((x - long / 2) / cell[0]) * cell[0]; // napis stoi w siatce, a jego pole ma po znaku zapasu
+      if (back) { face.fillStyle = back; face.fillRect(left - em * 0.2, y - line / 2, long + em * 0.4, line + 0.5); }
+      face.fillStyle = color; face.fillText(text, left, y + em * 0.03);
+    }
   }
 
   // --- mysz i palec ---
-  const point = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const point = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * (W / b.width), e.clientY - b.top]; };
   const near = ([x, y]) => { let best = -1, least = em * 2.4; handles.forEach((h, i) => { const d = Math.abs(h.x - x); if (d < least && y > h.top && y < h.low) { least = d; best = i; } }); return best; };
   function down(e) {
     const at = point(e), i = near(at);

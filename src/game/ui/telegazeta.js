@@ -1,4 +1,4 @@
-// Strona telegazety: wyglad menu glownego, ustawien i pauzy. Reszta gry ma zwykly interfejs ze style.css.
+// Strona telegazety: wyglad menu glownego, ustawien, pauzy i edytora wiatru. To, co lezy nad skokiem, ma oprawe TV (style.css, tv.css).
 // Wszystko stoi na siatce znakow: szerokosc strony to kolumny, wysokosc to wiersze.
 import { HILLS } from '../../core/hills.js';
 import { hillPoints } from './tv.js';
@@ -32,4 +32,4 @@ export function mosaic(hill) {
   return { size: [COLS, ROWS], edge: tops.map((y, i) => `M${i} ${y}h1v${Math.max(1, (tops[i + 1] ?? y) - y + 1)}h-1z`).join(''), mass: tops.map((y, i) => `M${i} ${y}h1V${ROWS}h-1z`).join('') };
 }
 /** Numery stron: menu 230, tryby po kolei, skocznie jako podstrony. */
-export const PAGES = { menu: 230, settings: 237, pause: 239, sub: (at) => `${at + 1} / ${HILLS.length}` };
+export const PAGES = { menu: 230, wind: 234, settings: 237, pause: 239, sub: (at) => `${at + 1} / ${HILLS.length}` };

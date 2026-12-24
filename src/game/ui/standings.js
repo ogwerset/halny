@@ -9,6 +9,6 @@ export const showStandings = (screen, info, rows, labels, on, cut) => {
   on, on.menu, null, { ArrowLeft: () => scroll(-1), ArrowRight: () => scroll(1) });
   const list = $('.wiersze', screen.root), scroll = (by) => list.scrollBy({ top: by * list.clientHeight / 2 });
   // cale wiersze: nic nie jest uciete w polowie, a gracz stoi na srodku
-  const me = $('tr.me', list), row = me.offsetHeight, fits = Math.floor(list.clientHeight / row);
-  list.style.maxHeight = `${fits * row}px`; list.scrollTop = Math.round(me.offsetTop / row - fits / 2) * row;
+  const me = $('tr.me', list), row = me.getBoundingClientRect().height, fits = Math.floor(list.clientHeight / row);
+  list.style.maxHeight = `${fits * row}px`; list.scrollTop = Math.round(me.offsetTop / row - fits / 2) * row; // polowki pikseli zostaja, inaczej na dole wystawal pasek nastepnego wiersza
 };

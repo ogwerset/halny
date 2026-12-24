@@ -26,10 +26,10 @@ const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejn
 export const showResult = (screen, r, info, on) => {
   const [head, why] = r.fall ? FALLS[r.fall](r) : ['', ''];
   const rows = [['Wybicie', takeoff(r)], ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
-  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}">${info.note || info.wild ? `<p class="stan">${info.wild ? '<em class="wild">Chory wiatr</em> ' : ''}${esc(info.note ?? '')}</p>` : ''}${head ? `<h2>${head}</h2><p>${why}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>
+  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}">${head ? `<h2>${head}</h2><p>${why}</p>` : '<h2>Twój skok</h2>'}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
     <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);
 };
 
 export const showReplayBar = (screen) => {
-  screen.show(`<div class="replaybar gra"><b>Powtórka</b><span>${key('C')} kamera</span><span><span class="para">${key('+')}${key('−')}</span> zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
+  screen.show(`<div class="replaybar gra"><b class="klocek">Powtórka</b><span>${key('C')} kamera</span><span><span class="para">${key('+')}${key('−')}</span> zoom</span><span>${key('Spacja')} tempo</span><span>${key('Esc')} koniec</span></div>`);
 };

@@ -52,6 +52,8 @@ for (const name of Object.keys(WILD_PRESETS)) test(`${name}: co najmniej trzy ro
     if (m.stunt) seen.add(m.stunt);
     if (f.phase !== 'flight') return;
     body.solve(m.pose, f.ski);
+    // cialo sie nie lamie: plecy niesie bark i biodro razem, a na boki przechyla sie caly skoczek z nartami
+    assert.ok(Math.abs(m.pose.twist) < 14 && Math.abs(m.pose.tilt) < 14 && Math.abs(m.pose.skew) < 14 && Math.abs(m.pose.roll) < 14 && Math.abs(m.pose.bend) < 30, `${m.stunt}: skret ${m.pose.twist.toFixed(0)}, przechyl ${m.pose.tilt.toFixed(0)} ${m.pose.roll.toFixed(0)}, skos ${m.pose.skew.toFixed(0)}, zgiecie ${m.pose.bend.toFixed(0)}`);
     for (const l of body.legs) assert.ok(l.angles.knee > 45 && l.angles.knee < 179.5 && l.heel < LIMITS.heel + 1, `${m.stunt} ${f.air.toFixed(2)} s: kolano ${l.angles.knee.toFixed(0)}, pieta ${l.heel.toFixed(0)}`);
     if (f.landing && f.landAge > 0.45) assert.equal(m.stunt, null, `odklejka trwa ${f.landAge.toFixed(2)} s po decyzji o ladowaniu`);
   }, motion);

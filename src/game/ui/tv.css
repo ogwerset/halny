@@ -1,42 +1,53 @@
-/* Zegary: grafika transmisji. Plasko: jednolite kolory, katy proste, zadnych cieni, gradientow, kresek na krawedziach i zaokraglen.
-   Granat, niebieski i dwupietrowe belki naleza tylko do tej warstwy. */
-.zegar { --granat:#2f29a3; --niebieski:#3169ab; --ciemny:#27528a; --biel:#fff; --blady:#cbd9ec; --halny:#ff6a3d;
-  --brzeg:max(3.6vw, env(safe-area-inset-left), env(safe-area-inset-right)); --gora:max(4.6vh, env(safe-area-inset-top)); --dol:max(3.4vh, env(safe-area-inset-bottom));
-  font:500 clamp(12.5px, min(1.5625vw, 2.78vh), 40px)/1 'Halny Pismo','Arial Narrow',sans-serif; color:var(--biel); font-variant-numeric:tabular-nums; }
+/* Zegary: grafika transmisji z sezonu 2001/02. Fioletowy pas od krawedzi ekranu, pod nim niebieska szyba, przez ktora widac obraz,
+   jasna kreska u gory kazdego okienka, zaokraglony tylko lewy gorny rog i miekki cien pod literami. Kolory i rant sa w style.css (:root),
+   bo z tych samych czesci zrobiony jest caly interfejs nad skokiem. */
+.zegar { --znakw:3.3em; --nrw:2em;
+  --brzeg:max(3.6vw, env(safe-area-inset-left), env(safe-area-inset-right)); --gora:max(4.6vh, env(safe-area-inset-top)); --dol:max(5vh, env(safe-area-inset-bottom));
+  font:500 clamp(13px, min(1.62vw, 2.88vh), 42px)/1 'Halny Pismo','Arial Narrow',sans-serif; color:#fff; text-shadow:var(--cien); font-variant-numeric:tabular-nums; }
 #tv { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
-.zegar b, .zegar strong { font-weight:700; }
-.zegar .gora, .zegar .dol { display:flex; align-items:center; gap:.6em; padding:0 .7em; white-space:nowrap; min-width:0; }
-.zegar .gora { height:2.05em; background:var(--granat); } .zegar .dol { height:1.85em; background:var(--niebieski); justify-content:space-between; }
+.zegar b, .zegar strong { font-weight:500; }
+.zegar .gora, .zegar .dol { display:flex; align-items:center; gap:.7em; height:1.92em; padding:0 .7em; white-space:nowrap; min-width:0; }
+.zegar .gora { background:var(--pas); box-shadow:var(--rant); } .zegar .dol { background:var(--szyba); box-shadow:var(--spod); justify-content:space-between; }
 .zegar .gora > :last-child:not(:first-child) { margin-left:auto; }
-.znak { width:1.9em; height:1.1em; flex:none; } .znak path { fill:none; stroke:var(--halny); stroke-width:4.5; }
-.nazwisko { font-size:1.2em; font-weight:700; overflow:hidden; text-overflow:ellipsis; line-height:1.4; } .numer { font-size:1.2em; }
-.klub { display:inline-flex; align-items:center; gap:.4em; flex:none; } .klub b { font-size:.85em; } .klub i { width:1.5em; height:1em; background:var(--g); border-bottom:.5em solid var(--d); }
+.znak { width:2.1em; height:1.5em; flex:none; } .znak path { fill:var(--halny); } .znak path + path { fill:#e9ecf6; }
+.nazwisko { font-size:1.16em; overflow:hidden; text-overflow:ellipsis; line-height:1.5; } .numer { font-size:1.16em; }
+/* skrot klubu zachodzi na barwy, jak kod kraju na flage */
+.klub { isolation:isolate; display:inline-grid; align-items:end; justify-items:end; flex:none; width:3.1em; height:1.15em; } .klub > * { grid-area:1/1; } .klub b { justify-self:start; font-size:.78em; font-weight:700; letter-spacing:.03em; z-index:1; text-shadow:0 0 .12em #140a5c,0 .08em .16em #140a5c,.05em .05em 0 #140a5c; } .klub i { width:1.75em; height:1.15em; background:linear-gradient(105deg,rgba(255,255,255,.34),rgba(255,255,255,0) 40%,rgba(0,0,30,.22)),linear-gradient(var(--g) 52%,var(--d) 52%); }
 
-.tvbar { position:absolute; left:var(--brzeg); right:var(--brzeg); bottom:var(--dol); display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:.35em; transition:transform .28s ease-out, visibility 0s; }
-.tvbar .belka > .dol { padding-left:3.2em; } .tvbar .duza { font-size:1.45em; } .tvbar strong { font-size:1.45em; } .suma { font-size:1.45em; }
+/* pas na dole: nazwisko od lewej krawedzi ekranu, wynik do prawej */
+.tvbar { position:absolute; left:0; right:0; bottom:var(--dol); display:grid; grid-template-columns:minmax(0,1.95fr) minmax(0,1fr); gap:.18em; transition:transform .28s ease-out, visibility 0s; }
+.tvbar .belka > .gora { display:grid; grid-template-columns:var(--znakw) var(--nrw) minmax(0,1fr) auto; gap:0; padding-left:calc(var(--brzeg) * .55); border-radius:0 .5em 0 0; } .tvbar .numer { text-align:right; padding-right:.5em; }
+.tvbar .belka > .dol { padding-left:calc(var(--brzeg) * .55 + var(--znakw) + var(--nrw)); } .tvbar .panel > .gora { border-radius:.5em 0 0 0; } .tvbar .panel > * { padding-right:calc(var(--brzeg) * .8); }
+.tvbar .panel > .prowadzi { background:var(--czerwien); }
+.tvbar .duza, .tvbar strong, .suma { font-size:1.16em; } .tvbar strong { min-width:1.6em; }
 .schowana .tvbar { transform:translateY(calc(100% + var(--dol))); visibility:hidden; transition:transform .28s ease-in, visibility 0s .28s; }
 
-.wiatr { position:absolute; right:var(--brzeg); top:max(4.6vh, env(safe-area-inset-top)); width:6em; text-align:center; background:var(--granat); }
-.wiatr .pole { position:relative; height:5em; background:var(--niebieski); } .wiatr svg { position:absolute; display:block; overflow:visible; }
-.profil { left:.55em; bottom:.5em; width:4.9em; height:2.9em; } .profil path { vector-effect:non-scaling-stroke; } .profil .stok { fill:none; stroke:#fff; stroke-width:.13em; } .profil .wieza { fill:#6d97c8; }
-.strzalka { left:2.75em; top:.35em; width:2.7em; height:2.7em; } .odwrocony .strzalka { left:.55em; } .odwrocony .profil { transform:scaleX(-1); } .strzalka path { fill:#fff; stroke:var(--ciemny); stroke-width:1.1; paint-order:stroke; } .wiatr[data-way=pod] .strzalka path { fill:#4ff08f; } .wiatr[data-way=plecy] .strzalka path { fill:#ff8a80; }
-.wiatr > b { display:block; padding:.42em 0; } .wiatr .pion { background:#fff; color:var(--granat); }
-.bezwiatru .wiatr { visibility:hidden; }
+/* wiatr: srebrna skocznia za niebieska szyba, strzalka i wartosc w wolnym rogu, pod spodem bialy klocek jak miejsce sponsora */
+.wiatr { position:absolute; left:var(--brzeg); top:var(--gora); width:6.5em; }
+.wiatr .pole { position:relative; height:7.3em; background:var(--szyba); box-shadow:var(--rant); border-radius:.6em 0 0 0; overflow:hidden; } .wiatr svg { position:absolute; display:block; }
+.profil { left:0; bottom:0; width:100%; height:4.5em; } .profil .kontur { fill:none; stroke:#fff; stroke-width:.09em; vector-effect:non-scaling-stroke; }
+.strzalka { right:.4em; top:.25em; width:2.7em; height:2.7em; overflow:visible; filter:drop-shadow(.06em .1em .07em rgba(8,14,60,.7)); } .odwrocony .strzalka { right:auto; left:.35em; } .odwrocony .profil { transform:scaleX(-1); } .strzalka path { fill:#fff; } .wiatr[data-way=pod] .strzalka path { fill:#c4ffd0; } .wiatr[data-way=plecy] .strzalka path { fill:#ffcdc2; }
+.wiatr .ile { position:absolute; right:.4em; top:3em; font-size:1em; white-space:nowrap; } .odwrocony .ile { right:auto; left:.4em; }
+.wiatr .pion { display:block; text-align:center; padding:.4em 0; background:var(--pas); box-shadow:var(--rant); margin-top:.14em; }
+.klocek { display:block; width:max-content; margin:.4em auto 0; background:#fff; color:#c4122e; font-weight:700; letter-spacing:.02em; padding:.22em .5em; line-height:1; text-shadow:none; white-space:nowrap; text-transform:uppercase; }
+.wiatr .klocek { font-size:.98em; } .bezwiatru .wiatr { visibility:hidden; }
 
-.predkosc { position:absolute; right:var(--brzeg); bottom:var(--dol); min-width:8.6em; visibility:hidden; } .wlocie .predkosc { visibility:visible; }
-.predkosc b { display:block; padding:.4em .75em; } .predkosc .nazwa { background:#fff; color:#c23a12; font-size:.85em; } .predkosc .ile { background:var(--granat); font-size:1.3em; padding:.38em .58em; } .predkosc .nad { background:var(--niebieski); font-weight:500; }
+/* predkosc na progu, w dlugim locie odleglosc */
+.predkosc { position:absolute; right:0; bottom:var(--dol); min-width:9.6em; visibility:hidden; } .wlocie .predkosc { visibility:visible; }
+.predkosc b { display:block; padding:.42em calc(var(--brzeg) * .8) .42em 1em; } .predkosc .klocek { margin:0 0 .3em 1em; padding:.22em .5em; font-size:.98em; } .predkosc .ile { background:var(--pas); box-shadow:var(--rant); border-radius:.5em 0 0 0; font-size:1.16em; } .predkosc .nad { background:var(--szyba); box-shadow:var(--spod); }
 
-.noty { position:absolute; right:var(--brzeg); bottom:calc(var(--dol) + 4.6em); margin:0; padding:0; list-style:none; width:6em; }
-.noty li { display:flex; justify-content:space-between; padding:.36em .7em; background:var(--niebieski); } .noty li span { font-weight:700; } .noty .skreslona { background:var(--ciemny); color:var(--blady); } .noty .skreslona b { font-weight:500; }
+/* noty: piec osobnych okienek */
+.noty { position:absolute; right:calc(var(--brzeg) * .8); bottom:calc(var(--dol) + 4.6em); margin:0; padding:0; list-style:none; width:5.6em; display:grid; gap:.1em; }
+.noty li { display:flex; justify-content:space-between; padding:.36em .6em .36em .8em; font-size:1.06em; background:var(--szyba); box-shadow:var(--rant); border-radius:.45em 0 0 0; } .noty .skreslona { color:#c3d6ec; background:var(--szyba-cien); }
 
-/* tabela wynikow: jeden granatowy naglowek i niebieskie wiersze */
-.tabela { position:absolute; left:var(--brzeg); top:max(4.6vh, env(safe-area-inset-top)); bottom:var(--dol); width:min(41em, calc(100% - 2 * var(--brzeg))); display:flex; flex-direction:column; }
-.tabela .gora { flex:none; height:2.5em; } .tabela .gora .nazwisko { font-size:1.3em; }
+/* tabela wynikow: ten sam pas i te same okienka, wiersz po wierszu */
+.tabela { position:absolute; left:var(--brzeg); top:var(--gora); bottom:var(--dol); width:min(39em, 61vw); display:flex; flex-direction:column; gap:.1em; }
+.tabela .gora { flex:none; height:2.3em; border-radius:.6em 0 0 0; } .tabela .gora .nazwisko { font-size:1.25em; }
 .tabela .wiersze { overflow:auto; scrollbar-width:none; min-height:0; }
-.tabela table { border-collapse:collapse; width:100%; font-size:1em; } .tabela tr { background:var(--niebieski); } .tabela tr:nth-child(even) { background:#2b5f9d; }
-.tabela td { padding:0 .55em; height:1.98em; text-align:left; white-space:nowrap; } .tabela td.r { text-align:right; } .tabela td:first-child { width:2.6em; padding-left:.9em; } .tabela td:last-child { width:4.6em; padding-right:.9em; }
-.tabela tr.me { background:#fff; color:var(--granat); } .tabela tr.cut td { box-shadow:inset 0 -.24em var(--granat); }
-.tabela .imie { font-weight:700; width:99%; overflow:hidden; text-overflow:ellipsis; max-width:0; }
+.tabela table { border-collapse:collapse; width:100%; font-size:1em; } .tabela tr { background:var(--szyba-pelna); box-shadow:inset 0 1px 0 rgba(222,236,255,.62); } .tabela tr:nth-child(even) { background:var(--szyba-pelna2); }
+.tabela td { padding:0 .55em; height:1.92em; text-align:left; white-space:nowrap; } .tabela td.r { text-align:right; } .tabela td:first-child { width:2.6em; padding-left:.9em; } .tabela td:last-child { width:4.6em; padding-right:.9em; }
+.tabela tr.me { background:var(--czerwien); } .tabela tr.cut td { box-shadow:inset 0 -.2em #1b0e7d; }
+.tabela .imie { width:99%; overflow:hidden; text-overflow:ellipsis; max-width:0; font-size:1.06em; }
 
-@media (max-width:620px) and (orientation:portrait) { .tvbar { grid-template-columns:1fr; } .noty { bottom:auto; top:var(--gora); } .predkosc { right:auto; left:var(--brzeg); } }
+@media (max-width:620px) and (orientation:portrait) { .tvbar { grid-template-columns:1fr; gap:.1em; } .tvbar .panel:empty { display:none; } .tvbar .panel > .gora { border-radius:0; } .tvbar .panel > * { padding-left:calc(var(--brzeg) * .55 + var(--znakw) + var(--nrw)); } .noty { bottom:auto; top:var(--gora); } .tabela { width:auto; right:var(--brzeg); bottom:calc(var(--dol) + 17.5em); } }
 @media (prefers-reduced-motion:reduce) { .tvbar, .schowana .tvbar { transition:none; } }
