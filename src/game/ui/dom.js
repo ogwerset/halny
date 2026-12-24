@@ -50,8 +50,8 @@ export function createScreen(root) {
     if (keys[e.code]) { e.preventDefault(); keys[e.code](); return; }
     if (!e.code.startsWith('Arrow') || !el || (sideways && ['range', 'text'].includes(el.type))) return;
     e.preventDefault();
-    // data-gora i data-dol: droga ustalona recznie tam, gdzie polozenie na ekranie by zmylilo
-    const by = { ArrowUp: el.dataset.gora, ArrowDown: el.dataset.dol }[e.code], set = by && root.querySelector(by);
+    // data-gora, data-dol i data-prawo: droga ustalona recznie tam, gdzie polozenie na ekranie by zmylilo
+    const by = { ArrowUp: el.dataset.gora, ArrowDown: el.dataset.dol, ArrowRight: el.dataset.prawo }[e.code], set = by && root.querySelector(by);
     if (set) return pick(set);
     const all = items(), rects = all.map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
     pick(all[toward(rects[all.indexOf(el)], rects, e.code)]);

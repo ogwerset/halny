@@ -21,7 +21,7 @@ src/core/
   ski.js          ugięcie nart (w 01 atrapa zwracająca zera)
   fall.js         przebieg upadku (w 01 obecne zachowanie)
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
-  ragdoll.js      ciało przy upadku: 19 punktów z masą, stawy, zderzenia
+  ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia
   pro.js arcade.js   trudne sterowanie i figury
   hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step(), chwianie bez steru
   hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
@@ -86,7 +86,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `load` | nacisk na narty w wielokrotnościach ciężaru |
 | `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
 | `ski` | `{ l: { tip, tail }, r: { tip, tail } }`, ugięcie końców w metrach, plus w górę |
-| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
+| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
 | `u` | odległość do progu na rozbiegu |
 | `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |
 | `front`, `back` | ile miejsca zostało do przewrotu w przód i do zerwania na plecy |
@@ -158,7 +158,7 @@ createJumper(assets, look) -> {
 }
 ```
 
-Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` obraca figurę przy upadku. `folds.js` dokłada fałdy kombinezonu tam, gdzie staw się zgina. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
+Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`, w tym `bank`: przechył całej figury razem z nartami), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` przy upadku ustawia kości wprost z `fall.turns`. `folds.js` dokłada fałdy kombinezonu tam, gdzie staw się zgina. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
 
 Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 

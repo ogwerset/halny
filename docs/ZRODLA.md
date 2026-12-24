@@ -65,6 +65,7 @@ Układ belek opisaliśmy z kadrów tych nagrań. Kadrów nie ma w repo i nic z n
 - [Predazzo 2003](https://www.youtube.com/watch?v=59GuquJEZek) i [tam też](https://www.youtube.com/watch?v=wclSx3gRQgo): wariant z mistrzostw
 - [Trondheim 2003](https://www.youtube.com/watch?v=Rbnilo7LMiY), [Kuusamo 2002](https://www.youtube.com/watch?v=aumcZRlxtdg): prędkość na progu
 - [Oslo 2002](https://www.youtube.com/watch?v=UVdqrBOQPUw): odliczanie, [Małysz 2001](https://www.youtube.com/watch?v=Jiexhpz5WGk): pole wiatru, [Planica 2005](https://www.youtube.com/watch?v=KPFOqctuzK0): sama odległość
+- [Zakopane 20.01.2002](https://www.youtube.com/watch?v=2vr1jMT6kTE) i [drugi zapis](https://www.youtube.com/watch?v=pHihJIGBhAY), [Garmisch-Partenkirchen 1.01.2001](https://www.youtube.com/watch?v=y1Yra9P8W8U): noty A-E w osobnych polach, czerwony pas, [Bischofshofen 6.01.2002](https://www.youtube.com/watch?v=elcK3EnYUWY): pole wiatru. To główny wzór obecnej oprawy
 
 Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych elementów.
 

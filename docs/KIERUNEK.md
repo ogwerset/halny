@@ -114,13 +114,13 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
 - **Dolna belka TV:** nazwisko, klub, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
-- **Dwie osobne warstwy (decyzja Adama):** spójne ze sobą, ale na pierwszy rzut oka różne.
-  - **Zegary** to grafika transmisji: belka zawodnika, prędkość na progu, wiatr, odległość, noty, punkty za wiatr i belkę, miejsce, tabela. Niczego się w nich nie klika.
-  - **Interfejs gry** to wszystko, czym się steruje albo co podpowiada: menu, przyciski po skoku, pauza, ustawienia, edytor wiatru, wskaźnik równowagi, podpowiedzi klawiszy, zoom i przyciski dotykowe.
-  - **Wspólne:** krój pisma, płaskie kolory, siatka i odstępy. **Różne:** kolor i kształt. Granat z niebieskim i dwupiętrowe belki należą tylko do zegarów. Przyciski nigdy nie są doklejone do belki.
-- **Styl zegarów (wybór Adama):** grafika wynikowa z transmisji z lat 2000-2005, opisana z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Górny pas belki granatowy, dolny niebieski, białe pismo. **Płasko:** jednolite kolory, bez gradientów, cieni pod pismem, połysku, jasnych kresek na krawędziach i zaokrągleń. Noty w kolumnie, prędkość w małym polu przy prawej krawędzi, wiatr w kwadracie z profilem skoczni. Własny układ, skrót i barwy klubu zamiast flagi, bez logo i firm. Projekt: [plansza](raporty/21-plansza.jpg), przyjęta przez Adama z uwagą „jeszcze bardziej płaskie”, więc układ bierzemy z niej, a wykończenie z tego opisu. W grze: [raport 21](raporty/21.md).
-- **Styl interfejsu gry (wybór Adama): „Skos”.** Grafitowe pola i przyciski ścięte pod kątem zeskoku, bez zaokrągleń. Pomarańczowe jest tylko to jedno miejsce, w które trafi Enter. Obowiązuje wszędzie poza menu.
-- **Menu (wybór Adama 24.12.2026): telegazeta, tylko tu.** Menu główne, ustawienia i pauza: siatka znaków, osiem kolorów, numery stron, żółty pas na zaznaczeniu. Skocznia dalej stoi na całym ekranie, ← → ją zmienia. [Raport 24](raporty/24.md). Bez nazwy i znaku prawdziwej stacji.
+- **Dwie epokowe warstwy (decyzje Adama z 24.12.2026):** cała gra wygląda jak telewizor z sezonu 2001/02.
+  - **Nad skokiem: grafika transmisji FIS 2001/02.** Belka zawodnika, wiatr, prędkość na progu, odległość, noty, tabela, a w tym samym stylu podpowiedzi, wskaźnik równowagi, karta po skoku, przyciski, powtórka, zoom i dotyk.
+  - **Strony otwierane z menu: telegazeta.** Menu główne, ustawienia, pauza i edytor wiatru. Nic z telegazety nie pojawia się w trakcie skoku.
+  - **Wspólne:** żółty to zawsze to jedno miejsce, w które trafi Enter. W zegary się nie klika, przyciski nigdy nie są doklejone do belki.
+- **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Fioletowy pas u góry, pod nim niebieskie szkło z gradientem, jasna kreska na górnej krawędzi, cień pod pismem, czerwony pas dla lidera i wiersza gracza. Belka od krawędzi do krawędzi, noty A-E w osobnych polach, wiatr na sylwetce skoczni. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Własny znak i skrót klubu, barwy klubu podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm. Zastępuje wcześniejsze „płasko, bez gradientów”. W grze: [raport 21](raporty/21.md).
+- **Skóra „Skos”** (grafit i pomarańcz) już nie obowiązuje, Adam uznał ją za niespójną z resztą.
+- **Telegazeta:** siatka znaków, osiem kolorów, numery stron, żółty pas na zaznaczeniu. W menu skocznia dalej stoi na całym ekranie, ← → ją zmienia. [Raport 24](raporty/24.md). Bez nazwy i znaku prawdziwej stacji.
 - **Krój:** Fira Sans Condensed (OFL), bo pismo w epoce było humanistyczne.
 
 ## Wyczucie

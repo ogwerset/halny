@@ -11,8 +11,8 @@
 .zegar .gora > :last-child:not(:first-child) { margin-left:auto; }
 .znak { width:2.1em; height:1.5em; flex:none; } .znak path { fill:var(--halny); } .znak path + path { fill:#e9ecf6; }
 .nazwisko { font-size:1.16em; overflow:hidden; text-overflow:ellipsis; line-height:1.5; } .numer { font-size:1.16em; }
-/* skrot klubu zachodzi na barwy, jak kod kraju na flage */
-.klub { isolation:isolate; display:inline-grid; align-items:end; justify-items:end; flex:none; width:3.1em; height:1.15em; } .klub > * { grid-area:1/1; } .klub b { justify-self:start; font-size:.78em; font-weight:700; letter-spacing:.03em; z-index:1; text-shadow:0 0 .12em #140a5c,0 .08em .16em #140a5c,.05em .05em 0 #140a5c; } .klub i { width:1.75em; height:1.15em; background:linear-gradient(105deg,rgba(255,255,255,.34),rgba(255,255,255,0) 40%,rgba(0,0,30,.22)),linear-gradient(var(--g) 52%,var(--d) 52%); }
+/* skrot klubu tuz przed barwami. Barwy dzieli skos: dwa poziome pasy wychodzily jak flaga panstwa, a flag w grze nie ma */
+.klub { isolation:isolate; display:inline-grid; align-items:end; justify-items:end; flex:none; width:3.45em; height:1.15em; } .klub > * { grid-area:1/1; } .klub b { justify-self:start; font-size:.78em; font-weight:700; letter-spacing:.03em; z-index:1; text-shadow:0 0 .12em #140a5c,0 .08em .16em #140a5c,.05em .05em 0 #140a5c; } .klub i { width:1.75em; height:1.15em; background:linear-gradient(105deg,rgba(255,255,255,.34),rgba(255,255,255,0) 40%,rgba(0,0,30,.22)),linear-gradient(118deg,var(--g) 50%,var(--d) 51%); }
 
 /* pas na dole: nazwisko od lewej krawedzi ekranu, wynik do prawej */
 .tvbar { position:absolute; left:0; right:0; bottom:var(--dol); display:grid; grid-template-columns:minmax(0,1.95fr) minmax(0,1fr); gap:.18em; transition:transform .28s ease-out, visibility 0s; }

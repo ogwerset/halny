@@ -11,8 +11,8 @@ START
 - Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
 
 MOJE DECYZJE
-- Menu to telegazeta i tylko menu. Uwagi: [...]
-- Dopracuj wszystkie osiem odklejek z docs/raporty/26-odklejki.jpg.
+- Menu, ustawienia, pauza i edytor wiatru to telegazeta, a wszystko nad skokiem to oprawa FIS z sezonu 2001/02. Uwagi: [...]
+- Dziewięć odklejek z docs/raporty/26-odklejki.jpg: [które zostają, które do zmiany]
 - Gra stanie na moim serwerze, nie musi być jednym plikiem i może być cięższa.
 - Nowe pomysły: [...]
 - Pomiar płynności z Ustawień: [wklej wynik]
@@ -26,7 +26,7 @@ MOJA OCENA PO GRANIU
 KOLEJNOŚĆ
 1. Poprawki z mojej oceny. Jeśli pomiar pokazuje poniżej 60 klatek, płynność idzie pierwsza.
 2. Nowe pomysły.
-3. Osiem odklejek dopracowanych.
+3. Uwagi do odklejek.
 4. To, co zostało z 14, 18, 19, 20 i 22.
 5. Pokaż przed i po, w ruchu. STOP i czekasz na moją ocenę.
 

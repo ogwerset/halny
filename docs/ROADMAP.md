@@ -7,7 +7,7 @@ Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (2
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
 - **W grze, czekają na ocenę Adama:** [27](raporty/27.md) płynność, [24](raporty/24.md) poprawki, [25](raporty/25.md) lot i zderzenia, [28](raporty/28.md) sterowanie i tryby, [29](raporty/29.md) wygląd skoczka i wszystkich skoczni, [18](raporty/18.md) kibice i stadion.
-- **Wybrane przez Adama:** telegazeta tylko w menu ([raport 24](raporty/24.md), jest w grze) i wszystkie osiem odklejek ([raport 26](raporty/26.md), do dopracowania).
+- **Poprawione po testach z 24.12 wieczorem, czekają na ocenę:** odklejki bez łamania ciała ([raport 26](raporty/26.md)), upadki na ludzkich stawach ([raport 25](raporty/25.md)), cały interfejs w stylu 2001/02 ([raport 21](raporty/21.md), [raport 24](raporty/24.md)).
 - **Zrobione przy okazji w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 22 (dźwięk), 50-52 (wygląd pozostałych skoczni). Przed startem każdego z nich sprawdź, co z promptu jeszcze zostało.
 - **Nie zaczęte:** 23, 41-44, 60-62.
 
@@ -17,7 +17,7 @@ Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (2
 
 1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień.
 2. **Nowe pomysły po testach:** Adam zapowiedział, że wymyślimy lepsze rzeczy. Gra stanie na jego serwerze i nie musi być jednym plikiem, więc cięższe zasoby mogą się doczytywać.
-3. **Osiem odklejek** dopracowanych: pozy, przejścia, narty z dala od ciała.
+3. **Odklejki:** poprawki według uwag Adama do dziewięciu nowych póz.
 4. **Reszta Kruczej Grani:** resztki 14, 19, 20 i 22, odbiór w 23.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).

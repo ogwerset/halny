@@ -1,8 +1,9 @@
 /* Edytor wiatru to tez strona telegazety (otwiera sie z menu): ten sam kroj, siatka znakow i osiem kolorow co telegazeta.css.
    Na gorze obraz z klockow (wind-view.js), pod nim listy i suwaki, na dole kolorowe klawisze pilota. */
 .tele.pogoda { --kol:104; --wie:36; left:0; top:0; width:calc(100% / var(--szer)); height:100%; transform:scaleX(var(--szer)); font-size:min(calc(100vh / (var(--wie) * .862)), calc(100vw / (var(--kol) * .4 * var(--szer))));
-  overflow:auto; scroll-padding:calc(var(--w) * 4) 0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto; background:#000; }
+  overflow:auto; scroll-padding:calc(var(--w) * 4) 0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto; position:absolute; background:#000; }
 .pogoda .naglowek { margin:0; padding:calc(var(--w) * .5) 2ch 0; height:calc(var(--w) * 1.75); }
+.tele.pogoda > h2 { position:absolute; left:28ch; top:calc(var(--w) * .5); margin:0; font:inherit; line-height:inherit; color:var(--cyjan); transform:none; }
 .widok { position:relative; min-height:calc(var(--w) * 14); overflow:hidden; } #windview { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
 .maszt { position:absolute; left:0; top:0; opacity:0; pointer-events:none; } .tele.pogoda .maszt { width:3em; height:3em; }
 .widok .wynik { position:absolute; right:2ch; top:calc(var(--w) * .5); text-align:right; pointer-events:none; } .widok .wynik > * { background:#000; } .tele #w-path { transform:scaleY(2); transform-origin:0 0; margin:0 0 var(--w); color:var(--zolty); min-height:var(--w); } #w-more { min-height:var(--w); }
@@ -29,4 +30,4 @@
   .tele.pogoda .koniec { position:sticky; bottom:0; z-index:2; padding:calc(var(--w) * .5) 2ch max(calc(var(--w) * .75), env(safe-area-inset-bottom)); background:#000; } .koniec button { flex:1; text-align:center; }
 }
 @media (max-height:520px) { .tele.pogoda { --kol:84; } .widok { height:58vh; } .snieg { grid-template-columns:1fr 1fr; gap:var(--w) 3ch; } }
-@media (max-width:760px) and (orientation:portrait) { .tele.pogoda { --kol:45; } .widok { height:34vh; } .snieg { grid-template-columns:1fr; gap:var(--w); } }
+@media (max-width:760px) and (orientation:portrait) { .tele.pogoda { --kol:45; } .tele.pogoda > h2 { clip-path:inset(50%); } .widok { height:34vh; } .snieg { grid-template-columns:1fr; gap:var(--w); } }

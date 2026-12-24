@@ -37,7 +37,7 @@ async function windEditor() {
   await press(g, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'); const keyed = (await saved(g)).wind.profile; check('strzalka w lewo dodaje wiatru w lewo, w dol to nastepny maszt', keyed[2] < pulled[2] && keyed[3] > 0, keyed.join());
   await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
   await press(g, 'PageUp', 'ArrowRight', 'ArrowDown', 'PageUp', 'ArrowLeft'); w = (await saved(g)).wind.wild.spots[0]; check('klawisze przesuwaja komin i sile', w.at > 0.31 && w.power !== 25, `miejsce ${w.at}, sila ${w.power}`);
-  await page.waitForTimeout(500); check('podglad liczy lot', /Dobry skoczek: \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
+  await page.waitForTimeout(500); check('podglad liczy lot', /DOBRY SKOCZEK \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
   const box = await page.locator('#windview').boundingBox(); await page.mouse.move(box.x + box.width * 0.4, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.7, box.y + 30, { steps: 4 }); await page.mouse.up();
   const moved = (await saved(g)).wind.wild.spots[0]; check('przeciaganie komina na podgladzie', moved.at > w.at + 0.1, `z ${w.at} na ${moved.at.toFixed(2)}`);
   await page.fill('#w-name', 'Test <b>'); await page.focus('[data-do=keep]'); await press(g, 'Enter'); check('zestaw zapisany', (await saved(g)).windSets[0]?.name === 'Test <b>');
