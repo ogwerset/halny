@@ -5,21 +5,22 @@ from sdf import box, mesh, tube
 from cialo import ANKLE
 
 LIFT = 0.047          # podeszwa buta nad slizgiem narty
-SKI = {'tail': -0.895, 'tip': 1.525, 'side': 0.12}   # 2,42 m przy wzroscie 1,77 m: 137%, przepis pozwala na 145% (docs/ZRODLA.md)
-BONES = np.array([-0.895, -0.58, -0.32, -0.09, 0.19, 0.49, 0.82, 1.17, 1.525])   # granice osmiu kosci narty
+# Wymiary z przepisow FIS 2026/27 (docs/ZRODLA.md): 1,77 m i 58,5 kg daje narte 2,40 m, przed czubkiem buta moze byc najwyzej 57% dlugosci.
+SKI = {'tail': -0.817, 'tip': 1.583, 'side': 0.12}
+BONES = np.array([-0.817, -0.55, -0.31, -0.09, 0.19, 0.5, 0.85, 1.21, 1.583])   # granice osmiu kosci narty
 
 
 def boot(step=0.0042):
     y = ANKLE[1]
-    foot = tube((-0.075, y, 0.045), (0.2, y, 0.036), [
+    foot = tube((-0.07, y, 0.045), (0.186, y, 0.034), [
         # t, gora, dol, bok zewn., bok wewn.
-        [0, .05, .045, .034, .034], [.2, .07, .045, .036, .036], [.42, .062, .042, .039, .038], [.62, .045, .038, .046, .043], [.82, .03, .034, .048, .044], [.96, .02, .03, .038, .034]], front=(0, 0, 1), n=2.5, cap=.8)
+        [0, .05, .045, .034, .034], [.2, .07, .045, .036, .036], [.42, .062, .042, .039, .038], [.62, .045, .038, .044, .041], [.8, .029, .032, .040, .038], [.95, .017, .028, .031, .030]], front=(0, 0, 1), n=2.5, cap=.8)
     shaft = tube((-0.018, y, 0.06), (-0.012, y, 0.215), [[0, .05, .054, .042, .042], [.35, .046, .046, .042, .042], [1, .036, .04, .036, .036]], n=2.3, cap=.2)
-    heel = box((-0.066, y, 0.02), (0.034, 0.037, 0.022), .009)
-    sole = box((0.055, y, 0.0085), (0.152, 0.047, 0.0085), .006)
+    heel = box((-0.056, y, 0.02), (0.03, 0.035, 0.022), .009)
+    sole = box((0.03, y, 0.0085), (0.115, 0.043, 0.0085), .006)
+    tip = box((0.165, y, 0.0085), (0.048, 0.034, 0.0085), .006)     # czubek podeszwy: na niego zachodza ramiona wiazania
     strap = tube((-0.035, y, 0.112), (0.02, y, 0.088), [[0, .07, .06, .0475, .0475], [1, .07, .06, .0475, .0475]], front=(0.4, 0, 0.9), n=2.4, cap=.1)
-    toe = box((0.215, y, 0.013), (0.02, 0.03, 0.012), .005)
-    v, f = mesh([(foot, 0), (shaft, .035), (heel, .012), (sole, .004), (toe, .006)], step, box=((-.13, y - .07, -.01), (.26, y + .07, .31)),
+    v, f = mesh([(foot, 0), (shaft, .035), (heel, .012), (sole, .004), (tip, .006)], step, box=((-.13, y - .07, -.01), (.26, y + .07, .31)),
                 carve=[(box((0.05, y, -0.05), (0.3, 0.2, 0.0505), .0005), 0)])
     return v, f
 
@@ -43,18 +44,21 @@ def _curve(x, pairs):
     return PchipInterpolator(p[:, 0], p[:, 1])(x)
 
 
+THICK = [[0, .009], [.2, .015], [.4, .028], [.5, .027], [.75, .015], [.92, .009], [1, .007]]      # tyl najwyzej 10 mm
+
+
 def ski(count=56):
-    """Deska: rownolegle boki, plaski wierzch z ostra krawedzia, tepy dziob. -> { czesc: (wierzcholki, sciany, uv) }, y = 0 to os."""
+    """Deska: 101 mm pod butem, do 112 mm przy dziobie i tyle, plaski wierzch z ostra krawedzia, dziob ze scietymi rogami, lagodnie podniesiony. -> { czesc: (wierzcholki, sciany, uv) }, y = 0 to os."""
     length = SKI['tip'] - SKI['tail']
-    d = np.concatenate([np.linspace(0, .012, 4)[:-1], np.linspace(.012, length - .075, count), length - .075 * (1 - np.sin(np.linspace(0, np.pi / 2, 14)))[1:]])
+    d = np.concatenate([np.linspace(0, .012, 4)[:-1], np.linspace(.012, length - .06, count), np.linspace(length - .05, length, 8)])
     s = d / length
-    half = _curve(s, [[0, .0505], [.12, .0515], [.45, .049], [.8, .055], [1, .0555]])
-    left = np.clip((d - (length - .07)) / .07, 0, 1)
-    half = half * (1 - left ** 3.4) ** (1 / 2.4) + .0005            # tepo zaokraglony dziob
-    half = np.minimum(half, half * .8 + d * .9)                     # tyl prawie prosto sciety
-    rise = np.clip((d - (length - .5)) / .5, 0, 1)
-    base = .078 * rise ** 2.3 + .006 * np.clip((.1 - d) / .1, 0, 1) ** 2
-    thick = _curve(s, [[0, .009], [.2, .015], [.42, .026], [.55, .024], [.8, .013], [.93, .009], [1, .007]])
+    half = _curve(s, [[0, .054], [.0625, .054], [.43, .0505], [.875, .056], [1, .056]])
+    corner = np.clip((d - (length - .05)) / .05, 0, 1)
+    half = half - .031 * corner ** 1.5                              # rogi dzioba sciete o 3 cm
+    half = np.minimum(half, half * .9 + d * .9)                     # tyl prosto sciety
+    rise = np.clip((d - (length - .42)) / .42, 0, 1)
+    base = .056 * rise ** 2.1 + .003 * np.clip((.06 - d) / .06, 0, 1) ** 2
+    thick = _curve(s, THICK)
     x = SKI['tail'] + d
     up = np.stack([-np.gradient(base, x), np.zeros_like(x), np.ones_like(x)], -1); up /= np.linalg.norm(up, axis=-1, keepdims=True)
     mid = np.stack([x, np.zeros_like(x), base], -1)
@@ -75,40 +79,67 @@ def ski(count=56):
     return out
 
 
-def binding():
-    """To, co jest przykrecone do narty: plyta, podporka pod piete i uchwyt, w ktorym siedzi czubek buta. Wspolrzedne wzgledem osi narty, z = 0 na slizgu."""
-    top = LIFT
-    parts = [
-        box((0.06, 0, top - .012), (0.165, 0.034, 0.008), .003),
-        box((0.247, 0, top + .008), (0.009, 0.04, 0.02), .006),                       # czolo: but opiera sie o nie czubkiem
-        box((0.198, .051, top + .006), (0.05, 0.0035, 0.022), .0035), box((0.198, -.051, top + .006), (0.05, 0.0035, 0.022), .0035),   # policzki po bokach
-        box((-0.05, 0, top - .008), (0.05, 0.028, 0.01), .004),
-        box((-0.1, 0, top - .002), (0.016, 0.02, 0.016), .004),                         # gniazdo trzpienia
-    ]
-    return mesh([(p, .001) for p in parts], .0035)
+PIVOT = np.array([.165, .012])     # x, z: czubek podeszwy, wokol ktorego but obraca sie w wiazaniu
+REACH = .262                       # m od PIVOT do zaczepu na piecie
+MOST = 22                          # stopni: tyle pozwala piecie trzpien
 
 
-def toe_strap_at():
-    """Pasek przez czubek buta, od policzka do policzka."""
-    c = ANKLE[1]; y = [-.053, -.046, -.03, 0, .03, .046, .053]; z = [.016, .044, .06, .065, .06, .044, .016]
-    return mesh([(tube((0.178, c + a, h), (0.178, c + b, g), [[0, .004, .004, .013, .013], [1, .004, .004, .013, .013]], front=(0, 0, 1), cap=.1), .002) for a, h, b, g in zip(y, z, y[1:], z[1:])], .003)
+def _plate(outline, low, high, inset=.0016):
+    """Plaska czesc z obrysu (x, y) widzianego z gory: low i high to wysokosci albo funkcje polozenia. Gorna krawedz lekko sfazowana. -> (wierzcholki, sciany)"""
+    from mathutils.geometry import tessellate_polygon
+    from mathutils import Vector
+    p = np.array(outline, float); n = len(p); near, far = np.roll(p, 1, 0), np.roll(p, -1, 0)
+    way = far - near; out = np.stack([way[:, 1], -way[:, 0]], -1); out /= np.linalg.norm(out, axis=1, keepdims=True); q = p - out * inset
+    val = lambda f, a: np.array([f(*t) for t in a]) if callable(f) else np.full(len(a), f)
+    lo, hi = val(low, p), val(high, p)
+    v = np.concatenate([np.c_[p, lo], np.c_[p, hi - inset], np.c_[q, val(high, q)]]); at = np.arange(n); nx = np.roll(at, -1)
+    sides = [np.stack([at + n * k, nx + n * k, nx + n * (k + 1), at + n * k, nx + n * (k + 1), at + n * (k + 1)], -1).reshape(-1, 3) for k in (0, 1)]
+    cap = np.array(tessellate_polygon([[Vector((a, b, 0)) for a, b in q]])); a, b, c = q[cap[:, 0]], q[cap[:, 1]], q[cap[:, 2]]
+    back = (b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0] < 0; cap[back] = cap[back][:, ::-1]
+    return v, np.concatenate(sides + [cap + 2 * n])
 
 
-ROD = [(-.1, .006), (-.128, .012), (-.146, .034), (-.148, .058), (-.136, .078), (-.112, .086)]   # x, z w butcie stojacym na narcie: od gniazda do piety
+def _join(parts):
+    v, f, at = [], [], 0
+    for a, b in parts: v.append(a); f.append(b + at); at += len(a)
+    return np.concatenate(v), np.concatenate(f)
 
 
-def rod(rings=26, around=8, r=.0062):
-    """Wygiety trzpien miedzy gniazdem na narcie a pieta. -> (wierzcholki, sciany, 0 przy narcie .. 1 przy bucie)"""
-    from scipy.interpolate import CubicSpline
-    p = np.array(ROD); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); s /= s[-1]
-    k = np.linspace(0, 1, rings); line = CubicSpline(s, p)(k); way = np.gradient(line, axis=0); way /= np.linalg.norm(way, axis=1, keepdims=True)
-    a = np.linspace(0, 2 * np.pi, around, endpoint=False); side = np.stack([-way[:, 1], way[:, 0]], 1)
-    y = ANKLE[1]; v = np.stack([line[:, None, 0] + side[:, None, 0] * np.cos(a) * r, np.broadcast_to(y + np.sin(a) * r, (rings, around)), line[:, None, 1] + side[:, None, 1] * np.cos(a) * r], -1).reshape(-1, 3)
+def deck(x):
+    """Wysokosc wierzchu narty nad slizgiem przy wiazaniu."""
+    s = (np.asarray(x, float) - SKI['tail']) / (SKI['tip'] - SKI['tail']); return _curve(s, THICK)
+
+
+def front():
+    """Przod wiazania jak na rysunku FIS: niska podkowa z zaokraglonym nosem, ramiona obejmuja czubek buta. Nigdzie nie wystaje poza narte (2.3)."""
+    half = [(.272, .013), (.267, .021), (.256, .029), (.240, .035), (.222, .040), (.204, .0435), (.186, .045), (.166, .0455), (.158, .043)]
+    inside = [(.158, .0385), (.186, .0375), (.208, .035), (.2175, .030)]
+    ring = half + inside; ring = [(x, -y) for x, y in ring] + [(x, y) for x, y in reversed(ring)]
+    nose = lambda x, y: LIFT + .013 - .028 * np.clip((x - .218) / .054, 0, 1) ** 1.8 - .003 * np.clip((.18 - x) / .022, 0, 1)
+    lip = lambda s: _plate([(.166, s * .0385), (.166, s * .031), (.205, s * .029), (.205, s * .0375)][::-s], LIFT + .0085, LIFT + .013, .0008)
+    return _join([_plate(ring, lambda x, y: float(deck(x)) - .001, nose), lip(1), lip(-1)])
+
+
+def wedge():
+    """Klin pod butem i stopka trzpienia za pieta."""
+    y = .036
+    plate = _plate([(-.07, -y), (.146, -y), (.146, y), (-.07, y)], lambda x, _: float(deck(x)) - .001, LIFT - .0005)
+    foot = _plate([(-.135, -.017), (-.078, -.021), (-.078, .021), (-.135, .017)], lambda x, _: float(deck(x)) - .001, lambda x, _: float(deck(x)) + .011, .003)
+    return _join([plate, foot])
+
+
+def rod(rings=18, around=10, r=.0042):
+    """Trzpien: luk dokladnie po torze piety, wiec zaczep buta slizga sie po nim przy kazdym uniesieniu. Na koncu ogranicznik. Wspolrzedne buta (z = 0 to podeszwa)."""
+    k = np.linspace(np.radians(-6.5), np.radians(MOST + 2.5), rings); c = np.stack([PIVOT[0] - REACH * np.cos(k), PIVOT[1] + REACH * np.sin(k)], -1)
+    side = np.stack([-np.cos(k), np.sin(k)], -1); size = np.full(rings, r); size[-3:] = r * np.array([1.9, 1.9, 1.1]); a = np.linspace(0, 2 * np.pi, around, endpoint=False)
+    y = ANKLE[1]; v = np.stack([c[:, None, 0] + side[:, None, 0] * np.cos(a) * size[:, None], y + np.sin(a) * size[:, None], c[:, None, 1] + side[:, None, 1] * np.cos(a) * size[:, None]], -1).reshape(-1, 3)
     at = np.arange(rings * around).reshape(rings, around); n = np.roll(at, -1, 1)
-    f = np.stack([at[:-1], n[:-1], n[1:], at[1:]], -1).reshape(-1, 4)
-    return v, f, np.repeat(k, around)
+    f = np.stack([at[:-1], at[1:], n[1:], n[:-1]], -1).reshape(-1, 4); f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])
+    top = np.arange(1, around - 1); f = np.concatenate([f, np.stack([np.full_like(top, at[-1, 0]), at[-1, top + 1], at[-1, top]], -1)])
+    return v, f
 
 
 def heel_clip():
-    """Zaczep trzpienia na piecie buta."""
-    return mesh([(box((-.108, ANKLE[1], .086), (.016, .017, .014), .004), .001)], .0035)
+    """Zaczep na piecie buta, w ktorym chodzi trzpien."""
+    x, z = PIVOT[0] - REACH, PIVOT[1]; y = ANKLE[1]
+    return mesh([(box((x + .006, y, z), (.013, .0095, .0065), .003), .001), (box((x + .024, y, z + .002), (.010, .017, .009), .003), .002)], .003)

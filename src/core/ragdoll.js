@@ -6,7 +6,7 @@ import { DT, G, RAD } from './tuning.js';
 import { clamp } from './hill.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
-const REST = { waist: [0, 1.13, 0], neck: [-0.012, 1.5, 0], hip: [0, 0.972, 0.094], knee: [0.012, 0.552, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.135, 0.03, 0.12], shoulder: [-0.014, 1.493, 0.198], elbow: [-0.014, 1.256, 0.362], wrist: [0.016, 1.046, 0.507] };
+const REST = { waist: [0, 1.13, 0], neck: [-0.012, 1.5, 0], hip: [0, 0.972, 0.094], knee: [0.012, 0.552, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.493, 0.198], elbow: [-0.014, 1.256, 0.362], wrist: [0.016, 1.046, 0.507] };
 const at = (name, s = 1) => { const [x, y, z] = REST[name]; return [x, y, z * s]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -29,7 +29,7 @@ const local = (name, p) => sub(p, CENTRE[ID[name]]);
 // Punkty na ciele: do rysowania, sladow i testow. Kolejnosc jest umowa z reszta gry
 const MARKS = [['pelvis', 'hips', [0, 0.992, 0], 0.12], ['neck', 'chest', [-0.012, 1.487, 0], 0.1], ['head', 'head', [0.01, 1.7, 0], 0.13],
   ...both((S, s) => [['hip', 'hips', at('hip', s), 0.11], ['knee', `thigh_${S}`, at('knee', s), 0.065], ['ankle', `shin_${S}`, at('ankle', s), 0.08], ['shoulder', 'chest', at('shoulder', s), 0.08], ['elbow', `upperarm_${S}`, at('elbow', s), 0.05], ['hand', `forearm_${S}`, [0.028, 0.975, 0.55 * s], 0.05],
-    ['tail', `ski_${S}`, [-0.89, 0, 0.12 * s], 0.012], ['tip', `ski_${S}`, [1.41, 0, 0.12 * s], 0.012]].map(([n, b, p, r]) => [n + S, b, p, r]))];
+    ['tail', `ski_${S}`, [-0.812, 0, 0.12 * s], 0.012], ['tip', `ski_${S}`, [1.47, 0, 0.12 * s], 0.012]].map(([n, b, p, r]) => [n + S, b, p, r]))];
 export const POINTS = MARKS.map(([n]) => n), INDEX = Object.fromEntries(POINTS.map((n, i) => [n, i])), RADIUS = MARKS.map((m) => m[3]);
 const MARK_AT = MARKS.map(([, b, p]) => [ID[b], ...local(b, p)]);
 
@@ -38,7 +38,7 @@ const TOUCH = [
   ['hips', [-0.03, 0.96, 0.08], 0.105], ['hips', [-0.03, 0.96, -0.08], 0.105], ['hips', [0.04, 1.02, 0], 0.1], ['chest', [-0.03, 1.36, 0.09], 0.105], ['chest', [-0.03, 1.36, -0.09], 0.105], ['chest', [0.05, 1.38, 0], 0.095], ['chest', [0.02, 1.2, 0], 0.1],
   ['head', [0.01, 1.71, 0], 0.135],
   ...both((S, s) => [['chest', at('shoulder', s * 0.86), 0.075], [`upperarm_${S}`, at('elbow', s), 0.045, 1], [`forearm_${S}`, [0.028, 0.985, 0.545 * s], 0.045, 1], [`thigh_${S}`, at('knee', s), 0.062, 1], [`thigh_${S}`, mid(at('hip', s), at('knee', s), 0.45), 0.08], [`shin_${S}`, mid(at('knee', s), at('ankle', s), 0.5), 0.055],
-    [`foot_${S}`, [-0.07, 0.05, 0.12 * s], 0.045, 1], [`foot_${S}`, [0.17, 0.045, 0.12 * s], 0.04, 1], ...[-0.89, 0, 0.8, 1.36].flatMap((x) => [-0.05, 0.05].map((e) => [`ski_${S}`, [x, 0.012, 0.12 * s + e], 0.012]))]),
+    [`foot_${S}`, [-0.07, 0.05, 0.12 * s], 0.045, 1], [`foot_${S}`, [0.17, 0.045, 0.12 * s], 0.04, 1], ...[-0.812, 0, 0.8, 1.42].flatMap((x) => [-0.05, 0.05].map((e) => [`ski_${S}`, [x, 0.012, 0.12 * s + e], 0.012]))]),
 ].map(([b, p, r, dig = 0]) => ({ b: ID[b], at: local(b, p), r, dig, ski: b.startsWith('ski') }));
 // Czesci, ktore nie moga przez siebie przejsc: srodek kuli na bryle i suma promieni
 const BLOCK = [

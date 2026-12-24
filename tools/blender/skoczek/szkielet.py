@@ -4,10 +4,10 @@ import numpy as np
 
 from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
 from sdf import V, unit
-from sprzet import BONES, LIFT, SKI
+from sprzet import BONES, LIFT, PIVOT, SKI
 
 UP = V(0, 0, LIFT)
-TOE = V(0.135, 0.12, 0.03)
+TOE = V(PIVOT[0], 0.12, PIVOT[1])   # but obraca sie sztywno wokol czubka podeszwy, jak w prawdziwym wiazaniu
 
 
 def _armature(name, bones):

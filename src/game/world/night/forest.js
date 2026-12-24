@@ -13,5 +13,5 @@ export function createNightForest({ hill, anchors, ground, rng, masts, assets, q
   let limit = total;
   const setQuality = (q) => { limit = twigs + Math.round((total - twigs) * SHARE[q]); trees.sort(null, limit); trees.setQuality(q); };
   setQuality(quality);
-  return { object: trees.object, ready: Promise.all(jobs), setQuality, update(dt, { camera }) { trees.sort(camera, limit); }, dispose() { disposeTree(trees.object); } };
+  return { object: trees.object, ready: Promise.all(jobs), setQuality, update(dt, { camera, frame, view }) { trees.sort(camera, limit); trees.clear(view ? frame : null, 2.6); }, dispose() { disposeTree(trees.object); } };
 }

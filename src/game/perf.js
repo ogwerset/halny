@@ -12,7 +12,7 @@ const TRIES = 14, DROPPED = 4, BUDGET = 60; // rysowan na jedna rzecz, ile pierw
 
 export const measuring = () => new URLSearchParams(location.search).get('pomiar') === '1';
 /** Zapis na czas pomiaru: pelna asysta, spokojny wiatr, czysty ekran. */
-export const measureSave = (save) => ({ ...save, assist: 1, control: 'simple', physics: 'normal', hints: false, camera: 0, wind: { ...save.wind, on: false } });
+export const measureSave = (save) => ({ ...save, assist: 1, control: 'simple', physics: 'normal', hints: false, camera: 'chase', wind: { ...save.wind, on: false } });
 
 const at = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))] ?? 0;
 export function summary(times) {
@@ -36,7 +36,7 @@ export function createPerf({ flow, view, camera, jumper, setStep, closed }) {
       job = 'skok'; times = []; work = []; skip = WARM; seconds = 0;
     } else {
       if (done === JUMPS.length) setStep(STEPS.length - 1);
-      flow.freeze('krucza-gran', { when: MOMENTS[done - JUMPS.length][1], camera: 0 }, { shot() {}, close() {} });
+      flow.freeze('krucza-gran', { when: MOMENTS[done - JUMPS.length][1], camera: 'chase' }, { shot() {}, close() {} });
       const list = costs({ view, world: flow.world, jumper });
       job = { list: [['całość', () => {}, () => {}], ...list], k: 0, out: [] }; times = []; skip = 20;
     }

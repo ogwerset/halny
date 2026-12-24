@@ -128,20 +128,19 @@ for side_, s in (('L', 1), ('R', -1)):
     o = common.obj(f'glove_{side_}', *flip((gv, gf)), mats['gloves']); paint(o, tone, ['black']); finish(o, f'hand_{side_}')
     boot = cut(shaped(f'boot_{side_}', flip(sprzet.boot()), 'boots', 2, 2600), sprzet.SOLE)
     def on_boot(v, side=side_):
-        toe, high = szkielet.step(v[:, 0], .11, .155), 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
+        toe, high = 0 * v[:, 0], 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki
         return {f'toe_{side}': toe * (1 - high), f'foot_{side}': (1 - toe) * (1 - high), f'shin_{side}': high}
     finish(boot, on_boot)
-    # wiazanie trzyma but: czubek pod paskiem, pieta na trzpieniu, ktory w locie wyciaga sie razem z nia
-    rigid(f'toestrap_{side_}', flip(sprzet.toe_strap_at()), 'black', f'toe_{side_}', target=420)
-    v, f, high = sprzet.rod(); o = common.obj(f'rod_{side_}', *flip((v, f)), mats['boots']); finish(o, {f'toe_{side_}': 1 - szkielet.step(high, .04, .96), f'foot_{side_}': szkielet.step(high, .04, .96)})
-    rigid(f'heelclip_{side_}', flip(sprzet.heel_clip()), 'boots', f'foot_{side_}', target=160)
+    # trzpien stoi na narcie, zaczep piety slizga sie po nim, wiec but nigdy nie odrywa sie od wiazania
+    rigid(f'rod_{side_}', flip(sprzet.rod()), 'boots', f'toe_{side_}'); rigid(f'heelclip_{side_}', flip(sprzet.heel_clip()), 'black', f'foot_{side_}', target=160)
     y = sprzet.SKI['side'] * s; skin = {'top': 'ski_top', 'left': 'ski_base', 'right': 'ski_base', 'base': 'ski_base'}
-    parts = [(name, (g[0], g[1]), skin[name], g[2]) for name, g in sprzet.ski().items()] + [('binding', sprzet.binding(), 'ski_base', None)]
+    parts = [(name, (g[0], g[1]), skin[name], g[2]) for name, g in sprzet.ski().items()] + [('binding', sprzet.wedge(), 'ski_base', None), ('front', sprzet.front(), 'ski_base', None)]
     for name, geometry, mat, uv in parts:
-        o = shaped(f'ski_{side_}_{name}', geometry, mat, 0 if uv is not None else 1, None if uv is not None else 1200)
+        o = shaped(f'ski_{side_}_{name}', geometry, mat, 0, None)
         if uv is not None: common.set_uv(o, uv if name in ('top', 'base') else uv * 0 + .01)
+        if name == 'front': common.set_uv(o, np.tile([.006, .75], (len(common.arrays(o)[0]), 1)))      # szary pasek na koncu slizgu to kolor metalu (graphics.js)
         o.data.transform(common.Matrix.Translation((0, y, 0))); x = common.arrays(o)[0][:, 0]
-        w = szkielet.ski_weights(x) if name != 'binding' else [float(i == 3) for i in range(8)]
+        w = szkielet.ski_weights(x) if name not in ('binding', 'front') else [float(i == 3) for i in range(8)]
         szkielet.assign(o, {f'ski_{side_}_{i}': w[i] for i in range(8)}); szkielet.attach(o, skis[side_])
 
 # --- cien w zaglebieniach: kazda czesc widzi cala postac
@@ -152,6 +151,7 @@ for o, _ in objects:
 whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
 LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8}
 for o, tint in objects:
+    if o.name.startswith('rod'): common.set_color(o, np.full(len(common.arrays(o)[0]), .4))      # metal
     amount = LIGHT.get(o.name.split('_')[0])
     if amount is None: continue
     v, f = common.arrays(o); seen = twarz.shade(v, f, whole, 28)

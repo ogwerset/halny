@@ -1,10 +1,10 @@
-// Na co idzie praca karty graficznej: ta sama klatka rysowana bez kolejnych rzeczy. node tools/koszt.mjs [--hill krucza-gran] [--at rozbieg|lot|odjazd] [--camera 0] [--quality high]
+// Na co idzie praca karty graficznej: ta sama klatka rysowana bez kolejnych rzeczy. node tools/koszt.mjs [--hill krucza-gran] [--at rozbieg|lot|odjazd] [--camera side] [--quality high]
 // Rysuje procesor, wiec milisekundy nic nie mowia o FPS. Liczy sie tylko, ile procent klatki zabiera kazda rzecz.
 // Tekstury czytamy najprosciej, jak sie da: karta graficzna filtruje je prawie za darmo, a procesor nie, i zakrzywialoby to wynik.
 import { args, openGame } from './page.mjs';
 
 const o = args(), when = { rozbieg: "j.phase==='inrun'&&j.u<45", lot: "j.phase==='flight'&&j.x>j.hill.n*0.4", odjazd: "j.phase==='outrun'&&j.landedT>0.6" }, steps = o.at ? [o.at] : Object.keys(when);
-const g = await openGame({ save: { hill: o.hill ?? 'krucza-gran', camera: +(o.camera ?? 0) }, width: 960, height: 600 });
+const g = await openGame({ save: { hill: o.hill ?? 'krucza-gran', camera: o.camera ?? 'side' }, width: 960, height: 600 });
 if (o.quality) await g.page.evaluate((q) => __halny.setQuality(q), o.quality);
 await g.click('[data-do=train]'); await g.bot();
 for (const at of steps) {

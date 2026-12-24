@@ -1,6 +1,6 @@
 // Kadry wzorcowe: prawdziwa scena i prawdziwy skok, zatrzymane w trzech chwilach. Wlacza je ?kadr=1..3 albo okno.__KADR (wersja w jednym pliku).
 
-const HILL = 'krucza-gran', CHASE = 0, TOWER = 1;
+const HILL = 'krucza-gran', CHASE = 'chase', TOWER = 'tower';
 /** Te same chwile bierze tools/shots.mjs do kadrow "przed". */
 export const KADRY = [
   { id: 'rozbieg', name: 'Rozbieg', camera: TOWER, when: (j) => j.phase === 'inrun' && j.u < 45 },

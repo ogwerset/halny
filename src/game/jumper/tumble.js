@@ -6,7 +6,7 @@ import { SIDES } from './rig.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const BLEND = 0.18;    // s przejscia z ostatniej pozy lotu albo odjazdu
-const BINDING = 0.878; // m od tylu narty do miejsca pod kostka
+const BINDING = 0.8; // m od tylu narty do miejsca pod kostka
 const AT = Object.fromEntries(PARTS.map((n, i) => [n, i * 4]));
 
 export function createTumble() {

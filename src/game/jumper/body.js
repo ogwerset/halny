@@ -6,9 +6,12 @@ import { SIDES, turn } from './rig.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export const SKI = { tail: -0.895, tip: 1.525, half: 0.056 };
-/** Zakresy stawow, ktorych nie wolno przekroczyc. dorsi: najmniejszy kat miedzy golenia a butem, dalej podnosi sie pieta. */
-export const LIMITS = { dorsi: 50, heel: 55, reach: 0.994, knee: 42 };
+export const SKI = { tail: -0.817, tip: 1.583, half: 0.056 };
+/**
+ * Zakresy stawow, ktorych nie wolno przekroczyc. dorsi: najmniejszy kat miedzy golenia a podeszwa buta, dalej podnosi sie pieta. Stopa w kostce zgina sie do ok. 50 stopni,
+ * reszte daje klin pod pieta w srodku buta. heel: tyle pozwala piecie trzpien wiazania (MOST w tools/blender/skoczek/sprzet.py).
+ */
+export const LIMITS = { dorsi: 32, heel: 22, reach: 0.994, knee: 42 };
 
 // Udzial czesci ciala w masie (Winter, bez nart) i ich srodki w pozie stojacej
 const TRUNK = [['hips', V(0, 1.03, 0), 0.142], ['spine', V(0, 1.18, 0), 0.139], ['chest', V(-0.005, 1.37, 0), 0.216], ['head', V(0, 1.7, 0), 0.093]];

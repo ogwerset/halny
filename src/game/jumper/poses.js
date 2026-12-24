@@ -29,7 +29,7 @@ export const POSES = {
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
   lot: pose({ torso: 13, bend: 9, head: 54, arm: -11, fore: 4, out: 17, stance: 0.25, v: 14.5, edge: 13, knees: 2 }),
   siegniecie: pose({ hipX: 0.02, hipY: 0.94, torso: 58, bend: 8, head: 78, arm: [22, 24], fore: 14, out: 52, stance: 0.13, com: 0.02 }),
-  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [10, 14], fore: 6, out: [84, 82], flare: 4, heel: [30, 0], knees: 0, com: 0.1 }),
+  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [10, 14], fore: 6, out: [84, 82], flare: 4, heel: [21, 0], knees: 0, com: 0.1 }),
   dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05 }),
   luz: pose({ hipY: 0.94, split: 0.1, stance: 0.14, torso: 85, bend: 6, head: 90, arm: 6, fore: 16, out: 18, com: 0.04 }),
   hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
@@ -45,7 +45,7 @@ export function mixPoses(a, b, k, out = {}) {
 }
 
 /** Nogi w locie: prawie proste (kolano ok. 168 stopni) i oparte o najwieksze zgiecie w kostce, wiec pieta schodzi z narty. */
-const STRAIGHT = 0.815, BENT = 6, DORSI = 50, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
+const STRAIGHT = 0.815, BENT = 6, DORSI = 32, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
 /**
  * Lot: caly uklad ciala wynika z kata cialo-narty, ktory liczy fizyka i ktorym steruje gracz.
  * Zaraz po wybiciu cialo jest wyprostowane i wysoko, potem kladzie sie na nartach. body w stopniach, open: rozlozenie V 0..1.
@@ -54,8 +54,8 @@ export function flightPose(body, open, out = {}) {
   mixPoses(POSES.wybicie, POSES.lot, open, out);
   const up = body - LOW, high = Math.max(0, up);
   out.legA = Math.max(9, body + 1); out.legR = STRAIGHT;
-  out.heelL = out.heelR = Math.max(0, DORSI + BENT - out.legA);
-  out.torso = Math.max(-9, -4 + up * 0.3 + high * high * 0.0097); // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
+  out.heelL = out.heelR = Math.min(21.5, Math.max(0, DORSI + BENT - out.legA));
+  out.torso = Math.max(-7, -1.5 + up * 0.3 + high * high * 0.0097); // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
   out.head = Math.min(80, 50 + out.torso * 0.36);
   return out;
 }

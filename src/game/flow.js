@@ -13,7 +13,6 @@ import * as ground from './world/ground.js';
 import { createWorld } from './world/index.js';
 import { createFx } from './fx/index.js';
 import { lookOf } from './looks.js';
-import { CAMERAS } from './cameras.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
 import { createReplay } from './replay.js';
@@ -27,7 +26,7 @@ const TAP = 0.45; // s od belki: krotsze przytrzymanie to stukniecie. Skoczek je
 const LAND_FROM = 2; // s przed ziemia: wczesniejsze klikniecie nie zaczyna ladowania
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
-const DIRECTOR = CAMERAS.findIndex((c) => c.id === 'director');
+const DIRECTOR = 'director';
 
 /** quality: { changed(), measure() }: gracz zmienil jakosc obrazu albo chce ja zmierzyc. */
 export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture }) {
@@ -212,7 +211,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (mode === 'still' && what !== 'zoom') return what === 'camera' ? shots.shot((v ?? 0) % 3) : what === 'pause' ? shots.close() : undefined;
     if (what === 'camera') {
       rig.select(v ?? rig.index + 1);
-      if (mode === 'play') { save.camera = rig.index; store(); }
+      if (mode === 'play') { save.camera = rig.current.id; store(); }
       return ui.toast(rig.current.name);
     }
     if (what === 'zoom') {

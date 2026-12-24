@@ -34,19 +34,22 @@ export const bibTexture = ({ number = 1, place = 'Krucza Grań', color = '#14679
   field(3, '#b92d1c', () => { g.fillStyle = white; g.beginPath(); g.moveTo(-90, 66); g.lineTo(-22, -62); g.lineTo(12, 0); g.lineTo(34, -34); g.lineTo(90, 66); g.fill(); });
 });
 
-/** Slizg: duzy napis z przodu, dalej ciemny. u = 0 to tyl narty. Rog przy zerze zostaje ciemny, uzywaja go boki, wiazania i pasek gogli. */
+/** Slizg: barwa klubu, wielki napis z przodu i maly z tylu, jak na zdjeciach z lotu. u = 0 to tyl narty. Rog przy zerze zostaje ciemny (boki narty i wiazanie), a pasek nad nim to metal okucia i noska wiazania. */
 export const skiBaseTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => canvas(2048, 128, (g, w, h) => {
-  g.fillStyle = '#1b1f26'; g.fillRect(0, 0, w, h);
-  g.fillStyle = color; g.beginPath(); g.moveTo(w * 0.69, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * 0.67, h); g.fill();
-  g.save(); g.translate(w * 0.835, h / 2); g.scale(1.5, 1); text(g, 'HALNY', 0, 6, 112, ink, 800); g.restore();
+  const slant = (from, to, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(w * from + 24, 0); g.lineTo(w * to + 24, 0); g.lineTo(w * to - 24, h); g.lineTo(w * from - 24, h); g.fill(); };
+  g.fillStyle = color; g.fillRect(0, 0, w, h);
+  slant(0.33, 0.6, '#1b1f26'); slant(0.6, 0.612, '#ffffff'); slant(0.62, 0.93, '#f4f6f7'); slant(0.93, 0.942, ink);
+  g.save(); g.translate(w * 0.775, h / 2); g.scale(1.9, 1); text(g, 'HALNY', 0, 6, 122, ink, 800); g.restore();
+  g.save(); g.translate(w * 0.17, h / 2); g.scale(1.6, 1); text(g, 'HALNY', 0, 5, 84, ink, 800); g.restore();
+  g.fillStyle = '#70777f'; g.fillRect(0, 0, w * 0.012, h); g.fillStyle = '#1b1f26'; g.fillRect(0, 0, w * 0.012, h * 0.3);
 });
 
 export const skiTopTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => canvas(2048, 128, (g, w, h) => {
   g.fillStyle = color; g.fillRect(0, 0, w, h);
-  g.fillStyle = ink; g.beginPath(); g.moveTo(w * 0.3, 0); g.lineTo(w * 0.56, 0); g.lineTo(w * 0.54, h); g.lineTo(w * 0.28, h); g.fill();
-  g.fillStyle = '#ffffff'; for (const k of [0.575, 0.59]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * (k + 0.007), 0); g.lineTo(w * (k - 0.013), h); g.lineTo(w * (k - 0.02), h); g.fill(); }
-  g.save(); g.translate(w * 0.8, h / 2); g.scale(1.5, 1); text(g, 'HALNY', 0, 6, 100, ink, 800); g.restore();
-  g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '242', 0, 6, 70, ink, 700); g.restore();
+  g.fillStyle = ink; g.beginPath(); g.moveTo(w * 0.27, 0); g.lineTo(w * 0.53, 0); g.lineTo(w * 0.51, h); g.lineTo(w * 0.25, h); g.fill();
+  g.fillStyle = '#ffffff'; for (const k of [0.545, 0.56]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * (k + 0.007), 0); g.lineTo(w * (k - 0.013), h); g.lineTo(w * (k - 0.02), h); g.fill(); }
+  g.save(); g.translate(w * 0.765, h / 2); g.scale(1.9, 1); text(g, 'HALNY', 0, 6, 112, ink, 800); g.restore();
+  g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '240', 0, 6, 70, ink, 700); g.restore();
 });
 
 /** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). */

@@ -7,6 +7,13 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.vx / v, f.vy / v] : [0.85, -0.5]; };
 
 export const CAMERAS = [
+  { id: 'side', name: 'Z boku', stiff: 7, view(f, h) {
+    // Jedzie rowno ze skoczkiem miedzy nim a lasem, prawie na jego wysokosci: widac kat ciala do nart i ile zostalo do sniegu.
+    const air = f.phase === 'flight', low = air ? clamp(f.height, 0, 16) : 0, run = clamp((4 - f.x) / 10, 0, 1); // im wyzej nad zeskokiem, tym dalej i szerzej
+    const z = lerp(10.5, 9, run) + low * 0.32, ahead = lerp(1.6, 1, run), x = f.x + ahead, up = lerp(1.5, 2.6, run) + low * 0.1;
+    const y = Math.max(f.y + up, groundHeight(h, x, z) + 1.5);
+    return { pos: V(x, y, z), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: 34, wide: 5.4 };
+  } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
     // wywrotka: blizej, troche z boku i na cialo, a nie na stok przed nim
@@ -26,22 +33,25 @@ export const CAMERAS = [
     const pos = V(outrun.x, outrun.y + 5, 11), look = V(f.x, f.y + 0.7, 0);
     return { pos, look, fov: clamp(1050 / pos.distanceTo(look), 8, 52), fixed: true };
   } },
-  { id: 'drone', name: 'Dron z boku', stiff: 5, view(f, h) {
-    // na rozbiegu wyzej, zeby patrzec nad banda i lampami, a nie w nie
-    const k = clamp(f.x / h.n, 0, 1), over = 2.6 * clamp((9 - f.x) / 14, 0, 1);
-    const y = Math.max(f.y + 2.4 + over, groundHeight(h, f.x + 3, 11) + 1.6);
-    return { pos: V(f.x + lerp(5, 1.5, k), y, lerp(9, 12, k)), look: V(f.x + 1.2, f.y + 0.3, 0), fov: 50 };
-  } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
     if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) return { pos: V(f.x - 7, f.y + 4.5, 6), look: V(f.x + 5, f.y - 2.6, 0), fov: 62, cut: 'high' };
-    const cut = f.phase === 'gate' || f.x < -22 || f.x > anchors.outrun.x - 25 ? 0 : f.x < h.n * 0.3 ? 4 : f.phase === 'flight' && f.x < h.n * 0.72 ? 1 : 3;
-    const v = CAMERAS[cut].view(f, h, anchors, head);
+    const cut = f.phase === 'gate' || f.x < -22 || f.x > anchors.outrun.x - 25 ? 'chase' : f.x < h.n * 0.3 ? 'side' : f.phase === 'flight' && f.x < h.n * 0.72 ? 'tower' : 'runout';
+    const v = byId(cut).view(f, h, anchors, head);
     return { ...v, cut: `${cut}${v.cut ?? ''}` };
   } },
 ];
 
+const byId = (id) => CAMERAS.find((c) => c.id === id) ?? CAMERAS[0];
+
 export const ZOOM = { min: 0.35, max: 5, step: 1.18 };
+
+/** wide: ile metrow szerokosci musi miescic kadr przy skoczku. Na telefonie w pionie obiektyw robi sie szerszy. */
+function framed(v, aspect) {
+  if (!v.wide) return v;
+  const need = (360 / Math.PI) * Math.atan(v.wide / 2 / aspect / v.pos.distanceTo(v.look));
+  return need > v.fov ? { ...v, fov: Math.min(need, 74) } : v;
+}
 
 /** Zblizenie wydluza ogniskowa. Oddalenie kamery, ktora jedzie za skoczkiem, odsuwa ja, bo sam szeroki kat krzywilby obraz. */
 function zoomed(v, f, zoom, away) {
@@ -63,7 +73,8 @@ export function createCameraRig(aspect, zoom = {}) {
     get cut() { return cut; },
     get index() { return index; },
     get current() { return CAMERAS[index]; },
-    select(i) { index = (i + CAMERAS.length) % CAMERAS.length; snap = true; },
+    /** which: id kamery albo numer z klawiatury. */
+    select(which) { index = typeof which === 'string' ? CAMERAS.indexOf(byId(which)) : (which + CAMERAS.length) % CAMERAS.length; snap = true; },
     get zoom() { return clamp(+zoom[CAMERAS[index].id] || 1, ZOOM.min, ZOOM.max); },
     /** factor: ile razy blizej niz teraz; null wraca do zwyklego kadru. */
     zoomBy(factor) { const z = factor === null ? 1 : clamp(this.zoom * factor, ZOOM.min, ZOOM.max); return (zoom[CAMERAS[index].id] = Math.abs(z - 1) < 0.04 ? 1 : z); },
@@ -80,7 +91,7 @@ export function createCameraRig(aspect, zoom = {}) {
       felt = hit;
       const c = CAMERAS[index], down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
-      const v = zoomed(seen, f, near, !seen.fixed && c.id !== 'visor');
+      const v = zoomed(framed(seen, camera.aspect), f, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }
       cut = snap;
       const k = snap ? 1 : 1 - Math.exp(-down * dt);
