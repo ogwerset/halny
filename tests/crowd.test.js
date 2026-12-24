@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hillById } from '../src/core/hills.js';
-import { moodOf, onStairs, STAND } from '../src/game/world/night/people.js';
+import { moodOf, onStairs, STAND, waveOf } from '../src/game/world/night/people.js';
 import { boardText } from '../src/game/world/night/screen.js';
 
 const hill = hillById('krucza-gran');
@@ -15,6 +15,13 @@ test('rekordowy skok podnosi rece trybunom, krotki dostaje tylko brawa', () => {
 test('po upadku trybuny lapia sie za glowe, a potem bija brawo', () => {
   const fall = { cause: 'late' }, first = moodOf(landed(120, { fall, phase: 'crash' }), hill, 1).after, later = moodOf(landed(120, { fall, phase: 'crash' }), hill, 8).after;
   assert.ok(first[2] > 0.5 && first[0] === 0 && first[1] === 0); assert.ok(later[2] === 0 && later[1] > 0.4);
+});
+test('upadek widzi cala trybuna w niecale dwie sekundy, takze na najwiekszej skoczni', () => {
+  for (const id of ['sorholm', 'krucza-gran', 'wielki-orlik']) {
+    const h = hillById(id), x = h.xAt(h.K * 0.6), f = { phase: 'crash', fall: { cause: 'late' }, x, distance: h.K * 0.6 }, [from, far] = waveOf(f, h, 1.8);
+    assert.ok(from + far > h.endX - 20 || far > 250, `${id}: fala doszla do ${Math.round(from + far)} m`);
+  }
+  assert.ok(waveOf({ phase: 'flight', x: 50 }, hill, 0)[1] < 0, 'w locie nikt jeszcze nie reaguje');
 });
 test('w locie napiecie rosnie z odlegloscia, a po skoku radosc opada', () => {
   const at = (k) => moodOf({ phase: 'flight', x: hill.n * k, fall: null }, hill, 0).before[0];

@@ -24,7 +24,8 @@ const VERTEX = (masts) => /* glsl */`
 const FRAGMENT = /* glsl */`
   uniform vec3 uAmbient; varying vec2 vAt; varying vec3 vA, vB, vL, vR, vCL, vCR, vN; varying float vCut, vStick;
   void main(){
-    float k = vCut < 1. ? step(.5, vAt.y) : vCut < 2. ? step(.333, vAt.y) - step(.667, vAt.y) : step(length((vAt - .5) * vec2(${(LONG / TALL).toFixed(2)}, 1.)), .3);
+    // skos, szarfa albo kolo: poziome pasy ukladaly sie w flagi prawdziwych panstw
+    float k = vCut < 1. ? step(vAt.x, vAt.y) : vCut < 2. ? step(abs(vAt.x - vAt.y), .2) : step(length((vAt - .5) * vec2(${(LONG / TALL).toFixed(2)}, 1.)), .3);
     vec3 c = mix(mix(vA, vB, k), vec3(.25, .22, .18), vStick);
     // cienkie plotno: swiatlo z tylu tez przez nie przechodzi
     float l = .3 + .7 * abs(dot(vN, vL)), r = .3 + .7 * abs(dot(vN, vR));

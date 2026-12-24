@@ -10,7 +10,7 @@ import { flags } from './flags.js';
 
 export const STAND = { rows: 14, rise: 0.42, depth: 0.85, base: 1.1, aisle: 13, gap: 1.3 }; // co ile m schody i jak szerokie
 const SEAT = 0.56, FULL = 0.9; // m na osobe w rzedzie, jaka czesc miejsc zajeta
-const WAVE = 55; // m/s, z ta predkoscia radosc biegnie wzdluz trybuny
+const WAVE = 55, SHOCK = 160; // m/s, z ta predkoscia radosc biegnie wzdluz trybuny, a groza po upadku, ktory widza wszyscy naraz
 const { puchowka, plaszcz, narciarska, parka, dziecko, klubowy } = LOOKS;
 const FANS = [puchowka, puchowka, plaszcz, plaszcz, narciarska, narciarska, parka, parka, dziecko, klubowy], STAFF = [narciarska, narciarska, parka, puchowka];
 
@@ -29,6 +29,15 @@ export function moodOf(f, hill, since, extra = 0) {
   const joy = clamp((f.distance / hill.K - 0.8) * 3.2, 0, 1), fade = Math.exp(-since / 7), up = (0.04 + 0.8 * joy) * fade + 0.05 * joy;
   return { before, after: [up, Math.min(0.35 + 0.3 * (1 - fade) * joy, 0.97 - up), 0, 0.3 + 0.7 * joy * fade] };
 }
+
+/** Skad idzie reakcja i jak daleko doszla (m). W powietrzu nikt jeszcze nie reaguje. */
+export function waveOf(f, hill, since) {
+  const down = f.phase === 'outrun' || f.phase === 'crash';
+  return down ? [f.fall ? f.x : hill.xAt(f.distance), since * (f.fall ? SHOCK : WAVE)] : [f.x, -100];
+}
+
+/** Barwy flag: klubowe, tylko Zuraw ma granat zamiast czerwieni, zeby nie wychodzila flaga panstwowa. */
+const INKS = Object.entries(CLUBS).map(([name, c]) => (name === 'Żuraw' ? [c.suit, '#1d2530'] : [c.suit, c.trim]));
 
 /** Kto gdzie stoi. workers: ile osob z poczatku listy stoi na sniegu przy bandach, reszta to trybuny. */
 export function placePeople({ hill, anchors, ground }) {
@@ -56,8 +65,8 @@ export function placePeople({ hill, anchors, ground }) {
 export function createNightPeople({ hill, people: { list, workers, fans }, masts, assets, quality, look }) {
   const rng = createRng(hill.K * 17 + 3), jobs = [];
   const load = (name, srgb) => assets.loadTexture(`kibice/${name}.webp`, { srgb }).then((t) => { t.anisotropy = 4; return t; });
-  const all = crowd({ masts, spots: list.flatMap((p) => p.spot), kinds: list.flatMap((p) => p.kind), ambient: look.ambient, color: later(load('kibice', true), [40, 42, 46, 0], jobs), normal: later(load('kibice-normal', false), [128, 128, 0, 0], jobs) });
-  const held = flags({ masts, spots: fans.filter((_, i) => i % 48 === 0).map((p) => [...p.spot.slice(0, 3), rng.next()]), inks: Object.values(CLUBS).map((c) => [c.suit, c.trim]), uniforms: all.uniforms, rng });
+  const all = crowd({ masts, spots: list.flatMap((p) => p.spot), kinds: list.flatMap((p) => p.kind), ambient: look.ambient, snow: look.around.snow, color: later(load('kibice', true), [40, 42, 46, 0], jobs), normal: later(load('kibice-normal', false), [128, 128, 0, 0], jobs) });
+  const held = flags({ masts, spots: fans.filter((_, i) => i % 48 === 0).map((p) => [...p.spot.slice(0, 3), rng.next()]), inks: INKS, uniforms: all.uniforms, rng });
   const object = new THREE.Group(); object.add(all.object, held.object);
   const setQuality = (q) => { all.setQuality(q, q === 'low' ? workers + Math.round(fans.length * 0.6) : list.length); held.object.visible = q !== 'low'; };
   setQuality(quality);
@@ -69,7 +78,7 @@ export function createNightPeople({ hill, people: { list, workers, fans }, masts
       since = down ? Math.max(since + dt, frame.landedT) : 0;
       const { before, after } = moodOf(frame, hill, since, excitement);
       uTime.value = time; uBefore.value.fromArray(before); uAfter.value.fromArray(after);
-      uWave.value.set(down && !frame.fall ? hill.xAt(frame.distance) : frame.x, down ? since * WAVE : -100, 0); held.update(frame);
+      uWave.value.set(...waveOf(frame, hill, since), 0); held.update(frame);
     },
     dispose() { disposeTree(object); },
   };

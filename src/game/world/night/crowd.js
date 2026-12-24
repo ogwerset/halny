@@ -46,7 +46,7 @@ const VERTEX = (masts) => /* glsl */`
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
   }`;
 const FRAGMENT = /* glsl */`
-  uniform sampler2D tColor, tNormal; uniform vec3 uAmbient;
+  uniform sampler2D tColor, tNormal; uniform vec3 uAmbient, uSnow;
   varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide, vCoat, vHat; varying float vMix;
   void main(){
     vec4 c = texture2D(tColor, vUv.xy); c.rgb *= c.a;
@@ -64,19 +64,21 @@ const FRAGMENT = /* glsl */`
     vec3 face = normalize(cross(vSide, vec3(0., 1., 0.))), toEye = cameraPosition - vPos; if (dot(face, toEye) < 0.) face = -face;
     vec3 N = normalize(vSide * n.x + vec3(0., n.y, 0.) + face * sqrt(max(.02, 1. - dot(n.xy, n.xy))));
     float wL = max((dot(N, vL) + .2) / 1.2, 0.), wR = max((dot(N, vR) + .2) / 1.2, 0.);
-    gl_FragColor = vec4(c.rgb * (vCL * wL + vCR * wR + uAmbient * (.65 + .35 * N.y)) * .3183, a);
+    // zeskok lezy tuz przed trybuna i swieci na ludzi od dolu i od przodu
+    vec3 snow = uSnow * (.5 - .4 * N.y) * (.5 - .5 * N.z * sign(vPos.z));
+    gl_FragColor = vec4(c.rgb * (vCL * wL + vCR * wR + uAmbient * (.65 + .35 * N.y) + snow) * .3183, a);
   }`;
 
 const tints = (list) => ({ value: list.map((c) => new THREE.Color(c)) });
 
 /** spots i kinds po cztery liczby na osobe, opis w VERTEX. color i normal: { value: tekstura }. */
-export function crowd({ masts, spots, kinds, color, normal, ambient }) {
+export function crowd({ masts, spots, kinds, color, normal, ambient, snow }) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
   g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4)); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4));
   g.instanceCount = spots.length / 4;
   const uniforms = { ...masts.uniforms, uTime: { value: 0 }, uWave: { value: new THREE.Vector3() }, uBefore: { value: new THREE.Vector4() }, uAfter: { value: new THREE.Vector4() },
-    uCoats: tints(COATS), uHats: tints(HATS), uAmbient: { value: new THREE.Vector3(...ambient) }, tColor: color, tNormal: normal };
+    uCoats: tints(COATS), uHats: tints(HATS), uAmbient: { value: new THREE.Vector3(...ambient) }, uSnow: { value: new THREE.Vector3(...snow).multiplyScalar(1.9) }, tColor: color, tNormal: normal };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX(masts), fragmentShader: FRAGMENT, side: THREE.DoubleSide, uniforms,
     // kanal alfa jest maska skoczka (post.js), wiec obrazy go nie ruszaja
