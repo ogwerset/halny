@@ -10,12 +10,13 @@ Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (2
 - **Poprawione po testach z 24.12 wieczorem, czekają na ocenę:** odklejki bez łamania ciała ([raport 26](raporty/26.md)), upadki na ludzkich stawach ([raport 25](raporty/25.md)), cały interfejs w stylu 2001/02 ([raport 21](raporty/21.md), [raport 24](raporty/24.md)).
 - **Zrobione przy okazji w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 22 (dźwięk), 50-52 (wygląd pozostałych skoczni). Przed startem każdego z nich sprawdź, co z promptu jeszcze zostało.
 - **Nie zaczęte:** 23, 41-44, 60-62.
+- **Do poprawy, pierwsze uwagi Adama z 24.12:** zegary są brzydkie, a telegazeta mało czytelna. Reszta uwag po testach na komputerze.
 
 **Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstaje brak klimatu zawodów poza trybunami. Płynność na prawdziwym komputerze jest dalej niewiadomą.
 
 ## Następny krok: ocena Adama, potem reszta Kruczej Grani
 
-1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień.
+1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień. Z uwag i z tej mapy powstaje propozycja jednej kolejnej wersji, budowa dopiero po akceptacji.
 2. **Nowe pomysły po testach:** Adam zapowiedział, że wymyślimy lepsze rzeczy. Gra stanie na jego serwerze i nie musi być jednym plikiem, więc cięższe zasoby mogą się doczytywać.
 3. **Odklejki:** poprawki według uwag Adama do dziewięciu nowych póz.
 4. **Reszta Kruczej Grani:** resztki 14, 19, 20 i 22, odbiór w 23.
@@ -214,7 +215,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** kąty zgodne z pomiarami prawdziwych skoczków, wiatr dalej zgodny z arkuszami FIS
 - **Sprawdzenie:** `npm test`, `npm run balance`, `npm run risk`, `npm run cup` przed i po. Film lotu z boku i zza skoczka.
 
-**[26. Odklejka w chorym wietrze](zadania/26-odklejka-w-chorym-wietrze.md)** - szkice, czekają na wybór: [raport](raporty/26.md)
+**[26. Odklejka w chorym wietrze](zadania/26-odklejka-w-chorym-wietrze.md)** - w grze, dziewięć póz od nowa, czeka na ocenę: [raport](raporty/26.md)
 
 - **Cel:** Dużo różnych, śmiesznych animacji przy chorym wietrze zamiast jednej sztywnej pozy.
 - **Uwaga Adama:** przy chorym wietrze ma być odklejka i więcej różnych animacji.

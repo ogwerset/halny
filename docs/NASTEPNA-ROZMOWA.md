@@ -1,50 +1,58 @@
 # Prompt na kolejną rozmowę
 
-Uzupełnij nawiasy i wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo.
+Wklej całość jako pierwszą wiadomość w nowej rozmowie przy tym repo. Nawiasy uzupełnij albo wyślij uwagi później, w kolejnych wiadomościach.
 
 ```text
-Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite).
+Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Aktualna wersja jest na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
-START
-- Aktualna wersja gry jest na main.
-- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md (część „Gdzie jesteśmy”, „Następny krok” i „Decyzje”), docs/KIERUNEK.md, docs/INTERFEJSY.md i raporty 18 i 24-29 w docs/raporty/.
-- Odpal grę i zrób kadry startowe, żebyśmy mieli „przed”.
+Ta rozmowa ma cztery kroki. Nie przeskakuj żadnego.
 
-MOJE DECYZJE
-- Menu, ustawienia, pauza i edytor wiatru to telegazeta, a wszystko nad skokiem to oprawa FIS z sezonu 2001/02. Uwagi: [...]
-- Dziewięć odklejek z docs/raporty/26-odklejki.jpg: [które zostają, które do zmiany]
-- Gra stanie na moim serwerze, nie musi być jednym plikiem i może być cięższa.
-- Nowe pomysły: [...]
+KROK 1. PRZYGOTUJ SIĘ
+- Przeczytaj w całości: docs/STAN.md, docs/ROADMAP.md, docs/KIERUNEK.md, docs/NASTEPNA-ROZMOWA.md (część „Dla Claude”) i raporty 18, 21 i 24-29 w docs/raporty/. docs/INTERFEJSY.md dopiero przed budowaniem.
+- Odpal grę i zrób kadry „przed”.
+- Odpisz jednym zdaniem, że jesteś gotowy. Nic jeszcze nie zmieniaj w kodzie.
+
+KROK 2. ZBIERAJ MÓJ FEEDBACK
+- Będę wrzucał uwagi na bieżąco, chaotycznie, ze zrzutami i nagraniami. Czasem zaczną się od BLOKER, BRZYDKIE albo POMYSŁ.
+- Niczego nie poprawiaj w trakcie. Odpowiadaj jednym zdaniem: jak rozumiesz uwagę. Pytaj tylko, gdy może znaczyć dwie różne rzeczy.
+- Uwagi, które już masz:
+  - BRZYDKIE: zegary w stylu FIS 2001/02.
+  - BRZYDKIE: telegazeta w menu, ustawieniach i edytorze wiatru jest mało czytelna.
+- Moje pierwsze uwagi: [wklej tu albo wyślij w kolejnych wiadomościach]
 - Pomiar płynności z Ustawień: [wklej wynik]
 
-MOJA OCENA PO GRANIU
-- Sterowanie proste i trudne: [...]
-- Fizyka lotu, lądowania i upadków: [...]
-- Wygląd skoczka i skoczni: [...]
-- Dźwięk: [...]
+KROK 3. PO SŁOWACH „KONIEC TESTÓW” ZAPROPONUJ KOLEJNĄ WERSJĘ
+- Odtwórz u siebie każdą uwagę, którą się da. Napisz, z czego wynika. Oddziel to, co sprawdzone, od domysłów.
+- Połącz moje uwagi z tym, co zostało na roadmapie. Jeśli uwaga i zadanie z mapy to ten sam problem, zrób z nich jedno.
+- Zaproponuj JEDNĄ wersję, nie listę wszystkiego:
+  - co wchodzi i w jakiej kolejności: blokery, płynność poniżej 60 klatek, wygląd, nowe rzeczy
+  - po czym poznam, że każda rzecz jest skończona
+  - co świadomie zostaje na później i dlaczego
+  - co byś wyrzucił albo zrobił inaczej niż ja
+  - najwyżej trzy decyzje, których potrzebujesz ode mnie, każda z twoją rekomendacją
+- Zegary i telegazeta: najpierw po dwa-trzy warianty na obrazku, zrobione na prawdziwych kadrach z gry, na komputer i telefon. Kod dopiero po moim wyborze.
+- Zapisz propozycję w docs/ROADMAP.md jako czekającą na akceptację. STOP, czekasz na moje „ok”.
 
-KOLEJNOŚĆ
-1. Poprawki z mojej oceny. Jeśli pomiar pokazuje poniżej 60 klatek, płynność idzie pierwsza.
-2. Nowe pomysły.
-3. Uwagi do odklejek.
-4. To, co zostało z 14, 18, 19, 20 i 22.
-5. Pokaż przed i po, w ruchu. STOP i czekasz na moją ocenę.
+KROK 4. PO MOIM „OK” ZBUDUJ
+- Rób po kolei, commituj i wypychaj po każdej skończonej części, na swoją gałąź i na main, tylko do przodu.
+- Na koniec: npm test, npm run build, npm run controls, npm run cup, npm run budget na wszystkich skoczniach, raport w docs/raporty/, aktualna roadmapa i gra pod tym samym linkiem.
+- Pokaż przed i po, w ruchu. Potem krótka lista, co mam sprawdzić.
 
 ZASADY
-- Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz. Sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zatrzymaj się i powiedz wprost, czego nie da się tak osiągnąć.
-- Halny to osobna gra. Deluxe Ski Jump 4 jest punktem odniesienia dla gatunku i wrażeń z gry, ale nie przenosimy z niego kodu, stałych fizyki, skoczni, modeli, tekstur, dźwięków, tekstów ani wyglądu ekranów. Zasoby tylko własne albo na licencji, która na to pozwala, ze spisem w docs/ZRODLA.md. Zdjęć referencyjnych nie wrzucaj do repo. Bez prawdziwych marek.
+- Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz, i sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zatrzymaj się i powiedz wprost, czego nie da się tak osiągnąć.
+- Patrz na grę tak jak ja: kamera gracza, komputer i telefon w pionie. Zielone testy to za mało.
+- Halny to osobna gra. Deluxe Ski Jump 4 jest punktem odniesienia dla wrażeń z gry, ale nic z niego nie przenosimy: kodu, stałych fizyki, skoczni, modeli, tekstur, dźwięków, tekstów ani wyglądu ekranów. Zasoby tylko własne albo na licencji, która na to pozwala, ze spisem w docs/ZRODLA.md. Moich zrzutów z transmisji i zdjęć referencyjnych nie wrzucaj do repo. Bez prawdziwych marek i flag państw.
 - Nic nie kupuj i nie pobieraj modeli beze mnie. Robisz sam, bez dzielenia między agentów, dopóki się nie zgodzę.
-- Testów nie wyłączaj ani nie rozluźniaj. Przed końcem: npm test, npm run build, npm run controls, npm run cup, npm run budget na wszystkich skoczniach.
+- Testów nie wyłączaj ani nie rozluźniaj. Jak celowo zmieniasz zachowanie gry, napisz w raporcie, który test się zmienił i dlaczego.
 - Budżet: na high 200 wywołań rysowania i 1,5 mln trójkątów z cieniami, na low 100 i 400 tys. Ma działać płynnie na MacBooku M1.
-- Commity i push na bieżąco, raport do docs/raporty/, roadmapa aktualna. Bez PR, dopóki nie poproszę.
-- Na koniec zaktualizuj grę pod tym samym linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
+- Gra stanie na moim serwerze, nie musi być jednym plikiem i może być cięższa. Bez PR i bez wrzucania na hosting, dopóki nie poproszę.
 
 Pisz po polsku, na „ty”, krótko i konkretnie.
 ```
 
 ## Dla Claude: czego nie sprawdzać drugi raz
 
-- **Wikimedia:** API i pobieranie zdjęć z Commons odmawiają z tego środowiska (za dużo zapytań). Działają miniatury filmów z `i.ytimg.com`. Same filmy na YouTube proszą o logowanie, nie obchodź tego.
+- **Wikimedia:** API i pobieranie zdjęć z Commons odmawiają z tego środowiska (za dużo zapytań). Działają miniatury filmów z `i.ytimg.com`. Same filmy na YouTube proszą o logowanie, nie obchodź tego. Oprawa zegarów powstała więc z małych miniatur, a nie z filmu, dlatego zrzut albo kadr od Adama jest wart więcej niż kolejna runda na wyczucie.
 - **ambientCG:** serwer z plikami jest zablokowany przez sieć środowiska. Poly Haven działa.
 - **Przepisy FIS:** `assets.fis-ski.com` i załączniki z `www.fis-ski.com/DB/v2/download/` działają z tego środowiska. `medias4.fis-ski.com` i starsze adresy `www.fis-ski.com/DB/pdf/` oddawały błąd 502.
 - **Publikacje o skokach:** `pmc.ncbi.nlm.nih.gov` i `congress.cimne.com` działają. `cds.cern.ch` oddaje stronę sprawdzającą przeglądarkę zamiast pliku, nie obchodź tego. Najważniejsze liczby są już w ZRODLA.md.

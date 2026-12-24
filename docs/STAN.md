@@ -36,6 +36,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 ## Znane braki
 
 - **Płynność na prawdziwej karcie: niezmierzona.** Obraz jest o 33-46% tańszy niż przed zmianami, ale rozstrzyga pomiar Adama w Ustawieniach.
+- **Zegary i telegazeta:** Adam po pierwszym spojrzeniu uznał zegary za brzydkie, a telegazetę za mało czytelną. Szczegóły po testach na komputerze.
 - **Odklejki** są narysowane od nowa, ale Adam ich jeszcze nie ocenił.
 - **Skoczek z bliska:** dłonie szczuplejsze niż w ocieplanych rękawicach, a materiał w locie ma jeden kształt, niezależny od siły wiatru.
 - Na telefonie w pionie karta po skoku zasłania większość skoczka.
