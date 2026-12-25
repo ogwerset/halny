@@ -35,10 +35,10 @@ export function stepFlight(s) {
   const { hill, wind } = s, T = TUNING;
   if (!s.fall) s.airTime += DT;
   const shelter = clamp(1 + s.x / SHELTER, 0, 1) * clamp(1 - (s.airTime - CALM_AFTER) / CALM_IN, 0, 1), along = s.windNow * shelter;
-  s.windUp = wind.up ? wind.up(s.clock, s.x, s.height) * shelter : 0;
+  s.windUp = wind.up ? wind.up(s.clock, s.x, s.height) * shelter : 0; s.windSide = wind.side ? wind.side(s.clock, s.x) * shelter : 0;
   if (s.fall) return fallInAir(s, along);
   s.alongMean = s.alongMean === null ? along : s.alongMean + (along - s.alongMean) * 0.8 * DT; // rzuca zmiana wiatru, a do rownego podmuchu cialo sie uklada
-  const slope = hill.slope(Math.max(s.x, 1)), gust = along - s.alongMean;
+  const slope = hill.slope(Math.max(s.x, 1)), gust = s.gust = along - s.alongMean;
   const ax = s.vx + along * Math.cos(slope), still = s.vy - along * Math.sin(slope), ay = still - s.windUp;
   const speed = clamp(Math.hypot(ax, ay), 1e-3, 95), speed2 = speed * speed;
   const path = Math.atan2(-still, Math.max(ax, 1));
@@ -51,7 +51,7 @@ export function stepFlight(s) {
   const prep = prepOf(s);
   s.open = smooth(s.airTime / (T.openTime * (s.tau === null ? 1.5 : 1)));
   layBody(s); sinkBetween(s, prep);
-  flapSkis(s, gust);
+  flapSkis(s, gust, prep);
   s.attack = s.pitch + s.flap + s.gamma;
   s.body = s.lie - s.deep + prep * PREP - 0.8 * s.flap + T.yields * s.open * clamp(s.attack - s.flap - idealAttack(s), -s.front, s.back);
 
@@ -116,16 +116,16 @@ function spreadSkis(s, along, gust, speed, prep) {
   const open = smooth(s.airTime / (TUNING.openTime * (1.1 + 0.7 * weak))) * (1 - prep);
   const crooked = V.skew * weak * (s.tau === null || s.tau < TUNING.pushIdeal ? 1 : -1) * Math.exp(-0.45 * s.airTime); // spoznione wybicie zostawia z tylu jedna narte, za wczesne druga
   for (const [key, sign, p] of [['veeL', 1, 0.8], ['veeR', -1, 4.4]]) {
-    const live = V.calm + V.gust * Math.min(7, Math.abs(gust) + 0.3 * Math.abs(s.windUp - s.upMean)), to = s.trick ? 2 * Math.PI / 180 : open * clamp(wide * (1 - V.push * weak) + sign * (crooked - 3 * Math.PI / 180 * side) + live * sway(s.clock, p) * 1.2, V.least, V.most);
+    const live = V.calm + V.gust * Math.min(7, Math.abs(gust) + 0.3 * Math.abs(s.windUp - s.upMean)), to = s.trick ? 2 * Math.PI / 180 : open * clamp(wide * (1 - V.push * weak) + sign * (crooked - 3 * Math.PI / 180 * side + V.cross * clamp(s.windSide, -3, 3)) + live * sway(s.clock, p) * 1.2, V.least, V.most);
     s[`${key}V`] += (w * w * (to - s[key]) - 2 * V.damping * w * s[`${key}V`]) * DT; s[key] += s[`${key}V`] * DT;
   }
   return s.open < 0.98 || prep > 0 || s.hill.giant ? 0 : (s.veeL + s.veeR) / 2 - plain;
 }
 
 /** Narty na kostkach: podmuch podrywa dzioby, szybki ruch ciala do przodu tez, a kostki sciagaja je z powrotem z lekkim rozkolysaniem. */
-function flapSkis(s, gust) {
+function flapSkis(s, gust, prep) {
   const T = TUNING, w = 2 * Math.PI * T.flapHz;
-  const to = s.trick ? 0 : clamp((0.3 + 0.7 * s.open) * T.flapGust * (gust + 0.5 * (s.windUp - s.upMean)) - T.flapBody * s.lieV, -T.flapMax, T.flapMax);
+  const to = s.trick ? 0 : clamp((0.3 + 0.7 * s.open) * (1 - 0.6 * prep) * (T.flapGust * gust + T.flapRise * (s.windUp - s.upMean)) - T.flapBody * s.lieV, -T.flapMax, T.flapMax);
   s.upMean += (s.windUp - s.upMean) * DT; // do stalego pradu skoczek sie przyzwyczaja, rzuca nim wejscie i wyjscie
   s.flapV += (w * w * (to - s.flap) - 2 * T.flapDamping * w * s.flapV) * DT; s.flap += s.flapV * DT;
 }

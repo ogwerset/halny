@@ -1,6 +1,18 @@
 // Wiatr wzdluz stoku: + pod narty (niesie), - w plecy. Zmienia sie w czasie i wzdluz zeskoku.
 import { createRng } from './rng.js';
 
+/**
+ * Zawirowania w poprzek wiatru: up w pionie, side na boki (+ w prawo od skoczka), m/s. Skoczek przelatuje przez nie z predkoscia 25 m/s, wiec o tym, co czuje, decyduje polozenie wiru, a nie czas.
+ * size: podmuchy skoczni (m/s). Losowane po falach glownego wiatru, dlatego ten sam numer daje ten sam wiatr wzdluz stoku co zawsze.
+ */
+function createEddies(rng, size) {
+  const waves = (list) => list.map(([amp, hz, metres]) => ({ amp: amp * size, f: 6.283 * hz * rng.range(0.8, 1.2), k: (6.283 / metres) * rng.range(0.8, 1.2), p: rng.range(0, 6.28) }));
+  const rise = waves([[0.34, 0.11, 47], [0.24, 0.3, 21], [0.12, 0.7, 11]]), slip = waves([[0.6, 0.07, 90], [0.4, 0.23, 33], [0.18, 0.6, 14]]);
+  const sum = (list, t, x) => list.reduce((v, w) => v + w.amp * Math.sin(w.f * t + w.k * x + w.p), 0);
+  const free = (h) => Math.min(1, 0.25 + h / 4); // przy samym sniegu powietrze nie ma dokad uciec w gore ani w dol
+  return { up: (t, x = 0, h = 4) => free(h) * sum(rise, t, x), side: (t, x = 0) => sum(slip, t, x) };
+}
+
 export function createWind(hill, seed, strength = 1) {
   const rng = createRng(seed);
   const mean = (hill.windBase + rng.gauss() * 0.45) * strength;
@@ -8,7 +20,7 @@ export function createWind(hill, seed, strength = 1) {
     f: f * rng.range(0.8, 1.2), phase: rng.range(0, 6.28), k: rng.range(0.01, 0.04), amp: [0.55, 0.4, 0.22, 0.12][i],
   }));
   return {
-    mean,
+    mean, ...createEddies(rng, hill.gust * strength),
     at(t, x = 0) {
       let g = 0;
       for (const w of waves) g += w.amp * Math.sin(6.283 * w.f * t + w.phase + x * w.k);
@@ -23,7 +35,7 @@ export function createWind(hill, seed, strength = 1) {
 export function windDuring(hill, wind, seed, time) {
   const rng = createRng(seed ^ 0x2f6e), size = hill.giant ? 0.18 : 0.28; // m/s
   let off = 0; for (const [minutes, k] of [[16, 1], [6.5, 0.7]]) { const phase = rng.range(0, 6.28); off += k * size * (Math.sin((6.283 * time) / (minutes * 60) + phase) - Math.sin(phase)); } // jury ustawia belke przed pierwszym skokiem, wiec tam zmiana jest zerowa
-  return { mean: wind.mean + off, gateMean: wind.gateMean ?? wind.mean, at: (t, x, high) => wind.at(t, x, high) + off };
+  return { ...wind, mean: wind.mean + off, gateMean: wind.gateMean ?? wind.mean, at: (t, x, high) => wind.at(t, x, high) + off };
 }
 export const calm = { mean: 0, at: () => 0 };
 
@@ -100,12 +112,13 @@ export function createCustomWind(hill, cfg, seed) {
     for (const w of waves) g += w.amp * Math.sin(6.283 * w.f * t + w.phase + x * w.k);
     return cfg.base + windProfile(cfg.profile, x / end) + g * cfg.gust;
   };
-  if (!cfg.wild?.on) return { custom: true, mean: usual, at: (t, x = 0) => usualAt(t, x) };
+  const eddies = createEddies(rng, cfg.gust);
+  if (!cfg.wild?.on) return { custom: true, mean: usual, ...eddies, at: (t, x = 0) => usualAt(t, x) };
 
   const wild = cleanWild(cfg.wild), ceiling = 80 + hill.HS * 0.4;
   const spots = wild.spots.map((s) => ({ ...s, x: s.at * end }));
   return {
-    custom: true, wild: true,
+    custom: true, wild: true, side: eddies.side,
     mean: usual + wild.along,
     gateMean: usual, // jury ustawia belke tak, jakby kominow i huraganu nie bylo
     at: (t, x = 0, h = 0) => usualAt(t, x) + wild.along * (0.25 + 0.75 * fade(h, ceiling * 0.5, ceiling)),

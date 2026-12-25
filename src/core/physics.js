@@ -30,7 +30,7 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     lean: 0, idle: 0, shift: 0, body: 0, open: 0, balance: 0, load: 1,
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
-    windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, gusting: false,
+    windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, windSide: 0, gust: 0, gusting: false,
     wobble: 0, deviation: 0, sway: 0, edgeT: 0, impact: 0, strain: 0, landedT: 0, safe: false, stopped: false, swerve: 0, swerveV: 0,
     fall: null, fallDir: 0, fallT: 0, fallSpin: 0, doll: null, slip: 0, bounce: 0, // doll: przewracajace sie cialo z ragdoll.js
     done: false, events: [],

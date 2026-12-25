@@ -1,5 +1,5 @@
 // Obraz edytora wiatru: przekroj skoczni, wiatr plynacy w powietrzu, piec masztow do ustawiania, kominy i lot dobrego skoczka.
-import { chooseGate, createPilot, settled } from '../../core/pilot.js';
+import { createPilot, settled, trainingGate } from '../../core/pilot.js';
 import { createCustomWind, createWind } from '../../core/wind.js';
 import { step } from '../../core/physics.js';
 import { signed } from './dom.js';
@@ -18,7 +18,7 @@ const blowing = (hill, wind) => (wind.on ? createCustomWind(hill, wind, SEED) : 
 
 /** Lot dobrego skoczka w tym wietrze. -> { points: [[x, y], ...] co 0,05 s, jump } */
 export function flyPath(hill, wind, arcade = false) {
-  const w = blowing(hill, wind), pilot = createPilot(hill, w, { gate: chooseGate(hill, w.gateMean ?? w.mean), skill: 0.95, arcade }), s = pilot.jump, points = [];
+  const w = blowing(hill, wind), pilot = createPilot(hill, w, { gate: trainingGate(hill, w), skill: 0.95, arcade }), s = pilot.jump, points = [];
   for (let i = 0; i < 48000 && !settled(s) && s.phase !== 'outrun'; i++) {
     step(s, pilot.lean());
     if (s.phase !== 'inrun' && i % 12 === 0) points.push([s.x, s.y]);

@@ -62,7 +62,7 @@ for (const [id, landing] of KINDS) {
     for (const k of seen.filter((k) => k.f.phase !== 'flight' || k.f.air > 0.5)) for (const l of k.legs) assert.ok(Math.min(l.tail, l.mid, l.tip) > -0.03, `${k.f.phase} ${k.f.t.toFixed(2)} s: narta ${(Math.min(l.tail, l.mid, l.tip) * 100).toFixed(1)} cm`);
   });
   test(`${name}: przy ladowaniu pierwsze dotykaja tyly nart`, () => {
-    const last = seen.filter((k) => k.f.phase === 'flight').at(-1);
+    const air = seen.filter((k) => k.f.phase === 'flight'), last = air.find((k) => k.f.landing && Math.min(...k.legs.flatMap((l) => [l.tail, l.tip])) < 0.015) ?? air.at(-1); // chwila pierwszego styku; klatke pozniej snieg juz kladzie narte
     for (const l of last.legs) assert.ok(l.tip - l.tail > 0.04, `dziob nad tylem o ${((l.tip - l.tail) * 100).toFixed(1)} cm`);
   });
   test(`${name}: stawy w zakresie czlowieka`, () => {

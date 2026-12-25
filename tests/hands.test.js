@@ -16,7 +16,7 @@ function series(hill, player, n, more = {}) {
   return { falls: falls / n, far };
 }
 for (const hill of HILLS) test(`${hill.name}: kto nie steruje, ten lezy, a kto prowadzi spokojnie, ten leci w okolice K`, () => {
-  const none = series(hill, PLAYERS['klawiatura, nic nie wciska'], 10), calm = series(hill, PLAYERS['klawiatura, ostrozny'], 10, { type: 'parallel' });
+  const none = series(hill, PLAYERS['klawiatura, nic nie wciska'], 10), calm = series(hill, PLAYERS['klawiatura, ostrozny'], hill.giant ? 10 : 30, { type: 'parallel' }); // 30 dni, bo jeden dzien potrafi zabrac 20 m
   assert.ok(none.falls >= (hill.K < 100 ? 0.5 : 0.95), `nic: ${none.falls}`);
   assert.ok(calm.falls <= 0.1 && calm.far > 0.95, `prowadzi: ${calm.falls} ${calm.far}`);
 });

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hillById } from '../src/core/hills.js';
-import { cleanWild, createCustomWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
-import { chooseGate, pilotJump } from '../src/core/pilot.js';
+import { cleanWild, createCustomWind, createWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
+import { chooseGate, pilotJump, trainingGate } from '../src/core/pilot.js';
 import { HILLS } from '../src/core/hills.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
 import { wildJump, wildSeries } from '../tools/wild.mjs';
@@ -65,8 +65,7 @@ test('losowe chore ustawienia zawsze koncza skok bez zepsutych liczb', () => {
 });
 test('wylaczony chory wiatr nie zmienia zwyklego', () => {
   const plain = createCustomWind(hill, DEFAULT_WIND, 3), off = createCustomWind(hill, { ...DEFAULT_WIND, wild: { on: false, along: 40, up: 30, spots: [{}] } }, 3);
-  assert.equal(off.up, undefined);
-  for (let t = 0; t < 9; t++) assert.equal(off.at(t, t * 9), plain.at(t, t * 9));
+  for (let t = 0; t < 9; t++) { assert.equal(off.at(t, t * 9), plain.at(t, t * 9)); assert.equal(off.up(t, t * 9, 5), plain.up(t, t * 9, 5)); assert.ok(Math.abs(off.up(t, t * 9, 5)) < 1, 'zwykly podmuch unosi najwyzej o ulamek metra na sekunde'); }
 });
 test('zepsuty zapis chorego wiatru daje bezpieczne wartosci', () => {
   const w = cleanWild({ on: 1, along: 1e9, up: 'x', spots: [null, { at: NaN, power: -999, width: 0, reach: Infinity }, ...Array(9).fill({})] });
@@ -74,4 +73,13 @@ test('zepsuty zapis chorego wiatru daje bezpieczne wartosci', () => {
   for (const s of w.spots) for (const v of Object.values(s)) assert.ok(Number.isFinite(v));
   assert.equal(w.spots[1].power, -WILD_LIMITS.power);
   for (const [name, p] of Object.entries(WILD_PRESETS)) assert.deepEqual(cleanWild({ ...p, on: true }), { on: true, ...p }, name);
+});
+test('na treningu belka nie zjada wiatru: pod narty leci sie dalej, w plecy blizej, a mocny wiatr skoczni nie wynosi na plaskie', () => {
+  for (const id of ['mglawy-zleb', 'krucza-gran', 'wielki-orlik']) {
+    const h = hillById(id), jump = (base) => { const w = createCustomWind(h, { ...DEFAULT_WIND, base, gust: 0 }, 3), g = trainingGate(h, w); return [playJump(h, w, { gate: g, type: 'auto' }).distance / h.K, g]; };
+    const [back, calm, up, storm] = [-3, 0, 1, 4].map(jump);
+    assert.ok(back[0] < calm[0] - 0.12 && up[0] > calm[0] + 0.03, `${id}: ${back[0].toFixed(2)} ${calm[0].toFixed(2)} ${up[0].toFixed(2)}`);
+    assert.equal(back[1], calm[1]); assert.ok(storm[1] < calm[1] && storm[0] < 1.06 * h.HS / h.K, `${id}: ${storm}`);
+    assert.equal(trainingGate(h, createWind(h, 1)), trainingGate(h, createWind(h, 2)));
+  }
 });

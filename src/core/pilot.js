@@ -52,9 +52,8 @@ export function flyOut({ jump, lean }) {
 export const pilotJump = (hill, wind, options) => flyOut(createPilot(hill, wind, options));
 
 /** Jury: najwyzsza belka, z ktorej wzorcowy skok nie przekracza 95% HS. Na gigantach wiatr i kazdy stopien robia wiecej, wiec 88%. */
-export function chooseGate(hill, windMean) {
+export function chooseGate(hill, windMean, most = hill.giant ? 0.88 : 0.95) {
   const steady = windMean ? { mean: windMean, at: () => windMean } : calm;
-  const most = hill.giant ? 0.88 : 0.95;
   let lo = 1, hi = hill.gates;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
@@ -62,3 +61,9 @@ export function chooseGate(hill, windMean) {
   }
   return lo;
 }
+
+/**
+ * Belka na trening. Nie zalezy od tego, jak akurat wieje: gdyby jury poprawialo ja pod kazdy skok, kazdy wiatr dawalby te sama odleglosc.
+ * We wlasnym wietrze stoi jak w ciszy, a w dol idzie dopiero wtedy, gdy wzorcowy skok wyladowalby za HS na plaskim. W plecy nikt jej nie podnosi.
+ */
+export const trainingGate = (hill, wind) => (wind.custom ? Math.min(chooseGate(hill, 0), chooseGate(hill, wind.gateMean ?? wind.mean, hill.giant ? 0.96 : 1.02)) : chooseGate(hill, hill.windBase));

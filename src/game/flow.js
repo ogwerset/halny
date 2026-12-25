@@ -5,7 +5,7 @@ import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
 import { hold, holdSide } from '../core/hands.js';
-import { chooseGate, createPilot } from '../core/pilot.js';
+import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
 import { createStart, windSteady } from '../core/start.js';
@@ -71,8 +71,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function train() {
     contest = null;
     const wind = save.wind.on ? createCustomWind(hill, save.wind, seed) : createWind(hill, seed);
-    const usual = wind.gateMean ?? wind.mean, key = `${hill.id}:${Math.round(usual * 4)}`;
-    if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: chooseGate(hill, usual) };
+    const key = `${hill.id}:${wind.custom ? Math.round((wind.gateMean ?? wind.mean) * 4) : ''}`;
+    if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: trainingGate(hill, wind) };
     startTraining(wind, trainGate[hill.id].gate, 0);
   }
   const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });

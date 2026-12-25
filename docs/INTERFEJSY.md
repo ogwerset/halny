@@ -92,7 +92,8 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `landedT`, `impact` | czas od kontaktu i równoważna wysokość upadku w metrach |
 | `swerve` | o ile radianów skoczek obrócił narty w poprzek jazdy, żeby wyhamować; 0 do końca zjazdu |
 | `load` | nacisk na narty w wielokrotnościach ciężaru |
-| `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
+| `wind`, `windUp`, `windSide` | wiatr wzdłuż stoku (plus pod narty), w pionie (plus w górę) i z boku (plus w prawo) |
+| `gust`, `rise` | w locie: o ile m/s wieje teraz mocniej niż przed chwilą, wzdłuż stoku i w górę; to rzuca ciałem |
 | `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |
 | `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
 | `u` | odległość do progu na rozbiegu |

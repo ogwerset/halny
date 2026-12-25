@@ -55,7 +55,7 @@ function pull(s, side, part, off) {
     const angle = clamp((s.attack + off) / FULL, -0.8, 1.6);
     const air = SKI.airMax * Math.tanh((flow * angle) / SKI.airMax) * (0.55 + 0.45 * s.open);
     const lost = Math.min(1, Math.abs(s.balance)), gust = Math.min(12, Math.abs(s.windNow - s.wind.mean) + Math.abs(s.windUp) * 0.3);
-    const rough = (SKI.calm + SKI.shake * lost ** 2 + SKI.gust * gust) * Math.min(1.6, speed / FLOW) * (tip ? 1 : 0.15);
+    const rough = (SKI.calm + SKI.shake * lost ** 2 + SKI.gust * gust) * Math.min(1.6, speed / FLOW) * (tip ? 1 : 0.15) * (1 - 0.6 * (s.landing ? smooth(s.landT / 0.35) : 0)); // przed ziemia skoczek usztywnia kostki
     return SKI.air[part] * air + rough * noise(s.t, hz * 0.94, p);
   }
   const v = s.phase === 'inrun' ? s.v : Math.min(s.v, 45), pressed = SKI.press * (tip ? 1 : 0.4) * clamp(s.load - 1, -1, 3);
