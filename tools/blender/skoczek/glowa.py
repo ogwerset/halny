@@ -99,7 +99,7 @@ def _band(phi, v, low, high, out):
 def _limits(phi):
     side = np.clip((np.abs(phi) - 38) / 32, 0, 1) ** 2
     nose = np.exp(-(phi / 11) ** 2)
-    return 0.043 - 0.018 * side - 0.017 * nose, 0.044 - 0.015 * side
+    return 0.0455 - 0.018 * side - 0.021 * nose, 0.046 - 0.015 * side
 
 
 def labels(helmet):
@@ -117,29 +117,50 @@ def labels(helmet):
     return (np.concatenate(vs), np.concatenate(fs)), np.concatenate(uv)
 
 
-LABEL = (.42, .58, .06, .16)        # uv: miejsce otworu na twarz, w teksturze kasku nikt inny go nie uzywa
+# uv: miejsce otworu na twarz, w teksturze kasku nikt inny go nie uzywa. Napis na pasku, pasek w poprzek, ramka, akcent (klamry) i czern (gabka przy twarzy); rysuje je gogle.js
+LABEL, STRAP, FRAME, ACCENT, FOAM = (.42, .58, .06, .16), (.43, .57, .22), (.445, .31), (.50, .31), (.555, .31)
+ROUND = 4.2          # rogi szyby: prostokat zaokraglony jak w prawdziwych goglach
+
+
+def _plate(helmet, q0, q1, half, off, thick, n=9):
+    """Plytka na pasku albo na skorupie, miedzy katami q0 i q1 (stopnie od przodu). half: pol wysokosci na poczatku i na koncu, off: ile nad skorupa."""
+    q, w = np.meshgrid(np.radians(np.linspace(q0, q1, n)), np.linspace(-1, 1, 5), indexing='ij')
+    w = w * np.linspace(*half, n)[:, None]; z = EYES + 0.006 + w + 0.008 * np.sin((np.clip(q, np.radians(50), np.radians(310)) - np.radians(50)) / np.radians(260) * np.pi)
+    p, k = onto(helmet, np.stack([np.zeros_like(q) + SHELL[0][0], np.zeros_like(q), z], -1), np.stack([np.cos(q), np.sin(q), np.zeros_like(q)], -1))
+    return _shell(p + k * np.asarray(off)[..., None], k, thick)
 
 
 def goggles(helmet):
-    """-> szyba, (ramka, pasek). helmet: BVHTree kasku, pasek lezy na skorupie"""
-    phi, v = np.meshgrid(np.linspace(-68, 68, 41), np.linspace(-1, 1, 11), indexing='ij')
-    low, high = _limits(phi)
-    lens = _shell(*_band(phi * .97, v, low - .004, high - .004, np.full_like(phi, .0095)), .004)
-    rim = []
-    for part in ((-1.0, -.86), (.86, 1.0)):
-        q, w = np.meshgrid(np.linspace(-70, 70, 41), np.linspace(*part, 4), indexing='ij')
-        lo, hi = _limits(q)
-        rim.append(_shell(*_band(q, w, lo, hi, np.full_like(q, .0125)), .017))
-    for part in ((-72, -67.5), (67.5, 72)):
-        q, w = np.meshgrid(np.linspace(*part, 4), np.linspace(-1, 1, 9), indexing='ij')
-        lo, hi = _limits(q)
-        rim.append(_shell(*_band(q, w, lo, hi, np.full_like(q, .0125)), .017))
-    q, w = np.meshgrid(np.radians(np.linspace(50, 310, 65)), np.linspace(-.023, .023, 5), indexing='ij')
+    """-> szyba, ramka i pasek jako jedna siatka, uv na wierzcholek (pola LABEL..FOAM w teksturze kasku). helmet: BVHTree kasku, pasek lezy na skorupie"""
+    v, k = np.meshgrid(np.linspace(-.85, .85, 13), np.linspace(-1, 1, 33), indexing='ij')
+    phi = k * 66.5 * (1 - np.abs(v / .87) ** ROUND) ** (1 / ROUND); low, high = _limits(phi)
+    lens = _shell(*_band(phi, v, low, high, np.full_like(phi, .0085)), .004); lens = lens[0], lens[1][:, ::-1]
+    parts = []
+    # ramka: jeden pierscien o zaokraglonym przekroju, od szyby na zewnatrz, dalej w tyl do gabki przy twarzy
+    t = np.linspace(0, 2 * np.pi, 80, endpoint=False); edge = lambda c: np.sign(c) * np.abs(c) ** (2 / ROUND)
+    rows = [(0, .0055), (.05, .0135), (.35, .0165), (.75, .0155), (.97, .0115), (1.0, .003), (1.0, -.002), (.97, -.02)]; ring = []
+    for out, lift in rows:
+        a, b = edge(np.cos(t)) * (63.5 + 8.5 * out), edge(np.sin(t)) * (.80 + .27 * out); lo, hi = _limits(a); ring.append(_band(a, b, lo, hi, np.full_like(a, lift))[0])
+    n = len(t); at = np.arange(len(rows) * n).reshape(len(rows), n); nx = np.roll(at, -1, 1)
+    parts.append((np.concatenate(ring), np.stack([at[:-1], at[1:], nx[1:], nx[:-1]], -1).reshape(-1, 4), np.repeat([FRAME] * 6 + [FOAM] * 2, n, 0)))
+    # ramiona: ramka siega bokiem na skorupe i tam trzyma pasek
+    for a, b, h in ((49, 67, (.036, .0265)), (311, 293, (.036, .0265))):
+        g = _plate(helmet, a, b, h, np.linspace(.0085, .0062, 9)[:, None] - .0025 * np.linspace(-1, 1, 5) ** 4, .006)
+        parts.append((g[0], g[1] if b > a else g[1][:, ::-1], np.repeat([FRAME], len(g[0]), 0)))
+    q, w = np.meshgrid(np.radians(np.linspace(58, 302, 61)), np.linspace(-.023, .023, 5), indexing='ij')
     z = EYES + 0.006 + w + 0.008 * np.sin((q - np.radians(50)) / np.radians(260) * np.pi)
-    flat = np.stack([np.cos(q), np.sin(q), np.zeros_like(q)], -1)
-    p, n = onto(helmet, np.stack([np.zeros_like(q) + SHELL[0][0], np.zeros_like(q), z], -1), flat)
-    p = p + n * .0035
-    vs, fs, at = [], [], 0
-    for a, b in rim:
-        vs.append(a); fs.append(b + at); at += len(a)
-    return lens, ((np.concatenate(vs), np.concatenate(fs)), _shell(p, n, .0035))
+    p, n = onto(helmet, np.stack([np.zeros_like(q) + SHELL[0][0], np.zeros_like(q), z], -1), np.stack([np.cos(q), np.sin(q), np.zeros_like(q)], -1))
+    g = _shell(p + n * .0035, n, .0035); across = np.tile((w / .046 + .5).reshape(-1), 2)
+    parts.append((*g, np.stack([STRAP[0] + across * (STRAP[1] - STRAP[0]), np.full_like(across, STRAP[2])], 1)))
+    for a, b, at_ in ((146, 151, ACCENT), (209, 214, ACCENT), (176.5, 183.5, FOAM)):         # przesuwki regulacji i zapinka z tylu
+        g = _plate(helmet, a, b, (.0255, .0255), np.full((4, 5), .0058), .004, 4); parts.append((*g, np.repeat([at_], len(g[0]), 0)))
+    vs, fs, uv, at = [], [], [], 0
+    for a, b, c in parts: vs.append(a); fs.append(b + at); uv.append(c); at += len(a)
+    return lens, (np.concatenate(vs), np.concatenate(fs)), np.concatenate(uv)
+
+
+def buckle(skin):
+    """Klamra paska pod broda: mala plytka z lewej strony szczeki. skin: BVHTree twarzy"""
+    a, w = np.meshgrid(np.radians(np.linspace(46, 57, 5)), np.linspace(-.0125, .0125, 5), indexing='ij'); down = unit(V(.62, 0, -1)); ahead = np.cross(V(0, 1, 0), down)
+    p, n = onto(skin, V(.012, 0, 1.604) + w[..., None] * -ahead, np.cos(a)[..., None] * down + np.sin(a)[..., None] * V(0, 1, 0), .14)
+    n = unit(n.mean((0, 1))) + 0 * n; return _shell(p + n * (.009 - .002 * (w / .0125) ** 4)[..., None], n, .006)

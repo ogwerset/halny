@@ -53,10 +53,10 @@ function flyover(camera, hill, time) {
 
 /** Przymiarka w ustawieniach: skoczek na belce z bliska, po prawej od pasow, a kamera przechodzi powoli z przodu na bok, zeby bylo widac rekawy i kask. */
 function mirror(camera, f, time) {
-  const tall = camera.aspect < 1, yaw = 0.5 + 0.55 * Math.sin(time * 0.6), away = tall ? 7.5 : 5.2, x = f.x + 0.25, y = f.y + 0.62, lean = Math.tan(f.slope) * 0.35;
-  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35, Math.sin(yaw) * away);
+  const tall = camera.aspect < 1, face = near === 'glowa' || near === 'gogle', yaw = near === 'gogle' ? 0.3 + 0.6 * Math.sin(time * 0.5) : face ? 0.95 + 1.15 * Math.sin(time * 0.5) : 0.5 + 0.55 * Math.sin(time * 0.6), away = (tall ? 7.5 : 5.2) * (face ? 0.36 : 1), x = face ? head.x : f.x + 0.25, y = face ? head.y : f.y + 0.62, lean = Math.tan(f.slope) * 0.35; // przy kasku i goglach kamera stoi przy glowie, a kask pokazuje tez od tylu
+  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35 * (away / 5.2), Math.sin(yaw) * away);
   camera.fov = 26; camera.userData.lens = 0; camera.lookAt(x, y, 0);
-  if (tall) camera.translateY(-0.9); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
+  if (tall) camera.translateY(-0.12 * away); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
   camera.updateProjectionMatrix();
 }
 
