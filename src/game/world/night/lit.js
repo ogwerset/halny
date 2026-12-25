@@ -56,6 +56,8 @@ export const UNDER_HEAD = `uniform vec4 uUnder; uniform vec3 uUnderTurn;
 /** Nadruk na cienkim brzegu: bez tego piksel na krawedzi czyta teksture spoza bryly i mruga obca barwa. */
 const inside = (name) => THREE.ShaderChunk[name].replace('varying vec2 vMapUv', 'centroid varying vec2 vMapUv');
 const live = new WeakMap(); // material -> zmienne, ktore teraz czyta jego program
+/** Zmienne programu tego materialu, dla narzedzi z tools/. */
+export const uniformsOf = (m) => live.get(m);
 const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 
 /**
