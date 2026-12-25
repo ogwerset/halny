@@ -6,4 +6,4 @@ xcodebuild -project Halny.xcodeproj -scheme Halny -configuration Release -derive
 rm -rf Halny.app
 cp -R build/Build/Products/Release/Halny.app Halny.app
 echo "Gotowe: $(pwd)/Halny.app (przeciagnij do Aplikacji)"
-open Halny.app
+[ -n "$CI" ] || open Halny.app

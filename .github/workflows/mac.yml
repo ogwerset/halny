@@ -1,0 +1,26 @@
+# Aplikacja na Maca: buduje ja tym samym skryptem co w README, odpala na maszynie z macOS, robi zdjecia ekranu i oddaje gotowy plik.
+name: Mac
+on:
+  workflow_dispatch:
+  push: { paths: ['mac/**', '.github/workflows/mac.yml'], branches: [main] }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: xcodebuild -version && swift --version && sw_vers
+      - run: mac/zbuduj.sh
+      - run: codesign -dv mac/Halny.app && lipo -archs mac/Halny.app/Contents/MacOS/Halny && du -sh mac/Halny.app && ls mac/Halny.app/Contents/Resources
+      - run: ditto -c -k --keepParent mac/Halny.app Halny.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Halny, path: Halny.zip, retention-days: 30 }
+      - name: Proba na ekranie
+        run: mac/proba.sh proba
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: proba, path: proba, retention-days: 7, if-no-files-found: ignore }
