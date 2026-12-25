@@ -31,8 +31,7 @@ export const showMenu = (screen, save, hill, on) => {
   const go = (what) => () => { last = what; flush(); on[what](); };
   function name() {
     const h = HILLS[at], best = save.best[recordKey(h.id, save.wind.on, modeOf(save))];
-    $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${h.place}</span>`;
-    $('#m-best').innerHTML = `<span>${save.wind.on ? 'Własny wiatr' : `Skocznia ${at + 1} z ${HILLS.length}`}</span><span>${best ? `${save.wind.on ? 'Rekord' : 'Twój rekord'} ${num(best)} m` : 'Jeszcze bez rekordu'}</span>`;
+    $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${best ? `${save.wind.on ? 'Własny wiatr' : 'Rekord'} ${num(best)} m` : 'Bez rekordu'}</span>`;
   }
   const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
   /** Dwa wybory na miejscu: w ktorym trybie skacze i jak steruje. Rekord obok zmienia sie razem z nimi. */
@@ -41,10 +40,10 @@ export const showMenu = (screen, save, hill, on) => {
   /** ← i → na pasie z wyborem zmieniaja wybor, wszedzie indziej skocznie. */
   const side = (by) => (el) => (el?.dataset.opt === undefined ? turn(by) : flip(el.dataset.do)());
   const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
-  screen.show(`<main class="menu gra"><p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>
+  screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>`}
     <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni', save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Pięć konkursów, jedna klasyfikacja')}${save.cup ? item('fresh', 'Puchar od nowa', '', 'Kasuje punkty i zaczyna od pierwszej skoczni') : ''}
       <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Ustaw wiatr na każdym kawałku skoczni')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury, złamania, bandy i wiatr ponad limit')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
-    <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p><p class="b" id="m-best"></p></section></main>`,
+    <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
   { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: sure(go('fresh')), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => clearTimeout(timer),
   { ArrowLeft: side(-1), ArrowRight: side(1) });
   name();

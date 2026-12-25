@@ -4,11 +4,11 @@ import { $, esc, lay, num, put, signed } from './dom.js';
 import { createWindArrow, sideways } from './wind-arrow.js';
 import { judgesOf, LOGO } from './znak.js';
 
-const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc, zanim w dlugim locie zmieni sie w odleglosc na zywo. W zwyklym skoku stoi do ladowania
+const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc. Potem znika, a w dlugim locie zmienia sie w odleglosc na zywo. Po ladowaniu wraca na pas
 const STEPS = [0, 0.5, 1.5]; // s od konca skoku: odleglosc, noty, miejsce
 const JUDGES = 'ABCDE';
 const READ = 0.25; // s miedzy odczytami liczby, zeby cyfry nie migotaly
-const UPDRAFT = 0.5; // m/s wiatru w pionie, od ktorego go pokazujemy
+const UPDRAFT = [1.5, 0.8]; // m/s wiatru w pionie, od ktorego go pokazujemy i przy ktorym znika. Odstep trzyma tabliczke w jednej szerokosci
 
 /** Skrot kraju i flaga obok siebie, jak w transmisji. */
 export const nation = (code) => `<span class="kraj"><b>${code}</b>${flaga(code)}</span>`;
@@ -67,7 +67,7 @@ export function createTv(root) {
       $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${nation(entry.country)}`;
       const { goal, first, best, round, gate } = info;
       second(goal != null ? `<span class="cel">Do prowadzenia ${num(goal)} m</span>` : round ? '<span>Otwiera serię</span>' : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
-        `${first && !info.short ? `<span class="szeroko">${esc(first.name)} ${num(first.total)}</span>` : `<span class="szeroko">${round ? (info.short ? '' : `${round}. seria`) : 'Trening'}</span>`}${pair('Belka', gate)}`);
+        `${first && !info.short ? `<span class="szeroko">${esc(first.name)} ${num(first.total)}</span>` : `<span class="szeroko">${round && !info.short ? `${round}. seria` : ''}</span>`}${pair('Belka', gate)}`);
       if (info.short) panel(first ? `<span class="nazwisko">${esc(first.name)}</span><b>${num(first.total)}</b>` : `<b>${round}. seria</b>`);
       else panel(`<span class="swiatla" role="img"><i></i><i></i><i></i></span>${round ? '<b class="czas"></b>' : ''}`);
     },
@@ -92,9 +92,9 @@ export function createTv(root) {
       if (steps && step < 3 && (since += dt) >= STEPS[step]) show(step + 1);
       const flying = f.phase === 'flight' && mode !== 'result' && !!who?.speed, live = flying && long && speedLeft <= 0 && f.air > 1, under = $('.predkosc .pod', root);
       speedLeft -= dt;
-      set('wlocie', flying); under.hidden = !live;
+      set('wlocie', flying && (speedLeft > 0 || live)); under.hidden = !live;
       if (live) { put($('.predkosc .ile', root), `${num(f.distance, 0)} m`); put(under, `${num(Math.max(0, f.height), 0)} m nad zeskokiem`); }
-      set('bezwiatru', mode === 'result');
+      set('bezwiatru', mode === 'result' || !!who?.r);
       if (mode === 'result') return;
       const wind = arrow.update(f, heading, dt, cut), box = $('.wiatr', root), up = f.windUp ?? 0;
       const path = $('.strzalka path', box); const turn = `matrix(${wind.matrix.map((v) => v.toFixed(2)).join(' ')} 0 0)`; if (turn !== turned) path.setAttribute('transform', turned = turn); lay(path, 'opacity', String(Math.round(wind.alpha * 100) / 100));
@@ -103,7 +103,7 @@ export function createTv(root) {
       box.dataset.way = wind.label === 'cisza' ? '' : f.wind > 0 ? 'pod' : 'plecy';
       box.ariaLabel = `Wiatr ${wind.label}, ${signed(f.wind)} m/s`;
       put($('.ile', box), `${signed(f.wind)} m/s`);
-      const pion = $('.pion', box), slip = sideways(f), aside = Math.abs(slip) > Math.abs(up); pion.hidden = !slip && Math.abs(up) < UPDRAFT;
+      const pion = $('.pion', box), slip = sideways(f), aside = Math.abs(slip) > Math.abs(up); pion.hidden = !slip && Math.abs(up) < UPDRAFT[pion.hidden ? 0 : 1];
       if (!pion.hidden) put(pion, aside ? `${num(Math.abs(f.windSide), 0)} m/s ${slip > 0 ? 'w prawo' : 'w lewo'}` : `${num(Math.abs(up), 0)} m/s ${up > 0 ? 'w górę' : 'w dół'}`);
     },
     hide() { root.hidden = true; },

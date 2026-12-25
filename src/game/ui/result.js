@@ -26,8 +26,9 @@ const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejn
 
 export const showResult = (screen, r, info, on) => {
   const [head, why] = r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''];
-  const rows = [['Wybicie', takeoff(r)], ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
-  screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}"><h2>${head || 'Twój skok'}</h2><div class="srodek">${why ? `<p>${why}</p>` : ''}${info.own ? '<p class="stan">Własny wiatr, osobny rekord</p>' : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></section>
+  // po upadku liczy sie jedno zdanie: co poszlo nie tak. Po dobrym skoku wystarczy jeden wiersz nad przyciskami
+  const rows = [...(r.fall ? [] : [['Wybicie', takeoff(r)]]), ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
+  screen.show(`<section class="card gra ${r.fall ? 'upadek' : 'skrot'}">${head ? `<h2>${head}</h2>` : ''}<div class="srodek">${why ? `<p>${why}</p>` : ''}${info.own ? '<p class="stan">Własny wiatr, osobny rekord</p>' : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}</div></section>
     <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);
 };
 
@@ -60,7 +61,7 @@ export const showReplayBar = (screen, replay, on) => {
   return {
     show(f) {
       const at = `${(replay.place * 100).toFixed(2)}%`; done.style.width = head.style.left = at; axis.ariaValueNow = Math.round(replay.place * 100);
-      root.firstElementChild.classList.toggle('cicho', !replay.paused && !drag && performance.now() - stirred > IDLE);
+      root.firstElementChild.classList.toggle('stoi', replay.paused); root.firstElementChild.classList.toggle('cicho', !replay.paused && !drag && performance.now() - stirred > IDLE);
       const now = `${replay.paused}${replay.tv ? -1 : replay.step}`;
       if (now !== state) { state = now; play.innerHTML = replay.paused ? PLAY : PAUSE; rates.forEach((b, n) => b.setAttribute('aria-pressed', n === (replay.tv ? 0 : replay.step + 1))); }
       const say = [`${num(replay.time, 2)} s`, f.phase === 'inrun' ? 'rozbieg' : `${num(f.distance)} m`, `${num(f.speed * 3.6, 0)} km/h`]; say.forEach((t, n) => { if (out[n].textContent !== t) out[n].textContent = t; });

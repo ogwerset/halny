@@ -38,7 +38,7 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 **Dopisane na później (Adam):**
 
-- **Czystszy interfejs:** za dużo elementów nachodzi na siebie. Przejrzeć menu, belkę, lot, wynik i powtórkę; zostawić to, co w danej chwili potrzebne, resztę schować, nic nie może się nakładać.
+- **Czystszy interfejs:** zrobiony 25.12, czeka na ocenę Adama. Otwarte: przyciski lądowania na telefonie stoją przez cały lot.
 
 ## Następny krok: ocena Adama
 

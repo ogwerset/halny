@@ -16,6 +16,7 @@ const SLAM = 8; // m/s wiatru z gory, od ktorego telemark przestaje trzymac
 const FAR = 0.96; // od tylu HS zeskok jest juz plaski i telemark puszcza
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const TRICK_NOTE = 0.9;
+const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
 
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
@@ -92,7 +93,7 @@ export function createHud(root) {
       }
       const gusts = $('#h-gusts');
       if (gusts) { gusts.hidden = !flight || !!f.fall; [...gusts.children].forEach((el, i) => el.classList.toggle('pelny', i < f.gusts)); }
-      const gauge = $('#h-gauge'), snow = f.phase === 'outrun';
+      const gauge = $('#h-gauge'), snow = f.phase === 'outrun'; gauge.classList.toggle('cicho', snow || f.air > NAMES);
       gauge.hidden = watching || !hints || !!f.fall || !!f.trick || !(flight || (snow && !f.safe && f.landedT > 0.2 && (pro || Math.abs(f.balance) > 0.2)));
       if (gauge.hidden) return;
       // poprzeczka to cialo; w locie czerwone pola przesuwa wiatr, na sniegu granice stoja
