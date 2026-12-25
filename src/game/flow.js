@@ -1,5 +1,5 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
-import { HILLS, hillById } from '../core/hills.js';
+import { BY_SIZE as HILLS, hillById } from '../core/hills.js'; // ta sama kolejnosc co w menu, bo wedlug niej czekaja gotowe sasiednie skocznie
 import { DT, TUNING, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick } from '../core/physics.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
