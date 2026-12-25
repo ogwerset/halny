@@ -8,7 +8,7 @@ function canvas(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 16;
   whenLoaded(() => { g.setTransform(1, 0, 0, 1, 0, 0); draw(g, w, h); t.needsUpdate = true; });
   return t;
 }

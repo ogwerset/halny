@@ -159,10 +159,10 @@ const HELMET = {
   rough: 'roughnessFactor = .13 + .3 * smoothstep(.62, .9, noise3(vRest * vec3(260., 40., 260.)) * noise3(vRest * 21.) * 1.6);\n',
   normal: 'normal = dent(normal, noise3(rest * 120.) * .00005 * seen(.006));\n',
 };
-// narty: rysy wzdluz slizgu i szron na wierzchu
+// narty: rysy wzdluz slizgu i szron na wierzchu. Polysk jest szeroki, a drobny wzor znika, gdy nie miesci sie w pikselu: inaczej cala narta blyska przy kazdej mijanej lampie
 const SKI = {
-  head: TOOLS, color: 'vec3 rest = vRest; { float scratch = smoothstep(.72, .95, noise3(vec3(rest.x * 5., rest.y * 300., rest.z * 900.))), rime = smoothstep(.6, .85, noise3(rest * vec3(16., 60., 60.)) * .6 + noise3(rest * 230.) * .4); diffuseColor.rgb = mix(diffuseColor.rgb * (.93 + .1 * noise3(rest * 24.)), vec3(.72), scratch * .16 + rime * .3); }\n',
-  rough: 'roughnessFactor = .3 + .35 * smoothstep(.45, .8, noise3(vRest * vec3(16., 60., 60.)));\n',
+  head: TOOLS, color: 'vec3 rest = vRest; { float near = seen(.012), scratch = smoothstep(.72, .95, noise3(vec3(rest.x * 5., rest.y * 300., rest.z * 900.))) * seen(.003), rime = smoothstep(.6, .85, noise3(rest * vec3(16., 60., 60.)) * .6 + mix(.5, noise3(rest * 230.), near) * .4); diffuseColor.rgb = mix(diffuseColor.rgb * (.93 + .1 * noise3(rest * 24.)), vec3(.72), scratch * .16 + rime * .3); }\n',
+  rough: 'roughnessFactor = .52 + .24 * smoothstep(.45, .8, noise3(vRest * vec3(16., 60., 60.)));\n',
 };
 const WEAR = { suit: SUIT(true), trim: SUIT(false), bib: BIB, skin: SKIN, gloves: GLOVES, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 

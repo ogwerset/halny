@@ -47,6 +47,8 @@ export const UNDER_HEAD = `uniform vec4 uUnder; uniform float uUnderTurn;
     float body = exp(-(s * s) / .5 - z * z / .55), ski = smoothstep(1.7, 1.2, abs(s - .35)) * exp(-pow((z - .17) / .085, 2.));
     return 1. - uUnder.w * min(.8, .68 * body + .4 * ski); }\n`;
 
+/** Nadruk na cienkim brzegu: bez tego piksel na krawedzi czyta teksture spoza bryly i mruga obca barwa. */
+const inside = (name) => THREE.ShaderChunk[name].replace('varying vec2 vMapUv', 'centroid varying vec2 vMapUv');
 const live = new WeakMap(); // material -> zmienne, ktore teraz czyta jego program
 const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 
@@ -80,6 +82,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
         vWorld = (modelMatrix * wp).xyz; vWorldN = inverseTransformDirection(transformedNormal, viewMatrix);
         ${soft ? 'mastLight(vWorld, vdL, vcL, vdR, vcR);' : ''}
         ${vertex}`);
+    if (mask) { s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', inside('uv_pars_vertex')); s.fragmentShader = s.fragmentShader.replace('#include <uv_pars_fragment>', inside('uv_pars_fragment')); }
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${mask && !masts.sun ? 'uniform vec2 uValley;\n' : ''}${pass}${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)

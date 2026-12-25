@@ -111,11 +111,42 @@ const FINAL = () => /* glsl */`
     c += (texture2D(glow, uv0).rgb - c * .0) * .055;
 
     c = curve(max(c, 0.) * exposure);
-    // szum kamery: najmocniejszy w cieniach
     float l = dot(c, vec3(.2126, .7152, .0722));
     vec2 e = uv0 - .5; c *= 1. - dot(e, e) * .28;
     c = pow(max(c, 0.), vec3(1. / 2.2));
-    c += (white(gl_FragCoord.xy + seed * 3.1) + white(gl_FragCoord.yx + seed * 1.7) - 1.) * mix(.026, .012, sqrt(l));
+    gl_FragColor = vec4(c, sqrt(l));
+  }`;
+
+/**
+ * Ostatni krok: wygladza krawedzie, ktorych nie zlapaly probki w karcie. Liczy na gotowych barwach, bo tam widac schodki: jasna lampa za ciemnym drutem, cienka narta z boku, siatka.
+ * Szuka konca schodka w obie strony wzdluz krawedzi i przesuwa piksel o tyle, ile krawedz naprawde przez niego przechodzi. Ziarno kamery dochodzi dopiero potem.
+ */
+const SMOOTH = /* glsl */`
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px; uniform float seed;
+  float white(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float lum(vec2 at){ return texture2D(src, at).a; }
+  vec3 clean(){
+    vec4 m = texture2D(src, uv0); float M = m.a, N = lum(uv0 + vec2(0., px.y)), S = lum(uv0 - vec2(0., px.y)), E = lum(uv0 + vec2(px.x, 0.)), W = lum(uv0 - vec2(px.x, 0.));
+    float top = max(M, max(max(N, S), max(E, W))), low = min(M, min(min(N, S), min(E, W))), range = top - low;
+    if (range < max(.032, top * .1)) return m.rgb;
+    float NE = lum(uv0 + px), SW = lum(uv0 - px), NW = lum(uv0 + vec2(-px.x, px.y)), SE = lum(uv0 + vec2(px.x, -px.y));
+    float across = abs(NW + SW - 2. * W) + 2. * abs(N + S - 2. * M) + abs(NE + SE - 2. * E), up = abs(NW + NE - 2. * N) + 2. * abs(W + E - 2. * M) + abs(SW + SE - 2. * S);
+    bool flat_ = across >= up; float a = flat_ ? S : W, b = flat_ ? N : E, stepBy = flat_ ? px.y : px.x; // flat_: krawedz lezy poziomo
+    float ga = abs(a - M), gb = abs(b - M), steep = max(ga, gb) * .25; if (ga >= gb) stepBy = -stepBy;
+    float edge = .5 * (M + (ga >= gb ? a : b)); vec2 at = uv0, along = flat_ ? vec2(px.x, 0.) : vec2(0., px.y); if (flat_) at.y += stepBy * .5; else at.x += stepBy * .5;
+    vec2 p1 = at - along, p2 = at + along; float e1 = lum(p1) - edge, e2 = lum(p2) - edge, go = 1.;
+    for (int i = 0; i < 9; i++) { bool d1 = abs(e1) >= steep, d2 = abs(e2) >= steep; if (d1 && d2) break; go = i < 3 ? 1. : i < 6 ? 2. : 4.; if (!d1) { p1 -= along * go; e1 = lum(p1) - edge; } if (!d2) { p2 += along * go; e2 = lum(p2) - edge; } }
+    float l1 = flat_ ? uv0.x - p1.x : uv0.y - p1.y, l2 = flat_ ? p2.x - uv0.x : p2.y - uv0.y, near = min(l1, l2), far = l1 + l2;
+    bool good = ((l1 < l2 ? e1 : e2) < 0.) != (M - edge < 0.); float move = good ? .5 - near / far : 0.;
+    float soft = clamp(abs((2. * (N + S + E + W) + NE + NW + SE + SW) / 12. - M) / range, 0., 1.); soft = smoothstep(0., 1., soft); move = max(move, soft * soft * .75); // pojedyncze piksele: cienkie druty i brzeg narty
+    vec2 to = uv0; if (flat_) to.y += move * stepBy; else to.x += move * stepBy;
+    return texture2D(src, to).rgb;
+  }
+  void main(){
+    vec3 c = clean();
+    // szum kamery: najmocniejszy w cieniach
+    float l = dot(c, vec3(.2126, .7152, .0722));
+    c += (white(gl_FragCoord.xy + seed * 3.1) + white(gl_FragCoord.yx + seed * 1.7) - 1.) * mix(.026, .012, l);
     gl_FragColor = vec4(c, 1.);
   }`;
 
@@ -126,15 +157,17 @@ export function createPost(renderer) {
   const down = shader(DOWN, { src: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const back = shader(BACK, { src: { value: null }, px: { value: new THREE.Vector2() } });
   const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
+  const smooth = shader(SMOOTH, { src: { value: null }, px: { value: new THREE.Vector2() }, seed: { value: 0 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let name = 'high', main = null, behind = null, rays = null, light = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let name = 'high', main = null, behind = null, rays = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
-  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = null; downs = []; ups = []; }
+  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); plain?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = plain = null; downs = []; ups = []; }
   function build(w, h) {
     free();
     main = target(w, h, { depthBuffer: true, samples: q.samples });
     main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
+    plain = target(w, h, { type: THREE.UnsignedByteType });
     if (q.blur) behind = target(w >> 1, h >> 1);
     if (q.haze) rays = target(w >> 1, h >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     for (let i = 0; i < LEVELS; i++) { w = Math.max(2, i ? w >> 1 : Math.round(w / FIRST)); h = Math.max(2, i ? h >> 1 : Math.round(h / FIRST)); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
@@ -181,8 +214,9 @@ export function createPost(renderer) {
       u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // Ostrosc trzyma skoczek. Krazek rozproszenia jak w prawdziwym obiektywie: srednica zrenicy podzielona przez wysokosc kadru przy skoczku, wiec teleobiektyw rozogniskowuje tlo, a szeroki kat prawie wcale
       const { focus = 10, lens = 0 } = camera.userData; u.focus.value = focus; u.defocus.value = ((lens / 4) * size.y) / (Math.tan((camera.fov * Math.PI) / 360) * focus);
-      draw(final, null);
+      draw(final, plain);
+      smooth.uniforms.src.value = plain.texture; smooth.uniforms.px.value.set(1 / size.x, 1 / size.y); smooth.uniforms.seed.value = seed; draw(smooth, null);
     },
-    dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); },
+    dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); smooth.dispose(); },
   };
 }

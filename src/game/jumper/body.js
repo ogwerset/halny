@@ -7,7 +7,9 @@ import { SIDES, turn } from './rig.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export const SKI = { tail: -0.817, tip: 1.583, half: 0.056 };
+export const SKI = { tail: -0.817, tip: 1.583, half: 0.056, gap: 0.018 };
+/** Jak daleko od srodka musi stac stopa (m), zeby jej narta, rozchylona o tyle stopni na zewnatrz (minus: dziobem do srodka), nie weszla na polowe drugiej. W pelnym V tyly prawie sie stykaja, a nigdy nie krzyzuja. */
+export const apart = (angle) => SKI.gap + SKI.half * Math.cos(angle * RAD) + (angle > 0 ? -SKI.tail : SKI.tip) * Math.abs(Math.sin(angle * RAD));
 /**
  * Zakresy stawow, ktorych nie wolno przekroczyc. dorsi: najmniejszy kat miedzy golenia a podeszwa buta, dalej podnosi sie pieta. Stopa w kostce zgina sie do ok. 50 stopni,
  * reszte daje klin pod pieta w srodku buta. heel: tyle pozwala piecie trzpien wiazania (MOST w tools/blender/skoczek/sprzet.py).
@@ -161,7 +163,7 @@ export function createBody(rig) {
       girdle(q);
       for (const l of legs) {
         turn(p[`ski${l.side}`] ?? p.ski, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
-        l.under.set(l.s * p.split * 0.5, 0, l.s * p.stance).applyAxisAngle(Z, p.ski * RAD);
+        l.under.set(l.s * p.split * 0.5, 0, l.s * Math.max(p.stance, apart(p.v - l.s * p.skew))).applyAxisAngle(Z, p.ski * RAD);
         turns[`ski_${l.side}_3`] = l.q.ski; turns[`toe_${l.side}`] = l.q.ski;
       }
       rig.turn(turns);
@@ -178,7 +180,7 @@ export function createBody(rig) {
       for (let i = 0; i < 12; i++) {
         for (const l of legs) bootAt(l);
         base.addVectors(legs[0].at.ankle, legs[1].at.ankle).multiplyScalar(0.5);
-        hips.set(base.x + x * c - y * s, base.y + x * s + y * c, p.side);
+        hips.set(base.x + x * c - y * s, base.y + x * s + y * c, p.side + base.z); // stopy rozchylone nierowno ciagna miednice za soba
         hips.sub(a.copy(legs[0].socket).add(legs[1].socket).multiplyScalar(0.5).applyQuaternion(turns.hips));
         const short = Math.max(solveLeg(legs[0], p), solveLeg(legs[1], p));
         com.copy(upper).addScaledVector(hips, mass);
