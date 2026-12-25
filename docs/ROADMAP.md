@@ -25,14 +25,19 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek (zrobione).
 7. Twarz skoczka (zrobione).
 8. Płynność na komputerze (zrobione, rozstrzyga pomiar na Macu).
-9. Aplikacja na Maca (Xcode) z jakością Ultra (zbudowana i sprawdzona w GitHub Actions na Macu z Apple Silicon, czeka na uruchomienie u Adama).
+9. Aplikacja na Maca z jakością Ultra (działa u Adama; nową wersję buduje GitHub Actions, przebieg „Mac”).
 10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, czeka na odsłuch Adama).
 11. Kładzenie się na narty we wszystkich trybach (zrobione).
 12. Skoczek jak z tkaniny, nie z plastiku (zrobione: symulacja materiału, mapy zagnieceń, rękawice, poza na belce, wypięte narty nie przechodzą przez ciało).
+13. Przełączniki symulacja/arcade i prosty/trudny: obie możliwości obok siebie, ptaszek przy wybranej (zrobione).
+14. Sylwetka w locie, ręce węziej, strój bez zmyślonych suwaków, osobna barwa kasku i klik, który zawsze trafia (zrobione).
+15. Większy wpływ gracza na lot (zrobione: pół sekundy złego klawisza na K122 kosztuje 13 m zamiast 4,5).
+16. Konkurs i puchar od nowa, z potwierdzeniem (zrobione).
+17. Czarne klatki, kamera z tyłu na osi, kawałki drzew z boku (zrobione).
+18. Zniszczenia: leje w śniegu, pękające narty, przebijane bandy, przewracane drzewa, wiatr do 90 m/s i ekran z czterema przełącznikami (zrobione, czeka na ocenę Adama).
 
 **Dopisane na później (Adam):**
 
-- **Przełączniki symulacja/arcade i prosty/trudny:** dziś nie widać, co jest włączone. Wybrany stan ma być czytelny od razu, także w ruchu i na jasnym śniegu.
 - **Czystszy interfejs:** za dużo elementów nachodzi na siebie. Przejrzeć menu, belkę, lot, wynik i powtórkę; zostawić to, co w danej chwili potrzebne, resztę schować, nic nie może się nakładać.
 
 ## Następny krok: ocena Adama

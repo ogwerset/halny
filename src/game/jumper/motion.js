@@ -55,7 +55,7 @@ function flying(f, out) {
   out.v = ((f.vL + f.vR) / 2) * DEG; out.skew += ((f.vL - f.vR) / 2) * DEG; out.edge += (out.v - 16) * 0.5 * f.vOpen; // kazda narta z osobna, im szerzej, tym mocniej na krawedzi
   // pierwsza sekunda: tulow zostaje nisko, choc dzioby juz ida w gore, i cialo otwiera sie w biodrach, zanim polozy sie cale; rece na chwile odchodza od bokow
   const early = smooth(f.air / 0.14) * (1 - smooth((f.air - 0.35) / 0.95)) * clamp((f.body * DEG - 18) / 26, 0, 1) * (1 - clamp(f.balance, 0, 1)), loose = smooth(f.air / 0.12) * (1 - smooth((f.air - 0.28) / 0.6));
-  out.torso -= 11 * early; out.legA -= 5 * early; out.head += 5 * early; out.outL += 6 * loose; out.outR += 5 * loose; out.armL += 4 * loose; out.armR += 5 * loose;
+  out.torso -= 10 * early; out.legA -= 5 * early; out.head += 5 * early; out.outL += 6 * loose; out.outR += 5 * loose; out.armL += 4 * loose; out.armR += 5 * loose;
   // cialo caly czas szuka rownowagi: podmuch najpierw odgina tulow i rece, wiatr z boku kladzie barki, a rece kontruja. Blisko krawedzi kontruja mocno
   const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.75 + 2.2 * lost + Math.min(1, Math.abs(f.windUp) / 12) + 0.8 * loose, side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2), free = 0.3 + 0.7 * f.vOpen;
   const hit = soft(2.6 * f.rise + 1.5 * f.gust, 6) * free, lean = soft(2.4 * f.windSide, 4) * free, tip = soft(f.spin * DEG * 0.3, 7) * free, busy = Math.abs(f.balance) * (1 - lost) * 5 + soft(3 * Math.abs(f.gust), 4) * free;

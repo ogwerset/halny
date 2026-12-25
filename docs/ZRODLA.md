@@ -82,7 +82,7 @@ Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/25217
 | 411.5.2 | bandy po obu stronach zeskoku |
 | 415.4.1 | światło startowe: czerwone, żółte, zielone 10 s. Żółte trwa u nas od 2 s zamiast od 10 s, a zamiast dyskwalifikacji jest powtórzony start |
 | 417.1 | tory rozbiegu: rozstaw 30-33 cm, szerokość 13-13,5 cm |
-| 417.3, 417.4 | linia HS z gałązek, czerwona przy brzegach; po bokach pas niebieski przed K, czerwony od K do HS, zielony przed linią upadku; linia upadku |
+| 417.3, 417.4 | linia HS czerwona przy brzegach, w przepisach z gałązek, w grze malowana; po bokach pas niebieski przed K, czerwony od K do HS, zielony przed linią upadku; linia upadku |
 | 433.2 | punkty za metr |
 
 ## Licencje źródeł zasobów

@@ -23,6 +23,7 @@ src/core/
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
   ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia
   pro.js arcade.js   trudne sterowanie i figury
+  wreck.js        co się psuje przy uderzeniu: lej, pękające narty, przebita banda; progi w `WRECK`, przełączniki w `RUIN`
   hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step()
   start.js        światło startowe: czerwone, żółte, zielone z odliczaniem
   wind.js         wiatr naturalny i z edytora, zmiana w trakcie konkursu (windDuring)
@@ -96,7 +97,9 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `wind`, `windUp`, `windSide` | wiatr wzdłuż stoku (plus pod narty), w pionie (plus w górę) i z boku (plus w prawo) |
 | `gust`, `rise` | w locie: o ile m/s wieje teraz mocniej niż przed chwilą, wzdłuż stoku i w górę; to rzuca ciałem |
 | `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |
-| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
+| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok. Zniszczenia: `slam` to prędkość w głąb śniegu przy pierwszym zetknięciu, `torn` to samo dla stroju i gogli (0 przy wyłączonych uszkodzeniach), `broken` mówi, gdzie pękła narta (dziób i tył lewej, dziób i tył prawej), `bits` to jej oderwane kawałki według `BITS` z `wreck.js`, `breach` wyrwa w bandzie `{ side, from, to, x, v, speed, going, age }`, `tree` drzewo trafione ciałem, `limp` ciało bez napięcia mięśni |
+| `hole` | `null` albo lej w śniegu `{ x, z, deep, across, back, ahead, time, age, vn, vt }`; kształt liczy `bowl()` z `wreck.js`, tak samo dla fizyki i dla obrazu |
+| `storm` | wiatr ponad skalę przy włączonych uszkodzeniach: drzewa się przewracają |
 | `u` | odległość do progu na rozbiegu |
 | `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |
 | `front`, `back` | ile miejsca zostało do przewrotu w przód i do zerwania na plecy |
@@ -144,6 +147,10 @@ Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi
 
 Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie na stoku. Na płaskim nie ustoi nikt. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 
+**Ponad limit:** `wild.mad: true` przełącza zakresy na `MAD_LIMITS` (90 m/s wzdłuż, 60 w pionie, komin 80) i dokłada `wild.side`, wiatr z boku. Kod zaczyna się wtedy od `H2_` i ma o jedną liczbę więcej. Gotowe zestawy są w `MAD_PRESETS`, a `wildWind(nazwa)` składa z nich pełny wiatr. W zapisie `setMad(save, nazwa)` odkłada zwykły wiatr do `save.calm` i oddaje go po wyłączeniu. Za taki wiatr przelicznik w `scoring.js` liczy najwyżej 5 m/s.
+
+**Co wolno zniszczyć:** `createJump(hill, wind, { ruin: { holes, breaks, damage } })`, domyślnie wszystko. Gracz ustawia to w `save.holes`, `save.breaks`, `save.damage`, a `flow.js` podaje dalej przez `ruinOf(save)`. Zniszczenia nie zmieniają odległości ani not, z jednym wyjątkiem: gdy ciało przebije bandę jeszcze w powietrzu, wychodzi do metra różnicy. Rywale mają zawsze wszystko włączone.
+
 ## Narty
 
 `src/core/ski.js`
@@ -173,7 +180,7 @@ createJumper(assets, look) -> {
   root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
-  setLook({ suit, trim, number, place, yellow, country, id }),   // barwy stroju, kraj na naszywce, id zawodnika (od niego sponsorzy i kolor nart), numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
+  setLook({ suit, trim, helmet, number, place, yellow, country, id }),   // barwy stroju, kraj na naszywce, id zawodnika (od niego sponsorzy i kolor nart), numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
   setHill(hill),           // stok i rozmiar skoczni dla reakcji
@@ -258,7 +265,7 @@ Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flag�
 ## Render i jakość
 
 ```js
-createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene, camera), resize(w, h), render(scene, camera, dt), info() }
+createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene, camera), resize(w, h) /* działa przy najbliższym rysowaniu */, render(scene, camera, dt), info() }
 ```
 
 `setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli. Wygląd `q` to `low`, `medium`, `high` albo `ultra`. Ultra w przeglądarce włącza gracz, w aplikacji na Maca (`window.__APLIKACJA`) automat zaczyna od niego sam. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
