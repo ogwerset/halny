@@ -12,13 +12,13 @@ export function createRender(canvas) {
   renderer.toneMappingExposure = 1.05;
   renderer.info.autoReset = false; // jedna klatka to kilka przejsc, licznik ma objac wszystkie
   const post = createPost(renderer);
-  let step = START;
+  let step = START, squeeze = 1;
   return {
     renderer, post,
     get step() { return step; },
     /** Szczebel z quality.js. -> czy zmienil sie takze wyglad, a nie sama liczba pikseli */
-    setStep(n) { const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
-    resize(w, h) { renderer.setPixelRatio(ratioFor(step, w, h, devicePixelRatio)); renderer.setSize(w, h, false); },
+    setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
+    resize(w, h) { renderer.setPixelRatio(ratioFor(step, w, h, devicePixelRatio, squeeze)); renderer.setSize(w, h, false); },
     /** Ile naprawde trwa ta klatka na karcie: czekamy, az ja skonczy. */
     timed(scene, camera) { const t = performance.now(), gl = renderer.getContext(); this.render(scene, camera, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t; },
     /** Wolane w kazdej klatce przed render(): post pamieta poprzednie polozenie kamery. cut: kamera przeskoczyla. */
@@ -29,11 +29,16 @@ export function createRender(canvas) {
     },
     /** Rysuje raz wszystko, takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
     warm(scene, camera) {
-      const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }), changed = [];
-      scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; changed.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
+      const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.level.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) }), changed = [];
+      scene.traverse((o) => {
+        if (!o.isMesh && !o.isPoints && !o.isLine) return;
+        const g = o.geometry, empty = o.isInstancedMesh && !o.count, none = g.isInstancedBufferGeometry && !g.instanceCount; // pusta gromada tez sie kiedys zapelni
+        changed.push([o, o.visible, o.frustumCulled, empty, none]); o.visible = true; o.frustumCulled = false; if (empty) o.count = 1; if (none) g.instanceCount = 1;
+      });
       try { renderer.setRenderTarget(small); renderer.render(scene, camera); } finally {
-        renderer.setRenderTarget(null); small.dispose();
-        for (const [o, visible, culled] of changed) { o.visible = visible; o.frustumCulled = culled; }
+        renderer.setRenderTarget(null); small.depthTexture.dispose(); small.dispose();
+        for (const [o, visible, culled, empty, none] of changed) { o.visible = visible; o.frustumCulled = culled; if (empty) o.count = 0; if (none) o.geometry.instanceCount = 0; }
       }
     },
     info() {

@@ -14,7 +14,7 @@ import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createPerf, measureSave, measuring } from './perf.js';
-import { RANGE, START, STEPS, createGovernor, ratioFor } from './quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
@@ -24,13 +24,13 @@ const save = load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
-function setStep(n) { if (view.setStep(n)) flow.setQuality(STEPS[n].look); }
-let governor = null, perf = null;
+function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
+const pace = createPace(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
   const [bottom, most] = RANGE[save.quality] ?? RANGE.auto, ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
   let top = most; while (top > bottom && STEPS[top - 1].look === STEPS[top].look && ratio(top - 1) >= ratio(top) - 0.01) top--; // wyzej na tym ekranie nic sie juz nie zmienia
-  governor = createGovernor({ step: save.step ?? START, bottom, top, apply: (n) => { setStep(n); save.step = n; persist(save); } });
+  governor = createGovernor({ step: save.step ?? START, bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
   setStep(governor.step);
 }
 /** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */
@@ -53,10 +53,12 @@ function flyover(camera, hill, time) {
 perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () => perf.end() });
 
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
-let time = 0, last = performance.now(), ready = null;
+let time = 0;
 function tick(now) {
   requestAnimationFrame(tick);
-  const delta = now - last, dt = Math.min(0.1, delta / 1000), began = performance.now(); last = now; time += dt;
+  // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
+  const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', beat = pace.frame(now, calm); if (!beat) return;
+  const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
   flow.update(dt);
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
   jumper.update(dt * rate, frame);
@@ -81,8 +83,7 @@ function tick(now) {
   view.render(world.scene, camera, dt);
   if (ready !== world) { ready = world; Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
   if (perf.on) perf.frame(delta, js);
-  // na belce, w menu i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
-  else governor?.frame(delta, mode !== 'play' && mode !== 'watch' && mode !== 'replay' || frame?.phase === 'gate');
+  else governor?.frame(delta, calm);
 }
 function resize() {
   view.resize(innerWidth, innerHeight);

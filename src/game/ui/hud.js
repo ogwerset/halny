@@ -3,7 +3,7 @@
 import { ARCADE_TUNING, TUNING, takeoffQuality } from '../../core/physics.js';
 import { trickPoints } from '../../core/arcade.js';
 import { ZOOM } from '../cameras.js';
-import { $, key, num } from './dom.js';
+import { $, key, lay, num, put } from './dom.js';
 import { FIGURES } from './figury.js';
 
 // jeden jezyk dla wybicia i ladowania: znacznik jedzie w prawo, a dobra chwila to zielone pole. Czasy w s przed progiem albo przed ziemia
@@ -87,7 +87,7 @@ export function createHud(root) {
       timing.hidden = watching || pro || !hints || !bar || !!f.fall || left > bar.span;
       if (!timing.hidden) {
         const at = (t) => (1 - t / bar.span) * 100, zone = $('.zone', timing);
-        $('.now', timing).style.left = `${at(Math.max(0, left))}%`; zone.style.left = `${at(bar.from)}%`; zone.style.width = `${at(bar.to) - at(bar.from)}%`;
+        lay($('.now', timing), 'left', at(Math.max(0, left))); lay(zone, 'left', at(bar.from)); lay(zone, 'width', at(bar.to) - at(bar.from));
       }
       const gusts = $('#h-gusts');
       if (gusts) { gusts.hidden = !flight || !!f.fall; [...gusts.children].forEach((el, i) => el.classList.toggle('pelny', i < f.gusts)); }
@@ -95,12 +95,12 @@ export function createHud(root) {
       gauge.hidden = watching || !hints || !!f.fall || !!f.trick || !(flight || (snow && !f.safe && f.landedT > 0.2 && (pro || Math.abs(f.balance) > 0.2)));
       if (gauge.hidden) return;
       // poprzeczka to cialo; w locie czerwone pola przesuwa wiatr, na sniegu granice stoja
-      const pin = $('.pin', gauge), off = Math.abs(f.balance), scale = snow ? SCALE : AIR, red = (v) => `${Math.max(0, 50 - scale * v)}%`;
+      const pin = $('.pin', gauge), off = Math.abs(f.balance), scale = snow ? SCALE : AIR, red = (v) => Math.max(0, 50 - scale * v);
       const [at, front, back] = snow ? [f.balance, 1, 1] : [f.balance * (f.balance < 0 ? f.front : f.back) + REST, f.front - REST, f.back + REST];
-      $('.gora', gauge).style.height = red(front); $('.dol', gauge).style.height = red(back);
-      const best = $('.cel', gauge); best.hidden = snow; best.style.top = `${50 + AIR * (REST - f.front * BEST[0])}%`; best.style.height = `${AIR * (f.front * BEST[0] + f.back * BEST[1])}%`;
-      pin.style.top = `${Math.max(3, Math.min(97, 50 + scale * at))}%`; if (pro) pin.style.left = `${50 + SCALE * Math.max(-1.05, Math.min(1.05, f.side))}%`;
-      const worst = Math.max(off, pro ? Math.abs(f.side) : 0); gauge.dataset.state = worst > DANGER ? 'danger' : worst > WARN ? 'warn' : '';
+      lay($('.gora', gauge), 'height', red(front)); lay($('.dol', gauge), 'height', red(back));
+      const best = $('.cel', gauge); best.hidden = snow; lay(best, 'top', 50 + AIR * (REST - f.front * BEST[0])); lay(best, 'height', AIR * (f.front * BEST[0] + f.back * BEST[1]));
+      lay(pin, 'top', Math.max(3, Math.min(97, 50 + scale * at))); if (pro) lay(pin, 'left', 50 + SCALE * Math.max(-1.05, Math.min(1.05, f.side)));
+      const worst = Math.max(off, pro ? Math.abs(f.side) : 0); const state = worst > DANGER ? 'danger' : worst > WARN ? 'warn' : ''; if (gauge.dataset.state !== state) gauge.dataset.state = state;
     },
   };
 }

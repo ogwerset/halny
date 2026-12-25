@@ -61,10 +61,11 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  *   Skoczek dostaje w nocy jeszcze swiatlo z reflektorow, ktore stoja w dole i swieca pod gore.
  * front: to moze stanac przed kamera z boku.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
+ * matte: snieg, kora, sukno. Odbicie nieba jest tak rozmyte, ze wystarcza jedno czytanie otoczenia zamiast dwoch.
  */
-export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, front = false, soft = false } = {}) {
+export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, front = false, soft = false, matte = false } = {}) {
   if (front) { uniforms = { ...uniforms, uFront: FRONT }; head = `uniform vec4 uFront;\n${head}`; color = `if (${inFront('vWorld')}) discard;\n${color}`; }
-  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${head.length}|${pass}|${attrs}|${shape}`;
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}`;
   material.needsUpdate = true;
   // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie
   const now = live.get(material); if (now) Object.assign(now, masts.uniforms, uniforms);
@@ -91,7 +92,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
       .replace('#include <lights_fragment_begin>', (mask && !masts.sun ? LIGHTS.replace(END, `${VALLEY}${END}`) : LIGHTS).replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
       // odbite od sniegu swiatlo jest w nocy tylko tam, gdzie dochodza maszty; w dzien (uOpen 1) wszedzie
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      .replace('#include <lights_fragment_maps>', `${matte ? '{ vec3 all = getIBLIrradiance(geometryNormal); irradiance += all; radiance += all * RECIPROCAL_PI; }' : '#include <lights_fragment_maps>'}
         { float near = clamp((cL.g + cR.g) * .32, uOpen, 1.1); irradiance *= near; radiance *= max(near, .25); }`)
       // kanal alfa niesie maske skoczka: jego nie rozmywa ruch kamery
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>${mask ? '\ngl_FragColor.a = 0.;' : ''}`);

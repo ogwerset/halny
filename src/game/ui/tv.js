@@ -1,6 +1,6 @@
 // Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { flaga } from '../flagi.js';
-import { $, esc, num, signed } from './dom.js';
+import { $, esc, lay, num, put, signed } from './dom.js';
 import { createWindArrow } from './wind-arrow.js';
 import { judgesOf, LOGO } from './znak.js';
 
@@ -16,7 +16,7 @@ export const nation = (code) => `<span class="kraj"><b>${code}</b>${flaga(code)}
 const LIGHTS = { red: 'czerwone', yellow: 'żółte', green: 'zielone' };
 
 export function createTv(root) {
-  let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, judges = [], read = 0;
+  let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, judges = [], read = 0, turned = '';
   const arrow = createWindArrow(), mould = document.createElement('template');
   const set = (name, on) => root.classList.toggle(name, on);
   root.innerHTML = `<div class="tab wiatr" role="img"><div class="spon"></div><div class="pole"><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-9 -3.4H1V-8.6L11 0L1 8.6V3.4H-9Z"/></svg><span class="ile"></span><span class="pion" hidden></span></div></div>
@@ -93,18 +93,18 @@ export function createTv(root) {
       const flying = f.phase === 'flight' && mode !== 'result' && !!who?.speed, live = flying && long && speedLeft <= 0 && f.air > 1, under = $('.predkosc .pod', root);
       speedLeft -= dt;
       set('wlocie', flying); under.hidden = !live;
-      if (live) { $('.predkosc .ile', root).textContent = `${num(f.distance, 0)} m`; under.textContent = `${num(Math.max(0, f.height), 0)} m nad zeskokiem`; }
+      if (live) { put($('.predkosc .ile', root), `${num(f.distance, 0)} m`); put(under, `${num(Math.max(0, f.height), 0)} m nad zeskokiem`); }
       set('bezwiatru', mode === 'result');
       if (mode === 'result') return;
       const wind = arrow.update(f, heading, dt, cut), box = $('.wiatr', root), up = f.windUp ?? 0;
-      const path = $('.strzalka path', box); path.setAttribute('transform', `matrix(${wind.matrix.map((v) => v.toFixed(3)).join(' ')} 0 0)`); path.style.opacity = wind.alpha.toFixed(2);
+      const path = $('.strzalka path', box); const turn = `matrix(${wind.matrix.map((v) => v.toFixed(2)).join(' ')} 0 0)`; if (turn !== turned) path.setAttribute('transform', turned = turn); lay(path, 'opacity', String(Math.round(wind.alpha * 100) / 100));
       if ((read -= dt) > 0) return;
       read = READ;
       box.dataset.way = wind.label === 'cisza' ? '' : f.wind > 0 ? 'pod' : 'plecy';
       box.ariaLabel = `Wiatr ${wind.label}, ${signed(f.wind)} m/s`;
-      $('.ile', box).textContent = `${signed(f.wind)} m/s`;
+      put($('.ile', box), `${signed(f.wind)} m/s`);
       const pion = $('.pion', box); pion.hidden = Math.abs(up) < UPDRAFT;
-      if (!pion.hidden) pion.textContent = `${num(Math.abs(up), 0)} m/s ${up > 0 ? 'w górę' : 'w dół'}`;
+      if (!pion.hidden) put(pion, `${num(Math.abs(up), 0)} m/s ${up > 0 ? 'w górę' : 'w dół'}`);
     },
     hide() { root.hidden = true; },
   };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RANGE, START, STEPS, createGovernor, ratioFor } from '../src/game/quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, ratioFor } from '../src/game/quality.js';
 
 /** Komputer, ktory na milion pikseli potrzebuje cost ms, a obraz oddaje w rytmie monitora. */
 function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = () => true, choice = 'auto' } = {}) {
@@ -26,4 +26,31 @@ test('rozdzielczosc nie przekracza ekranu ani limitu pikseli', () => {
 test('wybrana Wysoka zostaje wysoka, a na slabszym komputerze maleje tylko liczba pikseli', () => {
   const c = computer(9, { step: 5, choice: 'high' }); assert.equal(c.step, 3); assert.equal(STEPS[c.step].look, 'high'); assert.ok(c.ms < 17, `${c.ms}`);
   assert.equal(computer(40, { step: 5, choice: 'high' }).step, 3, 'nizej nie schodzi, nawet gdy dalej jest wolno'); assert.equal(computer(2, { choice: 'low' }).step, 0);
+});
+/** Ekran hz, karta, ktora liczy klatke raz krocej, raz dluzej niz jedno odswiezenie. -> odstepy narysowanych klatek i czas gry */
+function screen(hz, work, { frames = 3000, calm = () => false, jitter = 0 } = {}) {
+  const p = createPace(), tick = 1000 / hz, gaps = []; let now = 0, busy = 0, before = 0, game = 0, seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < frames; i++) { now += tick; if (now < busy) continue; const f = p.frame(now + (rnd() - 0.5) * jitter, calm(i)); if (!f) continue; gaps.push(now - before); before = now; game += f.dt; busy = now + work(rnd) - 0.01; }
+  return { p, gaps: gaps.slice(-300), now, game };
+}
+test('ekran 120 Hz, za ktorym karta nie nadaza, dostaje rowne 60 klatek zamiast szarpania', () => {
+  const s = screen(120, (rnd) => 5 + rnd() * 7); assert.equal(s.p.every, 2); assert.ok(Math.max(...s.gaps) - Math.min(...s.gaps) < 0.01, 'wszystkie odstepy rowne');
+  assert.equal(screen(120, () => 5).p.every, 1, 'mocna karta dalej rysuje 120'); assert.equal(screen(60, (rnd) => 10 + rnd() * 10).p.every, 1, 'na zwyklym ekranie nic nie pomijamy');
+});
+test('proba powrotu do 120 klatek idzie tylko w spokojnej chwili i coraz rzadziej', () => {
+  let tries = 0, was = 1; const p = createPace(); let now = 0, busy = 0, seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 120 * 600; i++) { now += 1000 / 120; if (now < busy) continue; if (!p.frame(now, i > 120 * 200)) continue; busy = now + 5 + rnd() * 7; if (p.every !== was) { if (p.every === 1) { tries++; assert.ok(i > 120 * 200); } was = p.every; } }
+  assert.ok(tries >= 1 && tries <= 3, `${tries}`); assert.equal(p.every, 2);
+});
+test('drzenie zegara przegladarki znika z ruchu, a zegar gry nie ucieka', () => {
+  const p = createPace(); let now = 0, worst = 0, game = 0, seed = 1, first = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 4000; i++) { now += 1000 / 60; const f = p.frame(now + (rnd() - 0.5) * 3); if (i < 100) { first = now; continue; } game += f.dt; worst = Math.max(worst, Math.abs(f.dt - 1000 / 60)); }
+  assert.ok(worst < 0.7, `${worst}`); assert.ok(Math.abs(game - (now - first)) < 5, `${game - (now - first)}`);
+});
+test('co dziesiata klatka zgubiona to juz szarpanie: obraz schodzi szczebel nizej, choc srednia jest dobra', () => {
+  const seen = [], g = createGovernor({ step: 5, apply: (n) => seen.push(n) }); for (let i = 0; i < 600 && g.step === 5; i++) g.frame(i % 10 ? 16.7 : 33.4, true); assert.deepEqual(seen, [4]);
+});
+test('w locie nie zmienia sie wyglad, najwyzej liczba pikseli, a na belce ostrosc wraca', () => {
+  const seen = [], g = createGovernor({ step: 3, apply: (n, squeeze) => seen.push([n, squeeze]) }); for (let i = 0; i < 400; i++) g.frame(40, false);
+  assert.ok(seen.length >= 1 && seen.every(([n, q]) => n === 3 && q < 1 && q >= 0.5), JSON.stringify(seen)); seen.length = 0; for (let i = 0; i < 60; i++) g.frame(16.7, true); assert.deepEqual(seen, [[2, 1]]);
 });

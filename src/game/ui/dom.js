@@ -16,6 +16,10 @@ export const field = (name, input, more = '') => `<label class="pas"><span class
 /** Pas z wyborem: ← i →, klik albo Enter zmieniaja wartosc na miejscu. options: [[wartosc, napis, opis], ...] */
 export const option = (act, name, options, value) => { const [, label, more = ''] = options.find(([v]) => String(v) === String(value)); return strip(act, name, { value: `<b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b>`, more, attr: 'data-opt' }).replace(/<em>|<\/em>/g, (t) => t.replace('em', 'span')); };
 /** Nowa wartosc w tym samym pasie: przycisk zostaje, wiec zaznaczenie tez. */
+/** Zapis w kazdej klatce: strona przelicza uklad przy kazdym przypisaniu, takze tym samym, wiec piszemy tylko nowe. */
+export const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+/** To samo dla stylu; liczby w procentach z dokladnoscia do 0,1. */
+export const lay = (el, prop, v) => { const next = typeof v === 'number' ? `${Math.round(v * 10) / 10}%` : v; if (el.style[prop] !== next) el.style[prop] = next; };
 export function redraw(el, html) { const t = document.createElement('template'); t.innerHTML = html; el.innerHTML = t.content.firstElementChild.innerHTML; }
 
 const ITEM = 'button:not([data-quiet]),input,summary';

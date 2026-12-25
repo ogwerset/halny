@@ -29,10 +29,11 @@ const COLOR = /* glsl */`
   gGroom = (1. - smoothstep(-.3, .25, out_)) * step(0., p.x);
   float field = texture2D(tField, p / 46.).r - .62, field2 = texture2D(tField, p.yx / 13.).r - .62;
   vec2 grain = texture2D(tFine, p / 3.1).xy * 2. - 1., steps = texture2D(tSteps, p / 4.7).xy * 2. - 1.;
-  vec2 slope; vec3 snowColor;
+  vec2 slope = vec2(0.); vec3 snowColor, comb = vec3(0.); float tone = .955;
+  if (gGroom > 0.) { // polowa sniegu lezy poza bandami i tego nie potrzebuje
   // przejazdy ratraka: kazdy pas zaczyna kafel gdzie indziej, a co drugi jest odwrocony, bo maszyna wraca
   float lane = p.y / 4.3 + .5, row = floor(lane), back = mod(row, 2.) * 2. - 1.; vec2 tile = vec2(back / 8.6, 1. / 4.3);
-  vec3 comb = relief(textureGrad(tGroomed, vec2(p.x * tile.x + fract(sin(row * 12.9898) * 437.58), lane), px * tile, py * tile)); comb.x *= back;
+  comb = relief(textureGrad(tGroomed, vec2(p.x * tile.x + fract(sin(row * 12.9898) * 437.58), lane), px * tile, py * tile)); comb.x *= back;
   // zeskok udeptany w poprzek na nartach: schodki, kazda para kolumn przesunieta i odbita, miejscami zatarta przez ratrak
   float duo = p.y / 3.8 + .27, pair = floor(duo), turn = mod(pair, 2.) * 2. - 1.; vec2 bit = vec2(1. / 8.6, turn / 3.8);
   vec3 tread = relief(textureGrad(tTread, vec2(p.x * bit.x + fract(sin(pair * 41.37) * 951.13), duo * turn), px * bit, py * bit)); tread.y *= turn;
@@ -45,9 +46,10 @@ const COLOR = /* glsl */`
   float land = smoothstep(uHill.x * .62, uHill.x * .9, p.x) * (1. - smoothstep(uHill.x * 1.2, uHill.x * 1.45, p.x)) * (1. - smoothstep(3., 9., abs(p.y)));
   float churn = land * smoothstep(-.10, .12, field2);
   slope = comb.xy * (1. - .75 * used) * (1. - churn * .7) + ski.xy * used + grain * .07 + steps * (.03 + .32 * churn);
-  float tone = .955 + .10 * field + .05 * field2 + .30 * comb.z * (1. - used) + .34 * ski.z * used - .05 * churn;
+  tone = .955 + .10 * field + .05 * field2 + .30 * comb.z * (1. - used) + .34 * ski.z * used - .05 * churn;
   // pasy po kolejnych przejazdach maja lekko inny odcien, bo sztruks odbija swiatlo w dwie strony
   tone += (.028 * back + .03 * (fract(sin(row * 78.233) * 43.758) - .5)) * smoothstep(0., .03, .5 - abs(lane - row - .5)) * (1. - .6 * used);
+  }
   // poza bandami: nieruszony, falisty snieg
   if (gGroom < 1.) {
     vec2 far = texture2D(tFine, p.yx / 11.3).xy * 2. - 1.;
@@ -147,7 +149,7 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
       ...shade.uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat,
     },
-    head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,
+    head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true, matte: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true;
