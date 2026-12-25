@@ -52,7 +52,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     const now = print(w), like = (x) => w.on && print(x) === now, known = [...Object.keys(WIND_PRESETS).map(usual), ...Object.keys(WILD_PRESETS).map(sick), ...Object.keys(MAD_PRESETS).map(sick), ...save.windSets.map((s) => s.wind)], ready = (sets) => Object.keys(sets).map((n) => row('sick', n, n, sick(n), like(sick(n)))).join('');
     $('#w-zwykle').innerHTML = `<button data-do="toggle" aria-pressed="${!w.on}"><span>Pogoda skoczni</span><small>losowa</small></button>${Object.keys(WIND_PRESETS).map((n) => row('preset', n, n, usual(n), like(usual(n)))).join('')}<button data-do="own" aria-pressed="${w.on && !known.some(like)}"><span>Ustawiony ręcznie</span></button>
       ${save.windSets.map((s, i) => `<span class="moj">${row('mine', i, s.name, s.wind, like(s.wind))}<button data-do="forget" data-v="${i}" aria-label="Usuń zestaw ${esc(s.name)}">×</button></span>`).join('')}`;
-    $('#w-chore').innerHTML = `<button data-do="wild" aria-pressed="${over(false)}"><span>Kominy i huragan</span></button>${mad() ? '' : ready(WILD_PRESETS)}<button data-do="mad" aria-pressed="${over(true)}"><span>Ponad limit</span><small>do ${MAD_LIMITS.along} m/s</small></button>${mad() ? ready(MAD_PRESETS) : ''}`; // rozwiniete sa tylko zestawy tej skali, ktora teraz wieje
+    $('#w-chore').innerHTML = `<button data-do="wild" aria-pressed="${over(false)}"><span>Kominy i huragan</span></button>${mad() ? '' : ready(WILD_PRESETS)}<button data-do="mad" aria-pressed="${over(true)}"><span>Ultra mocny</span><small>do ${MAD_LIMITS.along} m/s</small></button>${mad() ? ready(MAD_PRESETS) : ''}`; // rozwiniete sa tylko zestawy tej skali, ktora teraz wieje
   }
   function labels() {
     for (const id of shown()) $(`output[for=w-${id}]`).textContent = set[id][6](set[id][4]());
@@ -68,7 +68,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
   function refresh(focus) {
     const { spots } = w.wild, big = mad() ? 60 : 25; store(); set = table();
     lists(); picture = `${w.on}${print(w)}${save.windSets.length}`;
-    $('#w-stroje').innerHTML = [...WHOLE, ...(w.wild.on ? WILD() : [])].map(slide).join('');
+    $('#w-stroje').innerHTML = `<div class="zakres" role="group" aria-label="Jak mocno może wiać">${RANGES.map(([v, name, top]) => `<button data-do="range" data-v="${v}" aria-pressed="${range() === v}"><span>${name}</span><small>do ${top} m/s</small></button>`).join('')}</div>` + [...WHOLE, ...(w.wild.on ? WILD() : [])].map(slide).join('');
     $('#w-kominy').innerHTML = w.wild.on ? `<div class="row">${spots.map((s, i) => `<button data-do="spot" data-v="${i}" class="${s.power >= 0 ? 'komin' : 'docisk'}" aria-label="${title(s, i)}" aria-pressed="${i === model.selected}">${i + 1}</button>`).join('')}</div>${spot() ? LOCAL.map(slide).join('') : '<p>Komin wyrzuca w niebo, docisk wgniata w zeskok. Postaw je, gdzie chcesz, i przeciągnij na obrazie.</p>'}
       <div class="row">${spots.length < L.spots ? `<button data-do="add" data-v="${big}">+ Komin</button><button data-do="add" data-v="${-big}">+ Docisk</button>` : ''}${spot() ? '<button data-do="drop">Usuń</button>' : ''}</div>`
       : '<p>Złap strzałkę na stoku i pociągnij. W górę stoku wieje pod narty i niesie, w dół wieje w plecy.</p><p>Własny wiatr działa w treningu i w konkursie, a rekordy ma osobne. Puchar ma własną pogodę.</p>';
@@ -80,7 +80,8 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     if (focus) screen.pick($(focus, screen.root));
   }
 
-  const over = (big) => w.on && w.wild.on && mad() === big;
+  const over = (big) => w.on && w.wild.on && mad() === big, RANGES = [['zwykly', 'Zwykły', WIND_LIMITS.base[1]], ['mocny', 'Mocny', WILD_LIMITS.along], ['ultra', 'Ultra', MAD_LIMITS.along]], START = { mocny: { along: 12 }, ultra: { along: -45, up: 10 } }; // START: wieje od razu po wlaczeniu, bo suwaki na zerze wygladaly jak zepsuty przelacznik. Ultra zaczyna w plecy, bo pod narty zdmuchuje za prog
+  const range = () => (!w.on ? '' : !w.wild.on ? 'zwykly' : mad() ? 'ultra' : 'mocny');
   /** Naglowki dwoch skal chorego wiatru: pierwsze nacisniecie wlacza te skale, drugie gasi. Zejscie ponizej limitu przycina to, co ustawione. */
   function scale(big) { w.wild = cleanWild({ ...w.wild, on: !over(big), mad: big }); w.on = true; model.selected = Math.min(model.selected, Math.max(0, w.wild.spots.length - 1)); refresh(`[data-do=${big ? 'mad' : 'wild'}]`); }
 
@@ -89,6 +90,11 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     toggle: () => { w.on = false; refresh('[data-do=toggle]'); },
     own: () => { w.on = true; refresh('[data-do=own]'); },
     wild: () => scale(false), mad: () => scale(true),
+    range: (v) => {
+      const { along: now, up, side, spots } = w.wild, empty = !now && !up && !side && !spots.length; w.on = true;
+      w.wild = v === 'zwykly' ? { ...w.wild, on: false } : cleanWild({ ...w.wild, ...(empty && START[v]), on: true, mad: v === 'ultra' });
+      model.selected = Math.min(model.selected, Math.max(0, w.wild.spots.length - 1)); refresh(`[data-do=range][data-v=${v}]`);
+    },
     preset: (n) => load({ ...usual(n), wild: { ...w.wild, on: false } }, `[data-do=preset][data-v="${n}"]`),
     sick: (n) => load(sick(n), `[data-do=sick][data-v="${n}"]`),
     add: (power) => { w.on = true; w.wild.spots.push({ at: 0.3, width: 25, power: +power, reach: 120 }); model.selected = w.wild.spots.length - 1; refresh('#w-at'); },

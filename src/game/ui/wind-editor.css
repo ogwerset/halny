@@ -15,15 +15,17 @@
 .znaczek { height:.95em; width:4.9em; flex:none; } .znaczek circle { fill:currentColor; opacity:.5; } .znaczek .pod { fill:#12904f; } .znaczek .plecy { fill:var(--czerwony); } button[aria-pressed=true] .znaczek .pod { fill:#8df2ac; } button[aria-pressed=true] .znaczek .plecy { fill:#ff9c8c; } button:focus .znaczek path { fill:#fff !important; }
 
 /* suwaki: nazwa i wartosc nad torem */
-.stroje { display:grid; grid-template-columns:1fr 1fr; gap:.45em 1.4em; } .stroje > * { grid-column:1 / -1; min-width:0; } .stroje .gust, .stroje .tempo, .stroje .at, .stroje .power, .stroje .width, .stroje .reach { grid-column:auto; }
+.stroje { display:grid; grid-template-columns:1fr 1fr; gap:.45em 1.4em; } .stroje > * { grid-column:1 / -1; min-width:0; } .stroje .gust, .stroje .tempo, .stroje .at, .stroje .power, .stroje .width, .stroje .reach, .stroje .side, .stroje .side + .up { grid-column:auto; }
 .s { display:grid; grid-template-columns:auto 1fr; gap:0 .6em; white-space:nowrap; cursor:pointer; } .s span { color:#4d5590; } .s output { font-weight:750; text-align:right; } .s input { grid-column:1 / -1; } .s:focus-within span { color:var(--ink); } .pogoda input[type=range]:focus-visible { outline:none; }
 .s input::-webkit-slider-runnable-track { background:#a9b2d0; } .s input::-moz-range-track { background:#a9b2d0; } .s input:focus::-webkit-slider-runnable-track { background:var(--ink); } .s input:focus::-moz-range-track { background:var(--ink); } .s input::-webkit-slider-thumb { box-shadow:none; } .s input::-moz-range-thumb { box-shadow:none; }
+/* jak mocno moze wiac: trzy pola obok siebie, wybrane jest zolte jak tabliczka wlasnego wiatru */
+.zakres { display:grid; grid-template-columns:repeat(3,1fr); gap:.2em; margin-bottom:.35em; } .stroje .zakres button { display:grid; padding:.3em .4em .36em 1.5em; text-align:left; line-height:1.15; } .zakres small { font-size:.82em; opacity:.85; white-space:nowrap; }
 .stroje p { color:#4d5590; font-weight:600; } .stroje button { padding:.26em .95em .32em 1.05em; } .stroje button[aria-pressed=true] { color:var(--ink); } .stroje button[aria-pressed=true]::before { background:var(--zolty); }
 
 .pogoda footer { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:.6em 1.4em; padding:.6em 0 var(--dol) var(--m); background:var(--pole); } .pogoda footer .row { flex-wrap:nowrap; gap:0; }
 .pogoda input[type=text] { background:#fff; padding:.42em .8em .5em; width:12em; } .pogoda .keys { margin-left:auto; white-space:nowrap; } .koniec { font-size:1.14em; } .koniec button { padding-left:1.5em; padding-right:1.5em; } .koniec [data-do=jump] { padding-right:calc(var(--mp) + .6em); } .koniec [data-do=jump]:not(:focus)::before { background:var(--czerwony); }
 
-@media (max-width:1200px) and (min-width:941px) { .stroje .gust, .stroje .tempo { grid-column:1 / -1; } }
+@media (max-width:1200px) and (min-width:941px) { .stroje .gust, .stroje .tempo, .stroje .side, .stroje .side + .up { grid-column:1 / -1; } }
 @media (max-width:1100px) { .pogoda .keys { display:none; } .koniec { margin-left:auto; } }
 @media (max-height:520px) { .widok { height:50vh; } .wynik { font-size:.9em; } }
 @media (max-width:940px) { .snieg { grid-template-columns:1fr 1fr; gap:1.3em 2em; } }

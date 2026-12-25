@@ -72,12 +72,21 @@ const SATIN = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosit
 const FIBRE = 'material.specularColorBlended *= .62; material.specularF90 = .45;\n';
 const FUZZ = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * 1.1 + .05); }\n`;
 
-// Przedni panel to suit, a tylny z rekawami to trim. Gladkie pola koloru, bez suwakow poza zamkiem pod szyja, jak na prawdziwych strojach
+// Stroj jest w jednej barwie (uSuit), jak na zdjeciach z zawodow; druga (uTrim) maja tylko wstawki: przedramiona i tyl lydek, ktory zweza sie ku udu. Pol na pol wygladal jak dres.
+const INSERTS = /* glsl */`
+  uniform vec3 uSuit, uTrim;
+  /** m od brzegu wstawki, dodatnie w srodku. */
+  float insert(vec3 p){
+    vec3 a = onArm(p); float leg = p.z < 0. ? -p.z : p.z, mid = .121 - .021 * smoothstep(.15, .42, p.y) - .016 * smoothstep(.45, .65, p.y), turn_ = abs(atan(leg - mid, -(p.x + .02))) * .6366;
+    return leg > .215 && p.y > .78 ? a.x - .285 - .12 * a.z : p.y < .8 ? (.68 - .3 * pow(turn_, 1.3) - p.y) * .8 : -1.;
+  }
+`;
 const SUIT = {
-  head: `${TOOLS}${CRUMPLE}${FOLDS}`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
+  head: `${TOOLS}${CRUMPLE}${FOLDS}${INSERTS}`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
   color: /* glsl */`
     vec3 rest = vRest, pressed = crumple(rest); vec2 sew = sewn(rest); float seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
-    { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .94);
+    float other = PANEL, soft = max(.0004, fwidth(rest.y) + fwidth(rest.x)); // PANEL: przedni panel nie ma wstawek
+    { vec3 c = diffuseColor.rgb * mix(uSuit, uTrim, smoothstep(-soft, soft, other)); c *= 1. - .35 * bell(other, .0016) * seen(.003); float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .94);
       c *= .96 + .06 * noise3(rest * 14.) + .05 * weave(rest);
       c *= mix(1., pressed.z, .7); c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) + .28 * sew.x;
       // stebnowanie: dwa rzedy nitek po bokach szwu
@@ -215,7 +224,8 @@ const POWDER = /* glsl */`
     float line_ = max(smoothstep(.0011, .0004, spoke), smoothstep(.0009, .0003, ring) * smoothstep(.05, .01, far)) * smoothstep(reach, reach * .6, far) + smoothstep(.007, .003, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .88), min(1., line_) * .85); }
 `;
 const AFTER = { suit: TORN + POWDER, trim: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };
-const WEAR = { suit: SUIT, trim: SUIT, bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
+const panel = (inside) => ({ ...SUIT, color: SUIT.color.replace('PANEL,', `${inside},`) });
+const WEAR = { suit: panel('-1.'), trim: panel('insert(rest)'), bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
 // powloki szyb: [na wprost, na krawedzi] - pomaranczowa, niebieska, zielona, czerwona, srebrna
 const LENSES = [[[0.66, 0.27, 0.06], [0.42, 0.08, 0.2]], [[0.06, 0.2, 0.5], [0.2, 0.08, 0.42]], [[0.2, 0.42, 0.08], [0.5, 0.36, 0.05]], [[0.6, 0.09, 0.05], [0.5, 0.26, 0.05]], [[0.34, 0.37, 0.42], [0.14, 0.17, 0.26]]];
@@ -225,13 +235,15 @@ const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); 
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uTrim: { value: new THREE.Color('#fff') }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
   return {
     /** Zarost, odcien skory i szyba gogli: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
       const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); }, [near, edge] = LENSES[n < 0 ? 0 : Math.floor(part(3.7) * LENSES.length)];
       uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2)); uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge);
     },
+    /** Barwy stroju: calosc i wstawki. */
+    dye(suit, trim) { if (suit) uniforms.uSuit.value.set(suit); if (trim) uniforms.uTrim.value.set(trim); },
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm;\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
     /** f: migawka skoku. Im mocniejsze pierwsze uderzenie, tym wiecej sniegu na stroju; rozdarcia i pekniecia dopiero po takim, ktore lamie narty. */
     harm({ fall, landedT }) { const hit = fall?.slam ?? 0, torn = fall?.torn ?? 0, k = Math.min(1, landedT * 2.2); uniforms.uHarm.value.set(hit ? k * Math.min(0.62, 0.24 + Math.max(0, hit - 3) * 0.028) : 0, torn > 10 ? Math.min(1, 0.35 + (torn - 10) / 10) : 0); },

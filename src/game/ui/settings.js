@@ -17,7 +17,7 @@ const OPTIONS = {
   hints: ['Wskazówki', [[true, 'Włączone', 'Klawisze i pasek wybicia na ekranie'], [false, 'Wyłączone', 'Sam skok i zegary']]],
 };
 
-const COLORS = { suit: 'Kombinezon', trim: 'Rękawy i tył', helmet: 'Kask' };
+const COLORS = { suit: 'Kombinezon', trim: 'Wstawki', helmet: 'Kask' };
 
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa, wiec kamera pokazuje skoczka. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {

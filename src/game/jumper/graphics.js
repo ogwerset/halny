@@ -103,13 +103,13 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
     m.userData.cloth = cloth.of(m.name);
-    if (m.name === 'suit' || m.name === 'trim') m.metalness = 0.04; // polysk bierze troche barwy tkaniny
+    if (m.name === 'suit' || m.name === 'trim') { m.metalness = 0.04; m.color.set('#fff'); } // barwe daje cloth.dye, polysk bierze troche barwy tkaniny
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
   const pairs = {}; let helmet = '', skis = 0, print = `${number}|${place}|POL|player`;
   const recolor = (look) => {
-    for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
+    cloth.dye(look.suit, look.trim);
     const country = look.country ?? 'POL', id = look.id ?? 'player', next = `${look.number ?? number}|${look.place ?? place}|${country}|${id}${look.yellow ? '|lider' : ''}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();
