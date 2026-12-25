@@ -211,7 +211,7 @@ const POWDER = /* glsl */`
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .4), fray * .5 * step(.45, noise3(vRest * 900.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .02, .024), slit); }
 `, CRACKED = /* glsl */`
   if (uHarm.y > .01) { // szyba peka gwiazda od miejsca uderzenia i pierscieniami wokol niego
-    vec2 d = vec2(vRest.z - .034, vRest.y - 1.722); float far = length(d), turn_ = atan(d.y, d.x) + .5 * noise3(vec3(far * 60., 3., 1.)), spoke = abs(fract(turn_ * 1.9 + .3 * sin(turn_ * 3.)) - .5) * far * 1.4, ring = abs(fract(far * 38. + .35 * sin(turn_ * 5.)) - .5) / 38., reach = .035 + .16 * uHarm.y;
+    vec2 d = vec2(vRest.z - .034, vRest.y - 1.722); float far = length(d), turn_ = atan(d.y, d.x) + .13 * noise3(vec3(far * 34., 3., 1.)), part = turn_ * 1.7507 + .3 * sin(turn_ * 3.), spoke = abs(fract(part) - .5) * far * 1.4, leg = far * cos((fract(part + .5) - .5) / 1.7507) * 38. + .35 * noise3(vec3(floor(part + .5) * 3.7, 1., 5.)), ring = abs(fract(leg) - .5) / 38. + .01 * step(.52, noise3(vec3(floor(part + .5) * 5.3, floor(leg) * 7.1, 2.))), reach = .035 + .16 * uHarm.y;
     float line_ = max(smoothstep(.0011, .0004, spoke), smoothstep(.0009, .0003, ring) * smoothstep(.05, .01, far)) * smoothstep(reach, reach * .6, far) + smoothstep(.007, .003, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .88), min(1., line_) * .85); }
 `;
 const AFTER = { suit: TORN + POWDER, trim: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };

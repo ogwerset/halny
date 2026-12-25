@@ -21,7 +21,7 @@ const COLOR = /* glsl */`
 `;
 const NORMAL = `{ vec3 N = normalize(vWorldN), T = normalize(vec3(N.y, -N.x, 0.) + vec3(1e-4)), B = cross(T, N); normal = normalize((viewMatrix * vec4(normalize(N - T * gDent.x - B * gDent.y), 0.)).xyz); }`;
 
-export function createNightCrater({ hill, masts, assets }) {
+export function createNightCrater({ hill, masts, assets, quality }) {
   const object = new THREE.Group(), jobs = [], rows = RINGS.length, cols = ROUND + 1, pos = new Float32Array(rows * cols * 3), deep = new Float32Array(rows * cols), index = [];
   for (let i = 0; i < rows - 1; i++) for (let j = 0; j < ROUND; j++) { const a = i * cols + j, b = a + cols; index.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('deep', new THREE.BufferAttribute(deep, 1)); g.setIndex(index);
@@ -33,9 +33,10 @@ export function createNightCrater({ hill, masts, assets }) {
   const lid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })), rim = 13, flat = new Float32Array(rim * cols * 3); // pierwsze 13 pierscieni: do brzegu
   lid.geometry.setAttribute('position', new THREE.BufferAttribute(flat, 3)); lid.geometry.setIndex(index.filter((_, i) => i < (rim - 1) * ROUND * 6)); lid.frustumCulled = false; lid.userData.place = -3;
   // bryly ubitego sniegu: od okruchow po kawalki wielkosci glowy, obtluczone, bez ostrych scian
-  const ball = new THREE.IcosahedronGeometry(1, 3); ball.deleteAttribute('uv'); ball.deleteAttribute('normal'); const rock = mergeVertices(ball), rp = rock.attributes.position; ball.dispose(); for (let i = 0; i < rp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(rp, i), k = 0.8 + 0.16 * Math.sin(v.x * 3.1 + 1) * Math.sin(v.y * 2.7 + v.z * 2) + 0.1 * Math.sin(v.x * 7 + v.z * 5) * Math.sin(v.y * 8) + 0.14 * hash(i); rp.setXYZ(i, v.x * k, v.y * k, v.z * k); } rock.computeVertexNormals(); rock.setAttribute('deep', new THREE.Float32BufferAttribute(new Float32Array(rp.count), 1));
-  const lumps = new THREE.InstancedMesh(rock, crumb, LUMPS); lumps.castShadow = lumps.receiveShadow = true; lumps.frustumCulled = false; lumps.count = 0;
-  object.add(pit, lid, lumps); object.visible = false;
+  const chunk = (detail) => { const ball = new THREE.IcosahedronGeometry(1, detail); ball.deleteAttribute('uv'); ball.deleteAttribute('normal'); const rock = mergeVertices(ball), rp = rock.attributes.position; ball.dispose(); for (let i = 0; i < rp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(rp, i), k = 0.8 + 0.16 * Math.sin(v.x * 3.1 + 1) * Math.sin(v.y * 2.7 + v.z * 2) + 0.1 * Math.sin(v.x * 7 + v.z * 5) * Math.sin(v.y * 8) + 0.14 * hash(i); rp.setXYZ(i, v.x * k, v.y * k, v.z * k); } rock.computeVertexNormals(); rock.setAttribute('deep', new THREE.Float32BufferAttribute(new Float32Array(rp.count), 1)); return rock; };
+  const fine = chunk(3), coarse = chunk(1); // na niskiej jakosci 80 trojkatow na bryle zamiast 320 i bez cienia
+  const lumps = new THREE.InstancedMesh(fine, crumb, LUMPS); lumps.castShadow = lumps.receiveShadow = true; lumps.frustumCulled = false; lumps.count = 0;
+  object.add(pit, lid, lumps); object.visible = false; const setQuality = (q) => { lumps.geometry = q === 'low' ? coarse : fine; lumps.castShadow = q !== 'low'; }; setQuality(quality);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), axis = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(); let shown = '', settled = -1, flights = [], rest = 0;
   const height = (x) => hill.floor(x), lean = (x) => Math.cos(hill.floorSlope(x));
   /** Wal: snieg wypchniety na boki i przed cialo, nierowny. */
@@ -68,13 +69,13 @@ export function createNightCrater({ hill, masts, assets }) {
     }); lumps.instanceMatrix.needsUpdate = true;
   }
   return {
-    object, ready: Promise.all(jobs),
+    object, setQuality, ready: Promise.all(jobs),
     update(dt, { frame }) {
       const h = frame.hole; object.visible = !!h; if (!h) { shown = ''; return; }
       const key = `${h.x.toFixed(3)}|${h.deep.toFixed(3)}`, fresh = key !== shown; if (fresh) { shown = key; settled = -1; launch(h); }
       const age = Math.min(h.age, Math.max(h.time, rest)); if (age === settled) return;
       if (fresh || Math.min(settled, h.age) < h.time) dig(h); fly(h); settled = age;
     },
-    dispose() { disposeTree(object); },
+    dispose() { fine.dispose(); coarse.dispose(); disposeTree(object); },
   };
 }

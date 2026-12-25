@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { FILE, LOOPS, SHOTS, landingOf, mixOf, reaction } from '../src/game/audio/mix.js';
+import { FILE, LOOPS, SHOTS, breaksOf, landingOf, mixOf, reaction } from '../src/game/audio/mix.js';
 
 const hill = { K: 120 }, base = { phase: 'inrun', speed: 25, x: -20, load: 1, wind: 0.5, gust: 0, rise: 0, swerve: 0, air: 0, fall: null }, look = { mode: 'play', view: 'side', rate: 1, hill, fans: 1, cheer: 0 };
 const mix = (f, s) => mixOf({ ...base, ...f }, { ...look, ...s }), vol = (m, k) => m[k][0];
@@ -35,4 +35,9 @@ test('kazdy dzwiek ma plik, a calosc jest lekka', () => {
   const files = new Set([...Object.keys(LOOPS).map((n) => FILE[n] ?? n), ...SHOTS]), at = (n) => new URL(`../public/assets/dzwiek/${n}.mp3`, import.meta.url);
   for (const n of files) assert.ok(existsSync(at(n)), n); assert.ok([...files].reduce((s, n) => s + statSync(at(n)).size, 0) < 2e6);
   for (const k of Object.keys(mix({}))) assert.ok(LOOPS[k], k);
+});
+test('pekniecie narty, bandy i lej slychac raz, a cofnieta powtorka zeruje licznik', () => {
+  const calm = { skis: 0, board: 0, pit: 0 }, hit = { fall: { broken: [0.4, 0, 0, 0], breach: { v: 20 } }, hole: { deep: 1 } }, names = (r) => r[1].map(([n]) => n).join();
+  const first = breaksOf(calm, hit); assert.equal(names(first), 'trzask,deski,cialo3'); assert.equal(names(breaksOf(first[0], hit)), '');
+  assert.equal(names(breaksOf(first[0], { ...hit, fall: { ...hit.fall, broken: [0.4, 0, 0.4, 0] } })), 'trzask'); assert.deepEqual(breaksOf(first[0], { fall: null }), [calm, []]);
 });

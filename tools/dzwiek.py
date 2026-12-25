@@ -136,6 +136,28 @@ def body(force):
     if rng.random() < 0.6: r = modes([k * 1.1 for k in SKI], 9, 0.4, 0.1); i = sec(rng.uniform(0.02, 0.08)); x[i:i + len(r)] += 0.35 * r[:n - i] / np.abs(r).max()  # narta stuka o but
     return ends(x, 0.001, 0.2)
 
+def crack(freqs, q, long, bright=11000):
+    """Jedno pekniecie: skok napiecia szeroki na cale pasmo, po nim krotko dzwoni to, co peklo."""
+    n = sec(long); t = np.arange(n) / R; snap = high(rng.standard_normal(n), 700) * np.exp(-t * rng.uniform(260, 480)); ring = np.convolve(rng.standard_normal(sec(0.002)), modes([f * rng.uniform(0.94, 1.06) for f in freqs], q, long, 0.25))[:n]
+    return low(snap / np.abs(snap).max() + 0.8 * ring / np.abs(ring).max(), bright)
+def snap():
+    """Narta: laminat trzeszczy, po chwili peka na wylot, a wlokna i rdzen jeszcze strzepia."""
+    n = sec(0.9); x = np.zeros(n); t = np.arange(n) / R; main = 0.034
+    def at_(when, g, c): i = sec(when); m = min(len(c), n - i); x[i:i + m] += g * c[:m]
+    for when in np.sort(main * rng.random(7) ** 0.6): at_(when, rng.uniform(0.08, 0.3), crack((1700, 2900, 4600), 4, 0.05))
+    at_(main, 1, crack((210, 420, 760, 1350, 2400, 3900, 6100), 7, 0.3)); at_(main + 0.006, 0.55, crack((640, 1500, 3100), 5, 0.12)); at_(main, 0.2, np.sin(2 * np.pi * 135 * t[:sec(0.2)]) * np.exp(-t[:sec(0.2)] * 32))
+    for when in main + rng.exponential(0.07, 26).clip(0.008, 0.6): at_(when, 0.26 * rng.random() ** 2 * np.exp(-(when - main) * 5), crack((1900, 3300, 5200), 4, 0.04))
+    return ends(x, 0.001, 0.2)
+def planks():
+    """Banda: cialo przebija deski jedna po drugiej, potem kawalki stukaja o snieg i o siebie."""
+    n = sec(1.7); x = np.zeros(n); t = np.arange(n) / R
+    def at_(when, g, c): i = sec(when); m = min(len(c), n - i); x[i:i + m] += g * c[:m]
+    at_(0.004, 0.42, (np.sin(2 * np.pi * (66 * t + 4 * (1 - np.exp(-t * 24)))) * np.exp(-t * 15))[:sec(0.5)])
+    for i, when in enumerate((0.004, 0.021, 0.047, 0.066, 0.104, 0.151)): f = rng.uniform(0.8, 1.35); at_(when, 0.95 * 0.86 ** i, crack([k * f for k in (150, 265, 430, 720, 1180, 1900)], 9, 0.3, 7500))
+    for when in 0.03 + rng.exponential(0.12, 60).clip(0, 0.8): at_(when, 0.22 * rng.random() ** 2, crack((1300, 2500, 4300), 4, 0.04))
+    for when in rng.uniform(0.3, 1.3, 13): f = rng.uniform(1, 2.2); at_(when, 0.2 * np.exp(-(when - 0.3) * 1.5) * rng.uniform(0.4, 1), low(modes([k * f for k in (190, 380, 640, 1050)], 10, 0.15, 0.3), 2600))
+    dust = crunch(1.1, 5200, 3400); at_(0.05, 0.09, dust); return ends(x, 0.001, 0.4)
+
 def make():
     n = sec(13); yield 'gwar', lambda: air(babble(n, 95) + 0.5 * babble(n, 14, 0.5)), -23, True
     yield 'ciag', lambda: air(choir(sec(8), 'o', 210, 0, 3.2, 0.5, 1.5)), -20, True  # przeciagle "ooo", gdy skoczek leci
@@ -185,6 +207,8 @@ def make():
     yield 'wybicie', off, -1.5, False
     for i, (force, gap) in enumerate(((0.3, 0.030), (0.6, 0.022), (1, 0.014))): yield f'ladowanie{i + 1}', (lambda force=force, gap=gap: slap(force, gap)), -1.5, False
     for i, force in enumerate((0.4, 0.7, 1)): yield f'cialo{i + 1}', (lambda force=force: body(force)), -1.5, False
+    yield 'trzask', snap, -1.5, False
+    yield 'deski', planks, -1.5, False
 def ends_all(m): return np.stack([ends(c, 0.02, 0.8) for c in m])
 def air_open(m, wet=0.45): h = echo(); return m + wet * np.stack([fftconvolve(c, h)[:m.shape[1]] for c in m])
 

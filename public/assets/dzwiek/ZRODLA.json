@@ -7,7 +7,7 @@
     "narzedzie": "tools/dzwiek.py: setki przesunietych i przestrojonych kopii, do tego gwizdy, trabki i dzwonki policzone od zera"
   },
   {
-    "pliki": ["gwar.mp3", "dzwonki.mp3", "trabki.mp3", "tor.mp3", "powietrze.mp3", "kombinezon.mp3", "szur.mp3", "wybicie.mp3", "ladowanie1.mp3", "ladowanie2.mp3", "ladowanie3.mp3", "cialo1.mp3", "cialo2.mp3", "cialo3.mp3"],
+    "pliki": ["gwar.mp3", "dzwonki.mp3", "trabki.mp3", "tor.mp3", "powietrze.mp3", "kombinezon.mp3", "szur.mp3", "wybicie.mp3", "ladowanie1.mp3", "ladowanie2.mp3", "ladowanie3.mp3", "cialo1.mp3", "cialo2.mp3", "cialo3.mp3", "trzask.mp3", "deski.mp3"],
     "pochodzenie": "wlasne, policzone od zera",
     "licencja": "wlasna",
     "narzedzie": "tools/dzwiek.py"

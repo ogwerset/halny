@@ -1,9 +1,9 @@
-// Dzwiek calego skoku do pliku i wykres glosnosci. node tools/sluch.mjs --hill krucza-gran [--camera side] [--bot '{"early":0.6}'] [--out out/sluch] [--tag a]
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Dzwiek calego skoku do pliku i wykres glosnosci. node tools/sluch.mjs --hill krucza-gran [--camera side] [--bot '{"early":0.6}'] [--save zapis.json] [--out out/sluch] [--tag a]
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { args, openGame } from './page.mjs';
 
 const o = args(), dir = o.out ?? 'out/sluch', tag = o.tag ?? 'skok';
-const game = await openGame({ save: { hill: o.hill ?? 'krucza-gran', camera: o.camera ?? 'side' }, width: 160, height: 90 });
+const game = await openGame({ save: { hill: o.hill ?? 'krucza-gran', camera: o.camera ?? 'side', ...(o.save ? JSON.parse(readFileSync(o.save)) : {}) }, width: 160, height: 90 });
 await game.click('[data-do=train]'); await game.tick(40);
 // tasma: wszystko, co gra powiedziala modulowi dzwieku, klatka po klatce
 await game.page.evaluate(() => {

@@ -1,13 +1,13 @@
 // Gra to, co policzy mix.js: petle z public/assets/dzwiek ida z migawki skoku, uderzenia ze zdarzen. Zanim pliki sie wczytaja (albo gdy ich nie ma), petle narciarza graja na zwyklym szumie.
 import { loadSound } from '../assets.js';
-import { FILE, LOOPS, SHOTS, landingOf, mixOf, reaction } from './mix.js';
+import { FILE, LOOPS, SHOTS, breaksOf, landingOf, mixOf, reaction } from './mix.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LAP = 0.2, FANS = new Set(['gwar', 'ciag', 'dzwonki', 'trabki']), LOUD = 0.8, QUICK = 0.006; // LAP: gdzie w pliku zaczyna sie petla (zakladka ma 0,25 s)
 
 /** open: kto daje AudioContext (narzedzie do odsluchu podstawia tu nagrywanie do pliku). */
 export function createAudio({ open = () => { const AC = window.AudioContext ?? window.webkitAudioContext; return AC ? new AC() : null; } } = {}) {
-  let ctx = null, master, me, fans, noise, chatter, howl, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0, was = 'gate', landed = null, tempo = 1, how = null, ready = Promise.resolve();
+  let ctx = null, master, me, fans, noise, chatter, howl, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0, was = 'gate', landed = null, tempo = 1, how = null, broke = { skis: 0, board: 0, pit: 0 }, ready = Promise.resolve();
   const loops = {}, shots = {};
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const set = (param, v, speed, t = ctx.currentTime) => param.setTargetAtTime(v, t, speed);
@@ -79,6 +79,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       quietFor -= dt; const hit = playing && rate > 0 ? f.fall?.hit ?? 0 : 0;
       if (hit > 1.6 && hit > felt + 0.3 && quietFor <= 0) { const k = clamp(hit / 11, 0.12, 1); quietFor = 0.09; shot(k > 0.6 ? 'cialo3' : k > 0.3 ? 'cialo2' : 'cialo1', 0.25 + 0.75 * k, { rate: (1.12 - 0.2 * k) * (0.95 + 0.1 * Math.random()) }); }
       felt = hit;
+      const [state, cracks] = breaksOf(broke, f); broke = state; if (playing && rate > 0) for (const [name, vol, pitch] of cracks) shot(name, vol, { rate: pitch * (0.97 + 0.06 * Math.random()) });
     },
     event(ev) {
       if (ev.type === 'release') { fell = false; how = null; if (!ev.quiet) { shot('cialo1', 0.16, { rate: 1.5 }); burst(0.04, 0.4, 0.05, 700, 1600); } }

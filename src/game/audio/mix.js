@@ -5,7 +5,7 @@ const ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (
 /** Petle i ich dlugosc w sekundach; pliki maja po obu stronach zakladke (tools/dzwiek.py). */
 export const LOOPS = { tor: 6, powietrze: 10, kombinezon: 5, szur: 5, las: 10, gwar: 13, ciag: 8, dzwonki: 9, trabki: 11 };
 export const FILE = { las: 'powietrze' };
-export const SHOTS = ['wybicie', 'ladowanie1', 'ladowanie2', 'ladowanie3', 'cialo1', 'cialo2', 'cialo3', 'wiwat', 'brawa', 'jek'];
+export const SHOTS = ['wybicie', 'ladowanie1', 'ladowanie2', 'ladowanie3', 'cialo1', 'cialo2', 'cialo3', 'trzask', 'deski', 'wiwat', 'brawa', 'jek'];
 /** Jak blisko skoczka stoi mikrofon przy tej kamerze. */
 const NEAR = { visor: 1, chase: 0.9, side: 0.8, tower: 0.55, runout: 0.5 };
 
@@ -31,5 +31,13 @@ export function mixOf(f, { mode, view, rate = 1, hill, fans = 1, cheer = 0 }) {
 }
 /** Reakcja trybun na skok: nazwa dzwieku i glosnosc. */
 export function reaction(cheer, fell) { return fell ? ['jek', 0.9] : cheer > 0.5 ? ['wiwat', 0.45 + 0.55 * cheer] : cheer > 0.24 ? ['brawa', 0.35 + 0.6 * cheer] : ['jek', 0.55]; }
+/** Co peklo od poprzedniej klatki: narty (kazde pekniecie osobno), banda i lej. In: poprzedni stan i migawka -> [nowy stan, [[nazwa, glosnosc, tempo]]]. Cofniecie powtorki zeruje licznik bez dzwieku. */
+export function breaksOf(was, f) {
+  const now = { skis: f.fall?.broken?.filter(Boolean).length ?? 0, board: f.fall?.breach ? 1 : 0, pit: f.hole ? 1 : 0 }, out = [];
+  if (now.skis > was.skis) out.push(['trzask', 0.95, now.skis > 1 ? 0.92 : 1.04]);
+  if (now.board > was.board) out.push(['deski', clamp(f.fall.breach.v / 18, 0.6, 1), 1]);
+  if (now.pit > was.pit) out.push(['cialo3', clamp(0.5 + f.hole.deep * 0.5, 0, 1), 0.6]);
+  return [now, out];
+}
 /** Ktore ladowanie slychac: telemark klapie dwa razy, dwie nogi raz, a twarde ladowanie jest najciezsze. */
 export const landingOf = (impact, how) => (impact > 5.2 ? 'ladowanie3' : how === 'parallel' ? 'ladowanie2' : 'ladowanie1');
