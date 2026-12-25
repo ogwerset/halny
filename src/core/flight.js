@@ -113,7 +113,7 @@ const sway = (t, p) => (Math.sin(2.1 * t + p) + 0.6 * Math.sin(3.7 * t + 2.3 * p
 function spreadSkis(s, along, gust, speed, prep) {
   const V = TUNING.vee, w = 2 * Math.PI * V.hz, weak = 1 - clamp(s.takeoff, 0, 1), side = s.pro ? s.side : 0;
   const plain = V.rest + V.flow * (Math.min(speed, 32) ** 2 / 26.5 ** 2 - 1), wide = plain + V.wind * clamp(along, -8, 10) + V.up * clamp(s.windUp, -15, 25) + (V.deep * s.deep) / TUNING.deep + V.stand * clamp((s.balance - 0.4) / 0.6, 0, 1);
-  const open = smooth(s.airTime / (TUNING.openTime * (1.1 + 0.7 * weak))) * (1 - prep);
+  const open = smooth((s.airTime - V.after) / (V.over * (1 + weak))) * (1 - prep); // najpierw prostuja sie nogi, a narty ida w V zaraz za nimi: w pomiarach gotowe pol sekundy za progiem
   const crooked = V.skew * weak * (s.tau === null || s.tau < TUNING.pushIdeal ? 1 : -1) * Math.exp(-0.45 * s.airTime); // spoznione wybicie zostawia z tylu jedna narte, za wczesne druga
   for (const [key, sign, p] of [['veeL', 1, 0.8], ['veeR', -1, 4.4]]) {
     const live = V.calm + V.gust * Math.min(7, Math.abs(gust) + 0.3 * Math.abs(s.windUp - s.upMean)), to = s.trick ? 2 * Math.PI / 180 : open * clamp(wide * (1 - V.push * weak) + sign * (crooked - 3 * Math.PI / 180 * side + V.cross * clamp(s.windSide, -3, 3)) + live * sway(s.clock, p) * 1.2, V.least, V.most);
@@ -137,7 +137,8 @@ function pitchInAir(s, speed, gust, prep) {
   const middle = idealAttack(s), attack = s.attack - s.flap, off = attack - middle, brake = T.brakeFrom * room;
   const low = smooth((-off - s.front + T.soft) / T.soft), high = smooth((off - s.back + T.soft) / T.soft);
   const kick = T.kickMax * Math.tanh((gust * T.gustKick + (s.windUp - s.upMean) * 0.12) / T.kickMax) * hard * (1 - 0.6 * s.assist) * (0.3 + 0.7 * s.open); // tuz za progiem stol jeszcze oslania
-  const air = T.unstable * clamp(off, -brake, brake) - T.brake * Math.max(0, off - brake) * (1 - high) + (W ?? T).runaway * (high - low);
+  const ankles = W || s.trick || s.shift > 0.5 ? 0 : T.settle * Math.max(0, off - T.settleOver) * (1 - smooth((s.airTime - T.settleFor[0]) / (T.settleFor[1] - T.settleFor[0]))); // kto ciagnie ster do siebie, ten chce wstac
+  const air = T.unstable * clamp(off, -brake, brake) - ankles - T.brake * Math.max(0, off - brake) * (1 - high) + (W ?? T).runaway * (high - low);
   s.spin += (power * (air + T.grip * (weight(s) + needOf(s)) + T.flareUp * prep) + kick - T.damping * Math.sqrt(power) * s.spin) * DT;
   s.pitch += s.spin * DT;
   const lead = off + T.lead * s.spin;

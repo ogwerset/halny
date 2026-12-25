@@ -5,7 +5,7 @@ import { skiAim } from './ski.js';
 import { DT, PRO_TUNING, RAD } from './tuning.js';
 
 // dir: -1 przez dzioby (do przodu), 1 na plecy (do tylu); null = tam, gdzie skoczek juz lecial
-const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, impact: 1, balance: null, blown: 1, side: null, trick: null };
+const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, early: -1, impact: 1, balance: null, blown: 1, side: null, trick: null };
 const STILL = 0.35, LONGEST = 16; // s bez ruchu, po ktorych cialo lezy, i najdluzsza wywrotka
 
 /** Katy lezacego skoczka do nart (stopnie) z kata ciala: nogi i tulow. Ponizej LOWEST nogi oparly sie juz o kostki, wiec dalej sklada sie sam tulow. */
@@ -47,7 +47,8 @@ export function stepFall(s, along, up) {
   if (s.stopped === false) stepRagdoll(r, hill, air ? [-along * Math.cos(a), along * Math.sin(a) + up] : [0, 0]);
   const k = air ? Math.exp(-s.fallT / 0.25) : 0; // tor prowadza najpierw stopy, a po chwili srodek ciala
   if (air) { s.airTime += DT; s.x = r.com[0] - r.feet[0] * k; s.y = r.com[1] - r.feet[1] * k; s.vx = r.vx; s.vy = r.vy; } else { s.landedT += DT; s.slip *= Math.exp(-DT / 0.25); s.x = r.com[0] - s.slip; }
-  if (air && r.contact) { s.vx = vx; s.vy = vy; return true; }
+  if (air && r.contact && (s.fall !== 'early' || r.com[1] - hill.floor(Math.max(0, r.com[0])) < 1.2)) { // kto spada z progu, ten ociera sie jeszcze o krawedz stolu
+    s.vx = vx; s.vy = vy; return true; }
   if (air) return false;
   const now = hill.floorSlope(s.x);
   s.y = hill.floor(s.x); s.pitch = -now; s.bounce = Math.max(0, r.com[1] - s.y - 0.4);
@@ -56,4 +57,15 @@ export function stepFall(s, along, up) {
   if (s.stopped === false && (r.calm > STILL || s.landedT > LONGEST)) { s.stopped = true; s.v = 0; }
   if (s.stopped !== false) { s.v = 0; if (s.landedT > 2) s.done = true; }
   return false;
+}
+
+/** Upadek na rozbiegu: cialo sunie po stole az za prog, a stamtad spada na bule jak kazdy, kto przewrocil sie w powietrzu. */
+export function slideFall(s) {
+  const r = s.doll, { hill } = s, k = Math.exp(-(s.fallT += DT) / 0.25);
+  if (s.stopped === false) stepRagdoll(r, hill, [0, 0]);
+  s.x = r.com[0] - r.feet[0] * k; s.y = r.com[1] - r.feet[1] * k; s.vx = r.vx; s.vy = r.vy; s.v = Math.hypot(r.vx, r.vy);
+  s.load += (1 + r.hit * 0.35 - s.load) * Math.min(1, (r.hit > 0 ? 200 : 9) * DT);
+  if (s.x >= 0) { s.u = 0; s.takeoffSpeed = s.v; s.fallSpin = 0; s.phase = 'flight'; return; }
+  s.u = hill.underU(s.x); s.pitch = -hill.inrunAt(s.u).angle;
+  if (r.calm > STILL || s.fallT > LONGEST) { s.stopped = true; s.v = s.vx = s.vy = 0; s.phase = 'crash'; s.slip = 0; } // za wolno, zeby dojechac do progu
 }

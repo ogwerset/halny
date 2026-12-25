@@ -15,6 +15,15 @@ export const LANDING = {
   level: 0.34,      // s przed ziemia, od ktorych cialo ustawia sie do stoku; narty prowadzi core/ski.js
   hold: { telemark: 1.35, parallel: 0.95 }, // s trzymania pozycji po ladowaniu
 };
+/**
+ * W locie kazda czesc ciala ma wlasna bezwladnosc: [jak szybko dochodzi (1/s), tlumienie]. Narty i nogi prowadzi prad, wiec sa pierwsze, tulow idzie za nimi,
+ * a rece doganiaja reszte ostatnie, lekko przebiegaja i wracaja. Lewa i prawa nie sa rowne, wiec nigdy nie ruszaja sie jak jedna.
+ */
+const LIMBS = { torso: [15, 0.85], bend: [13, 0.75], head: [17, 1], yaw: [10, 1], roll: [9, 0.7], twist: [8, 0.7], tilt: [8, 0.75], side: [9, 0.8], v: [30, 1], skew: [30, 1], edge: [20, 0.9] };
+for (const [side, k] of [['L', 1], ['R', 1.13]]) Object.assign(LIMBS, { [`arm${side}`]: [11 * k, 0.6], [`out${side}`]: [10 * k, 0.58], [`fore${side}`]: [13 * k, 0.6], [`flare${side}`]: [10 * k, 0.7] });
+/** Miekka granica: male wychylenia bez zmian, duze nie przechodza za m. */
+const soft = (x, m) => m * Math.tanh(x / m);
+
 /** Poza, do ktorej cialo dazy, i sprezystosc (1/s, wieksza = szybciej). rest: ile juz siedzi na belce, glad: ile minelo od linii upadku, hill: do reakcji po skoku. */
 export function aim(f, out, { rest = 0, glad = 0, hill = null } = {}) {
   if (f.phase === 'gate') { mixPoses(POSES.belka, POSES.belka, 0, out); idle(rest, out); return 9; }
@@ -22,6 +31,11 @@ export function aim(f, out, { rest = 0, glad = 0, hill = null } = {}) {
     const sit = smooth(f.t / 0.75);
     if (!f.pushed) { mixPoses(POSES.belka, f.held === null ? POSES.wysoko : POSES.dojazd, sit, out); shove(f.t, out); sway(f, out, sit); return 12; }
     mixPoses(POSES.dojazd, POSES.wybicie, clamp((f.body / TUNING.takeoffBody) * 1.02, 0, 1), out); sway(f, out, 1 - f.pushAge / 0.2);
+    // za wczesnie: stol sie nie konczy, narty wypadaja z torow, a rece mloca powietrze
+    const late = smooth((f.pushAge - TUNING.pushIdeal - 0.04) / 0.22); if (late > 0) {
+      out.outL += late * (62 + 26 * Math.sin(f.t * 17)); out.outR += late * (70 + 26 * Math.sin(f.t * 17 + 2)); out.armL += late * 50 * Math.sin(f.t * 15); out.armR += late * 50 * Math.sin(f.t * 15 + 2.4);
+      out.torso += late * 16; out.roll += late * 12 * Math.sin(f.t * 9); out.skew += late * 7; out.legR -= late * 0.1; return 26;
+    }
     return 60; // odbicie jest wprost z fizyki
   }
   if (f.phase === 'flight') return flying(f, out);
@@ -39,12 +53,17 @@ function flying(f, out) {
   const prep = f.landing ? clamp(f.landAge / 0.35, 0, 1) : 0;
   flightPose(f.body * DEG - prep * 40, f.vOpen, out);
   out.v = ((f.vL + f.vR) / 2) * DEG; out.skew += ((f.vL - f.vR) / 2) * DEG; out.edge += (out.v - 16) * 0.5 * f.vOpen; // kazda narta z osobna, im szerzej, tym mocniej na krawedzi
-  // w dobrej pozycji cialo stoi jak wryte. Dopiero blisko krawedzi rece i barki lapia rownowage: reka po stronie, na ktora ucieka cialo, wychodzi szerzej
-  const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.35 + 2.6 * lost + Math.min(1, Math.abs(f.windUp) / 12), side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2);
-  out.roll += live * 0.9 * side; out.twist += live * 0.7 * drift(f.t, 0.37, 2.2); out.tilt += live * 0.9 * drift(f.t, 0.6, 0.4); out.skew += live * 0.8 * drift(f.t, 0.52, 5.1);
+  // pierwsza sekunda: tulow zostaje nisko, choc dzioby juz ida w gore, i cialo otwiera sie w biodrach, zanim polozy sie cale; rece na chwile odchodza od bokow
+  const early = smooth(f.air / 0.14) * (1 - smooth((f.air - 0.35) / 0.95)) * clamp((f.body * DEG - 18) / 26, 0, 1) * (1 - clamp(f.balance, 0, 1)), loose = smooth(f.air / 0.12) * (1 - smooth((f.air - 0.28) / 0.6));
+  out.torso -= 11 * early; out.legA -= 5 * early; out.head += 5 * early; out.outL += 13 * loose; out.outR += 11 * loose; out.armL += 5 * loose; out.armR += 7 * loose;
+  // cialo caly czas szuka rownowagi: podmuch najpierw odgina tulow i rece, wiatr z boku kladzie barki, a rece kontruja. Blisko krawedzi kontruja mocno
+  const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.75 + 2.2 * lost + Math.min(1, Math.abs(f.windUp) / 12) + 0.8 * loose, side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2), free = 0.3 + 0.7 * f.vOpen;
+  const hit = soft(2.6 * f.rise + 1.5 * f.gust, 6) * free, lean = soft(2.4 * f.windSide, 4) * free, tip = soft(f.spin * DEG * 0.3, 7) * free, busy = Math.abs(f.balance) * (1 - lost) * 9 + soft(5 * Math.abs(f.gust), 7) * free;
+  out.torso += hit * 0.75 + tip * 0.35; out.bend += hit * 0.5; out.legA -= hit * 0.25; out.head -= hit * 0.5 + tip * 0.3;
+  out.roll += live * 0.9 * side + lean; out.twist += live * 0.8 * drift(f.t, 0.37, 2.2) - lean * 0.5; out.tilt += live * 0.9 * drift(f.t, 0.6, 0.4) - lean * 0.4; out.skew += live * 0.6 * drift(f.t, 0.52, 5.1);
   const wide = lost * 30;
-  out.outL += wide + live * (2.2 * side + 1.6 * quick); out.outR += wide - live * (2.2 * side - 1.4 * drift(f.t, 1.21, 0.8));
-  out.armL += f.lean * 6 + live * 2 * quick; out.armR += f.lean * 6 - live * 2 * quick;
+  out.outL += wide + busy + 1.6 * lean + live * (2 * side + 1.5 * quick); out.outR += wide + busy - 1.6 * lean - live * (2 * side - 1.3 * drift(f.t, 1.21, 0.8));
+  out.armL += f.lean * 6 + tip + live * 1.8 * quick; out.armR += f.lean * 6 + tip * 0.8 - live * 1.8 * drift(f.t, 1.1, 2.9);
   // prad z dolu odrywa rece od bokow i wygina plecy, prad z gory przyciska je do ciala
   const lift = clamp(f.windUp / 14, -0.6, 1.2);
   out.outL += lift * 17; out.outR += lift * 17; out.armL += Math.max(0, lift) * 9; out.armR += Math.max(0, lift) * 9; out.bend += lift * 5;
@@ -101,6 +120,12 @@ export function createMotion() {
   for (const key of KEYS) speed[key] = 0;
   /** Sprezyna z tlumieniem krytycznym, dokladna dla kazdego dt. */
   const spring = (x, v, to, w, dt) => { const d = x - to, e = Math.exp(-w * dt), j = (v + w * d) * dt; return [to + (d + j) * e, (v - w * j) * e]; };
+  /** To samo ze slabszym tlumieniem z: przebiega cel i wraca. */
+  const swing = (x, v, to, w, z, dt) => {
+    if (z >= 1) return spring(x, v, to, w, dt);
+    const d = x - to, r = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(r * dt), n = Math.sin(r * dt), k = (v + z * w * d) / r;
+    return [to + e * (d * c + k * n), e * (v * c - (z * k * w + d * r) * n)];
+  };
 
   function finish(f, dt) {
     const phi = axis(f);
@@ -122,7 +147,11 @@ export function createMotion() {
     update(dt, f) {
       info.rest = f.phase === 'gate' ? info.rest + dt : 0; info.glad = f.safe ? info.glad + dt : 0;
       const w = aim(f, goal, info);
-      if (dt > 0) for (const key of KEYS) [pose[key], speed[key]] = spring(pose[key], speed[key], goal[key], w, dt);
+      const own = f.phase === 'flight' && !f.trick ? smooth(f.air / 0.2) : 0; // na stole wszystko idzie wprost z odbicia
+      if (dt > 0) for (const key of KEYS) {
+        const limb = own > 0 ? LIMBS[key] : null;
+        [pose[key], speed[key]] = limb ? swing(pose[key], speed[key], goal[key], mix(w, limb[0], own), mix(1, limb[1], own), dt) : spring(pose[key], speed[key], goal[key], w, dt);
+      }
       return finish(f, dt);
     },
     /** hill: do reakcji po skoku. */

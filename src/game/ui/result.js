@@ -13,6 +13,7 @@ const takeoff = (r) => {
 /** Co sie stalo i co zrobic inaczej nastepnym razem. t: gracz steruje palcem. */
 const FALLS = {
   tumble: (r, t) => ['Przewrót przez dzioby', r.airTime < 1.3 && r.tau !== null && r.takeoff < 0.7 ? 'Spóźnione wybicie rzuciło Cię do przodu już za progiem. Wybij się wcześniej, w zielonym polu.' : `Skoczek stracił równowagę i poszedł na głowę. Gdy poprzeczka zbliża się do górnego czerwonego pola, stawiaj go ${t ? 'palcem w dół' : 'strzałką ↓'}.`],
+  early: (r, t) => ['Upadek z progu', `Wybicie ${num(r.tau, 1)} s przed końcem stołu. ${t ? 'Puść palec' : 'Puść spację'} dopiero, gdy znacznik na pasku wejdzie w zielone pole.`],
   stall: (r, t) => ['Zerwanie na plecy', `Za długo na hamulcu. Gdy poprzeczka dotyka dolnego czerwonego pola, połóż go ${t ? 'palcem w górę' : 'strzałką ↑'}.`],
   unprepared: (r, t) => ['Lądowanie bez przygotowania', `${t ? 'Dotknij Telemark albo Dwie nogi' : 'Wciśnij spację albo X'}, gdy znacznik na pasku lądowania wejdzie w zielone pole.`],
   impact: (r, t) => ['Nieustane lądowanie', r.landT < 0.3 ? `Przygotowanie zaczęte ${ms(r.landT)} przed ziemią to za późno. Celuj w pół sekundy.` : `Uderzenie jak przy zeskoku z ${num(r.impact)} m. Przy dalekim skoku ląduj na dwie nogi${t ? '' : ' (X)'} albo obniż belkę.`],

@@ -14,7 +14,7 @@ export const TUNING = {
   pushTime: 0.3,       // s, tyle trwa prostowanie
   pushIdeal: 0.26,     // s przed progiem: ruch konczy sie rowno z progiem
   pushAfter: 0.4,      // s za progiem, przez ktore spoznione wybicie jeszcze cos robi: nie niesie, tylko obraca na glowe
-  crouchAgain: 0.7,    // s: tyle trwa powrot do przysiadu po za wczesnym podskoku na rozbiegu
+  tooEarly: 0.3, trip: -1.6, // s przed dobrym momentem: od tylu skoczek traci rownowage i spada z progu; rad/s, z jaka leci przez dzioby
   aimLift: 0.1, aimSpin: 0.22, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty
   goodSpin: 0.28, earlySpin: 1.5, earlyMost: 0.6, lateSpin: 0.3, lateDive: 9, noSpin: -0.35, // rad/s: obrot z progu: dobre wybicie lekko na narty, za wczesnie na plecy, za pozno na glowe
   // powietrze: pomiary w tunelu (Schmolzer i Mueller), docs/ZRODLA.md. Kat natarcia w stopniach, wynik w m2
@@ -26,7 +26,7 @@ export const TUNING = {
   // za gleboko: kto dalej ciagnie do przodu, choc lezy juz najnizej, sklada tulow miedzy narty, az glowa schodzi pod nie. Mniejszy opor i troche wiecej nosnosci, ale do przewrotki jest blizej, a z tak nisko dluzej sie wstaje
   deep: 15 * RAD, deepFrom: 0.8, deepOver: 0.2, deepAfter: 0.35, deepHold: 1.3, deepIn: 2.4, deepOut: 2.8, deepFold: 0.15, deepEase: 0.3, deepGap: 0.1, deepLift: 0.02, // rad, od jakiego steru, o ile mocniej niz trzeba i po ilu s, ile s da sie tak docisnac bez odpuszczania, 1/s w dol i z powrotem, o ile unosza sie wtedy narty, o ile slabiej ciagnie wtedy cialo do przodu (tyle samo da sie juz tylko trzymac), o ile blizej jest krawedz i ile nosnosci daje tulow, ktory nie zaslania juz nart
   // V: polowa kata rozwarcia, kazda narta osobno. Rozpycha je napor powietrza i wiatr pod narty, wiatr w plecy je zbiera, wysoko podniesione narty prad rozchyla bardziej, a slabe wybicie otwiera wolniej, wezej i krzywo
-  vee: { rest: 16 * RAD, flow: 4 * RAD, wind: 0.8 * RAD, up: 0.2 * RAD, push: 0.34, deep: 3.6 * RAD, stand: 3.5 * RAD, hz: 1.5, damping: 0.42, gust: 1.1 * RAD, cross: 1.5 * RAD, skew: 5.5 * RAD, calm: 0.7 * RAD, least: 13 * RAD, most: 22 * RAD, lift: 0.02 },
+  vee: { after: 0.06, over: 0.42, rest: 16 * RAD, flow: 4 * RAD, wind: 0.8 * RAD, up: 0.2 * RAD, push: 0.34, deep: 3.6 * RAD, stand: 3.5 * RAD, hz: 1.5, damping: 0.42, gust: 1.1 * RAD, cross: 1.5 * RAD, skew: 5.5 * RAD, calm: 0.7 * RAD, least: 13 * RAD, most: 22 * RAD, lift: 0.02 },
   bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
   // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
   // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory
@@ -34,6 +34,7 @@ export const TUNING = {
   unstable: 3.07, grip: 5, damping: 5, stands: 0.08, pull: 0.3, // rad/s2 na radian odchylenia i na jednostke wychylenia ciala, 1/s, ile najwyzej wazy stojace cialo i ile dodaje sam ster do siebie
   needFrom: -0.46, needPath: 2.05, needLow: 0.14, needMost: 0.74, // ile trzeba lezec na nartach, zeby kat stal w miejscu: zaraz po wybiciu, ile dochodzi na radian opadania toru ile najmniej, gdy prad niesie poziomo, i ile najwiecej
   frontGap: 12 * RAD, frontStart: 20 * RAD, backGap: 27 * RAD, soft: 5 * RAD, // od wzorcowego kata do przewrotki i do przeciagniecia
+  settle: 12, settleOver: 0.1, settleFor: [1.2, 2], // rad/s2 na radian ponad tyle odchylenia: zanim skoczek ulozy sie w locie, sam wciska dzioby kostkami, wiec prad go nie stawia; miedzy tymi sekundami lotu przejmuje to gracz
   brakeFrom: 15 * RAD, brake: 16, runaway: 4.2, // odkad i jak mocno powietrze trzyma stojacego skoczka, rad/s2 na radian; za krawedzia rad/s2
   edgeTime: 0.35, lead: 0.12, // s: tyle za krawedzia do upadku i o tyle naprzod widac rownowage
   gustKick: 0.5, kickMax: 3, powerMax: 1.3,

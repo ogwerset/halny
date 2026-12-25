@@ -64,8 +64,8 @@ export function createHud(root) {
       root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (b.dataset.t === 'roll') act('gate', 1); else act(b.dataset.t === 'main' ? 'telemark' : b.dataset.t); }));
     },
     hide() { root.hidden = true; },
-    /** Wybicie duzo za wczesnie: skoczek podskoczyl i jest z powrotem w torach. */
-    hop() { note = 'Za wcześnie! Podskok na rozbiegu'; noteLeft = TAKEOFF_NOTE; },
+    /** Wybicie duzo za wczesnie: skoczek stracil rownowage i spada z progu. */
+    early() { note = 'Za wcześnie! Wypadł z torów'; noteLeft = TAKEOFF_NOTE; },
     /** Zaraz po progu: o ile ms wybicie bylo obok. */
     takeoff({ tau, takeoff, gusts }) {
       const off = tau === null ? null : tau - TUNING.pushIdeal;

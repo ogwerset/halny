@@ -92,7 +92,8 @@ export const SNOW = {
   heels: 0.75,   // tyle dokladaja piety i rece, gdy skoczek po dlugim zjezdzie zaczyna hamowac
 };
 const PARTS_OF_STEP = 4, H = DT / PARTS_OF_STEP, TURNS = 2; // kroki czastkowe i powtorzenia w kazdym
-const WALL = 8;          // m w bok do band
+const WALL = 8, TRACK = 1.45; // m w bok do band i do scianki rozbiegu
+const ICE = 0.45;        // na rozbiegu jest lod: tyle zostaje z tarcia ciala i kantow
 const RELEASE = { twist: 190, pull: 480, lag: 0.012, settle: 0.06 }; // Nm: skret albo szarpniecie w bok i zgiecie ponad trzpien, od ktorych puszcza wiazanie; s, przez ktore musi trwac, i s na ulozenie stawow po przejeciu ciala
 const GIVE = 0.05, SLIDE = 0.004; // rad i m: tyle najwyzej oddaje opor stawu albo ciala w jednym powtorzeniu, wiec nic nie wystrzeli
 const BRAKE = [6, 5];   // s: po tylu na sniegu zaczyna hamowac i tyle to narasta
@@ -290,7 +291,7 @@ function contact(r, i) {
   const c = TOUCH[i], { b } = c, sink = SLIDE + Math.max(0, -r.V0[i]) * H, { X: P, Q, X1, Q1, ground, press } = r, j = b * 3, g = i * 5, nx = ground[g], ny = ground[g + 1];
   turnBy(Q, b, c.at[0], c.at[1], c.at[2], P1);
   const x = P[j] + P1[0], y = P[j + 1] + P1[1], z = P[j + 2] + P1[2];
-  if (Math.abs(z) > WALL) P[j + 2] += Math.sign(z) * WALL - z;
+  const icy = ground[g + 2] < 0, wall = icy ? TRACK : WALL, rub = icy ? ICE : 1; if (Math.abs(z) > wall) P[j + 2] += Math.sign(z) * wall - z;
   if (x > r.end) P[j] += r.end - x;
   const deep = c.r - ((x - ground[g + 2]) * nx + (y - ground[g + 3]) * ny);
   if (deep <= 0) return false;
@@ -307,8 +308,8 @@ function contact(r, i) {
   const dx = P[j] + P1[0] - X1[j] - P2[0], dy = P[j + 1] + P1[1] - X1[j + 1] - P2[1], dz = P[j + 2] + P1[2] - X1[j + 2] - P2[2], s = dx * ny - dy * nx, soft = nx < 0.08 ? SNOW.flat : 0; // s: wzdluz stoku
   if (c.ski) {
     turnBy(Q, b, 1, 0, 0, T); let u = T[0] * ny - T[1] * nx, w = T[2]; const l = Math.hypot(u, w) || 1; u /= l; w /= l;
-    drag(r, i, u * ny, -u * nx, w, s * u + dz * w, (SNOW.along + soft) * k); drag(r, i, -w * ny, w * nx, u, -s * w + dz * u, SNOW.across[c.part] * k);
-  } else { const l = Math.hypot(s, dz); if (l > 1e-9) drag(r, i, (s / l) * ny, (-s / l) * nx, dz / l, l, (SNOW.cloth + SNOW.dig * c.dig + soft + r.brake) * k); }
+    drag(r, i, u * ny, -u * nx, w, s * u + dz * w, (SNOW.along + soft) * k); drag(r, i, -w * ny, w * nx, u, -s * w + dz * u, SNOW.across[c.part] * rub * k);
+  } else { const l = Math.hypot(s, dz); if (l > 1e-9) drag(r, i, (s / l) * ny, (-s / l) * nx, dz / l, l, ((SNOW.cloth + SNOW.dig * c.dig) * rub + soft + (icy ? 0 : r.brake)) * k); }
   return true;
 }
 /** O ile snieg wygina teraz konce nart (m, plus w strone wierzchu narty). */

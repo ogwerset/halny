@@ -93,7 +93,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (ev.type === 'fall') excitement = Math.min(excitement, 0.25);
       // odruch tuz za progiem zmienia ocene wybicia, dlatego takze push w locie
       if (mode === 'play' && (ev.type === 'takeoff' || (ev.type === 'push' && jump.phase === 'flight'))) ui.hud.takeoff(jump);
-      if (mode === 'play' && ev.type === 'hop') ui.hud.hop();
+      if (mode === 'play' && ev.type === 'fall' && ev.cause === 'early') ui.hud.early();
       if (mode === 'play' && ev.type === 'tricked') { ui.hud.trick(jump); excitement = Math.min(1, excitement + 0.35); }
       if (mode === 'play' && ['takeoff', 'touchdown', 'trick', 'tricked'].includes(ev.type)) input.center(); // ster zaczyna od zera
       for (const m of modules()) m.event(ev);
@@ -252,7 +252,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'restart' && !contest) return train();
     if (main && wait > 0.4) return finish(); // nie trzeba czekac, skok jest rozstrzygniety
     if (what === 'wind' && !contest && phase === 'gate') { paused = true; return ui.wind(save, hill, store, { back: train, jump: train }); }
-    if (what === 'let') { // puszczenie to wybicie, kiedykolwiek przyjdzie: za wczesnie to podskok na rozbiegu, za pozno pusty ruch za progiem
+    if (what === 'let') { // puszczenie to wybicie, kiedykolwiek przyjdzie: duzo za wczesnie to upadek z progu, za pozno pusty ruch za progiem
       if (!grip) return;
       grip = false;
       if (phase !== 'inrun' || jump.t > TAP) push(jump);

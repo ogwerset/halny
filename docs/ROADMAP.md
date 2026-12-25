@@ -13,6 +13,26 @@ Stan na 25.12.2026, po nocy nad realizmem ([raport 30](raporty/30.md)). Mapa zaa
 
 **Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, brak spikera i to, że nikt nie zmierzył płynności na prawdziwym komputerze ani nie ocenił dźwięku na słuch.
 
+## W toku: uwagi Adama z 25.12, po południu
+
+Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
+
+1. Wiatr działa na treningu (zrobione), V bez krzyżowania i migotania nart (zrobione).
+2. Za progiem: po normalnym wybiciu zawsze da się zejść do pozycji, przejście z najazdu do lotu idzie po kolei: nogi, narty, tułów, ręce (w toku).
+3. Za wczesna spacja kończy się upadkiem i zjazdem z progu, nie podskokiem.
+4. Lodospad: tekstury skoczni od nowa.
+5. Linie wiatru w powietrzu.
+6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek.
+7. Twarz skoczka.
+8. Płynność na komputerze.
+9. Aplikacja na Maca (Xcode) z jakością Ultra.
+10. Dźwięk: poprawić pod nagrania i pomiary, odsłuch po stronie Adama.
+
+**Dopisane na później (Adam):**
+
+- **Przełączniki symulacja/arcade i prosty/trudny:** dziś nie widać, co jest włączone. Wybrany stan ma być czytelny od razu, także w ruchu i na jasnym śniegu.
+- **Czystszy interfejs:** za dużo elementów nachodzi na siebie. Przejrzeć menu, belkę, lot, wynik i powtórkę; zostawić to, co w danej chwili potrzebne, resztę schować, nic nie może się nakładać.
+
 ## Następny krok: ocena Adama
 
 1. **Adam gra i ocenia.** Do tego „Zmierz płynność” w Ustawieniach na Macu.

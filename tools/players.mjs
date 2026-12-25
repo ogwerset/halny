@@ -35,7 +35,7 @@ export function playJump(hill, wind, { gate, each = null, assist = BASE_ASSIST, 
   };
   release(s); if (crouch) load(s);
   for (let i = 0; i < 60000 && !s.fall && !s.safe && !s.done; i++) {
-    if (tau !== null && s.phase === 'inrun' && s.pushT === null && s.hopped === null && s.u / Math.max(s.v, 1) <= tau) { if (pro) s.lean = aim; push(s); }
+    if (tau !== null && s.phase === 'inrun' && s.pushT === null && s.u / Math.max(s.v, 1) <= tau) { if (pro) s.lean = aim; push(s); }
     let lean = 0, steer = 0;
     const flying = s.phase === 'flight', landed = s.phase === 'outrun';
     if (flying || landed) {
