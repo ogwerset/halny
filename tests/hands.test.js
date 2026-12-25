@@ -5,7 +5,7 @@ import { HILLS, hillById } from '../src/core/hills.js';
 import { hold } from '../src/core/hands.js';
 import { chooseGate } from '../src/core/pilot.js';
 import { createJump, idealAttack, load, push, release, step } from '../src/core/physics.js';
-import { createWind } from '../src/core/wind.js';
+import { calm as still, createCustomWind, createWind, WIND_PRESETS } from '../src/core/wind.js';
 import { keyLean } from '../src/game/keys.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
 
@@ -44,4 +44,20 @@ test('rownowaga psuje sie dopiero po chwili od puszczenia klawisza, potem coraz 
 test('puszczony klawisz oddaje pozycje w ulamku sekundy', () => {
   let l = 0; for (let i = 0; i < 180; i++) l = keyLean(l, -1, i / 120, 1 / 120);
   assert.equal(l, -1); for (let i = 0; i < 20; i++) l = keyLean(l, 0, 0, 1 / 120); assert.equal(l, 0);
+});
+
+/** Gracz z klawiatura, ktory prowadzi miedzy up a down: im nizej oba, tym blizej przedniej krawedzi. */
+const rider = (up, down, delay) => ({ delay, keys: (s, v, dir) => { const mid = (up + down) / 2; return s.airTime < 0.5 ? -1 : v > up ? -1 : v < down ? 1 : (dir < 0 && v > mid) || (dir > 0 && v < mid) ? dir : 0; } });
+const STEADY = rider(0.15, -0.4, 0.2), EDGE = rider(-0.35, -0.7, 0.17);
+test('kazdy wiatr chce innego prowadzenia: w ciszy wygrywa jazda po krawedzi, a w halnym ta sama jazda konczy sie w sniegu', () => {
+  const hill = hillById('krucza-gran'), fly = (player, set) => { let far = 0, falls = 0; for (let i = 1; i <= 10; i++) { const s = playJump(hill, createCustomWind(hill, WIND_PRESETS[set], 50 + i), { gate: chooseGate(hill, WIND_PRESETS[set].base), ...player }); far += s.distance / 10; falls += !!s.fall; } return { far, falls }; };
+  const quiet = [fly(STEADY, 'Cisza'), fly(EDGE, 'Cisza')], rough = [fly(STEADY, 'Halny'), fly(EDGE, 'Halny')];
+  assert.ok(quiet[1].falls === 0 && quiet[1].far > quiet[0].far + 2, `cisza ${quiet[0].far.toFixed(1)} ${quiet[1].far.toFixed(1)}`);
+  assert.ok(rough[0].falls <= 1 && rough[1].falls >= 4, `halny: spokojnie ${rough[0].falls}, po krawedzi ${rough[1].falls} upadkow`);
+});
+test('piec skokow z tej samej belki nie wychodzi tak samo, a pol sekundy zlego klawisza widac w wyniku', () => {
+  const hill = hillById('krucza-gran'), mean = createWind(hill, 1).mean, gate = chooseGate(hill, mean), far = [1, 2, 3, 4, 5].map((i) => playJump(hill, createWind(hill, 10 + i), { gate, ...STEADY }).distance);
+  assert.ok(new Set(far).size >= 4, far.join(' ')); // pomiar co pol metra, wiec dwa moga wyjsc rowno assert.ok(Math.max(...far) - Math.min(...far) > 3 && Math.max(...far) - Math.min(...far) < 25, far.join(' '));
+  const clean = playJump(hill, still, { gate, ...STEADY }), slip = playJump(hill, still, { gate, delay: 0.2, keys: (s, v, dir) => (s.airTime > 2.4 && s.airTime < 2.9 ? 1 : STEADY.keys(s, v, dir)) });
+  assert.ok(!slip.fall && slip.distance < clean.distance - 3, `${slip.distance} ${clean.distance}`);
 });

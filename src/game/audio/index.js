@@ -2,7 +2,7 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function createAudio() {
-  let ctx = null, master, noise, wind, flutter, glide, rumble, crowd, roar, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0;
+  let ctx = null, master, noise, wind, flutter, chatter, howl, glide, rumble, crowd, roar, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0;
   /** Zapetlony szum przez filtr. -> [glosnosc, filtr] */
   function loop(type, freq, q) {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -35,7 +35,7 @@ export function createAudio() {
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       master = ctx.createGain(); master.gain.value = muted ? 0 : 0.7;
       const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 8; master.connect(limit).connect(ctx.destination);
-      wind = loop('bandpass', 400, 0.7); flutter = loop('bandpass', 210, 1.1); glide = loop('highpass', 2600, 0.4); rumble = loop('lowpass', 150, 0.7);
+      wind = loop('bandpass', 400, 0.7); flutter = loop('bandpass', 210, 1.1); chatter = loop('bandpass', 1500, 2.2); howl = loop('bandpass', 130, 1.6); glide = loop('highpass', 2600, 0.4); rumble = loop('lowpass', 150, 0.7);
       crowd = loop('bandpass', 620, 0.9); roar = loop('bandpass', 1250, 1.4);
     },
     toggle() { muted = !muted; if (ctx) master.gain.value = muted ? 0 : 0.7; return muted; },
@@ -45,7 +45,11 @@ export function createAudio() {
       const t = ctx.currentTime, playing = mode !== 'menu' && mode !== 'table', v = playing ? f.speed * rate : 0, flying = f.phase === 'flight';
       const sliding = playing && !f.fall && (f.phase === 'inrun' || (f.phase === 'outrun' && v > 1));
       beat += dt * rate;
-      set(wind[0].gain, Math.min(0.5, (v / 34) ** 2 * 0.55 + 0.02) * (flying ? 1.15 : 0.8), t, 0.08); set(wind[1].frequency, 260 + v * 26 + (flying ? Math.abs(f.windUp) * 20 : 0), t, 0.1);
+      set(wind[0].gain, Math.min(0.5, (v / 34) ** 2 * 0.55 + 0.02) * (flying ? 1.15 : 0.8), t, 0.08); set(wind[1].frequency, 260 + v * 26 + (flying ? Math.abs(f.windUp) * 20 - (f.fall ? 0 : f.balance * 170) : 0), t, 0.1); // im mocniej skoczek lezy na nartach, tym wyzej i cieniej swiszcze
+      // granice slychac, zanim skoczek ja przekroczy: z przodu narty klekocza coraz szybciej, z tylu powietrze dudni o wyprostowane cialo
+      const near = flying && playing && !f.fall && !f.trick ? clamp((Math.abs(f.balance) - 0.5) / 0.45, 0, 1) : 0, front = f.balance < 0 ? near : 0, back = f.balance > 0 ? near : 0, rattle = Math.max(0, Math.sin(beat * (70 + 45 * front))) ** 3;
+      set(chatter[0].gain, rate > 0 ? front ** 1.5 * 1.2 * rattle : 0, t, 0.006); set(chatter[1].frequency, 1300 + 500 * front, t, 0.05);
+      set(howl[0].gain, back ** 1.5 * 0.9 * (0.75 + 0.25 * Math.sin(beat * 17)), t, 0.05); set(howl[1].frequency, 105 + v * 2, t, 0.1);
       // kombinezon lopocze w locie, nierowno
       set(flutter[0].gain, flying && playing ? Math.min(0.22, (v / 30) ** 2 * 0.17) * (0.65 + 0.35 * Math.sin(beat * 23) * Math.sin(beat * 7.3)) : 0, t, 0.02);
       set(glide[0].gain, sliding ? Math.min(0.09, v * 0.004) : 0, t, 0.03);
