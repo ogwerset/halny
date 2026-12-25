@@ -1,7 +1,7 @@
 // Kamery to czyste funkcje: migawka skoku -> pozycja, cel, kat widzenia. Wygladzanie jest wspolne.
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/hill.js';
-import { groundHeight } from './world/ground.js';
+import { groundHeight, slopeHalfWidth } from './world/ground.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.vx / v, f.vy / v] : [0.85, -0.5]; };
@@ -74,11 +74,14 @@ function framed(v, aspect) {
   return need > v.fov ? { ...v, fov: Math.min(need, 74) } : v;
 }
 
-/** Zblizenie wydluza ogniskowa. Oddalenie kamery, ktora jedzie za skoczkiem, odsuwa ja, bo sam szeroki kat krzywilby obraz. */
-function zoomed(v, f, zoom, away) {
+/** Ile razy dalej moze odejsc kamera: na belce stoi miedzy barierkami, a na wybiegu za bandami sa juz trybuny. */
+const room = (f, hill, z) => (f.phase === 'gate' ? 1 : f.x > hill.flatX - 45 ? Math.max(1, (slopeHalfWidth(hill, f.x) - 1.6) / Math.max(0.1, Math.abs(z))) : Infinity);
+
+/** Zblizenie wydluza ogniskowa. Oddalenie kamery, ktora jedzie za skoczkiem, odsuwa ja, bo sam szeroki kat krzywilby obraz; gdzie nie ma juz miejsca, reszte robi obiektyw. */
+function zoomed(v, f, hill, zoom, away) {
   if (zoom < 1 && away) {
-    const to = V(f.x, f.y + 0.6, 0);
-    return { ...v, pos: v.pos.clone().sub(to).divideScalar(zoom).add(to) };
+    const to = V(f.x, f.y + 0.6, 0), back = Math.min(1 / zoom, room(f, hill, v.pos.z));
+    v = { ...v, pos: v.pos.clone().sub(to).multiplyScalar(back).add(to) }; zoom *= back;
   }
   return { ...v, fov: clamp((360 / Math.PI) * Math.atan(Math.tan((v.fov * Math.PI) / 360) / zoom), 1.5, 125) };
 }
@@ -113,7 +116,7 @@ export function createCameraRig(aspect, zoom = {}) {
       felt = hit;
       const c = CAMERAS[index], down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
-      const v = zoomed(framed(seen, camera.aspect), f, near, !seen.fixed && c.id !== 'visor');
+      const v = zoomed(framed(seen, camera.aspect), f, hill, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }
       cut = snap;
       const k = snap ? 1 : 1 - Math.exp(-down * dt);
