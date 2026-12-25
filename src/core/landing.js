@@ -67,7 +67,10 @@ export function stepOutrun(s) {
   s.landedT += DT;
   bendLegs(s);
   const { hill } = s, a = hill.floorSlope(s.x), flat = s.x > hill.flatX - 5;
-  const braking = flat ? 0.32 : 0.05;
+  // na plaskim narty jada na wprost, a gdy zwolnia, ida w poprzek i hamuja krawedziami
+  const wants = flat && s.landedT > 1.6 ? TUNING.stopTurn * clamp((TUNING.stopAt - s.v) / 3, 0, 1) : 0, w = TUNING.stopRate;
+  s.swerveV += (w * w * (wants - s.swerve) - 2 * w * s.swerveV) * DT; s.swerve += s.swerveV * DT;
+  const across = Math.sin(s.swerve) ** 2, braking = flat ? TUNING.glide + (TUNING.skid - TUNING.glide) * across : 0.05;
   const before = s.v;
   s.v += (G * Math.sin(a) - braking * G * Math.cos(a) - (0.5 * RHO * 0.6 * s.v * s.v) / MASS) * DT;
   if (before > 0 && s.v <= 0.3) { s.v = 0; s.stopped = true; }
@@ -78,7 +81,7 @@ export function stepOutrun(s) {
   const bend = (hill.floorSlope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
   s.load += (Math.cos(a) - (s.v * s.v * Math.min(0, Math.max(-0.05, bend))) / G - s.load) * Math.min(1, 9 * DT);
   s.pitch = -a;
-  if ((s.v === 0 && s.landedT > 2) || s.landedT > 16) s.done = true;
+  if ((s.v === 0 && s.landedT > 2) || s.landedT > 24) s.done = true;
   if (!s.safe && s.x > hill.fallLine && s.landedT > 1.5) s.safe = true;
   return balanceOnSnow(s);
 }

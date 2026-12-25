@@ -37,6 +37,8 @@ export const POSES = {
   dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05 }),
   luz: pose({ hipX: -0.02, hipY: 0.915, split: 0.1, stance: 0.13, torso: 80, bend: -6, head: 86, arm: [13, 10], fore: [26, 21], out: [9, 11], com: 0.04 }),
   hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
+  // skret stop: niski siad, tulow zostaje przodem do jazdy, a narty juz sa w poprzek; narta od gory lekko z przodu
+  skret: pose({ hipX: -0.12, hipY: 0.72, stance: 0.17, split: -0.12, torso: 64, bend: -8, head: 84, arm: [40, 26], fore: [30, 24], out: [46, 58], twist: 24, yaw: 30, com: 0 }),
   gora: pose({ hipY: 0.95, stance: 0.15, torso: 94, bend: 6, head: 100, arm: 150, fore: 12, out: 30 }), // rece nad glowa: z tej pozy sa faldy na barkach
   // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
   salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HILLS, hillById } from '../src/core/hills.js';
-import { createJump, release, push, prepareLanding, step, takeoffQuality, timeToGround, TUNING } from '../src/core/physics.js';
-import { pilotJump, chooseGate } from '../src/core/pilot.js';
+import { DT, createJump, release, push, prepareLanding, step, takeoffQuality, timeToGround, TUNING } from '../src/core/physics.js';
+import { createPilot, pilotJump, chooseGate } from '../src/core/pilot.js';
 import { calm, createWind } from '../src/core/wind.js';
 
 const hill = hillById('krucza-gran');
@@ -58,4 +58,19 @@ test('brak reakcji konczy lot utrata rownowagi', () => {
 test('symulacja jest deterministyczna', () => {
   const run = () => pilotJump(hill, createWind(hill, 7), { gate });
   assert.deepEqual([run().x, run().v], [run().x, run().v]);
+});
+
+test('na wybiegu skoczek obraca narty w poprzek i dopiero wtedy hamuje mocno', () => {
+  for (const { id } of HILLS) {
+    const hill = hillById(id), wind = createWind(hill, 7), s = createPilot(hill, wind, { gate: chooseGate(hill, wind.mean) }); let before = null, soft = 0, hard = 0;
+    for (let i = 0; i < 20000 && !s.jump.done; i++) {
+      const j = s.jump; step(j, s.lean()); if (j.phase !== 'outrun') continue;
+      if (j.x < hill.flatX - 6) assert.equal(j.swerve, 0, `${id}: na zeskoku narty jada na wprost`);
+      if (before && j.v > 1 && Math.abs(hill.floorSlope(j.x)) < 0.02) { const rate = (before.v - j.v) / DT; if (j.swerve < 0.02 && j.v < 12) soft = Math.max(soft, rate); if (j.swerve > 0.9) hard = Math.max(hard, rate); }
+      before = { v: j.v };
+    }
+    assert.ok(s.jump.v === 0 && s.jump.swerve > 1 && s.jump.swerve < 1.4, `${id}: staje bokiem, skret ${s.jump.swerve}`);
+    assert.ok(hard > soft * 1.2, `${id}: hamowanie na wprost ${soft}, bokiem ${hard}`);
+    assert.ok(s.jump.x < hill.endX - 2, `${id}: staje przed koncem wybiegu`);
+  }
 });

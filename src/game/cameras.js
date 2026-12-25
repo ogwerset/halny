@@ -4,7 +4,7 @@ import { clamp, lerp } from '../core/hill.js';
 import { groundHeight, slopeHalfWidth } from './world/ground.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.vx / v, f.vy / v] : [0.85, -0.5]; };
+const dirOf = (f) => { const v = Math.hypot(f.vx, f.vy) || 1; return v > 2 ? [f.vx / v, f.vy / v] : f.phase === 'outrun' ? [Math.cos(f.slope), -Math.sin(f.slope)] : [0.85, -0.5]; };
 
 /** Ujecia, ktorych nie wybiera sie z menu. lens: srednica zrenicy obiektywu w metrach, od niej zalezy, jak nieostre jest tlo. */
 const SHOTS = {
@@ -29,7 +29,9 @@ export const CAMERAS = [
     const y = Math.max(f.y + up, groundHeight(h, x, z) + 1.5);
     // na wybiegu operator odchodzi i zbliza obiektywem: skoczek zostaje tej samej wielkosci, a trybuna za nim robi sie nieostra
     const long = f.phase === 'outrun' ? clamp((f.x - h.flatX) / 30, 0, 1) : 0, off = 1 + long * 0.42;
-    return { pos: V(x, y, z * off), look: V(x, f.y + 0.55 - low * 0.14 - run * 0.1, 0), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) / off), wide: 5.2, lead: ahead, lens: 0.034 + long * 0.05 };
+    // gdy staje, obiektyw dochodzi: cala sylwetka od kasku po narty, nad paskiem z wynikiem
+    const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), X = x - near * (ahead - 0.45);
+    return { pos: V(X, y, z * off), look: V(X, f.y + 0.55 - low * 0.14 - run * 0.1 + near * 0.3, 0), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05 };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;

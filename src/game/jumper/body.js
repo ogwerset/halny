@@ -145,7 +145,7 @@ export function createBody(rig) {
     /** Ile trzeba podniesc figure, zeby zaden koniec nart nie wszedl pod stok (m). */
     sunk(f) {
       if (f.phase === 'flight' && f.air < 0.5) return 0; // za progiem tyly nart sa jeszcze nad stolem, nie nad zeskokiem
-      const fall = Math.tan(f.slope), air = f.phase === 'flight' ? f.height : 0;
+      const fall = Math.tan(f.slope) * Math.cos(f.swerve ?? 0), air = f.phase === 'flight' ? f.height : 0;
       let deep = 0;
       for (const l of legs) for (const [x, y] of [[SKI.tail, f.ski[l.side === 'L' ? 'l' : 'r'].tail], [0, 0], [SKI.tip - 0.3, f.ski[l.side === 'L' ? 'l' : 'r'].tip * 0.62]]) { a.set(x, y, 0).applyQuaternion(l.q.ski).add(l.under); deep = Math.max(deep, -air - fall * a.x - a.y); }
       return deep;

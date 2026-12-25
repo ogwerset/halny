@@ -53,6 +53,7 @@ export function createJumper(assets, look = {}) {
     body.solve(pose, frame.ski); folds.update(); outfit.bend(folds.amount);
     if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
     if (frame.phase === 'flight') wheel(frame);
+    if (frame.phase === 'outrun' && frame.swerve) root.quaternion.setFromAxisAngle(AXIS.set(Math.sin(frame.slope), Math.cos(frame.slope), 0), -frame.swerve); // hamowanie: narty w poprzek jazdy, twarza do kamery
     attach();
   }
   /** Punkty zaczepienia dla kamer, sniegu spod nart i oddechu. */

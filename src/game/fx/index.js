@@ -72,7 +72,9 @@ export function createFx({ hill, look, rng, quality }) {
       }
       ski.press *= Math.exp(-2.6 * dt);
       // slad zaczyna sie tam, gdzie dotknal pierwszy koniec, i ciagnie sie za ostatnim, ktory lezy; pod mocnym dociskiem jest glebszy i szerszy
-      tracks.draw(side, !!last, last?.at.x, last?.at.z, 0.058 + 0.03 * ski.press + 0.05 * Math.min(1, Math.abs(skew) * 1.5), 0.44 + 0.22 * ski.press);
+      // w poprzek jazdy narta zeskrobuje pas tak szeroki, jak sama jest dluga
+      const base = 0.058 + 0.03 * ski.press + 0.05 * Math.min(1, Math.abs(skew) * 1.5), wide = Math.min(1, Math.max(0, (Math.abs(skew) - 0.12) / 0.5)), half = base + wide * long * Math.abs(skew) * 0.5;
+      tracks.draw(side, !!last, last && last.at.x + ((tail.at.x + tip.at.x) / 2 - last.at.x) * wide, last && last.at.z + ((tail.at.z + tip.at.z) / 2 - last.at.z) * wide, half, 0.44 + 0.22 * ski.press - 0.35 * wide);
     }
   }
   /** Kazda czesc ciala, ktora sunie po sniegu, zostawia bruzde i wyrzuca snieg. */

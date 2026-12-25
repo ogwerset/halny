@@ -59,12 +59,17 @@ function flying(f, out) {
   return f.air < 0.25 ? mix(60, 20, f.air / 0.25) : 20;
 }
 
+/** Jak mocno skoczek hamuje bokiem nart, 0-1. */
+export const skidOf = (f) => f.phase === 'outrun' ? smooth(Math.sin(f.swerve) * 1.15) * smooth(f.speed / 3.2) : 0;
+
 function riding(f, out, hill, glad) {
   const t = f.landedT, telemark = f.landing === 'telemark', hold = LANDING.hold[f.landing] ?? 0.9;
   const landed = POSES[telemark ? 'telemark' : 'dwieNogi'];
   mixPoses(landed, POSES.luz, smooth((t - hold) / 0.75), out);
   const brake = smooth((0.05 - f.slope) / 0.05) * smooth((f.speed - 1.2) / 3) * smooth((t - hold) / 0.8);
   if (brake > 0) mixPoses(out, POSES.hamowanie, brake, out);
+  // w poprzek jazdy: narty na krawedziach, biodra do srodka skretu, barki prosto
+  const skid = skidOf(f); if (skid > 0) { mixPoses(out, POSES.skret, skid, out); out.tilt += 24 * skid; out.side += 0.2 * skid; out.roll -= 7 * skid; }
   // cialo przejmuje uderzenie: tulow kladzie sie do przodu, rece opadaja i wracaja
   const hit = Math.max(0, f.dip) * (1 - smooth((t - 0.9) / 0.5));
   out.torso -= hit * (telemark ? 70 : 105); out.head -= hit * 14; out.outL -= hit * 46; out.outR -= hit * 40; out.armL += hit * 30; out.armR += hit * 24;

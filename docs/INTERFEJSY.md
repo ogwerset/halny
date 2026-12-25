@@ -90,6 +90,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `distance` | odległość |
 | `landing`, `landAge` | `null`, `telemark`, `parallel` i czas od przygotowania |
 | `landedT`, `impact` | czas od kontaktu i równoważna wysokość upadku w metrach |
+| `swerve` | o ile radianów skoczek obrócił narty w poprzek jazdy, żeby wyhamować; 0 do końca zjazdu |
 | `load` | nacisk na narty w wielokrotnościach ciężaru |
 | `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
 | `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |

@@ -52,7 +52,8 @@ export function createAudio() {
       set(howl[0].gain, back ** 1.5 * 0.9 * (0.75 + 0.25 * Math.sin(beat * 17)), t, 0.05); set(howl[1].frequency, 105 + v * 2, t, 0.1);
       // kombinezon lopocze w locie, nierowno
       set(flutter[0].gain, flying && playing ? Math.min(0.22, (v / 30) ** 2 * 0.17) * (0.65 + 0.35 * Math.sin(beat * 23) * Math.sin(beat * 7.3)) : 0, t, 0.02);
-      set(glide[0].gain, sliding ? Math.min(0.09, v * 0.004) : 0, t, 0.03);
+      const skid = sliding && f.phase === 'outrun' ? Math.sin(f.swerve) * Math.min(1, v / 7) : 0; // krawedzie w poprzek szoruja snieg
+      set(glide[0].gain, sliding ? Math.min(0.09, v * 0.004) + 0.3 * skid * (0.8 + 0.2 * Math.sin(beat * 47)) : 0, t, 0.03); set(glide[1].frequency, 2600 - 1500 * skid, t, 0.05);
       set(rumble[0].gain, sliding ? Math.min(0.4, v * 0.014) * (0.8 + 0.2 * Math.sin(beat * 31)) : 0, t, 0.03); set(rumble[1].frequency, 110 + v * 4, t, 0.1);
       set(crowd[0].gain, (playing || mode === 'table' ? 0.035 : 0.02) + excitement * 0.22, t, 0.35);
       set(roar[0].gain, Math.max(0, excitement - 0.25) * 0.26 * (0.85 + 0.15 * Math.sin(beat * 5.1)), t, 0.25);

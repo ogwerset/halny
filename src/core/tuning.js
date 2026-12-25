@@ -48,6 +48,7 @@ export const TUNING = {
   telemarkFlat: 0.3, telemarkSlope: [9, 21], parallelFlat: 0.65, parallelSlope: [3, 14], // ile z tego zostaje na plaskim i miedzy jakimi nachyleniami (stopnie) ucieka
   legsHz: 1.55, legsDamping: 0.5, legsMax: 0.36, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
   // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac
+  glide: 0.3, skid: 0.55, stopAt: 9.5, stopTurn: 1.2, stopRate: 3.6, // hamowanie na wybiegu: tarcie na wprost i bokiem, predkosc (m/s), od ktorej skoczek obraca narty w poprzek, o ile radianow i jak szybko (1/s)
   outrunPull: 6, basin: 0.34, outrunControl: 7, outrunDamping: 2.2, landingKick: 2.5, shake: 2.4,
   // zdarzenie 'gust': m/s odchylki od sredniej i gotowosc na nastepne
   gustOn: 1, gustOff: 0.5,
