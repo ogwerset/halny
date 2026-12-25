@@ -34,3 +34,9 @@ test('trzymana strzalka przewija wstecz i w przod, a puszczona wraca do grania',
 test('na koncu zostaje ostatni kadr, a Spacja gra od nowa', () => {
   const r = createReplay(frames); r.pick(4); run(r, 30); assert.ok(r.paused && r.place === 1); r.toggle(); assert.ok(!r.paused && r.place < 0.6); run(r, 0.1); assert.equal(r.rate, 2);
 });
+test('tempo z transmisji zwalnia na progu i przy ladowaniu, a wybor zwyklego tempa je wylacza', () => {
+  const r = createReplay(frames, { tv: true }), land = r.land; assert.ok(r.tv && land.x > 80); let edge = 9, flight = 0, down = 9, f;
+  for (let i = 0; i < 3000 && !r.paused; i++) { f = r.next(1 / 60).frame; if (r.paused) break; if (Math.abs(f.x) < 2) edge = Math.min(edge, r.rate); if (f.phase === 'flight' && f.air > 1 && f.ttg > 1) flight = Math.max(flight, r.rate); if (Math.abs(f.x - land.x) < 2) down = Math.min(down, r.rate); }
+  assert.ok(edge < 0.3 && down < 0.3 && flight === 1, `prog ${edge}, lot ${flight}, ladowanie ${down}`); assert.equal(r.place, 1);
+  r.rewind(); r.faster(-1); assert.equal(r.tv, false); r.toggle(); run(r, 0.1); assert.equal(r.rate, 0.5); r.broadcast(); assert.equal(r.tv, true);
+});

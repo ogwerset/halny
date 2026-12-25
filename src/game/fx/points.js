@@ -17,7 +17,7 @@ const FRAGMENT = /* glsl */`
     vec2 q = gl_PointCoord * 2. - 1.; float r = length(q);
     #ifdef PUFF
       float a = atan(q.y, q.x) + vKind.z * 6.283; r += .16 * sin(a * 3. + vKind.z * 40.) * r + .09 * sin(a * 7. - vKind.z * 23.) * r;
-      float k = smoothstep(1., .1, r); k *= k; vec3 c = uColor * (.95 - .18 * q.y);
+      float k = smoothstep(1., .1, r); k *= k; vec3 c = uColor * mix(.5, 1.06, smoothstep(.75, -.55, q.y + .22 * sin(a * 2. + vKind.z * 9.))); // klab ma cien od spodu, inaczej na bialym stoku go nie widac
     #else
       float k = smoothstep(1., .35, r); vec3 c = uColor;
     #endif

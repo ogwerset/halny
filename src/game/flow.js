@@ -52,7 +52,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
   function stage(next, gate, { suit, trim }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; replay = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
+    frames = []; acc = 0; replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate); world.setLine(null);
     jumper.setLook({ suit, trim, number, yellow, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
@@ -190,7 +190,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     jumper.setLook({ suit: save.suit, trim: save.trim, number: BIB, place: hill.name }); jumper.snap(frame);
   }
   function menu() {
-    mode = 'menu'; paused = false; contest = null; jump = null; replay = null; rival = null;
+    mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;
     ui.hud.hide(); ui.tv.hide(); backdrop();
     ui.menu(save, hill, {
       train, comp: () => startContest(false), cup: () => startContest(true),
@@ -206,11 +206,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, rivals: () => store() }, !contest, costs);
   }
   function startReplay() {
-    mode = 'replay'; replay = createReplay(frames); frame = replay.first;
-    jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); winding = 0;
+    mode = 'replay'; replay = createReplay(frames, { tv: true }); frame = replay.first;
+    jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); rig.tape = { land: replay.land }; winding = 0;
     deck = ui.replayBar(replay, { wind: (way) => { winding = way; }, end: endReplay, act });
   }
-  function endReplay() { replay = deck = null; mode = 'result'; frame = frames.at(-1); rig.select(save.camera); lastResult(); }
+  function endReplay() { replay = deck = rig.tape = null; mode = 'result'; frame = frames.at(-1); rig.select(save.camera); lastResult(); }
   function playReplay(dt) {
     const was = frame, { frame: next, cut } = replay.next(dt, winding || input.winding || nudge), back = !!was.fall && !next.fall;
     frame = next; nudge = 0;

@@ -64,6 +64,21 @@ export const CAMERAS = [
   } },
 ];
 
+/** Realizacja powtorki w miejsce Rezysera: krawedz progu z bliska, najazd na twarz w locie, ladowanie znad samego sniegu. tape: { land } z createReplay(). */
+const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, { land }) {
+  const size = (m, away) => (360 / Math.PI) * Math.atan(m / 2 / away), by = (id, cut) => ({ ...byId(id).view(f, h, anchors, head), cut });
+  if (f.x < -26) return by('tower', `w${f.x < -60}`);
+  if (f.x < 8 && !f.fall) { const pos = V(2.2, 1.55, 8.6), look = V(f.x + 0.35, f.y + 0.6, 0); return { pos, look, fov: size(3.1, pos.distanceTo(look)), fixed: true, track: true, wide: 2.9, lead: 0, lens: 0.07, cut: 'prog' }; }
+  const near = land && f.x > land.x - Math.max(7, Math.hypot(f.vx, f.vy) * 0.5);
+  if (near && f.x < land.x + 15) { const x = land.x + 5.5, z = 6.2, pos = V(x, groundHeight(h, x, z) + 0.62, z), look = V(f.x + 0.2, f.y + 0.52, f.fall?.z ?? 0); return { pos, look, fov: size(3.3, pos.distanceTo(look)), fixed: true, track: true, wide: 3.3, lead: 0, lens: 0.06, cut: 'snieg' }; }
+  if (f.phase === 'flight') {
+    const [dx, dy] = dirOf(f), far = Math.max(60, (land?.x ?? h.n) * 0.62);
+    if (f.x > far) return by('tower', 'wieza');
+    return { pos: V(f.x + dx * 6 - dy * 0.7, f.y + dy * 6 + dx * 0.7, 3.6), look: V(f.x + 0.2, f.y + 0.3, 0), fov: 28, wide: 3.4, lead: 0, lens: 0.05, cut: 'twarz' };
+  }
+  return by('side', 'odjazd');
+} };
+
 const byId = (id) => CAMERAS.find((c) => c.id === id) ?? CAMERAS[0];
 
 export const ZOOM = { min: 0.35, max: 5, step: 1.18 };
@@ -93,7 +108,7 @@ export function createCameraRig(aspect, zoom = {}) {
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.08, 4000);
   const look = V(0, 0, 0), last = V(0, 0, 0);
   const slow = V(0, 0, 0), aim = V(0, 0, 0), across = V(0, 0, 0);
-  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1, felt = 0, clock = 0;
+  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1, felt = 0, clock = 0, tape = null;
   return {
     camera,
     /** Prawda w klatce, w ktorej kamera przeskoczyla zamiast plynac. */
@@ -105,6 +120,8 @@ export function createCameraRig(aspect, zoom = {}) {
     get zoom() { return clamp(+zoom[CAMERAS[index].id] || 1, ZOOM.min, ZOOM.max); },
     /** factor: ile razy blizej niz teraz; null wraca do zwyklego kadru. */
     zoomBy(factor) { const z = factor === null ? 1 : clamp(this.zoom * factor, ZOOM.min, ZOOM.max); return (zoom[CAMERAS[index].id] = Math.abs(z - 1) < 0.04 ? 1 : z); },
+    /** Nagranie do odtworzenia ({ land }) albo null: z nim Rezyser pokazuje ujecia powtorki. */
+    set tape(v) { tape = v; snap = true; },
     snap() { snap = true; },
     kick(v) { shake = Math.max(shake, v); },
     event(ev) {
@@ -116,7 +133,7 @@ export function createCameraRig(aspect, zoom = {}) {
     update(dt, f, hill, anchors, head) {
       const hit = f.fall?.hit ?? 0; if (hit > 2.5 && hit > felt + 0.3) this.kick(Math.min(0.42, f.fall.hit * 0.035)); // kazde uderzenie ciala o snieg
       felt = hit;
-      const c = CAMERAS[index], down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head);
+      const own = CAMERAS[index], c = tape && own.id === TAPE.id ? TAPE : own, down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head, tape);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
       const v = zoomed(framed(seen, camera.aspect), f, hill, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }

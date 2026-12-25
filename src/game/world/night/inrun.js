@@ -80,16 +80,20 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   k.paint.ink('#eef2f6'); for (const [s, up] of [[-1, run.left], [1, run.right]]) { const p = [[-W - T - 0.02, up], [-W - T - 0.01, up + 0.045], [-W, up + 0.05], [-W + 0.03, up]]; k.paint.put(extrude(line, s < 0 ? p : [...p].reverse().map(([z, y]) => [-z, y]), snow)); }
   k.paint.ink('#15181c').put(extrude(line, [[W + T, -run.skirt], [-W - T, -run.skirt]], snow));
 
-  // nazwa skoczni i znak na prawym boku, malowane od szablonu co 13 m
+  // nazwa skoczni i znak na prawym boku, malowane od szablonu co 13 m, a na czole progu tablica z nazwa; dolna polowa plotna to ta tablica
   if (run.print) {
     const tall = run.right + run.skirt, h = Math.min(0.62, tall * 0.56), mid = run.right - 0.06 - tall * 0.47, wide = h * 8, z = W + T + 0.02, strips = [];
-    const map = canvasTexture(1024, 256, (g) => { g.clearRect(0, 0, 1024, 256); text(g, hill.name.toUpperCase(), 512, 64, 112, run.print, { most: 1000, track: 8 }); logo(g, 512, 192, 590, run.print); }, { written: true });
+    const map = canvasTexture(1024, 512, (g) => {
+      g.clearRect(0, 0, 1024, 512); text(g, hill.name.toUpperCase(), 512, 64, 112, run.print, { most: 1000, track: 8 }); logo(g, 512, 192, 590, run.print);
+      const [back, ink] = site.boards.inks[0]; g.fillStyle = back; g.fillRect(0, 256, 1024, 256); text(g, hill.name.toUpperCase(), 512, 384, 150, ink, { most: 940, track: 6 });
+    }, { written: true });
     for (let u = 6, i = 0; u + wide < max - 4; u += 13, i++) {
       const o = extrude(runPoints(hill, u, u + wide, 0.5), [[z, mid + h / 2], [z, mid - h / 2]], snow), uv = o.geometry.attributes.uv;
-      for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) / wide, (i % 2 ? 0.5 : 1) - (uv.getY(j) / h) * 0.5);
+      for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) / wide, (i % 2 ? 0.75 : 1) - (uv.getY(j) / h) * 0.25);
       strips.push(o);
     }
-    if (strips.length) { const m = fuse(strips); m.material = lit(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, roughness: 0.6, side: THREE.DoubleSide }), masts, { head: NOISE, color: 'diffuseColor.a *= .93 * smoothstep(.02, .3, noise(vWorld.xy * vec2(3.1, 7.)) * .6 + noise(vWorld.xy * 17.) * .4);', front: true }); object.add(m); }
+    { const o = new THREE.Mesh(new THREE.PlaneGeometry(2 * (W + T) - 0.1, 0.86).rotateY(Math.PI / 2).translate(0.004, -0.62, 0), snow), uv = o.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, uv.getY(j) * 0.5); strips.push(o); }
+    if (strips.length) { const m = fuse(strips); m.material = lit(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, roughness: 0.6, side: THREE.DoubleSide }), masts, { head: NOISE, color: 'if (vMapUv.y > .5) diffuseColor.a *= .93 * smoothstep(.02, .3, noise(vWorld.xy * vec2(3.1, 7.)) * .6 + noise(vWorld.xy * 17.) * .4);', front: true }); object.add(m); }
   }
   // listwa swietlna po lewej: kawalek 2,3 m, przerwa 0,3 m
   const lights = look.led > 0.3;
@@ -108,6 +112,10 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   RUNS[run.style](k, { hill, at, high, floor, W: W + T, max, steel: run.steel });
   // czolo progu i domek
   const t = hill.tableHeight, crown = hill.inrunAt(max), bx = crown.x - 4.4; (run.wall === 'paint' ? k.paint.ink(run.tint) : wall).box([1.2, t + 1.4, 2 * (W + T)], -0.62, -t / 2 - 0.75, 0);
+  { // z przodu te same arkusze co na bokach, a na krawedzi ubity snieg
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2 * (W + T), t + 1.4).rotateY(Math.PI / 2).translate(-0.012, -t / 2 - 0.75, 0), snow), { uv, position } = o.geometry.attributes; for (let i = 0; i < uv.count; i++) uv.setXY(i, SHEET + 3.1 - position.getZ(i), -0.05 - position.getY(i));
+    tint(); wall.put(o); k.paint.ink('#eef2f6').box([0.2, 0.09, 2 * (W + T)], -0.09, -0.022, 0).ink('#15181c').box([0.05, 0.05, 2 * (W + T) + 0.02], -0.005, -0.11, 0);
+  }
   HOUSES[site.house](k, { x: bx, y: crown.y, floor: ground.groundHeight(hill, bx, 0) - 2 });
 
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });

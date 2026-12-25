@@ -31,21 +31,24 @@ export const showResult = (screen, r, info, on) => {
 };
 
 const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const IDLE = 3200; // ms bez ruchu, po ktorych pasek powtorki znika i zostaje sam obraz
 const PLAY = icon('M4 2 14 8 4 14Z'), PAUSE = icon('M3 2H7V14H3ZM9 2H13V14H9Z'), BACK = icon('M8 2V14L1 8ZM15 2V14L8 8Z'), ON = icon('M8 2V14L15 8ZM1 2V14L8 8Z'), START = icon('M2 2H4V14H2ZM14 2V14L5 8Z');
 const speedName = (v) => `${String(v).replace('.', ',')}×`;
 
+const STIR = ['pointermove', 'pointerdown', 'keydown'];
 /** Pasek powtorki. replay: createReplay(), on: { wind(way), end(), act(co, ile) } -> { show(frame) }: os z progiem i ladowaniem, przyciski, tempa i odczyt. */
 export const showReplayBar = (screen, replay, on) => {
   const { marks } = replay, quiet = 'data-quiet tabindex="-1"', mark = (at, name) => (at === null ? '' : `<i class="chwila" style="left:${at * 100}%"><span>${name}</span></i>`);
   screen.show(`<section class="powtorka gra" aria-label="Powtórka"><div class="os" role="slider" aria-label="Miejsce w powtórce" aria-valuemin="0" aria-valuemax="100"><b class="gotowe"></b>${mark(marks.takeoff, 'Próg')}${mark(marks.touchdown, 'Lądowanie')}<b class="glowka"></b></div>
     <div class="pulpit"><div class="tasma"><button ${quiet} data-do="rewind" aria-label="Od początku">${START}</button><button ${quiet} data-way="-1" aria-label="Przewijaj wstecz">${BACK}</button><button ${quiet} class="graj" data-do="toggle" aria-label="Odtwarzaj albo zatrzymaj"></button><button ${quiet} data-way="1" aria-label="Przewijaj w przód">${ON}</button></div>
-      <div class="tempa" role="group" aria-label="Tempo">${replay.rates.map((v, n) => `<button ${quiet} data-do="tempo" data-v="${n}">${speedName(v)}</button>`).join('')}</div>
+      <div class="tempa" role="group" aria-label="Tempo"><button ${quiet} data-do="tv" aria-label="Tempo z transmisji">TV</button>${replay.rates.map((v, n) => `<button ${quiet} data-do="tempo" data-v="${n}">${speedName(v)}</button>`).join('')}</div>
       <p class="odczyt"><span></span><span></span><span></span></p>
       <div class="reszta"><span class="lupa"><button ${quiet} data-do="zoom" data-v="1.25" aria-label="Przybliż">+</button><button ${quiet} data-do="zoom" data-v="0.8" aria-label="Oddal">−</button></span><button ${quiet} data-do="camera">Kamera</button><button ${quiet} data-do="end">Koniec</button></div></div>
     <p class="keys">${key('Spacja')} stop i start <span class="para">${key('←')}${key('→')}</span> przewijanie, w pauzie co klatkę <span class="para">${key('↑')}${key('↓')}</span> tempo ${key('R')} od początku ${key('C')} kamera ${key('Esc')} koniec</p></section>`,
-  { rewind: () => replay.rewind(), toggle: () => replay.toggle(), tempo: (n) => replay.pick(+n), zoom: (v) => on.act('zoom', +v), camera: () => on.act('camera'), end: on.end }, null, () => { removeEventListener('pointerup', let_); removeEventListener('pointercancel', let_); on.wind(0); });
+  { rewind: () => replay.rewind(), toggle: () => replay.toggle(), tempo: (n) => replay.pick(+n), tv: () => replay.broadcast(), zoom: (v) => on.act('zoom', +v), camera: () => on.act('camera'), end: on.end }, null, () => { STIR.forEach((k) => removeEventListener(k, stir)); removeEventListener('pointerup', let_); removeEventListener('pointercancel', let_); on.wind(0); });
   const root = screen.root, axis = root.querySelector('.os'), done = root.querySelector('.gotowe'), head = root.querySelector('.glowka'), play = root.querySelector('.graj'), rates = [...root.querySelectorAll('.tempa button')], out = [...root.querySelectorAll('.odczyt span')];
-  let drag = false, was = false, state = '';
+  let drag = false, was = false, state = '', stirred = performance.now();
+  function stir() { stirred = performance.now(); } STIR.forEach((k) => addEventListener(k, stir));
   function let_() { on.wind(0); if (drag) { drag = false; if (!was) replay.toggle(); } }
   const seek = (e) => { const r = axis.getBoundingClientRect(); replay.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
   // zlapana os trzyma obraz w miejscu, a puszczona wraca do tego, co bylo: gralo albo stalo
@@ -56,8 +59,9 @@ export const showReplayBar = (screen, replay, on) => {
   return {
     show(f) {
       const at = `${(replay.place * 100).toFixed(2)}%`; done.style.width = head.style.left = at; axis.ariaValueNow = Math.round(replay.place * 100);
-      const now = `${replay.paused}${replay.step}`;
-      if (now !== state) { state = now; play.innerHTML = replay.paused ? PLAY : PAUSE; rates.forEach((b, n) => b.setAttribute('aria-pressed', n === replay.step)); }
+      root.firstElementChild.classList.toggle('cicho', !replay.paused && !drag && performance.now() - stirred > IDLE);
+      const now = `${replay.paused}${replay.tv ? -1 : replay.step}`;
+      if (now !== state) { state = now; play.innerHTML = replay.paused ? PLAY : PAUSE; rates.forEach((b, n) => b.setAttribute('aria-pressed', n === (replay.tv ? 0 : replay.step + 1))); }
       const say = [`${num(replay.time, 2)} s`, f.phase === 'inrun' ? 'rozbieg' : `${num(f.distance)} m`, `${num(f.speed * 3.6, 0)} km/h`]; say.forEach((t, n) => { if (out[n].textContent !== t) out[n].textContent = t; });
     },
   };

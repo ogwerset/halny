@@ -22,7 +22,7 @@ function pool(cloud, count, { drag, fall, wind: drift }) {
         speed[a] = (speed[a] + wind * drift) * slow - wind * drift; speed[a + 1] = speed[a + 1] * slow - G * fall * dt; speed[a + 2] *= slow;
         at[a] += speed[a] * dt; at[a + 1] += speed[a + 1] * dt; at[a + 2] += speed[a + 2] * dt;
         const ground = floor(at[a]) + 0.02; if (at[a + 1] < ground) { at[a + 1] = ground; speed[a] *= 0.6; speed[a + 1] = 0; speed[a + 2] *= 0.6; }
-        kind[a] = born[b + 2] + born[b + 3] * (1 - (1 - k) ** 2); kind[a + 1] = strong[i] * Math.min(1, k * 14) * (1 - k) ** 1.6;
+        kind[a] = born[b + 2] + born[b + 3] * (1 - (1 - k) ** 2); kind[a + 1] = strong[i] * Math.min(1, age * 34) * (1 - k) ** 1.6;
       }
       alive = last; cloud.flush(alive);
     },
