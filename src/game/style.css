@@ -86,6 +86,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 /* telefon w poziomie: mniej powietrza, zeby wszystko zmiescilo sie w 360-430 px wysokosci */
 @media (max-height:520px) {
   .gra { --gora:max(2.4vh, env(safe-area-inset-top)); --dol:max(2.4vh, env(safe-area-inset-bottom)); font-size:13.5px; } .pas .t { height:1.92em; } .pasy > .logo { font-size:1.6em; } .sheet.bok { width:17em; } .sheet.bok .keys, .menu .keys { display:none; }
+  .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
   .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); } .menu .keys, .sheet.bok .keys { display:none; } .pas .t { height:2.2em; } .pasy { width:94vw; }
@@ -93,7 +94,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
   .strona { position:absolute; inset:0; overflow:auto; padding:var(--gora) 0 var(--dol); } .strona .pasy, .strona .obok { position:relative; inset:auto; max-height:none; width:94vw; } .strona .obok { width:100vw; margin-top:1.4em; } .strona .obok > h2, .strona .obok .tresc { padding-left:var(--m); border-radius:0; }
   #toast { top:calc(var(--gora) + 10.6em); }
   .sheet.bok { width:100vw; } .sheet.bok h2 { padding-left:var(--m); border-radius:0 var(--r) 0 0; } .sheet.bok .dim, .sheet.bok .stos button { padding-left:calc(var(--m) + .6em); } .sheet.bok .dim { padding-left:var(--m); }
-  .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 1.65 + 3.4em); } .card dl > div { grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .card.upadek { width:100vw; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 1.65); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
+  .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 1.65 + 3.4em); } .card dl > div { grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 1.65); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
   .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }
 @media (pointer:coarse) { .powtorka .keys, .menu .keys, .klawiatura { display:none; } .dotyk { display:block; } .powtorka .lupa { display:flex; gap:.2em; } .powtorka .lupa button { width:2.4em; text-align:center; } }
