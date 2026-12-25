@@ -1,14 +1,18 @@
 // Skok klatka po klatce tak, jak widzi go gra (flow.js), i przejazd kamera przez te klatki. Uzywaja tego testy kamer i lasu.
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { frameOf, mixFrames } from '../src/core/frame.js';
 import { DT, createJump, load, push, release, step } from '../src/core/physics.js';
 import { chooseGate, createPilot } from '../src/core/pilot.js';
+import { createRng } from '../src/core/rng.js';
 import { createSki, stepSki } from '../src/core/ski.js';
 import { TUNING } from '../src/core/tuning.js';
 import { calm } from '../src/core/wind.js';
 import { createCameraRig } from '../src/game/cameras.js';
 import { lookOf } from '../src/game/looks.js';
 import { createAnchors } from '../src/game/world/anchors.js';
+import * as ground from '../src/game/world/ground.js';
+import { plant } from '../src/game/world/night/planting.js';
 
 export const FPS = 60;
 const gates = new Map();
@@ -46,7 +50,7 @@ export function ride(hill, frames, id, { aspect = 16 / 9, zoom = 1, tape = null,
   for (const { f, events } of frames) {
     for (const ev of events) if (ev.type !== 'release') rig.event(ev);
     rig.update(1 / FPS, f, hill, anchors, { x: f.x + 0.1, y: f.y + 1.35, z: f.fall?.z ?? 0 }); camera.updateMatrixWorld();
-    const at = bodyOf(f).project(camera), r = { f, cut: rig.cut, pos: camera.position.clone(), dir: camera.getWorldDirection(AIM).clone(), fov: camera.fov, at: at.clone(), away: camera.position.distanceTo(bodyOf(f)) }; out.push(r); each?.(r, camera, rig);
+    const at = bodyOf(f).project(camera), r = { f, cut: rig.cut, pos: camera.position.clone(), dir: camera.getWorldDirection(AIM).clone(), fov: camera.fov, at: at.clone(), away: camera.position.distanceTo(bodyOf(f)), front: camera.userData.front, near: camera.near }; out.push(r); each?.(r, camera, rig);
   }
   return out;
 }
@@ -57,4 +61,12 @@ export function jerks(rides) {
     const [a, b] = [rides[i - 2], rides[i - 1]], d2 = (k) => Math.hypot(...['x', 'y', 'z'].map((c) => r[k][c] - 2 * b[k][c] + a[k][c]));
     return { turn: (d2('dir') * 180) / Math.PI / r.fov, move: d2('pos') };
   });
+}
+
+const sizes = JSON.parse(readFileSync(new URL('../src/game/world/night/swierki.json', import.meta.url))).trees;
+/** Las skoczni i jego drzewa: near: ile m od pnia obraz jest juz zasloniety, wide: szerokosc obrazka drzewa. */
+export function forest(hill) {
+  const look = lookOf(hill), anchors = createAnchors(hill, look), { spots, kinds } = plant({ hill, anchors, ground, rng: createRng(hill.K * 7919), masts: { list: [] }, sizes, look: look.forest }), trees = [];
+  for (let k = 0; k < spots.length / 4; k++) { const [x, y, z] = spots.slice(k * 4, k * 4 + 3), [t, scale] = kinds.slice(k * 4, k * 4 + 2); trees.push({ x, z, top: y + sizes[t].height * scale, near: sizes[t].width * scale * 0.25, wide: sizes[t].width * scale, high: sizes[t].height * scale }); }
+  return { look, anchors, trees };
 }

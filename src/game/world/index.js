@@ -47,8 +47,8 @@ export function createWorld(hill, look, assets, quality = 'high') {
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
     /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie, w bok], streams: czy pokazac linie wiatru, rate: tempo gry } */
     update(dt, state) {
-      const { camera: { position: c }, frame: f, view } = state, deep = Math.abs(c.z), riding = deep > 5 && deep < 18 && Math.abs(c.x - f.x) < 6;
-      FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy
+      const { camera: { position: c, userData }, frame: f, view } = state;
+      FRONT.value.set(c.x, c.z, f.x, view ? userData.front ?? 0 : 0); // ile sprzatac, mowi ujecie (cameras.js), a nie polozenie: kamera stojaca, obok ktorej przejezdza skoczek, nie moze nagle wyciac pol skoczni
       const up = f.phase === 'gate' || f.phase === 'inrun';
       UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6)); UNDER_TURN.value.set(f.phase === 'outrun' ? f.swerve ?? 0 : 0, f.fall ? 0 : 1, f.fall?.z ?? 0);
       { const x = Math.min(0, f.x), run = f.x < 0 ? hill.inrunAt(hill.underU(f.x)) : hill.inrunAt(0); DECK.value.set(x, run.y, Math.tan(run.angle), f.x < 14 ? 1 : 0); } // cien skoczka zostaje na torach, a nie na gruncie pod rozbiegiem

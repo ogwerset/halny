@@ -1,4 +1,5 @@
 // Start strony: sklada moduly i prowadzi petle klatki. Zasady gry sa w flow.js.
+import { uniformsOf } from './world/night/lit.js';
 import * as THREE from 'three';
 import './ui/pismo.css';
 import './style.css';
@@ -110,6 +111,6 @@ resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, as
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }
