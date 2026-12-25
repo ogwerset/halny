@@ -83,7 +83,8 @@ export function createFx({ hill, look, rng, quality }) {
     if (fall.hit > 1.2 && fall.hit > (old?.hit ?? 0) + 0.3) {
       const k = Math.min(2.4, fall.hit / 4), p = joint(fall, INDEX.pelvis), spot = [f.x + p[0], floor(f.x + p[0]) + 0.08, p[2]];
       powder.puff(many(46 * k), spot, 0.55, [f.vx * 0.5, f.vy * 0.45, 0], 2.4 * k, 3.4 * k, { size: 0.4, grow: 1.9, life: 1.5, alpha: 0.46 }); powder.chunk(many(60 * k), spot, 0.45, [f.vx * 0.5, f.vy * 0.5, 0], 2.4 * k, 3.4 * k);
-      powder.grain(many(1900 * k), spot, 0.42, [f.vx * 0.8, f.vy * 0.7, 0], 2.6 * k, 6.4 * k);
+      // na zdjeciach upadkow snieg staje za cialem wysokim lukiem: gesty dol i ziarna na dwa, trzy metry
+      powder.grain(many(3000 * k), spot, 0.42, [f.vx * 0.9, f.vy * 0.8, 0], 1.7 * k, 7.6 * k, 1.7); powder.grain(many(1300 * k), spot, 0.3, [f.vx * 0.72, f.vy * 0.58, 0], 1.1 * k, 9.5 * k, 1.9);
     }
     for (const [name, half] of Object.entries(PLOUGH)) {
       const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH;
