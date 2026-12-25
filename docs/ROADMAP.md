@@ -25,9 +25,10 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek (zrobione).
 7. Twarz skoczka (zrobione).
 8. Płynność na komputerze (zrobione, rozstrzyga pomiar na Macu).
-9. Aplikacja na Maca (Xcode) z jakością Ultra (napisana, czeka na pierwsze zbudowanie na Macu).
+9. Aplikacja na Maca (Xcode) z jakością Ultra (zbudowana i sprawdzona w GitHub Actions na Macu z Apple Silicon, czeka na uruchomienie u Adama).
 10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, czeka na odsłuch Adama).
 11. Kładzenie się na narty we wszystkich trybach (zrobione).
+12. Skoczek jak z tkaniny, nie z plastiku (zrobione: symulacja materiału, mapy zagnieceń, rękawice, poza na belce, wypięte narty nie przechodzą przez ciało).
 
 **Dopisane na później (Adam):**
 

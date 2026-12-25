@@ -4,17 +4,23 @@ Aplikacja w Swifcie: jedno okno na pełnym ekranie, a w nim ta sama gra rysowana
 
 ## Budowanie
 
-Potrzebne: macOS 13 lub nowszy, Xcode 15 lub nowszy, [Node](https://nodejs.org) 22 lub nowszy.
+Potrzebne: macOS 13 lub nowszy, [Node](https://nodejs.org) 22 lub nowszy i kompilator Swift. Kompilator jest w Xcode 15 lub nowszym, ale wystarczą same narzędzia wiersza poleceń (`xcode-select --install`).
 
 W Xcode: otwórz `mac/Halny.xcodeproj` i wciśnij ⌘R. Pierwsze budowanie trwa dłużej, bo pobiera biblioteki gry.
 
-Albo jednym poleceniem z katalogu repo:
+Albo jednym poleceniem z katalogu repo, także bez Xcode:
 
 ```bash
 mac/zbuduj.sh
 ```
 
-Powstanie `mac/Halny.app`, którą możesz przeciągnąć do Aplikacji. Konto dewelopera nie jest potrzebne. Aplikacja jest podpisana tylko lokalnie, więc na cudzym Macu system ją zatrzyma.
+Powstanie `mac/Halny.app`, którą możesz przeciągnąć do Aplikacji. Konto dewelopera nie jest potrzebne. Aplikacja jest podpisana tylko lokalnie, więc pobraną z internetu system zatrzyma przy pierwszym uruchomieniu („Apple could not verify”). Kliknij Done, a potem w Ustawieniach systemowych, Prywatność i ochrona, Otwórz mimo to. Albo w Terminalu:
+
+```bash
+xattr -dr com.apple.quarantine ~/Downloads/Halny.app
+```
+
+Zbudowana na miejscu otwiera się od razu.
 
 ## Co jest czym
 

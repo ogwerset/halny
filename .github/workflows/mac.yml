@@ -24,3 +24,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: proba, path: proba, retention-days: 7, if-no-files-found: ignore }
+      # to samo na Macu, ktory ma tylko narzedzia wiersza polecen
+      - run: pkill -x Halny; BEZ_XCODE=1 DEVELOPER_DIR=/Library/Developer/CommandLineTools mac/zbuduj.sh
+      - run: codesign -v mac/Halny.app && plutil -lint mac/Halny.app/Contents/Info.plist && ls -la mac/Halny.app/Contents/Resources mac/Halny.app/Contents/MacOS
+      - name: Proba na ekranie bez Xcode
+        run: mac/proba.sh proba-bez-xcode

@@ -20,3 +20,7 @@ test('aplikacja podaje kazdy rodzaj pliku, ktory ma gra, i uzywa tych samych naz
   for (const f of readdirSync(assets, { recursive: true })) if (extname(f)) assert.ok(known.has(extname(f).slice(1)), f); for (const k of ['html', 'js', 'css', 'woff2']) assert.ok(known.has(k));
   const store = readFileSync(new URL('../src/game/store.js', import.meta.url), 'utf8'), save = text('Halny/Zapis.swift'); assert.ok(save.includes('window.__APLIKACJA') && store.includes('__APLIKACJA')); assert.ok(save.includes('kanal = "zapis"') && store.includes('messageHandlers.zapis'));
 });
+test('budowanie bez Xcode wypelnia kazde puste pole opisu aplikacji', () => {
+  const script = text('zbuduj.sh'), fields = [...text('Halny/Info.plist').matchAll(/\$\((\w+)\)/g)].map((m) => m[1]); assert.ok(fields.length >= 6);
+  for (const f of fields) { assert.ok(script.includes(`$(${f})/`), `${f} zostanie pusty`); if (script.includes(`z_projektu ${f}`)) assert.match(project, new RegExp(`${f} = [\\w.]+;`)); }
+});

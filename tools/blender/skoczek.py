@@ -99,7 +99,7 @@ for s in (1, -1):
     m = V(1, s, 1)
     for i, (slot, at, out, up, w, h) in enumerate([
             (0, SHOULDER + arm * .15 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .13), (1, ELBOW + fore * .12 + V(0, .03, .02), V(.3, .9, .5), -fore, .05, .1),
-            (2, V(.085, .118, .7), V(1, .25, 0), V(0, 0, 1), .085, .042), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
+            (2, V(.085, .118, .615), V(1, .25, 0), V(0, 0, 1), .08, .04), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
         wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
 rim = cloth.rim(.0045, .006); rim = rim.keep(~((rim.at[:, 2] > 1.48) & (np.abs(rim.at[:, 1]) < .1))[rim.f].all(1))      # przy szyi brzeg chowa sie w stojce
 v, f, weight, moves = ubranie.collar(cloth); stand = common.obj('collar', v + UP, f, mats['trim']); stand.shape_key_add(name='podstawa')
