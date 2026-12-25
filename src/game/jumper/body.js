@@ -22,8 +22,13 @@ const LEG = { thigh: 0.1, shin: 0.0465, boot: 0.028 };
 /** Stopnie, o ktore obojczyk idzie w gore przy rece nad glowa i w przod przy rece wyciagnietej. */
 const GIRDLE = { lift: 32, reach: 15 };
 
-/** Chwyt belki: nadgarstek wzgledem srodka deski (m), nachylenie dloni w dol i jej skret na zewnatrz (stopnie), kierunek lokcia. */
-const HOLD = { x: 0.048, y: 0.09, z: 0.385, down: 50, out: 12, elbow: V(-0.35, 0.75, 0.6) };
+/**
+ * Rzeczy, ktorych dotykaja dlonie, dla prawej reki (lewa to odbicie). at: nadgarstek (m), way: dokad wskazuja palce, back: w ktora strone patrzy grzbiet dloni, elbow: kierunek lokcia.
+ * Belka jest w osiach skoczni, liczona od srodka deski, a gogle i czubek kasku w osiach glowy, w pozie stojacej.
+ */
+const HOLD = { at: V(0.048, 0.09, 0.385), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.35, 0.75, 0.6) };
+const EYES = { at: V(0.135, 1.555, 0.165), way: V(-0.15, 0.85, -0.45), back: V(0.75, 0.1, 0.6), elbow: V(0.15, -0.8, 0.55), nudge: V(0, 1, 0) };
+const CAP = { at: V(0.04, 1.86, 0.17), way: V(-0.1, 0.3, -0.93), back: V(0, 0.93, 0.35), elbow: V(0.5, -0.2, 0.9), nudge: V(0, 0.9, 0.4) };
 
 export function createBody(rig) {
   const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), X = V(1, 0, 0), Z = V(0, 0, 1);
@@ -59,28 +64,42 @@ export function createBody(rig) {
   }
   const NAMES = ['upperarm', 'forearm', 'hand'], wrist = V(), reach = V(), elbow = V(), plane = V(), aimQ = new THREE.Quaternion(), twist = new THREE.Quaternion();
   const facing = (rest, y, z) => new THREE.Quaternion().setFromRotationMatrix(axes(y, z).multiply(rest));
-  let spread = 0; const grasp = { L: 0, R: 0 }; // jak mocno zawiniete palce
-  /** Dlonie na belce. Bark idzie za cialem, nadgarstek zostaje na desce, a lokiec wypada miedzy nimi. */
-  function hold(p) {
-    grasp.L = grasp.R = 0; spread = clamp(p.open ?? 0, 0, 1); if (!(p.holdL > 0.005 || p.holdR > 0.005) || p.slid > 1.2) return;
+  let spread = 0; const grasp = { L: 0, R: 0 }; // rozlozone i zawiniete palce
+  /**
+   * Dlonie, ktore czegos dotykaja: belki, gogli, kasku. Bark idzie za cialem, nadgarstek zostaje na swoim miejscu, a lokiec wypada miedzy nimi.
+   * Belke dlon puszcza dopiero wtedy, gdy reka juz do niej nie siega.
+   */
+  function touch(p) {
+    grasp.L = grasp.R = 0; spread = clamp(p.open ?? 0, 0, 1);
+    const holds = (p.holdL > 0.005 || p.holdR > 0.005) && !(p.slid > 1.2), face = p.eyesL > 0.005 || p.eyesR > 0.005 || p.cap > 0.005; if (!holds && !face) return;
     const [bx, by] = seatAt(-p.phi * RAD), c = Math.cos(p.phi * RAD), s = Math.sin(p.phi * RAD), gone = p.slid ?? 0;
     for (const r of arms) NAMES.forEach((n, i) => r.free[i].copy(turns[`${n}_${r.side}`]));
+    const mine = (v, r, out) => out.copy(v).setZ(v.z * r.s), way = V(), back = V(), fore = V(), bow = V(), to = V();
     for (let pass = 0; pass < 2; pass++) {
       for (const r of arms) {
-        const from = rig.from(`upperarm_${r.side}`, at(`upperarm_${r.side}`), V()).add(hips);
-        wrist.set(bx + HOLD.x - gone * c, by + HOLD.y - gone * s, r.s * HOLD.z); reach.subVectors(wrist, from);
-        // puszcza belke, gdy reka juz do niej nie siega
-        const [la, lb] = r.long, far = reach.length(), k = clamp(p[`hold${r.side}`], 0, 1) * clamp(1 - (far - la - lb) / 0.32, 0, 1), blend = k * k * (3 - 2 * k); grasp[r.side] = blend; if (blend <= 0) continue;
-        const d = Math.min(far, (la + lb) * 0.995), along = (la * la - lb * lb + d * d) / (2 * d); reach.normalize();
-        pole.copy(HOLD.elbow).setZ(r.s * HOLD.elbow.z); pole.addScaledVector(reach, -pole.dot(reach)).normalize();
-        elbow.copy(reach).multiplyScalar(along).addScaledVector(pole, Math.sqrt(Math.max(0, la * la - along * along))); // wzgledem barku
-        const fore = V().copy(reach).multiplyScalar(d).sub(elbow); plane.crossVectors(elbow, fore); // zawias lokcia
+        // zaczyna od zwyklej pozy, a kazda rzecz przyciaga nadgarstek do siebie; do twarzy idzie lukiem, przodem i bokiem, zeby nie przejsc przez udo ani przez druga dlon
+        const [la, lb] = r.long, from = rig.from(`upperarm_${r.side}`, at(`upperarm_${r.side}`), V()).add(hips), [up0, low0, palm] = r.free.map((x) => x.clone()); let most = 0, sum = 0, near = 0; grasp[r.side] = 0;
+        bow.copy(r.way).applyQuaternion(up0); wrist.copy(bow).multiplyScalar(la).add(a.copy(r.fore).applyQuaternion(low0).multiplyScalar(lb)).add(from);
+        for (const [spot, want, curl] of [[HOLD, holds ? p[`hold${r.side}`] : 0, 1], [EYES, p[`eyes${r.side}`], 0.45], [CAP, r.side === 'R' ? p.cap : 0, 0]]) {
+          if (!(want > 0.005)) continue;
+          mine(spot.at, r, to); mine(spot.way, r, way); mine(spot.back, r, back); mine(spot.elbow, r, pole);
+          if (spot === HOLD) to.add(a.set(bx - gone * c, by - gone * s, 0));
+          else { to.addScaledVector(mine(spot.nudge, r, a), p.fidget); rig.from('head', to, to).add(hips); way.applyQuaternion(turns.head); back.applyQuaternion(turns.head); pole.applyQuaternion(turns.chest); }
+          const k = clamp(want, 0, 1), blend = k * k * (3 - 2 * k), arc = 4 * blend * (1 - blend), far = clamp(1 - (reach.subVectors(to, from).length() - la - lb) / 0.32, 0, 1), touches = far * far * (3 - 2 * far);
+          wrist.lerp(to, blend); bow.lerp(pole.normalize(), blend); palm.slerp(facing(r.rest.hand, way, back), blend); most = Math.max(most, blend); sum += blend; near += touches * blend; grasp[r.side] += (curl * touches - grasp[r.side]) * blend;
+          if (spot !== HOLD) wrist.add(a.set(0.13 * arc, 0, r.s * 0.07 * arc));
+        }
+        near /= sum || 1; if (near <= 0) continue; // near: czy siega
+        reach.subVectors(wrist, from);
+        const d = clamp(reach.length(), Math.abs(la - lb) + 0.02, (la + lb) * 0.995), along = (la * la - lb * lb + d * d) / (2 * d); reach.normalize();
+        bow.addScaledVector(reach, -bow.dot(reach)).normalize();
+        elbow.copy(reach).multiplyScalar(along).addScaledVector(bow, Math.sqrt(Math.max(0, la * la - along * along))); // wzgledem barku
+        fore.copy(reach).multiplyScalar(d).sub(elbow); plane.crossVectors(elbow, fore); // zawias lokcia
         const up = facing(r.rest.upper, elbow, plane), low = facing(r.rest.fore, fore, plane);
-        const down = HOLD.down * RAD, out = r.s * HOLD.out * RAD, way = V(Math.cos(down) * Math.cos(out), -Math.sin(down), Math.cos(down) * Math.sin(out)), back = V(Math.sin(down) * Math.cos(out), Math.cos(down), Math.sin(down) * Math.sin(out));
-        const palm = facing(r.rest.hand, way, back);
         // skret dloni bierze na siebie po polowie przedramie i nadgarstek
-        aimQ.copy(low).invert().multiply(palm); twist.set(0, 0, 0, 1); const t = aimQ.x * r.fore.x + aimQ.y * r.fore.y + aimQ.z * r.fore.z; twist.setFromAxisAngle(r.fore, 2 * Math.atan2(t, aimQ.w) * 0.55); low.multiply(twist);
-        [up, low, palm].forEach((to, i) => turns[`${NAMES[i]}_${r.side}`] = r.free[i].clone().slerp(to, blend));
+        aimQ.copy(low).invert().multiply(palm); let t = 2 * Math.atan2(aimQ.x * r.fore.x + aimQ.y * r.fore.y + aimQ.z * r.fore.z, aimQ.w); if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI;
+        low.multiply(twist.setFromAxisAngle(r.fore, t * 0.55));
+        const soft = clamp(most * 3, 0, 1) * near; turns[`upperarm_${r.side}`] = up0.slerp(up, soft); turns[`forearm_${r.side}`] = low0.slerp(low, soft); turns[`hand_${r.side}`] = r.free[2].clone().slerp(palm, near);
       }
       girdle(q); rig.turn(turns);
     }
@@ -176,7 +195,7 @@ export function createBody(rig) {
         turns[`thigh_${l.side}`] = l.q.thigh; turns[`shin_${l.side}`] = l.q.shin; turns[`foot_${l.side}`] = l.q.boot;
         places[`ski_${l.side}_3`] = l.ski0.copy(l.ski).applyQuaternion(l.q.ski).add(l.under);
       }
-      hold(p);
+      touch(p);
       curve(bend);
       places.hips = hips;
       rig.turn(turns); rig.write(places);

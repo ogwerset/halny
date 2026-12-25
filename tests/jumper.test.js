@@ -133,3 +133,18 @@ test('na belce dlonie leza na desce, przy odepchnieciu zostaja na niej, a potem 
   }
   assert.ok(gone > 0.15 && gone < 0.5, `puszcza po ${gone.toFixed(2)} s`);
 });
+
+test('rytual na belce: dlonie dochodza do gogli i kasku plynnie, nie wchodza w siebie ani w uda', () => {
+  const hill = hillById('krucza-gran'), wind = createWind(hill, 7), s = createJump(hill, wind, { gate: chooseGate(hill, wind.mean) }), motion = createMotion(), ski = createSki(), f = frameOf(s, ski), at = (n) => rig.bones.get(n).bone.getWorldPosition(V());
+  const point = (n, side) => body.point(`hand_${side}`, V().subVectors(rig.bones.get(`hand_${side}`).at, rig.bones.get(`forearm_${side}`).at).normalize().multiplyScalar(n).add(rig.bones.get(`hand_${side}`).at)).clone();
+  motion.snap(f); body.solve(motion.pose, f.ski); let was = null; const near = {};
+  for (let i = 1; i < 15 * 60; i++) {
+    motion.update(1 / 60, f); body.solve(motion.pose, f.ski); scene.updateMatrixWorld(true);
+    const when = `${(i / 60).toFixed(2)} s`, [l, r] = ['L', 'R'].map((side) => point(0.07, side)), turns = Object.fromEntries(['upperarm', 'forearm', 'hand'].flatMap((n) => ['L', 'R'].map((x) => [`${n}_${x}`, body.turns[`${n}_${x}`].clone()])));
+    assert.ok(l.distanceTo(r) > 0.11, `${when}: dlonie ${l.distanceTo(r).toFixed(3)} m od siebie`);
+    for (const [side, p] of [['L', l], ['R', r]]) { const hip = at(`thigh_${side}`), k = at(`shin_${side}`).sub(hip), t = Math.max(0, Math.min(1, p.clone().sub(hip).dot(k) / k.lengthSq())); assert.ok(p.distanceTo(hip.addScaledVector(k, t)) > 0.1, `${when}: dlon ${side} w udzie`); }
+    if (was) for (const n in turns) { const speed = was[n].angleTo(turns[n]) * DEG * 60; assert.ok(speed < 1000, `${when}: ${n} ${speed.toFixed(0)} stopni/s`); } was = turns;
+    if (i === 342) near.gogle = ['L', 'R'].map((x) => point(0.16, x).distanceTo(body.point('head', V(0.1, 1.69, x === 'L' ? -0.095 : 0.095)))); if (i === 708) near.kask = point(0.09, 'R').distanceTo(body.point('head', V(0.03, 1.86, 0.08)));
+  }
+  assert.ok(Math.max(...near.gogle) < 0.05 && near.kask < 0.08, `gogle ${near.gogle.map((v) => v.toFixed(3))}, kask ${near.kask.toFixed(3)} m`);
+});
