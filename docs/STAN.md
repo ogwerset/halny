@@ -16,7 +16,7 @@
 - **Kibice** reagują na skok, do tego flagi, schody i telebim z odległością (`src/game/world/night/people.js`, `crowd.js`, `flags.js`, `screen.js`). [Raport](raporty/18.md).
 - **Śnieg reaguje:** pył, wyrzut przy lądowaniu, bruzdy i kurzawa przy upadku, oddech (`src/game/fx/`).
 - **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`). [Raport](raporty/27.md).
-- **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 dopasowanym do wymiarów ze zdjęć zawodników. Kombinezon z satyny z fałdami w stawach, plastron z cienkiej siatki. Ruch liczony z fizyki skoku, uginające się narty, rytuał na belce i reakcje po skoku. [Raport](raporty/12.md), [zmiany](raporty/30.md).
+- **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 dopasowanym do wymiarów ze zdjęć zawodników. Kombinezon z satyny z fałdami w stawach, plastron z cienkiej siatki. Ruch liczony z fizyki skoku, uginające się narty, chwyt i odepchnięcie od belki, rytuał przed startem, reakcje po skoku i czekanie na notę. [Raport](raporty/12.md), [zmiany](raporty/30.md).
 - **Interfejs w jednej grafice:** oprawa w duchu transmisji FIS 2001/02 na każdym ekranie, od zegarów po menu, ustawienia i edytor wiatru. Prędkość na progu, światło startowe, czołówka, lista startowa, prawdziwe flagi sędziów. Komputer i telefon.
 - **Dźwięk** syntezowany w WebAudio: wiatr, łopot kombinezonu, narty, uderzenia ciała, trybuny.
 

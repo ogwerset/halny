@@ -27,7 +27,8 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Powtórka:** po dobrym skoku kliknij „Powtórka” i nic nie ruszaj, potem to samo po upadku.
 - **Narty:** lądowanie w powtórce na 0,1x, a na końcu zjazdu hamowanie bokiem.
 - **Lot:** pięć skoków pod rząd na Kruczej Grani, w tym jeden z przesadnym pochyleniem do przodu.
-- **Skoczek:** belka od przodu, lot z boku, wynik po skoku.
+- **Skoczek:** belka od przodu (dłonie na desce, gogle, odepchnięcie), ręce w telemarku od przodu, a po skoku 20 sekund bez klikania.
+- **Koniec Świata z kamery „Z zeskoku”:** skoczek ma być duży przez cały lot.
 - **Konkurs:** lista startowa, zielona linia, czołówka, zmiana belki. W pucharze żółty plastron lidera.
 - **Telefon w pionie:** upadek i powtórka.
 - **Mac:** „Zmierz płynność” w Ustawieniach i dźwięk, bo tego z chmury nie da się ocenić.
@@ -58,5 +59,6 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Sterowanie sprawdzaj człowiekiem, nie botem:** gracze „klawiatura” w `tools/players.mjs` idą tą samą drogą co klawisz. Bot z `pilot.js` omija `hands.js` i nie zauważy zepsutego klawisza.
 - **Budżet na niskiej jakości:** na Kruczej Grani 72 ze 100 wywołań i 356 z 400 tys. trójkątów. Zapas jest w wywołaniach, w trójkątach prawie go nie ma.
 - **Skoczek w Blenderze:** po zmianie proporcji w `cialo.py` trzeba poprawić `onCut` w `cloth.js` i `REST` w `ragdoll.js`. Pilnuje tego test. `tools/blisko.mjs` pokazuje sam kształt, a materiał dopiero `tools/zblizenie.mjs`.
+- **Pełna gra z pliku** (klawiaturą, w czasie rzeczywistym) musi iść sama. Puszczona obok innych renderów nie zdąży i udaje błąd.
 - **Fizyka lotu i przeliczniki:** po każdej zmianie w `aero.js` albo `tuning.js` policz `SHEET` od nowa przez `node tools/przeliczniki.mjs`.
 - **Klatki z nagrań:** `*.us.archive.org` jest zablokowany, więc `archive.org` pokazuje opis, ale nie oddaje filmu. Zostają miniatury z `i.ytimg.com`.

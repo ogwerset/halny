@@ -41,7 +41,7 @@ src/game/
   pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
-            cloth.js (wygląd i ruch materiału)  moods.js (belka i reakcje po skoku)
+            cloth.js (wygląd i ruch materiału)  moods.js (belka, reakcje i czekanie na notę)
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
             snow, inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
@@ -180,6 +180,8 @@ createJumper(assets, look) -> {
 ```
 
 Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaście kątów z `poses.js`, w tym `bank`: przechył całej figury razem z nartami), `body.js` stawia narty, liczy nogi od butów w górę i pilnuje środka ciężkości nad stopami, `tumble.js` przy upadku ustawia kości wprost z `fall.turns`. `folds.js` dokłada fałdy kombinezonu tam, gdzie staw się zgina. `pack.js` skleja części modelu według materiału. Klatki do obejrzenia robi `npm run ruch`, a `tests/jumper.test.js` sprawdza każdą klatkę kilku skoków.
+
+**Dłonie, które czegoś dotykają.** Poza ma klucze 0-1: `hold` (deska belki), `eyes` (ramka gogli) i `waist` (biodro) dla każdej ręki, `cap` (kask, prawa) oraz `open` (rozłożone palce). `touch()` w `body.js` prowadzi wtedy rękę od nadgarstka do miejsca z `HOLD`, `EYES`, `CAP` albo `WAIST` i samo puszcza, gdy cel jest za daleko. Wynik oddaje w `body.grasp` i `body.spread`, a `folds.js` zamienia to na klucze kształtu rękawic `chwyt_L/R` i `palce_L/R`. Gdzie jest belka względem stóp, mówi `src/core/seat.js`, wspólny dla belki i skoczka.
 
 Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 

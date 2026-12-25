@@ -73,7 +73,7 @@ async function contest() {
   await press(g, 'Escape'); const a = await look(g); await g.tick(60); const b = await look(g); check('pauza przy rywalu', a.sheet === 'Pauza' && a.t === b.t && !(await page.$('[data-do=restart]')));
   await press(g, 'Enter'); await g.tick(5); const first = await page.innerText('.tvbar'); await press(g, 'Space'); await g.tick(5); check('spacja pokazuje nastepnego', first !== await page.innerText('.tvbar'));
   await page.keyboard.down('Space'); await g.tick(60); await page.keyboard.up('Space'); s = await look(g); check('przytrzymanie konczy na belce gracza', s.mode === 'play' && s.phase === 'gate');
-  const light = () => page.evaluate(() => document.querySelector('.swiatla').dataset.on); await page.evaluate(() => __halny.jump.wind.at = () => __halny.jump.wind.mean); await g.tick(1);
+  const light = () => page.evaluate(() => document.querySelector('.swiatla').dataset.on); await page.evaluate(() => { const w = __halny.jump.wind; w.at = () => w.gateMean ?? w.mean; }); await g.tick(1);
   await press(g, 'Space'); await g.tick(5); s = await look(g); check('na zoltym nie da sie ruszyc', await light() === 'yellow' && s.phase === 'gate'); await g.tick(160); const left = +(await page.innerText('.czas')); check('po zoltym zielone i odliczanie', await light() === 'green' && left > 5 && left <= 10, `${left} s`);
   await g.tick(620); check('po 10 s czerwone, a skoczek zostaje na belce', await light() === 'red' && (await look(g)).phase === 'gate', await page.innerText('#h-hint'));
   await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
