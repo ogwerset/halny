@@ -3,3 +3,6 @@ dist/
 .DS_Store
 out/
 __pycache__/
+mac/build/
+mac/Halny.app/
+xcuserdata/

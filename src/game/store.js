@@ -35,5 +35,10 @@ export function read(json) {
     return { ...base, ...s, wind: { on: !!s.wind?.on, ...cleanWind(s.wind) }, windSets: (s.windSets ?? []).map((w) => ({ name: String(w.name), wind: cleanWind(w.wind) })) };
   } catch { return base; }
 }
-export function load() { try { return read(localStorage.getItem(KEY)); } catch { return read(null); } }
-export function save(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* tryb prywatny */ } }
+/** Aplikacja na Maca (mac/Halny) trzyma zapis u siebie: podaje go w window.__APLIKACJA i odbiera kanalem zapis. */
+const app = () => globalThis.window?.__APLIKACJA;
+export function load() { try { return read(app() ? app().zapis : localStorage.getItem(KEY)); } catch { return read(null); } }
+export function save(data) {
+  const json = JSON.stringify(data);
+  try { if (app()) window.webkit.messageHandlers.zapis.postMessage(json); else localStorage.setItem(KEY, json); } catch { /* tryb prywatny */ }
+}

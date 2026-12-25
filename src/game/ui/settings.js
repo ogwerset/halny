@@ -5,9 +5,10 @@ import { modeOf } from '../store.js';
 import { sheet } from './menu.js';
 import { RIVALS } from './rivals.js';
 
-const SHARP = 'Przy braku klatek zmienia się tylko ostrość';
+const SHARP = 'Przy braku klatek zmienia się tylko ostrość', MORE = { auto: 'Gra sama dobiera wygląd do karty graficznej', ultra: 'Każdy piksel ekranu i cienie pod wszystkim, co stoi na śniegu. Na mocną kartę' };
+const levels = CHOICES.filter(([v]) => v !== 'ultra' || !globalThis.matchMedia?.('(pointer: coarse)').matches);
 const OPTIONS = {
-  quality: ['Jakość obrazu', CHOICES.map(([v, label]) => [v, label, v === 'auto' ? 'Gra sama dobiera wygląd do karty graficznej' : SHARP])],
+  quality: ['Jakość obrazu', levels.map(([v, label]) => [v, label, MORE[v] ?? SHARP])],
   physics: ['Tryb', [['normal', 'Symulacja', 'Jak na prawdziwej skoczni'], ['arcade', 'Arcade', 'Wyżej, salta zamiast upadków w locie i podmuch na spację']]],
   control: ['Sterowanie', [['simple', 'Proste', 'Wybicie i pochylenie'], ['hard', 'Trudne', 'Dochodzą boki, wybicie bez paska, a na krawędzi nic Cię nie cofnie']]],
   streams: ['Linie wiatru', [[true, 'Włączone', 'Zielone pod narty, czerwone w plecy. Im mocniej wieje, tym dłuższe'], [false, 'Wyłączone', 'Zostaje sama strzałka i rękawy']]],

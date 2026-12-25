@@ -1,0 +1,267 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4A0000000000000000000200 /* Start.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000100 /* Start.swift */; };
+		4A0000000000000000000201 /* Aplikacja.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000101 /* Aplikacja.swift */; };
+		4A0000000000000000000202 /* Pliki.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000102 /* Pliki.swift */; };
+		4A0000000000000000000203 /* Zapis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000103 /* Zapis.swift */; };
+		4A0000000000000000000204 /* Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000104 /* Menu.swift */; };
+		4A0000000000000000000210 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000110 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4A0000000000000000000100 /* Start.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Start.swift; sourceTree = "<group>"; };
+		4A0000000000000000000101 /* Aplikacja.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aplikacja.swift; sourceTree = "<group>"; };
+		4A0000000000000000000102 /* Pliki.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pliki.swift; sourceTree = "<group>"; };
+		4A0000000000000000000103 /* Zapis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zapis.swift; sourceTree = "<group>"; };
+		4A0000000000000000000104 /* Menu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Menu.swift; sourceTree = "<group>"; };
+		4A0000000000000000000110 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4A0000000000000000000111 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4A0000000000000000000112 /* Halny.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Halny.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A0000000000000000000113 /* gra.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = gra.sh; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4A0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4A0000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				4A0000000000000000000002 /* Halny */,
+				4A0000000000000000000113 /* gra.sh */,
+				4A0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4A0000000000000000000002 /* Halny */ = {
+			isa = PBXGroup;
+			children = (
+				4A0000000000000000000100 /* Start.swift */,
+				4A0000000000000000000101 /* Aplikacja.swift */,
+				4A0000000000000000000102 /* Pliki.swift */,
+				4A0000000000000000000103 /* Zapis.swift */,
+				4A0000000000000000000104 /* Menu.swift */,
+				4A0000000000000000000110 /* Assets.xcassets */,
+				4A0000000000000000000111 /* Info.plist */,
+			);
+			path = Halny;
+			sourceTree = "<group>";
+		};
+		4A0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4A0000000000000000000112 /* Halny.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4A0000000000000000000004 /* Halny */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A000000000000000000000B /* Build configuration list for PBXNativeTarget "Halny" */;
+			buildPhases = (
+				4A0000000000000000000006 /* Sources */,
+				4A0000000000000000000007 /* Frameworks */,
+				4A0000000000000000000008 /* Resources */,
+				4A0000000000000000000009 /* Zbuduj gre */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Halny;
+			productName = Halny;
+			productReference = 4A0000000000000000000112 /* Halny.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4A0000000000000000000005 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					4A0000000000000000000004 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 4A000000000000000000000A /* Build configuration list for PBXProject "Halny" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = pl;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				pl,
+				Base,
+			);
+			mainGroup = 4A0000000000000000000001;
+			productRefGroup = 4A0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4A0000000000000000000004 /* Halny */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4A0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A0000000000000000000210 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		4A0000000000000000000009 /* Zbuduj gre */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Zbuduj gre";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/gra.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4A0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A0000000000000000000200 /* Start.swift in Sources */,
+				4A0000000000000000000201 /* Aplikacja.swift in Sources */,
+				4A0000000000000000000202 /* Pliki.swift in Sources */,
+				4A0000000000000000000203 /* Zapis.swift in Sources */,
+				4A0000000000000000000204 /* Menu.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4A000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4A000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		4A000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Halny/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pl.halny.gra;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		4A000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Halny/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pl.halny.gra;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4A000000000000000000000A /* Build configuration list for PBXProject "Halny" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A000000000000000000000C /* Debug */,
+				4A000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A000000000000000000000B /* Build configuration list for PBXNativeTarget "Halny" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A000000000000000000000E /* Debug */,
+				4A000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4A0000000000000000000005 /* Project object */;
+}

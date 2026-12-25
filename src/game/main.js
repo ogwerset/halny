@@ -14,7 +14,7 @@ import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createPerf, measureSave, measuring } from './perf.js';
-import { RANGE, START, STEPS, createGovernor, createPace, ratioFor } from './quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
@@ -22,15 +22,15 @@ import { groundHeight } from './world/ground.js';
 
 const save = load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
-const touch = matchMedia('(pointer: coarse)').matches;
+const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
 const pace = createPace(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
-  const [bottom, most] = RANGE[save.quality] ?? RANGE.auto, ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
+  const [bottom, most] = rangeOf(save.quality, inApp), ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
   let top = most; while (top > bottom && STEPS[top - 1].look === STEPS[top].look && ratio(top - 1) >= ratio(top) - 0.01) top--; // wyzej na tym ekranie nic sie juz nie zmienia
-  governor = createGovernor({ step: save.step ?? START, bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
+  governor = createGovernor({ step: save.step ?? (inApp ? RANGE.ultra[0] : START), bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
   setStep(governor.step);
 }
 /** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */

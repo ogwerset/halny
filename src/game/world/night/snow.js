@@ -18,7 +18,7 @@ export const NOISE = /* glsl */`
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat; uniform vec4 uCliff; uniform float uVeil, uWoods;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat, uClose; uniform vec4 uCliff; uniform float uVeil, uWoods;
   vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
@@ -58,6 +58,15 @@ const COLOR = /* glsl */`
     tone = mix((.92 + .12 * field) * (1. - .2 * exp(-max(out_, 0.) * 1.6) * step(0., p.x)), tone, gGroom);
   }
   gRough = mix(.92, .74, gGroom);
+  if (uClose > 0.) { // Ultra: grudki, okruchy i skorupka z bliska. Gina, gdy ziarno robi sie mniejsze od piksela, wiec nic nie mruga
+    float dot_ = .7 * sqrt(length(px) * length(py)), near1 = smoothstep(.045, .012, dot_), near2 = smoothstep(.016, .005, dot_); // srednia z obu osi: kamera patrzy na snieg plasko, a tekstury i tak sa ostrzone wzdluz
+    if (near1 > 0.) {
+      vec4 lump = texture2D(tSteps, mat2(.8, .6, -.6, .8) * p / 1.37), crumb = texture2D(tFine, mat2(.6, -.8, .8, .6) * p / .61); vec2 l1 = lump.xy * 2. - 1., l2 = crumb.xy * 2. - 1.;
+      slope += (l1 * .62 + l2 * .22) * near1 + (texture2D(tFine, p / .23).xy * 2. - 1.) * .2 * near2;
+      // maszty swieca z obu stron naraz i gasza cienie grudek, wiec blizszy rzad dostaje przewage; w sloncu robi to samo swiatlo
+      float lit_ = .85 * dot(l1, vec2(.42, .9)) + .45 * dot(l2, vec2(.42, .9)); tone *= 1. + near1 * (lit_ * mix(1., .25, step(.5, uOpen)) - .22 * smoothstep(.05, .6, dot(l1, l1)));
+    }
+  }
   gSlope = slope;
   snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka
@@ -120,7 +129,7 @@ const SHADE = /* glsl */`
   }
 `;
 
-export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
+export function createNightSnow({ hill, ground, masts, assets, look, shade, quality }) {
   const x0 = hill.inrunAt(hill.maxU).x - 90, x1 = hill.endX + 60, xs = [], jobs = [];
   for (let x = x0; x < -1.5; x += 3) xs.push(x);
   // rzedy tak geste, zeby luk stoku nie odstawal od siatki o wiecej niz 3 mm: na gigantach wystarcza znacznie rzadsze
@@ -139,22 +148,22 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = sharp; return t; });
+  const close = { value: 0 }, sharpness = new Map(), load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { sharpness.set(t, sharp); t.anisotropy = close.value ? 16 : sharp; return t; });
   const wall = (name) => later(assets.loadTexture(`skocznia/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = 4; return t; }), [128, 128, 128], jobs);
-  const beat = { value: -1 }, material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
+  const beat = { value: -1 }, setQuality = (q) => { close.value = q === 'ultra' ? 1 : 0; for (const [t, usual] of sharpness) if (t.anisotropy !== (q === 'ultra' ? 16 : usual)) { t.anisotropy = q === 'ultra' ? 16 : usual; t.needsUpdate = !!t.image; } }, material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
       tCliff: wall('skala'), tFall: siteOf(hill).ice ? wall('naciek') : { value: null },
       ...shade.uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
-      uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat,
+      uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close,
     },
     head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true, matte: true,
   });
   const object = new THREE.Mesh(g, material);
-  object.receiveShadow = true;
+  object.receiveShadow = true; setQuality(quality);
   return {
-    object, ready: Promise.all(jobs),
+    object, setQuality, ready: Promise.all(jobs),
     /** Zielona linia na zeskoku: odleglosc w m albo nic. */
     setLine(far) { beat.value = far > 0 && far < hill.distanceAt(hill.endX) ? hill.xAt(far) : -1; },
     dispose() { disposeTree(object); },

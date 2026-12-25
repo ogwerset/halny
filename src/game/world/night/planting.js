@@ -2,7 +2,7 @@
 import { CAMERAS } from '../../cameras.js';
 
 /** Ile drzew ma las skoczni dlugiej jak Krucza Gran i jaka ich czesc rysuje kazda jakosc. */
-export const COUNT = 8000, SHARE = { low: 0.33, medium: 0.65, high: 1 };
+export const COUNT = 8000, SHARE = { low: 0.33, medium: 0.65, high: 1, ultra: 1 };
 const USUAL = 830; // m lasu, na ktore przypada COUNT
 const EDGE = 5; // m od bandy do pierwszych drzew
 const TALL = [0, 1], YOUNG = [2, 3, 4];

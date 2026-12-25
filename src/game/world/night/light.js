@@ -20,7 +20,8 @@ function surroundings({ around, masts, sun }) {
   return t;
 }
 
-export function createNightLight({ masts, scene, look }) {
+const SHARP = 1024, SHARPER = 2048; // pikseli cienia skoczka na zwyklych jakosciach i w Ultra
+export function createNightLight({ masts, scene, look, quality }) {
   const object = new THREE.Group(), env = surroundings(look), { fog } = look;
   scene.environment = env; scene.environmentIntensity = 1;
   scene.userData.post = { masts, fogColor: new THREE.Color(...fog.color), fogSun: new THREE.Color(...fog.sun), sunDir: new THREE.Vector3(...look.sun.dir).normalize(), fog: fog.density, haze: look.haze, exposure: look.exposure, focus: 10 };
@@ -28,7 +29,7 @@ export function createNightLight({ masts, scene, look }) {
   // te swiatla nie swieca (robi to lit.js), tylko rzucaja cien skoczka: od masztow z lewej i z prawej, od slonca jeden
   const shades = (masts.sun ? [-1] : [-1, 1]).map(() => {
     const l = new THREE.DirectionalLight(0xffffff, 1);
-    l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.012;
+    l.castShadow = true; l.shadow.mapSize.set(SHARP, SHARP); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.012;
     Object.assign(l.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 90 });
     object.add(l, l.target);
     return l;
@@ -56,14 +57,16 @@ export function createNightLight({ masts, scene, look }) {
   }
 
   const at = new THREE.Vector3(), eye = new THREE.Vector3();
+  const setQuality = (q) => { const n = q === 'ultra' ? SHARPER : SHARP; for (const { shadow } of shades) if (shadow.mapSize.x !== n) { shadow.mapSize.set(n, n); shadow.map?.dispose(); shadow.map = null; } };
+  setQuality(quality);
   return {
-    object,
+    object, setQuality,
     update(dt, { frame: f, camera }) {
       at.set(f.x, f.y + 0.75, 0); masts.follow(f);
       const toward = masts.toward(at), high = Math.max(0, f.height ?? 0);
       shades.forEach((l, i) => {
         l.target.position.copy(at); l.position.copy(at).addScaledVector(toward[i], 40);
-        l.shadow.radius = (masts.sun ? 1 : 1.6) + high * (masts.sun ? 0.35 : 0.9); // im wyzej skoczek, tym miekszy cien
+        l.shadow.radius = ((masts.sun ? 1 : 1.6) + high * (masts.sun ? 0.35 : 0.9)) * (l.shadow.mapSize.x / SHARP); // im wyzej skoczek, tym miekszy cien
       });
       scene.userData.post.focus = camera.getWorldPosition(eye).distanceTo(at);
     },

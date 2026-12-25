@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { read, recordKey } from '../src/game/store.js';
+import { load, read, recordKey, save } from '../src/game/store.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
 import { DEFAULT_WIND, WILD_PRESETS, WIND_PRESETS, cleanWind, windCode, windFromCode } from '../src/core/wind.js';
 
@@ -35,4 +35,8 @@ test('kod wiatru wraca do tych samych ustawien, a smieci odrzuca', () => {
   }
   for (const junk of ['', 'H1', 'H1_1_2', 'H1_a_b_c_0_0_0_0_0_0_0_0', 'cokolwiek', 'H1_1_2_3_0_0_0_0_0_0_0_0_9', 'H1___________']) assert.equal(windFromCode(junk), null, junk);
   assert.equal(windFromCode('H1_999_0_1_0_0_0_0_0_1_999_0').base, 4);
+});
+test('aplikacja na Maca podaje i odbiera zapis sama, bez pamieci przegladarki', () => {
+  const sent = []; globalThis.window = { __APLIKACJA: { zapis: '{"v":3,"name":"Adam","quality":"ultra"}' }, webkit: { messageHandlers: { zapis: { postMessage: (t) => sent.push(t) } } } };
+  try { const s = load(); assert.equal(s.name, 'Adam'); assert.equal(s.quality, 'ultra'); s.name = 'Ola'; save(s); assert.equal(read(sent[0]).name, 'Ola'); window.__APLIKACJA.zapis = null; assert.equal(load().name, 'Ty', 'pierwsze uruchomienie'); } finally { delete globalThis.window; }
 });

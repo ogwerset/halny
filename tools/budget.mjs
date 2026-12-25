@@ -3,7 +3,7 @@
 import { args, openGame } from './page.mjs';
 
 const o = args(), hill = o.hill ?? 'krucza-gran', levels = o.quality ? [o.quality] : ['low', 'medium', 'high'];
-const LIMIT = { low: { calls: 100, triangles: 4e5, js: 3 }, medium: { calls: 150, triangles: 9e5, js: 4 }, high: { calls: 200, triangles: 1.5e6, js: 4 } };
+const LIMIT = { low: { calls: 100, triangles: 4e5, js: 3 }, medium: { calls: 150, triangles: 9e5, js: 4 }, high: { calls: 200, triangles: 1.5e6, js: 4 }, ultra: { calls: 220, triangles: 2e6, js: 4 } };
 const landed = "j.phase==='outrun'||j.phase==='crash'";
 const STEPS = [['belka', null], ['rozbieg', "j.phase==='inrun'&&j.u<30"], ['lot', "j.phase==='flight'&&j.x>j.hill.n*0.4"], ['ladowanie', landed], ['odjazd', null]];
 const over = [];

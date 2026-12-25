@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RANGE, START, STEPS, createGovernor, createPace, ratioFor } from '../src/game/quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from '../src/game/quality.js';
 
 /** Komputer, ktory na milion pikseli potrzebuje cost ms, a obraz oddaje w rytmie monitora. */
 function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = () => true, choice = 'auto' } = {}) {
@@ -9,9 +9,9 @@ function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = 
   return { step: g.step, ms, changes };
 }
 
-test('mocny komputer dochodzi do najlepszego obrazu i tam zostaje', () => { const c = computer(2); assert.equal(c.step, STEPS.length - 1); assert.deepEqual(c.changes, [4, 5]); });
+test('mocny komputer dochodzi do najlepszego obrazu i tam zostaje', () => { const c = computer(2); assert.equal(c.step, RANGE.auto[1]); assert.deepEqual(c.changes, [4, 5]); });
 test('sredni komputer konczy na szczeblu, na ktorym trzyma 60 klatek, i nie skacze w kolko', () => {
-  const c = computer(6, { frames: 20000 }); assert.ok(c.ms < 17); assert.equal(c.step, STEPS.findLastIndex((s) => s.mpx * 6 + 1 < 1000 / 60)); assert.ok(c.changes.length <= 8, `${c.changes}`);
+  const c = computer(6, { frames: 20000 }); assert.ok(c.ms < 17); assert.equal(c.step, STEPS.findLastIndex((s, i) => i <= RANGE.auto[1] && s.mpx * 6 + 1 < 1000 / 60)); assert.ok(c.changes.length <= 8, `${c.changes}`);
 });
 test('slaby komputer schodzi, az zrobi sie plynnie', () => { const c = computer(12); assert.ok(c.ms < 17, `${c.ms}`); assert.equal(c.step, 1); });
 test('w locie ostrosc nie skacze, chyba ze jest naprawde zle', () => {
@@ -53,4 +53,9 @@ test('co dziesiata klatka zgubiona to juz szarpanie: obraz schodzi szczebel nize
 test('w locie nie zmienia sie wyglad, najwyzej liczba pikseli, a na belce ostrosc wraca', () => {
   const seen = [], g = createGovernor({ step: 3, apply: (n, squeeze) => seen.push([n, squeeze]) }); for (let i = 0; i < 400; i++) g.frame(40, false);
   assert.ok(seen.length >= 1 && seen.every(([n, q]) => n === 3 && q < 1 && q >= 0.5), JSON.stringify(seen)); seen.length = 0; for (let i = 0; i < 60; i++) g.frame(16.7, true); assert.deepEqual(seen, [[2, 1]]);
+});
+test('Ultra: w przegladarce tylko z wyboru, w aplikacji automat siega po nie sam, a slaba karta wraca do Wysokiej', () => {
+  assert.deepEqual(rangeOf('auto'), RANGE.auto); assert.equal(STEPS[RANGE.auto[1]].look, 'high'); assert.deepEqual(rangeOf('auto', true), [0, STEPS.length - 1]); assert.deepEqual(rangeOf('ultra', true), rangeOf('ultra')); assert.deepEqual(rangeOf('cos dawnego'), RANGE.auto);
+  const app = (cost) => { const [bottom, top] = rangeOf('auto', true), g = createGovernor({ step: START, bottom, top, apply() {} }); for (let i = 0; i < 20000; i++) g.frame(Math.ceil((STEPS[g.step].mpx * cost + 1) / 16.67) * 16.67, true); return STEPS[g.step].look; };
+  assert.equal(app(1.5), 'ultra'); assert.equal(app(7), 'high'); assert.ok(ratioFor(8, 1512, 982, 2) > 1.99, 'kazdy piksel Retiny');
 });

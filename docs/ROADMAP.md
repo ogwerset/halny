@@ -23,9 +23,9 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 4. Lodospad: tekstury skoczni od nowa (zrobione).
 5. Linie wiatru w powietrzu (zrobione, wyłącznik w Ustawieniach).
 6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek (zrobione).
-7. Twarz skoczka.
-8. Płynność na komputerze.
-9. Aplikacja na Maca (Xcode) z jakością Ultra.
+7. Twarz skoczka (zrobione).
+8. Płynność na komputerze (zrobione, rozstrzyga pomiar na Macu).
+9. Aplikacja na Maca (Xcode) z jakością Ultra (napisana, czeka na pierwsze zbudowanie na Macu).
 10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, czeka na odsłuch Adama).
 11. Kładzenie się na narty we wszystkich trybach (zrobione).
 

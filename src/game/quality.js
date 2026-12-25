@@ -8,15 +8,20 @@ export const STEPS = [
   { look: 'high', mpx: 1.6 },
   { look: 'high', mpx: 2.2 },
   { look: 'high', mpx: 3.1 },
+  { look: 'ultra', mpx: 2.4 },
+  { look: 'ultra', mpx: 4 },
+  { look: 'ultra', mpx: 6.5 },
 ];
 /** Wybor gracza -> najnizszy i najwyzszy szczebel. Wybor ustala wyglad, a liczbe pikseli i tak pilnuje automat, zeby gra nie zwalniala. */
-export const RANGE = { auto: [0, 5], low: [0, 0], medium: [1, 2], high: [3, 5] };
-export const CHOICES = [['auto', 'Automatyczna'], ['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka']];
+export const RANGE = { auto: [0, 5], low: [0, 0], medium: [1, 2], high: [3, 5], ultra: [6, 8] };
+/** Granice automatu. W aplikacji na Maca gra ma cala karte dla siebie, wiec sam siega po Ultra; w przegladarce Ultra wlacza gracz. */
+export const rangeOf = (choice, app = false) => (choice in RANGE && choice !== 'auto' ? RANGE[choice] : app ? [RANGE.auto[0], RANGE.ultra[1]] : RANGE.auto);
+export const CHOICES = [['auto', 'Automatyczna'], ['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka'], ['ultra', 'Ultra']];
 export const START = 3;
-const DENSEST = 1.5; // wiecej pikseli na punkt ekranu juz nie widac w ruchu
+const DENSEST = { ultra: 2 }, USUAL = 1.5; // wiecej pikseli na punkt ekranu juz nie widac w ruchu; Ultra rysuje kazdy piksel Retiny
 
 /** Ile pikseli na punkt ekranu przy tym szczeblu. squeeze: jaka czesc pikseli zostaje, gdy w locie trzeba ulzyc karcie. */
-export const ratioFor = (step, width, height, screen, squeeze = 1) => Math.min(screen, DENSEST, Math.sqrt((STEPS[step].mpx * 1e6) / Math.max(1, width * height))) * Math.sqrt(squeeze);
+export const ratioFor = (step, width, height, screen, squeeze = 1) => Math.min(screen, DENSEST[STEPS[step].look] ?? USUAL, Math.sqrt((STEPS[step].mpx * 1e6) / Math.max(1, width * height))) * Math.sqrt(squeeze);
 
 const SLOW = 18.4, AWFUL = 30, FULL = 1000 / 56; // ms: ponizej 54, 33 i ok. 60 klatek na sekunde
 const ROUGH = 0.08, LONG = 1.45; // rwie, gdy tyle klatek trwa o tyle dluzej niz zwykla: srednia jeszcze dobra, a ruch juz szarpie

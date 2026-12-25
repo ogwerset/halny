@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
-const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 } };
+const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 }, ultra: { samples: 4, blur: 26, haze: 1, ao: 1 } };
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 const DOWN = /* glsl */`
@@ -51,10 +51,39 @@ const BEAMS = (masts) => /* glsl */`
     gl_FragColor = vec4(beam * 1e-3, len);
   }`;
 
+/**
+ * Przyslonieta poswiata nieba (Ultra): pod banda, miedzy ludzmi, w faldach stroju i pod nartami robi sie ciemniej. Sama glebia obrazu, bez dodatkowej geometrii.
+ * Probki leza w kole o promieniu REACH m, obrocone w kwadratach 4 na 4 piksele, a nastepny przebieg te kwadraty usrednia. W alfie odleglosc.
+ */
+const AO = /* glsl */`
+  varying vec2 uv0; uniform sampler2D depth; uniform mat4 toView; uniform vec2 px; uniform float zoom;
+  const float REACH = .85, DEEP = 90.;
+  vec3 at(vec2 uv){ vec4 p = toView * vec4(vec3(uv, texture2D(depth, uv).x) * 2. - 1., 1.); return p.xyz / p.w; }
+  void main(){
+    vec3 p = at(uv0); float z = -p.z; if (z > DEEP) { gl_FragColor = vec4(1., 1., 1., z); return; }
+    vec3 l = p - at(uv0 - vec2(px.x, 0.)), r = at(uv0 + vec2(px.x, 0.)) - p, d = p - at(uv0 - vec2(0., px.y)), u = at(uv0 + vec2(0., px.y)) - p;
+    vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));
+    float wide = min(REACH * zoom / z, .16), far = min(REACH, wide * z / zoom); if (wide < px.y * 1.5) { gl_FragColor = vec4(1., 1., 1., z); return; }
+    vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float turn = (cell.x + 4. * mod(cell.y * 2. + floor(cell.x * .5), 4.)) / 16., occ = 0.;
+    for (int i = 0; i < 14; i++) {
+      float t = (float(i) + fract(turn * 7.)) / 14., a = float(i) * 2.39996 + turn * 6.28318;
+      vec3 v = at(uv0 + vec2(cos(a) * px.x / px.y, sin(a)) * sqrt(t) * wide) - p; float dd = dot(v, v);
+      occ += max(0., dot(v, N) - .012 - .0022 * z) / (dd + .012) * max(0., 1. - dd / (far * far));
+    }
+    float ao = clamp(1. - occ * .14 * far, 0., 1.); gl_FragColor = vec4(vec3(mix(ao, 1., smoothstep(DEEP * .55, DEEP, z))), z);
+  }`;
+const EVEN = /* glsl */`
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px;
+  void main(){
+    float z = texture2D(src, uv0).a, s = 0., n = 0.;
+    for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) { vec4 k = texture2D(src, uv0 + (vec2(x, y) - 1.5) * px); float w = max(0., 1. - 14. * abs(k.a - z) / z) + 1e-4; s += k.r * w; n += w; }
+    gl_FragColor = vec4(vec3(s / n), z);
+  }`;
+
 const FINAL = () => /* glsl */`
   varying vec2 uv0;
-  uniform sampler2D src, depth, soft, glow, beams;
-  uniform mat4 toWorld, before; uniform vec3 eye, fogColor, fogSun, sunDir; uniform vec2 size;
+  uniform sampler2D src, depth, soft, glow, beams, shade;
+  uniform mat4 toWorld, before; uniform vec3 eye, ahead, fogColor, fogSun, sunDir; uniform vec2 size;
   uniform float exposure, fog, haze, shutter, focus, defocus, seed;
   vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -71,9 +100,15 @@ const FINAL = () => /* glsl */`
     float d = texture2D(depth, uv0).x;
     vec3 p = worldAt(uv0, d), ray = p - eye; float len = length(ray); ray /= len;
     bool sky = d > .999999; if (sky) len = 900.;
-    float self = 1. - clamp(sharp.a, 0., 1.);
+    float self = 1. - clamp(sharp.a, 0., 1.), dim = 1.;
 
     vec3 c = sharp.rgb;
+    #if SHADED
+      // te same cztery sasiednie piksele malego obrazu, wazone odlegloscia; jasna lampa niczego nie traci
+      { vec2 half0 = size * .5, g0 = uv0 * half0 - .5, f0 = fract(g0), o0 = (floor(g0) + .5) / half0; float s0 = 0., n0 = 0.;
+        for (int i = 0; i < 4; i++) { vec2 o = vec2(i % 2, i / 2); vec4 k = texture2D(shade, o0 + o / half0); float w = (o.x > .5 ? f0.x : 1. - f0.x) * (o.y > .5 ? f0.y : 1. - f0.y) * (1e-3 + max(0., 1. - 12. * abs(k.a - len * dot(ray, ahead)) / len)) + 1e-5; s0 += k.r * w; n0 += w; }
+        dim = mix(s0 / n0, 1., smoothstep(2., 6., max(c.r, max(c.g, c.b)))); }
+    #endif
     float grain = noise(gl_FragCoord.xy + seed);
     #if BLUR > 0
       // tlo rozmyte ruchem kamery i glebia ostrosci; skoczek zostaje ostry
@@ -94,6 +129,7 @@ const FINAL = () => /* glsl */`
         c = mix(s / n, sharp.rgb, self);
       }
     #endif
+    c *= dim;
 
     // mgla: wygasza dal i swieci tam, gdzie wpadaja w nia lampy
     float thick = 1. - exp(-fog * len * .6);
@@ -157,12 +193,13 @@ export function createPost(renderer) {
   const down = shader(DOWN, { src: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const back = shader(BACK, { src: { value: null }, px: { value: new THREE.Vector2() } });
   const up = shader(UP, { src: { value: null }, wide: { value: null }, px: { value: new THREE.Vector2() }, mixIn: { value: 0.62 } });
+  const dark = shader(AO, { depth: { value: null }, toView: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, zoom: { value: 1 } }), even = shader(EVEN, { src: { value: null }, px: { value: new THREE.Vector2() } });
   const smooth = shader(SMOOTH, { src: { value: null }, px: { value: new THREE.Vector2() }, seed: { value: 0 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let name = 'high', main = null, behind = null, rays = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let name = 'high', main = null, behind = null, rays = null, dim = null, dimmed = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
-  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); plain?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = plain = null; downs = []; ups = []; }
+  function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); dim?.dispose(); dimmed?.dispose(); plain?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = dim = dimmed = plain = null; downs = []; ups = []; }
   function build(w, h) {
     free();
     main = target(w, h, { depthBuffer: true, samples: q.samples });
@@ -170,6 +207,7 @@ export function createPost(renderer) {
     plain = target(w, h, { type: THREE.UnsignedByteType });
     if (q.blur) behind = target(w >> 1, h >> 1);
     if (q.haze) rays = target(w >> 1, h >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    if (q.ao) { const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; dim = target(w >> 1, h >> 1, near); dimmed = target(w >> 1, h >> 1, near); }
     for (let i = 0; i < LEVELS; i++) { w = Math.max(2, i ? w >> 1 : Math.round(w / FIRST)); h = Math.max(2, i ? h >> 1 : Math.round(h / FIRST)); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
   }
   function draw(material, to) { quad.material = material; renderer.setRenderTarget(to); renderer.render(stage, flat); }
@@ -195,10 +233,10 @@ export function createPost(renderer) {
         final?.dispose(); light?.dispose(); shown = look;
         light = look.masts.count ? shader(BEAMS(look.masts), { ...look.masts.uniforms, depth: { value: null }, toWorld: { value: toWorld }, eye: { value: new THREE.Vector3() } }) : null;
         final = shader(FINAL(), {
-          beams: { value: null }, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
+          beams: { value: null }, shade: { value: null }, ahead: { value: new THREE.Vector3() }, src: { value: null }, depth: { value: null }, soft: { value: null }, glow: { value: null }, toWorld: { value: toWorld }, before: { value: before },
           eye: { value: new THREE.Vector3() }, fogColor: { value: look.fogColor }, fogSun: { value: look.fogSun }, sunDir: { value: look.sunDir }, size: { value: size }, exposure: { value: 1 }, fog: { value: 0 }, haze: { value: 0 },
           shutter: { value: 0.5 }, focus: { value: 10 }, defocus: { value: 0 }, seed: { value: 0 },
-        }, { BLUR: q.blur, HAZE: light ? q.haze : 0 });
+        }, { BLUR: q.blur, HAZE: light ? q.haze : 0, SHADED: q.ao ? 1 : 0 });
       }
       renderer.render(scene, camera);
       if (behind) { back.uniforms.src.value = main.texture; back.uniforms.px.value.set(1 / size.x, 1 / size.y); draw(back, behind); }
@@ -211,12 +249,16 @@ export function createPost(renderer) {
       u.src.value = main.texture; u.depth.value = main.depthTexture; u.glow.value = from; u.soft.value = behind?.texture ?? null;
       camera.getWorldPosition(u.eye.value);
       if (rays && light) { light.uniforms.eye.value.copy(u.eye.value); light.uniforms.depth.value = main.depthTexture; draw(light, rays); u.beams.value = rays.texture; }
+      if (dim) {
+        dark.uniforms.depth.value = main.depthTexture; dark.uniforms.toView.value.copy(camera.projectionMatrixInverse); dark.uniforms.px.value.set(1 / dim.width, 1 / dim.height); dark.uniforms.zoom.value = camera.projectionMatrix.elements[5] / 2;
+        draw(dark, dim); even.uniforms.src.value = dim.texture; even.uniforms.px.value.set(1 / dim.width, 1 / dim.height); draw(even, dimmed); u.shade.value = dimmed.texture; camera.getWorldDirection(u.ahead.value);
+      }
       u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
       // Ostrosc trzyma skoczek. Krazek rozproszenia jak w prawdziwym obiektywie: srednica zrenicy podzielona przez wysokosc kadru przy skoczku, wiec teleobiektyw rozogniskowuje tlo, a szeroki kat prawie wcale
       const { focus = 10, lens = 0 } = camera.userData; u.focus.value = focus; u.defocus.value = ((lens / 4) * size.y) / (Math.tan((camera.fov * Math.PI) / 360) * focus);
       draw(final, plain);
       smooth.uniforms.src.value = plain.texture; smooth.uniforms.px.value.set(1 / size.x, 1 / size.y); smooth.uniforms.seed.value = seed; draw(smooth, null);
     },
-    dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); smooth.dispose(); },
+    dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); smooth.dispose(); dark.dispose(); even.dispose(); },
   };
 }

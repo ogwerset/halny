@@ -261,14 +261,16 @@ Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flag�
 createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene, camera), resize(w, h), render(scene, camera, dt), info() }
 ```
 
-`setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli. Wygląd `q` to `low`, `medium` albo `high`. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
+`setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli. Wygląd `q` to `low`, `medium`, `high` albo `ultra`. Ultra w przeglądarce włącza gracz, w aplikacji na Maca (`window.__APLIKACJA`) automat zaczyna od niego sam. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
 
-| Budżet na klatkę | low | medium | high |
-|---|---|---|---|
-| Wywołania rysowania | 100 | 150 | 200 |
-| Trójkąty z cieniami | 400 tys. | 900 tys. | 1,5 mln |
-| Praca JS | 3 ms | 4 ms | 4 ms |
-| Skala rozdzielczości | 0,75 | 1 | do 1,5 |
+| Budżet na klatkę | low | medium | high | ultra |
+|---|---|---|---|---|
+| Wywołania rysowania | 100 | 150 | 200 | 220 |
+| Trójkąty z cieniami | 400 tys. | 900 tys. | 1,5 mln | 2 mln |
+| Praca JS | 3 ms | 4 ms | 4 ms | 4 ms |
+| Skala rozdzielczości | 0,75 | 1 | do 1,5 | do 2 |
+
+`ultra` dokłada: cienie kontaktowe z głębi obrazu (przebiegi `AO` i `EVEN` w `post.js`), dwa razy ostrzejszy cień skoczka, grudki śniegu z bliska, tekstury śniegu ostre pod płaskim kątem i dwa razy więcej próbek rozmycia.
 
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
@@ -277,6 +279,10 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
 - Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
 - Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
+
+## Aplikacja na Maca
+
+`mac/` to projekt Xcode z tą samą grą w `WKWebView`. Styk ma dwa miejsca, oba w `store.js`: aplikacja wstawia przed startem `window.__APLIKACJA = { zapis }`, a gra odsyła zapis przez `webkit.messageHandlers.zapis`. Nowy rodzaj pliku w `public/assets/` trzeba dopisać do `Pliki.swift` (pilnuje tego `mac.test.js`). Budowanie: [mac/README.md](../mac/README.md).
 
 ## Uchwyt do testów
 
