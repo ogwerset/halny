@@ -5,9 +5,12 @@ import { modeOf, recordKey } from '../store.js';
 import { NAPIS } from './znak.js';
 import { CONTROL, PHYSICS } from './opcje.js';
 import { RIVALS } from './rivals.js';
-import { ruinTag, windTag } from './ruin-menu.js';
+import { ruinTag } from './ruin-menu.js';
+import { windName } from '../../core/wind.js';
 
 
+/** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila, zawsze na tej samej pomaranczowej etykiecie. */
+const windTag = ({ wind }) => (wind.on ? `<span class="wlasny">${windName(wind)}</span>` : 'wyłączony');
 let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
 const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
 
@@ -41,7 +44,7 @@ export const showMenu = (screen, save, hill, on) => {
   const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
   screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>`}
     <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni', save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Pięć konkursów, jedna klasyfikacja')}${save.cup ? item('fresh', 'Puchar od nowa', '', 'Kasuje punkty i zaczyna od pierwszej skoczni') : ''}
-      <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Ustaw wiatr na każdym kawałku skoczni')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury, pęknięte narty, bandy, drzewa. Osobno ultra mocny wiatr')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
+      <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Kierunek, siła aż do ultra, kominy i dociski')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury w śniegu, pęknięte narty, bandy, drzewa')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
     <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
   { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: sure(go('fresh')), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => clearTimeout(timer),
   { ArrowLeft: side(-1), ArrowRight: side(1) });

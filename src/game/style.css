@@ -2,7 +2,7 @@
    granat to pas z trescia, blekit to drugi wiersz pasa albo pole zaznaczone, biel to tabliczka z tytulem albo wlaczona opcja,
    czerwien to napis na bialej tabliczce, a zolta lampka stoi zawsze w tym jednym miejscu, w ktore trafi Enter.
    Pasy wychodza od krawedzi ekranu i maja zaokraglony tylko rog od strony obrazu, u gory biegnie cienka jasna kreska, pod literami lezy twardy cien. */
-:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a;
+:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a; --wlasny:linear-gradient(180deg,#ffb632,#f28a00); --wlasny-tusz:#171006; /* wlasny wiatr: jedna pomaranczowa etykieta w menu, edytorze, na zegarach i w tabelach */
   font-family:'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; font-weight:650; letter-spacing:.014em; font-variant-numeric:tabular-nums; }
 :root {
   --granat:linear-gradient(90deg,rgba(36,28,160,.9),rgba(21,15,130,.9) 45%,rgba(40,33,166,.86)); --granat-p:linear-gradient(90deg,rgba(23,16,136,.95),rgba(30,23,150,.95));
@@ -24,8 +24,8 @@ h1,h2,h3,p { margin:0; } h1,h2,h3 { line-height:1.1; font-weight:750; font-size:
 
 /* czesci oprawy */
 .spon { display:flex; width:max-content; align-items:center; background:var(--biel); color:var(--czerwony); text-shadow:none; font-weight:800; line-height:1; } .halny { display:block; height:.86em; fill:var(--czerwony); }
-/* wlasny wiatr: zolto-czarna etykieta, wszedzie ta sama, bo te skoki maja osobne rekordy */
-.wlasny { background:linear-gradient(180deg,#ffec3a,#f4cd05); color:#14120a; text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,#14120a 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas .wlasny { padding:.1em .5em .16em; border-radius:.16em; }
+/* wlasny wiatr: pomaranczowo-czarna etykieta, wszedzie ta sama, bo te skoki maja osobne rekordy */
+.wlasny { background:var(--wlasny); color:var(--wlasny-tusz); text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,var(--wlasny-tusz) 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas .wlasny { padding:.1em .5em .16em; border-radius:.16em; }
 .lampa { display:inline-block; width:.72em; height:.72em; border-radius:50%; flex:none; background:var(--lampa); box-shadow:.05em .08em .1em rgba(8,8,66,.6); }
 .flaga { display:block; width:1.5em; height:1em; flex:none; }
 

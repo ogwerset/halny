@@ -54,8 +54,8 @@ export function windProfile(profile, k) {
   return profile[i] + (profile[i + 1] - profile[i]) * e;
 }
 // --- kominy i huragan: czesc edytora, w ktorej wieje mocniej niz na prawdziwej skoczni ---
-export const WILD_LIMITS = { along: 40, up: 30, spots: 5, power: 30, width: [6, 80], reach: [20, 250] };
-/** along: dodatkowo wzdluz stoku, up: pion wszedzie, spots: kominy (power > 0) i dociski (power < 0). at: ulamek drogi do HS. */
+export const WILD_LIMITS = { along: 40, up: 30, side: 25, spots: 5, power: 30, width: [6, 80], reach: [20, 250] };
+/** along: dodatkowo wzdluz stoku, up: pion wszedzie, side: na boki (tylko gdy wieje, + w prawo od skoczka), spots: kominy (power > 0) i dociski (power < 0). at: ulamek drogi do HS. */
 export const DEFAULT_WILD = { on: false, along: 0, up: 0, spots: [] };
 export const WILD_PRESETS = {
   'Wystrzał z progu': { along: 0, up: 0, spots: [{ at: 0.16, width: 30, power: 30, reach: 200 }] },
@@ -81,11 +81,16 @@ export const MAD_PRESETS = {
 export const wildWind = (name) => ({ base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0], wild: { ...(WILD_PRESETS[name] ?? { ...MAD_PRESETS[name], mad: true }), on: true } });
 export const WIND_LIMITS = { base: [-4, 4], gust: [0, 3], tempo: [0.2, 3], point: [-3, 3] };
 const num = (v, lo, hi, def) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
+/** Trzy sily wlasnego wiatru: [id, nazwa, do ilu m/s wieje wzdluz stoku]. */
+export const STRENGTHS = [['zwykly', 'Zwykły', WIND_LIMITS.base[1]], ['mocny', 'Mocny', WILD_LIMITS.along], ['ultra', 'Ultra', MAD_LIMITS.along]];
+export const strengthOf = (wind) => (!wind.wild?.on ? 'zwykly' : wind.wild.mad ? 'ultra' : 'mocny');
+/** Gotowe wiatry tej sily: [nazwa, ustawienia]. */
+export const readyWinds = (strength) => (strength === 'zwykly' ? Object.keys(WIND_PRESETS).map((n) => [n, { ...WIND_PRESETS[n], wild: { ...DEFAULT_WILD } }]) : Object.keys(strength === 'ultra' ? MAD_PRESETS : WILD_PRESETS).map((n) => [n, wildWind(n)]));
 /** Doprowadza zapis albo wklejony kod do bezpiecznych wartosci. */
 export function cleanWild(w = {}) {
-  const mad = !!w.mad, L = mad ? MAD_LIMITS : WILD_LIMITS;
+  const mad = !!w.mad, L = mad ? MAD_LIMITS : WILD_LIMITS, side = num(w.side, -L.side, L.side, 0);
   return {
-    on: !!w.on, ...(mad && { mad, side: num(w.side, -L.side, L.side, 0) }), along: num(w.along, -L.along, L.along, 0), up: num(w.up, -L.up, L.up, 0),
+    on: !!w.on, ...(mad && { mad }), ...((mad || side !== 0) && { side }), along: num(w.along, -L.along, L.along, 0), up: num(w.up, -L.up, L.up, 0),
     spots: (Array.isArray(w.spots) ? w.spots : []).slice(0, L.spots).map((s) => ({
       at: num(s?.at, 0, 1.3, 0.5), width: num(s?.width, ...L.width, 20), power: num(s?.power, -L.power, L.power, 15), reach: num(s?.reach, ...L.reach, 100),
     })),
@@ -99,19 +104,31 @@ export function cleanWind(w) {
     profile: D.profile.map((d, i) => num(c.profile?.[i], ...L.point, d)), wild: cleanWild(c.wild ?? {}),
   };
 }
+/** Wiatr wzdluz stoku jako jedna liczba: przy kominach i huraganie zwykla sila (base) przechodzi do along, wiec nie ma dwoch suwakow od tego samego. */
+export function joined(wind) {
+  const w = cleanWind(wind); if (!w.wild.on || !w.base) return w;
+  return { ...w, base: 0, wild: cleanWild({ ...w.wild, along: w.wild.along + w.base }) };
+}
 /** Krotki kod do wyslania: same liczby, bez niczego o graczu. */
 export function windCode(wind) {
   const w = cleanWind(wind), r = (v) => Math.round(v * 100) / 100;
-  const list = [w.base, w.gust, w.tempo, ...w.profile, w.wild.on ? 1 : 0, w.wild.along, w.wild.up, ...(w.wild.mad ? [w.wild.side] : []), ...w.wild.spots.flatMap((s) => [s.at, s.width, s.power, s.reach])];
-  return `${w.wild.mad ? 'H2' : 'H1'}_${list.map(r).join('_')}`; // H2: ponad skale, z jedna liczba wiecej (wiatr z boku)
+  const list = [w.base, w.gust, w.tempo, ...w.profile, w.wild.on ? 1 : 0, w.wild.along, w.wild.up, ...('side' in w.wild ? [w.wild.side] : []), ...w.wild.spots.flatMap((s) => [s.at, s.width, s.power, s.reach])];
+  return `${w.wild.mad ? 'H2' : 'side' in w.wild ? 'H3' : 'H1'}_${list.map(r).join('_')}`; // H2 (ponad skale) i H3 (zwykla skala) maja jedna liczbe wiecej: wiatr z boku
+}
+/** Ten sam wiatr daje ten sam napis, chocby byl zapisany inaczej: przy zwyklej sile kominy i huragan sie nie licza. */
+export const windPrint = (wind) => { const w = joined(wind); return windCode(w.wild.on ? w : { ...w, wild: DEFAULT_WILD }); };
+/** Nazwa wlasnego wiatru do etykiety: gotowy zestaw albo sama sila. */
+export function windName(wind) {
+  const now = windPrint(wind), strength = strengthOf(wind);
+  return readyWinds(strength).find(([, w]) => windPrint(w) === now)?.[0] ?? STRENGTHS.find(([id]) => id === strength)[1];
 }
 /** Ustawienia z kodu albo null, gdy to nie jest kod wiatru. */
 export function windFromCode(code) {
-  const [tag, ...rest] = String(code).trim().split('_'), n = rest.map(Number), mad = tag === 'H2', first = mad ? 12 : 11;
-  if ((tag !== 'H1' && !mad) || n.length < first || (n.length - first) % 4 || rest.some((v) => v === '') || n.some((v) => !Number.isFinite(v))) return null;
+  const [tag, ...rest] = String(code).trim().split('_'), n = rest.map(Number), mad = tag === 'H2', aside = mad || tag === 'H3', first = aside ? 12 : 11;
+  if ((tag !== 'H1' && !aside) || n.length < first || (n.length - first) % 4 || rest.some((v) => v === '') || n.some((v) => !Number.isFinite(v))) return null;
   const spots = [];
   for (let i = first; i < n.length; i += 4) spots.push({ at: n[i], width: n[i + 1], power: n[i + 2], reach: n[i + 3] });
-  return cleanWind({ base: n[0], gust: n[1], tempo: n[2], profile: n.slice(3, 8), wild: { on: n[8] === 1, along: n[9], up: n[10], spots, ...(mad && { mad, side: n[11] }) } });
+  return cleanWind({ base: n[0], gust: n[1], tempo: n[2], profile: n.slice(3, 8), wild: { on: n[8] === 1, along: n[9], up: n[10], spots, ...(mad && { mad }), ...(aside && { side: n[11] }) } });
 }
 const fade = (v, from, to) => { const t = Math.max(0, Math.min(1, (to - v) / (to - from))); return t * t * (3 - 2 * t); };
 
@@ -129,11 +146,11 @@ export function createCustomWind(hill, cfg, seed) {
   const eddies = createEddies(rng, cfg.gust);
   if (!cfg.wild?.on) return { custom: true, mean: usual, ...eddies, at: (t, x = 0) => usualAt(t, x) };
 
-  const wild = cleanWild(cfg.wild), { mad } = wild, ceiling = mad ? 160 + hill.HS * 0.6 : 80 + hill.HS * 0.4;
+  const wild = cleanWild(cfg.wild), { mad } = wild, tilt = !!(mad || wild.side), ceiling = mad ? 160 + hill.HS * 0.6 : 80 + hill.HS * 0.4;
   const spots = wild.spots.map((s) => ({ ...s, x: s.at * end }));
   return {
-    custom: true, wild: true, ...(mad && { mad }),
-    side: mad ? (t, x = 0, h = 0) => eddies.side(t, x) + wild.side * (0.78 + 0.22 * Math.sin(1.9 * t + x * 0.021 + waves[0].phase)) * fade(h, ceiling * 0.5, ceiling) : eddies.side,
+    custom: true, wild: true, ...(mad && { mad }), ...(tilt && { tilt }), // tilt: wiatr z boku jest dosc mocny, zeby przechylic takze skoczka bez steru na boki
+    side: tilt ? (t, x = 0, h = 0) => eddies.side(t, x) + wild.side * (0.78 + 0.22 * Math.sin(1.9 * t + x * 0.021 + waves[0].phase)) * fade(h, ceiling * 0.5, ceiling) : eddies.side,
     mean: usual + wild.along,
     gateMean: usual, // jury ustawia belke tak, jakby kominow i huraganu nie bylo
     at: (t, x = 0, h = 0) => usualAt(t, x) + wild.along * (0.25 + 0.75 * fade(h, ceiling * 0.5, ceiling)),
