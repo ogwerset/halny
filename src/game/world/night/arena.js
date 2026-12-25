@@ -17,7 +17,9 @@ const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny na
 const NAMES = ['HALNY', 'REGLE', 'WIERCH', 'GRAŃ', 'HALNY', null, 'REGLE', 'WIERCH']; // null: nazwa skoczni
 
 /** Nadruk band: marki na zmiane w barwach skoczni, a na malej skoczni miedzy nimi zwykle deski. */
-const print = (place, { inks, planks }) => canvasTexture(4096, 80, (g, w, h) => {
+const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory obrazu, pod nim material na scianie trybun
+const print = (place, { inks, planks }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
+  const h = ROW;
   const n = NAMES.length, q = w / n;
   NAMES.forEach((brand, i) => {
     const [back, ink] = inks[i % inks.length], bare = planks && i % 2;
@@ -28,6 +30,12 @@ const print = (place, { inks, planks }) => canvasTexture(4096, 80, (g, w, h) => 
   });
   // brud i sol od dolu
   const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.55, 'rgba(200,205,210,0)'); k.addColorStop(1, 'rgba(210,214,220,.55)'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  // material: granat z drobnym, powtarzanym nadrukiem, zszyty z pasow po 3 m, lekko sfalowany i zabrudzony od dolu
+  g.save(); g.translate(0, ROW); g.beginPath(); g.rect(0, 0, w, DRAPE); g.clip(); g.fillStyle = '#1b2f57'; g.fillRect(0, 0, w, DRAPE);
+  for (let i = 0; i < 32; i++) for (const r of [0, 1]) { const x = (i + (r ? 0.5 : 0)) * 128 + 64, y = r ? 112 : 46; if ((i + r) % 2) logo(g, x, y, 92, 'rgba(236,240,246,.82)'); else text(g, r ? place : 'WIERCH', x, y, 21, 'rgba(236,240,246,.72)', { most: 104, track: 1 }); }
+  for (let x = 0; x < w; x += 32) { const f = g.createLinearGradient(x, 0, x + 32, 0), a = 0.05 + 0.1 * Math.abs(Math.sin(x * 12.9898)); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(0.45, `rgba(255,255,255,${a * 0.55})`); f.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(x, 0, 32, DRAPE); }
+  g.fillStyle = 'rgba(0,0,0,.5)'; for (let x = 0; x < w; x += 256) g.fillRect(x, 0, 2, DRAPE);
+  const low = g.createLinearGradient(0, 0, 0, DRAPE); low.addColorStop(0, 'rgba(0,0,0,.28)'); low.addColorStop(0.16, 'rgba(0,0,0,0)'); low.addColorStop(0.72, 'rgba(205,212,222,0)'); low.addColorStop(1, 'rgba(205,212,222,.42)'); g.fillStyle = low; g.fillRect(0, 0, w, DRAPE); g.restore();
 }, { wrapS: THREE.RepeatWrapping, written: true });
 
 /** Wszystkie tablice na jednym obrazie, jedna pod druga. */
@@ -50,12 +58,18 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
       inner.push([x, y - 0.12, z, up(x), z]); outer.push([x, Math.min(y, on(x, out)) - 0.3, out, up(x), out]); cap.push([x, up(x) + 0.03, z - s * 0.03, up(x) + 0.03, out + s * 0.03]);
       if (x > hill.n * 0.5 && x < hill.flatX + 30) mesh.push([x, up(x), out, up(x) + 1.5, out + s * 0.1]);
     }
-    for (const [rows, flip] of [[inner, s > 0], [outer, s < 0]]) { const m = band(rows, board, flip), uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / PRINT); boards.push(m); }
+    for (const [rows, flip] of [[inner, s > 0], [outer, s < 0]]) { const m = band(rows, board, flip), uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / PRINT, 1 - BOARD + uv.getY(i) * BOARD); boards.push(m); }
     poles.ink('#eef2f6').put(band(cap, paint)).ink(STEEL);
     const fence = band(mesh, net), uv = fence.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.2, uv.getY(i) * 3.3); nets.push(fence);
     for (let x = 4; x <= hill.endX; x += 4.5) { const z = s * (ground.slopeHalfWidth(hill, x) + 0.17), y = on(x, z), tall = x > hill.n * 0.5 && x < hill.flatX + 30; poles.tube([x, y - 0.3, z], [x, up(x) + (tall ? 1.55 : 0.02), z], 0.03, 6); if (!tall) continue; poles.tube([x, y, z + s * 1.1], [x, up(x) + 0.4, z], 0.022, 5); }
   }
 
+  // sciana trybun od strony wybiegu: material z nadrukiem, z przodu 6 cm przed blacha
+  for (const st of anchors.stands) {
+    const s = Math.sign(st.z), wide = st.length + 1.2, tall = STAND.base + 0.9, m = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), board), uv = m.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * wide) / PRINT, 0.004 + uv.getY(i) * (1 - BOARD - 0.008));
+    m.position.set(st.x, st.y + tall / 2, st.z + s * 0.32); if (s > 0) m.rotation.y = Math.PI; m.updateMatrix(); boards.push(m);
+  }
   object.add(fuse(boards), fuse(nets));
 
   // --- tablice odleglosci ---

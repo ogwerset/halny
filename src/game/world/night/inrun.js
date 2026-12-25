@@ -4,7 +4,7 @@ import { disposeTree } from '../kit.js';
 import { createGlass } from './glass.js';
 import { createStartBar } from '../start-bar.js';
 import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse } from './build.js';
-import { lit, UNDER, UNDER_HEAD } from './lit.js';
+import { lit, UNDER, UNDER_HEAD, UNDER_TURN } from './lit.js';
 import { logo, text } from '../../pismo.js';
 import { NOISE } from './snow.js';
 import { createSemaphore } from './semaphore.js';
@@ -52,7 +52,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   // snieg na rozbiegu: ubity, przy sciankach nawiany, miedzy torami grzbiet
   // odrobine chlodniejszy niz na zeskoku, bo cieple lampy rozbiegu robily z niego beton
   const snow = lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.93, 0.965, 1.03), roughness: 0.78, side: THREE.DoubleSide }), masts, {
-    uniforms: { tRun: relief(assets, 'slady', [4, 4], 16, jobs), tGrain: later(assets.loadTexture('snieg/gladki-normal.webp', { srgb: false, repeat: 1 }), [128, 128, 255], jobs), uUnder: UNDER }, soft: true,
+    uniforms: { tRun: relief(assets, 'slady', [4, 4], 16, jobs), tGrain: later(assets.loadTexture('snieg/gladki-normal.webp', { srgb: false, repeat: 1 }), [128, 128, 255], jobs), uUnder: UNDER, uUnderTurn: UNDER_TURN }, soft: true,
     head: `uniform sampler2D tRun, tGrain;\n${UNDER_HEAD}`,
     color: `vec2 ip = vWorld.xz; vec4 run = texture2D(tRun, ip / vec2(9., 4.)); vec2 fine = texture2D(tGrain, ip / 1.7).xy * 2. - 1.;
       vec2 is = (run.xy - .5) * .6 + fine * .16;
@@ -65,7 +65,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   object.add(fuse([extrude(line, mound, snow), extrude(line, [...mound].reverse().map(([z, y]) => [-z, y]), snow), extrude(line, [[-a + h, top - 0.006], [-a + h + 0.02, top], [a - h - 0.02, top], [a - h, top - 0.006]], snow)]));
   // rowki: szaroniebieski lod z polyskiem, dno ponizej sniegu; szron w cetkach i podluzne rysy od nart
   const ice = lit(new THREE.MeshStandardMaterial({ color: run.wall === 'ice' ? new THREE.Color(0.42, 0.62, 0.74) : new THREE.Color(0.36, 0.5, 0.62), roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
-    uniforms: { uUnder: UNDER }, head: `${NOISE}\n${UNDER_HEAD}`, color: 'float rime = smoothstep(.52, .95, noise(vec2(vWorld.x * 3.1, vWorld.z * 22.))) * .55 + .3 * noise(vec2(vWorld.x * .6, vWorld.z * 150.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, .98), rime * .6) * under(vWorld);', rough: 'roughnessFactor = .1 + .35 * rime;', glow: glowAt(LED.up.toFixed(2)), soft: true,
+    uniforms: { uUnder: UNDER, uUnderTurn: UNDER_TURN }, head: `${NOISE}\n${UNDER_HEAD}`, color: 'float rime = smoothstep(.52, .95, noise(vec2(vWorld.x * 3.1, vWorld.z * 22.))) * .55 + .3 * noise(vec2(vWorld.x * .6, vWorld.z * 150.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, .98), rime * .6) * under(vWorld);', rough: 'roughnessFactor = .1 + .35 * rime;', glow: glowAt(LED.up.toFixed(2)), soft: true,
   });
   const groove = (z) => extrude(line, [[z - h, top - 0.006], [z - h + 0.012, 0.002], [z + h - 0.012, 0.002], [z + h, top - 0.006]], ice);
   const ices = batch().put(groove(-a), groove(a));

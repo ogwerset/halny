@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later, relief } from './build.js';
-import { lit, UNDER, UNDER_HEAD } from './lit.js';
+import { lit, UNDER, UNDER_HEAD, UNDER_TURN } from './lit.js';
 import { siteOf } from '../../sites.js';
 
 const OUTSIDE = [0.35, 0.8, 1.4, 2.2, 3.4, 5, 7, 9.5, 12.5, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98, 118, 142, 170];
@@ -134,7 +134,7 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
-      ...shade.uniforms, uUnder: UNDER, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
+      ...shade.uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat,
     },
     head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,

@@ -44,12 +44,23 @@ export function moodOf(f, hill) {
   const far = (f.distance - hill.K) / (hill.HS - hill.K);
   return far > 0.75 ? 'oburacz' : far > 0.1 ? 'piesc' : far > -0.9 ? 'macha' : far > -2.4 ? 'opuszcza' : 'kask';
 }
+const WAIT = 17; // s, po tylu powtarza sie czekanie na note
+/** Czeka na note: przenosi ciezar z nogi na noge, bierze sie pod boki, macha do trybun, poprawia gogle. t: s od konca reakcji. */
+function rest(t, calm, out) {
+  if (calm <= 0) return;
+  const k = t % WAIT, lean = Math.sin(wave(t, 0.085) * 2.2), hips = Math.max(window(k, 0.5, 4.2, 0.6), window(k, 12.2, 16.4, 0.6)), greet = window(k, 5, 7.6, 0.5), fix = window(k, 9.2, 11.2, 0.4);
+  out.side += calm * 0.042 * lean; out.roll -= calm * 2.6 * lean; out.twist += calm * 3 * wave(t, 0.06, 1);
+  out.waistL = calm * window(k, 0.62, 4.1, 0.6) + calm * window(k, 12.35, 16.3, 0.6); out.waistR = calm * hips; out.eyesR = calm * fix; out.fidget += calm * fix * wave(k, 1.8) * 0.006; out.head -= calm * fix * 8;
+  const up = calm * greet; if (up <= 0) return;
+  for (const key of ['arm', 'fore', 'out', 'flare']) out[`${key}R`] += (JOY.macha[`${key}R`] - out[`${key}R`]) * up;
+  out.flareR += wave(k, 1.3) * 10 * up; out.foreR += wave(k, 1.3, 0.6) * 15 * up; out.yaw -= 50 * up; out.head += 4 * up; out.open = Math.max(out.open, up);
+}
 const FROM = 0.25, TO = 3.9, UP = ['arm', 'fore', 'out', 'flare'].flatMap((n) => [`${n}L`, `${n}R`]).concat('torso', 'bend', 'head', 'yaw');
 /** t: s, odkad przejechal linie upadku. Najpierw reakcja, potem stoi, oddycha i patrzy na tablice wynikow. */
 export function cheer(t, f, hill, out) {
-  const after = smooth((t - TO) / 0.9), calm = after * smooth((3 - f.speed) / 3), breath = wave(t, 0.42);
+  const after = smooth((t - TO) / 0.9), calm = after * smooth((3 - f.speed) / 3), tired = 1 + 1.4 * Math.exp(-Math.max(0, t - TO) / 9), breath = wave(t, 0.42) * tired;
   out.yaw += after * (34 + 5 * wave(t, 0.09)); out.head += after * 9;
-  out.torso += calm * breath * 1.8; out.bend += calm * breath * 1.6; out.outL += calm * breath * 1.5; out.outR += calm * breath * 1.5; out.side += calm * 0.018 * wave(t, 0.12);
+  out.torso += calm * breath * 1.8; out.bend += calm * breath * 1.6; out.outL += calm * breath * 1.5; out.outR += calm * breath * 1.5; rest(t - TO, calm, out);
   const k = smooth((t - FROM) / 0.45) * (1 - smooth((t - TO) / 0.7)); if (k <= 0) return out;
   const name = moodOf(f, hill), to = JOY[name], beat = wave(t, 1.6);
   for (const key of UP) out[key] += (to[key] - out[key]) * k;

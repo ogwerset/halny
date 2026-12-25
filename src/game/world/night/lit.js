@@ -35,10 +35,10 @@ export const FRONT = { value: new THREE.Vector4() };
 export const inFront = (p) => `(uFront.w > 0. && ${p}.z * sign(uFront.y) > 2.2 && ${p}.z / uFront.y < 1.04 && abs(${p}.x - mix(uFront.z, uFront.x, ${p}.z / uFront.y)) < uFront.w)`;
 
 /** Cien tuz pod skoczkiem: tam, gdzie cialo i narty zaslaniaja niebo i lampy rozbiegu. x, y, kat stoku, sila (0: leci wysoko). */
-export const UNDER = { value: new THREE.Vector4() };
-export const UNDER_HEAD = `uniform vec4 uUnder;
+export const UNDER = { value: new THREE.Vector4() }, UNDER_TURN = { value: 0 }; // UNDER_TURN: skret nart w poprzek jazdy (rad)
+export const UNDER_HEAD = `uniform vec4 uUnder; uniform float uUnderTurn;
   float under(vec3 p) { if (uUnder.w < .01) return 1.;
-    vec2 d = p.xy - uUnder.xy; float s = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), z = abs(p.z);
+    vec2 d = p.xy - uUnder.xy; float s0 = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), c = cos(uUnderTurn), t = sin(uUnderTurn), s = s0 * c + p.z * t, z = abs(p.z * c - s0 * t);
     float body = exp(-(s * s) / .5 - z * z / .55), ski = smoothstep(1.7, 1.2, abs(s - .35)) * exp(-pow((z - .17) / .085, 2.));
     return 1. - uUnder.w * min(.8, .68 * body + .4 * ski); }\n`;
 
