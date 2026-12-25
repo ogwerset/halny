@@ -25,14 +25,15 @@ const FRAGMENT = /* glsl */`
   }`;
 
 /** count: najwiecej punktow. -> { object, at, kind, flush(ile) } */
-export function createPoints({ count, color, puff = false, most = 180 }) {
+/** sharp: drobinki lecace razem ze skoczkiem; smuga kamery ich nie rozciaga, tak jak jego. */
+export function createPoints({ count, color, puff = false, most = 180, sharp = false }) {
   const geometry = new THREE.BufferGeometry(), at = new Float32Array(count * 3), kind = new Float32Array(count * 3);
   const position = new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage), kinds = new THREE.BufferAttribute(kind, 3).setUsage(THREE.DynamicDrawUsage), size = new THREE.Vector2();
   geometry.setAttribute('position', position); geometry.setAttribute('kind', kinds); geometry.setDrawRange(0, 0);
   const uniforms = { uColor: { value: new THREE.Vector3(...color) }, uTall: { value: 1 }, uMost: { value: most } };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, defines: puff ? { PUFF: 1 } : {}, transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: sharp ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor,
   });
   const object = new THREE.Points(geometry, material); object.frustumCulled = false; object.renderOrder = 6; object.visible = false;
   object.onBeforeRender = (renderer) => { uniforms.uTall.value = (renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(size)).height; };

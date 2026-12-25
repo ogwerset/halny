@@ -1,7 +1,7 @@
-// Pyl sniezny: obloczki, ktore rosna i rzedna, oraz grudki lecace po luku. Zrodla sa w index.js.
+// Pyl sniezny: obloczki, ktore rosna i rzedna, grudki lecace po luku i drobne krysztaly, z ktorych sklada sie chmura po upadku. Zrodla sa w index.js.
 import { createPoints } from './points.js';
 
-const MOST = { puffs: 900, chunks: 1400 }, G = 9.81;
+const MOST = { puffs: 900, chunks: 1400, grains: 9000 }, G = 9.81;
 
 /** Stala pula: nowy punkt zajmuje miejsce najstarszego. drag: opor powietrza 1/s, fall: jaka czesc grawitacji czuje. */
 function pool(cloud, count, { drag, fall, wind: drift }) {
@@ -33,9 +33,11 @@ function pool(cloud, count, { drag, fall, wind: drift }) {
 export function createPowder({ color, rng }) {
   const soft = createPoints({ count: MOST.puffs, color: color.map((v) => v * 1.7), puff: true, most: 300 }), hard = createPoints({ count: MOST.chunks, color: color.map((v) => v * 1.35), most: 30 });
   const puffs = pool(soft, MOST.puffs, { drag: 3.2, fall: 0.1, wind: 0.8 }), chunks = pool(hard, MOST.chunks, { drag: 0.7, fall: 1, wind: 0.05 });
+  // krysztaly: ostre punkty po 1-2 cm, powietrze szybko je hamuje, wiec wisza za skoczkiem i opadaja
+  const fine = createPoints({ count: MOST.grains, color: color.map((v) => v * 1.75), most: 12, sharp: true }), grains = pool(fine, MOST.grains, { drag: 0.85, fall: 0.7, wind: 0.35 });
   const r = (a, b) => rng.range(a, b);
   return {
-    objects: [soft.object, hard.object],
+    objects: [soft.object, fine.object, hard.object],
     /** Kleby w kuli o promieniu `wide`: v = wspolna predkosc, throwing = rozrzut m/s, up = dodatkowo w gore. */
     puff(n, [x, y, z], wide, [vx, vy, vz], throwing, up, { size = 0.22, grow = 0.9, life = 1, alpha = 0.3 } = {}) {
       for (let i = 0; i < n; i++) puffs.add(x + r(-wide, wide), y + r(0, wide * 0.6), z + r(-wide, wide), vx + r(-throwing, throwing), vy + r(0, up), vz + r(-throwing, throwing), size * r(0.7, 1.3), grow * r(0.6, 1.4), life * r(0.6, 1.3), alpha * r(0.6, 1.2), rng.next());
@@ -44,7 +46,11 @@ export function createPowder({ color, rng }) {
     chunk(n, [x, y, z], wide, [vx, vy, vz], throwing, up) {
       for (let i = 0; i < n; i++) chunks.add(x + r(-wide, wide), y + r(0, wide * 0.4), z + r(-wide, wide), vx + r(-throwing, throwing), vy + r(up * 0.2, up), vz + r(-throwing, throwing), r(0.012, 0.05), 0, r(0.35, 1), r(0.6, 1), rng.next());
     },
-    update(dt, wind, floor) { puffs.update(dt, wind, floor); chunks.update(dt, wind, floor); },
-    clear() { puffs.clear(); chunks.clear(); },
+    /** Chmura krysztalow. Wiekszosc leci nisko, a pojedyncze wysoko, wiec chmura nie ma gornej krawedzi. */
+    grain(n, [x, y, z], wide, [vx, vy, vz], throwing, up) {
+      for (let i = 0; i < n; i++) { const a = r(0, 6.283), out = throwing * Math.sqrt(rng.next()), high = rng.next(), k = r(0.5, 1.25); grains.add(x + r(-wide, wide), y + r(0, wide * 0.5), z + r(-wide, wide), vx * k + Math.cos(a) * out, vy * k + up * (0.12 + 0.88 * high * high), vz * k + Math.sin(a) * out, r(0.008, 0.024), 0, r(0.7, 2.1), r(0.55, 1), rng.next()); }
+    },
+    update(dt, wind, floor) { puffs.update(dt, wind, floor); chunks.update(dt, wind, floor); grains.update(dt, wind, floor); },
+    clear() { puffs.clear(); chunks.clear(); grains.clear(); },
   };
 }

@@ -14,7 +14,7 @@ const PLOUGH = { pelvis: 0.2, neck: 0.17, head: 0.1, kneeL: 0.07, kneeR: 0.07, s
 
 const SIDES = ['L', 'R'], PARTS = ['tail', 'foot', 'tip'];
 /** Jak jasny jest snieg w pelnym swietle tej skoczni. */
-const bright = ({ masts, sun, ambient }) => (masts ? [1, 1.02, 1.04] : sun.color.map((v, i) => 0.3 * (v * 0.62 + ambient[i])));
+const bright = ({ masts, sun, ambient }) => (masts ? [1, 1.02, 1.04] : sun.color.map((v, i) => 0.3 * ((0.5 * v + 0.5 * sun.color[1]) * 0.62 + ambient[i]))); // chmura rozprasza swiatlo wiele razy, wiec jest bielsza niz samo slonce
 
 export function createFx({ hill, look, rng, quality }) {
   const object = new THREE.Group(), floor = (x) => (x < 0 ? -1e3 : hill.surface(x)), color = bright(look);
@@ -51,7 +51,8 @@ export function createFx({ hill, look, rng, quality }) {
           const hit = Math.min(9, Math.max(sink, p.fall)), k = hit * (part === 'foot' ? 1 : 0.55);
           if (hit > 0.4) {
             powder.chunk(many(24 * k), [at.x, y + 0.02, at.z], 0.18, [f.vx * 0.72, f.vy * 0.72, 0], 0.6 + 0.34 * hit, 1 + 0.62 * hit);
-            powder.puff(many(13 * k), [at.x, y + 0.04, at.z], 0.24, [f.vx * 0.7, f.vy * 0.7, 0], 0.5 + 0.3 * hit, 0.8 + 0.62 * hit, { size: 0.24 + 0.03 * hit, grow: 1.1 + 0.2 * hit, life: 1.5, alpha: 0.6 });
+            powder.puff(many(13 * k), [at.x, y + 0.04, at.z], 0.24, [f.vx * 0.7, f.vy * 0.7, 0], 0.5 + 0.3 * hit, 0.8 + 0.62 * hit, { size: 0.24 + 0.03 * hit, grow: 1.1 + 0.2 * hit, life: 1.5, alpha: 0.42 });
+            powder.grain(many(46 * k), [at.x, y + 0.03, at.z], 0.16, [f.vx * 0.66, f.vy * 0.66, 0], 0.5 + 0.28 * hit, 1.2 + 0.72 * hit);
             ski.press = Math.max(ski.press, Math.min(1, hit / 6));
           }
         }
@@ -60,6 +61,7 @@ export function createFx({ hill, look, rng, quality }) {
           const work = fast * fast * (part === 'tail' ? 1 : 0.45) * (1 + 3.2 * ski.press), v = f.speed;
           for (let i = many(110 * work * dt); i > 0; i--) { const k = rng.next(), x = p.at.x + (at.x - p.at.x) * k, z = p.at.z + (at.z - p.at.z) * k; powder.puff(1, [x, floor(x) + 0.03, z], 0.05, [v * along * 0.6, -v * down * 0.6, 0], 0.6 + 0.6 * ski.press, 0.9 + 1.7 * fast * (0.6 + ski.press), { size: 0.18, grow: 1.35, life: 1.15, alpha: 0.44 }); }
           for (let i = many(170 * work * dt); i > 0; i--) { const k = rng.next(), x = p.at.x + (at.x - p.at.x) * k, z = p.at.z + (at.z - p.at.z) * k; powder.chunk(1, [x, floor(x) + 0.02, z], 0.05, [v * along * 0.68, -v * down * 0.68, 0], 0.9, 1.2 + 1.5 * ski.press); }
+          for (let i = many(430 * work * dt); i > 0; i--) { const k = rng.next(), x = p.at.x + (at.x - p.at.x) * k, z = p.at.z + (at.z - p.at.z) * k; powder.grain(1, [x, floor(x) + 0.03, z], 0.05, [v * along * 0.6, -v * down * 0.6, 0], 0.7 + 0.8 * ski.press, 1.1 + 2.6 * ski.press); }
         }
         if (on) last ??= p; p.on = on; p.seen = true; p.at.copy(at);
       }
@@ -78,7 +80,8 @@ export function createFx({ hill, look, rng, quality }) {
     const { fall } = f, old = before?.fall;
     if (fall.hit > 1.2 && fall.hit > (old?.hit ?? 0) + 0.3) {
       const k = Math.min(2.4, fall.hit / 4), p = joint(fall, INDEX.pelvis), spot = [f.x + p[0], floor(f.x + p[0]) + 0.08, p[2]];
-      powder.puff(many(22 * k), spot, 0.5, [f.vx * 0.35, f.vy * 0.35, 0], 2 * k, 2.4 * k, { size: 0.35, grow: 1.6, life: 1.1, alpha: 0.42 }); powder.chunk(many(44 * k), spot, 0.45, [f.vx * 0.5, f.vy * 0.5, 0], 2.4 * k, 3.4 * k);
+      powder.puff(many(22 * k), spot, 0.5, [f.vx * 0.35, f.vy * 0.35, 0], 2 * k, 2.4 * k, { size: 0.4, grow: 2, life: 1.1, alpha: 0.26 }); powder.chunk(many(60 * k), spot, 0.45, [f.vx * 0.5, f.vy * 0.5, 0], 2.4 * k, 3.4 * k);
+      powder.grain(many(1900 * k), spot, 0.42, [f.vx * 0.8, f.vy * 0.7, 0], 2.6 * k, 6.4 * k);
     }
     for (const [name, half] of Object.entries(PLOUGH)) {
       const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH;
@@ -87,7 +90,7 @@ export function createFx({ hill, look, rng, quality }) {
       const q = joint(old, i), vx = (x - before.x - q[0]) / dt, vy = (y - before.y - q[1]) / dt, vz = (z - q[2]) / dt, v = Math.hypot(vx, vy, vz); if (v < 1.5 || v > 60) continue;
       // pyl zostaje za skoczkiem i jest rzadki: widac, co robi cialo
       const n = many(half * v * dt * 60);
-      powder.puff(many(half * v * dt * 24), [x, floor(x) + 0.05, z], half, [vx * 0.25, vy * 0.25, vz * 0.25], 0.8, 0.7 + v * 0.05, { size: 0.16, grow: 0.8, life: 0.8, alpha: 0.24 }); powder.chunk(n * 2, [x, floor(x) + 0.04, z], half, [vx * 0.6, vy * 0.6, vz * 0.6], 1.2, 1.5 + v * 0.08);
+      powder.puff(many(half * v * dt * 24), [x, floor(x) + 0.05, z], half, [vx * 0.25, vy * 0.25, vz * 0.25], 0.8, 0.7 + v * 0.05, { size: 0.16, grow: 0.8, life: 0.8, alpha: 0.17 }); powder.grain(many(half * v * dt * 1500), [x, floor(x) + 0.05, z], half * 1.3, [vx * 0.72, vy * 0.68, vz * 0.72], 0.8 + v * 0.05, 2 + v * 0.26); powder.chunk(n * 2, [x, floor(x) + 0.04, z], half, [vx * 0.6, vy * 0.6, vz * 0.6], 1.2, 1.5 + v * 0.08);
     }
   }
   return {
