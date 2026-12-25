@@ -69,7 +69,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     return o;
   }));
   for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
-  plate('K', '#a3231b', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#12603a', '#f4f4f2', hill.xAt(hill.HS), 1.7);
+  plate('K', '#12408c', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#a3231b', '#f4f4f2', hill.xAt(hill.HS), 1.7);
   const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, front);
   object.add(fuse(plates.flatMap(hang)));
 

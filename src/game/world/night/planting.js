@@ -39,11 +39,15 @@ export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense
   const left = hill.inrunAt(hill.maxU).x - 75, right = hill.endX + 420, spots = [], kinds = [], lines = sightLines(hill, anchors);
   const add = (x, y, z, t, scale, tone) => { spots.push(x, y, z, rng.range(0, 6.283)); kinds.push(t, scale, rng.next() < 0.5 ? -1 : 1, tone); };
 
-  // galazki: rzadki rzad w poprzek co 10 m, gesty na K i HS, do tego brzegi zeskoku
-  const twig = (x, z) => add(x, ground.groundHeight(hill, x, z) - 0.02, z, YOUNG[rng.int(0, 2)], rng.range(0.018, 0.028), 0.55);
-  for (let d = Math.ceil((hill.K * 0.5) / 10) * 10; d <= hill.HS + 10; d += 10) { const x = hill.xAt(d), half = ground.slopeHalfWidth(hill, x) - 1; for (let z = -half; z <= half; z += 1.5) if (Math.abs(z) > 3.4) twig(x + rng.range(-0.05, 0.05), z + rng.range(-0.1, 0.1)); }
-  for (const d of [hill.K, hill.HS]) { const x = hill.xAt(d), half = ground.slopeHalfWidth(hill, x) - 1; for (let z = -half; z <= half; z += 0.5) twig(x + 0.32 + rng.range(-0.04, 0.04), z + rng.range(-0.08, 0.08)); }
-  for (let x = 6; x < hill.flatX; x += 2.5) for (const s of [-1, 1]) twig(x, s * (ground.slopeHalfWidth(hill, x) - 1.1));
+  // galazki wedlug przepisow FIS (ICR 417.3 i 417.4): rzad w poprzek co 5 m od 10 m przed punktem P do HS, gesty na HS i na linii upadku. Wyzej co 10 m i przy brzegach, zeby skoczek widzial snieg
+  // prawdziwa galazka to czubek swierka: drzewko tak zakopane, ze wystaje 18-36 cm ostatnich okolkow
+  const twig = (x, z) => { const t = YOUNG[rng.int(0, 2)], scale = rng.range(0.055, 0.085); add(x, ground.groundHeight(hill, x, z) - sizes[t].height * scale + rng.range(0.18, 0.36), z, t, scale, 0.8); };
+  const row = (x, gap, bare = 0) => { const half = ground.slopeHalfWidth(hill, x) - 1.25; for (let z = -half; z <= half; z += gap * rng.range(0.8, 1.2)) if (Math.abs(z) > 3 || rng.next() > bare) twig(x + rng.range(-0.09, 0.09), z); }; // na srodku, gdzie jezdza skoczkowie, czesc jest wyrwana
+  const first = Math.ceil((hill.K - 1.3 * (hill.HS - hill.K) - 10) / 5) * 5;
+  for (let d = Math.ceil((hill.K * 0.5) / 10) * 10; d < first; d += 10) row(hill.xAt(d), 1.6, 0.8);
+  for (let d = first; d < hill.HS - 1.5; d += 5) row(hill.xAt(d), 1.15, 0.65);
+  row(hill.xAt(hill.HS), 0.42, 0.25); row(hill.fallLine, 0.5, 0.6);
+  for (let x = 6; x < hill.flatX; x += 2.5) for (const s of [-1, 1]) twig(x, s * (ground.slopeHalfWidth(hill, x) - 1.35));
   const twigs = spots.length / 4;
 
   const clear = (x, z) => {

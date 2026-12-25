@@ -47,11 +47,7 @@ export function placePeople({ hill, anchors, ground }) {
     return { spot: [x, y, z, face], kind: [who, rnd(0.93, 1.06) * (who === dziecko ? rnd(0.9, 1.15) : 1), coat + rng.int(0, HATS.length - 1) / 16, calm] };
   };
   const list = [], toSlope = (z) => (z > 0 ? -Math.PI / 2 : Math.PI / 2);
-  // przy bandach: trenerzy przy progu, obsluga wzdluz zeskoku; stoja po dwoch, trzech i patrza na skok
-  for (const s of [-1, 1]) for (let x = 14; x < hill.flatX - 12; x += rnd(7, 15)) for (let i = 0, n = rng.int(1, 3), at = rnd(-2, 2); i < n; i++) {
-    const px = x + at + i * rnd(0.55, 0.9), z = s * (ground.slopeHalfWidth(hill, x) + rnd(1.1, 2.4));
-    list.push(person(px, ground.groundHeight(hill, px, z), z, toSlope(z) + s * rnd(-0.2, 0.9), pick(STAFF), 0.75));
-  }
+  // przy bandach nie stoi nikt: kamera przejezdza tuz obok, a z tak bliska widac, ze to obrazki. Ludzie sa tylko na trybunach
   const workers = list.length, fans = [];
   for (const st of anchors.stands) for (let row = 0; row < st.rows; row++) for (let d = rnd(0.2, 0.7); d < st.length - 0.2; d += SEAT * rnd(0.86, 1.18)) {
     if (onStairs(d) || rng.next() > FULL) continue;

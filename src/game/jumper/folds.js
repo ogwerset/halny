@@ -12,7 +12,7 @@ export function createFolds(model, rig, body) {
   const meshes = [], at = (n) => rig.bones.get(n).at, dir = V(), back = new THREE.Quaternion();
   model.traverse((o) => { if (o.morphTargetDictionary) meshes.push(o); });
   const rest = { L: {}, R: {} };
-  for (const s of ['L', 'R']) { rest[s].thigh = V().subVectors(at(`shin_${s}`), at(`thigh_${s}`)).normalize(); rest[s].arm = V().subVectors(at(`forearm_${s}`), at(`upperarm_${s}`)).normalize(); }
+  for (const s of ['L', 'R']) { rest[s].thigh = V().subVectors(at(`shin_${s}`), at(`thigh_${s}`)).normalize(); rest[s].arm = V().subVectors(at(`forearm_${s}`), at(`upperarm_${s}`)).normalize(); rest[s].fore = V().subVectors(at(`hand_${s}`), at(`forearm_${s}`)).normalize(); }
   /** Kierunek kosci w ukladzie jej rodzica: udo wzgledem miednicy, ramie wzgledem klatki. */
   const local = (bone, parent, way) => dir.copy(way).applyQuaternion(body.turns[bone]).applyQuaternion(back.copy(body.turns[parent]).invert());
   const measure = {
@@ -25,11 +25,12 @@ export function createFolds(model, rig, body) {
   // zero to lot, jedynka to poza, z ktorej wzieto faldy
   const range = {}, read = (pose, phi, k) => { body.pose(POSES[pose], phi); return measure[k]('R', 1); };
   for (const [k, full] of [['kolano', 'dojazd'], ['biodro', 'dojazd'], ['bark', 'telemark'], ['reka', 'gora'], ['kostka', 'stoi']]) range[k] = [read(k === 'reka' ? 'telemark' : 'lot', k === 'reka' ? 0 : 6, k), read(full, 0, k)];
-  const amount = {};
+  const amount = {}, bent = (s) => local(`forearm_${s}`, `upperarm_${s}`, rest[s].fore).angleTo(rest[s].arm); // lokiec nie ma wlasnego klucza ksztaltu, zalamania rysuje cloth.js
   return {
     meshes, amount,
     update() {
       for (const k in range) for (const [i, s] of ['L', 'R'].entries()) amount[`${k}_${s}`] = share(clamp((measure[k](s, i) - range[k][0]) / (range[k][1] - range[k][0]), 0, k === 'kostka' ? 1 : 9), CURVE[k]);
+      for (const s of ['L', 'R']) amount[`lokiec_${s}`] = clamp((bent(s) - 0.12) / 1.1, 0, 1);
       for (const s of ['L', 'R']) amount[`bark_${s}`] *= 1 - Math.min(1, amount[`reka_${s}`]); // nad glowa zostaja same faldy z rak w gorze
       for (const m of meshes) for (const n in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary[n]] = amount[n] ?? 0;
     },

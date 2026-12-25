@@ -16,7 +16,7 @@ const BASE = {
   fog: { color: [0.021, 0.025, 0.031], density: 0.0016, sun: [0, 0, 0] },
   haze: 0.000007, exposure: 0.54,
   /** Jak ciemno robi sie za bandami: 1 noc, 0 dzien */
-  veil: 1,
+  veil: 0.72,
   /** Listwa na rozbiegu i swiatlo w oknach */
   led: 1, window: [0.95, 0.68, 0.42],
   /** high: wysokosc szczytow w m, rough: poszarpanie, trees: do jakiej wysokosci siega las, clouds: poziom morza chmur nad dnem doliny, sea: jego barwa */

@@ -93,6 +93,7 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
     m.userData.cloth = cloth.of(m.name);
+    if (m.name === 'suit' || m.name === 'trim') m.metalness = 0.16; // satyna: polysk bierze troche barwy tkaniny
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });

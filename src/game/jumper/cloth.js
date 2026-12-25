@@ -11,12 +11,13 @@ const CUT = /* glsl */`
   }
 `;
 const VERTEX = 'vRest = onCut(position);\n', PASS = /* glsl */`${CUT}varying vec3 vRest;
-  uniform vec2 uAir; // jak mocno wieje po kombinezonie (0..1) i czas skoku
+  uniform vec2 uAir; // jak mocno wieje po kombinezonie (1: zwykly lot przy 27 m/s bez wiatru) i czas skoku
   /** Pianka ledwo drga w pedzie powietrza: dluga, plytka fala biegnie od przodu do tylu po nogawkach, plecach i rekawach. -> m */
   float flap(vec3 p){
     float side = abs(p.z), arm = smoothstep(.24, .34, side) * smoothstep(.95, 1.05, p.y), leg = smoothstep(.95, .75, p.y) * smoothstep(.09, .2, p.y), back = smoothstep(.03, -.06, p.x);
     float loose = leg * (.35 + .65 * back) * (.6 + .4 * smoothstep(.5, .25, p.y)) + arm * .55 + (1. - leg) * (1. - arm) * back * .45, t = uAir.y;
-    return uAir.x * loose * .0014 * (sin(p.y * 24. + t * 74. + p.z * 11.) + .7 * sin(p.y * 15. - p.z * 19. + t * 53. + p.x * 16.));
+    float wave = sin(p.y * 24. + t * 74. + p.z * 11.) + .7 * sin(p.y * 15. - p.z * 19. + t * 53. + p.x * 16.), ripple = sin(p.y * 71. + t * 158. + sin(p.z * 31. + t * 21.) * 1.3) * back * (leg + .4 * arm);
+    return loose * (uAir.x * (.0015 * wave + .0006 * ripple * uAir.x) + (uAir.x - 1.) * .0045 * back); // im mocniej wieje, tym pelniejszy tyl kombinezonu
   }
 `;
 const TOOLS = /* glsl */`
@@ -28,6 +29,7 @@ const TOOLS = /* glsl */`
                mix(mix(hash3(i + e.xxy), hash3(i + e.yxy), f.x), mix(hash3(i + e.xyy), hash3(i + e.yyy), f.x), f.y), f.z);
   }
   float crease(vec3 p){ return 1. - abs(noise3(p) * 2. - 1.); }
+  float fold(vec3 p){ float n = noise3(p) * 2. - 1.; return 1.1 - sqrt(n * n + .035); } // jak crease, ale z zaokraglonym grzbietem: tkanina, nie papier
   float bell(float x, float w){ x /= w; return exp(-x * x); }
   /** Ile szczegolu wielkosci s (m) zmiesci sie jeszcze w pikselu. */
   float seen(float s){ return clamp(1.6 - length(fwidth(vRest)) / s * 1.6, 0., 1.); }
@@ -37,46 +39,74 @@ const TOOLS = /* glsl */`
     vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b), r = abs(d) * n - g; return dot(r, r) > 1e-20 ? normalize(r) : n;
   }
 `;
-// pianka ma kilka milimetrow, wiec nie gniecie sie sama z siebie: dwa, trzy szerokie zalamania wychodza dopiero w mocno zgietym kolanie i biodrze
+// Pianka ma kilka milimetrow, wiec nie marszczy sie drobno, tylko lamie: szerokie wybrzuszenia i ostre doliny miedzy nimi. Najmocniej w zgieciu lokcia i kolana, promieniscie od kroku, pod pacha i nad butem
 const FOLDS = /* glsl */`
+  uniform vec4 uArm; // zgiecie lokcia L i P, reka uniesiona L i P
+  /** Miejsce na rece: x od barku (0) przez lokiec (.288) do nadgarstka (.543), y na zewnatrz (+) albo od strony ciala, z do przodu od osi. */
+  vec3 onArm(vec3 p){ vec2 g = vec2(abs(p.z) - .198, p.y - 1.446); float s = dot(g, vec2(.569, -.823)); return vec3(s, dot(g, vec2(.823, .569)), p.x + .014 - .03 * smoothstep(.288, .543, s)); }
+  float buckle(float n){ n = n * 2. - 1.; return sqrt(n * n + .012); }
+  /** Wysokosc zalaman (m). deep: ile cienia w dolinie. */
   float folds(vec3 p, out float deep){
-    float side = p.z < 0. ? 0. : 1., knee = mix(uBend.x, uBend.y, side), hip = mix(uBend.z, uBend.w, side), z = abs(p.z), arm = smoothstep(.2, .27, z) * smoothstep(.9, 1.0, p.y);
-    deep = clamp((1. - arm) * (bell(p.y - .505, .05) * knee * smoothstep(.02, -.05, p.x) + bell(p.y - .87, .05) * hip * smoothstep(-.01, .05, p.x)), 0., 1.);
-    float line = crease(vec3(p.x, p.y, z) * vec3(7., 26., 7.) + noise3(p * 6.));
-    return line * line * .005 * deep;
+    float side = p.z < 0. ? 0. : 1., knee = mix(uBend.x, uBend.y, side), hip = mix(uBend.z, uBend.w, side), elbow = mix(uArm.x, uArm.y, side), z = abs(p.z), arm = smoothstep(.2, .27, z) * smoothstep(.9, 1.0, p.y), leg = 1. - arm;
+    vec3 a = onArm(p), slow = vec3(noise3(p * 9.), noise3(p * 9. + 7.), noise3(p * 9. + 19.)) - .5;
+    // w poprzek reki: w zgieciu lokcia od srodka, a slabiej na calym przedramieniu i przy barku, gdzie rekaw schodzi z ramienia
+    float inside = smoothstep(-.035, .03, a.z), bent = bell(a.x - .285, .055) * (.16 + elbow * inside), sleeve = bell(a.x - .43, .08) * .2 + bell(a.x - .09, .06) * .32 * smoothstep(.03, -.03, a.y);
+    float cross = buckle(noise3(vec3(a.x * 34. + slow.x * 1.6 + a.z * 7., a.y * 9., a.z * 9.) + 3.)), h = arm * (bent * .011 + sleeve * .0062) * cross;
+    deep = arm * (bent + sleeve) * (1. - cross);
+    // w kroku: linie rozchodza sie od srodka ku biodrom
+    vec2 g = vec2(z + .012, p.y - .85); float way = atan(g.y, g.x), far = length(g), front = smoothstep(-.03, .04, p.x);
+    float fan = buckle(noise3(vec3(way * 4.2 + slow.y * 1.4, far * 8., 5.))), fanned = leg * smoothstep(.02, .06, far) * smoothstep(.2, .09, far) * (.3 + .5 * hip) * (.35 + .65 * front);
+    h += fanned * .0105 * fan; deep += fanned * (1. - fan);
+    // pod kolanem i nad pieta material sie sklada, z przodu kolana jest napiety
+    float back = smoothstep(.02, -.045, p.x), ham = leg * bell(p.y - .5, .06) * back * (.14 + knee), stack = leg * bell(p.y - .2, .075) * .26, seat = leg * bell(p.y - .8, .045) * back * .22;
+    float line = buckle(noise3(vec3(p.x * 8., p.y * 30. + slow.z * 1.8 + z * 6., z * 8.) + 11.)); h += (ham * .0115 + stack * .0062 + seat * .008) * line; deep += (ham + stack + seat) * (1. - line);
+    deep = clamp(deep, 0., 1.);
+    // duza, plytka fala: pianka nigdzie nie lezy jak odlana, wiec polysk sie na niej lamie
+    return h + (noise3(p * vec3(17., 9., 17.)) + .4 * noise3(p * vec3(34., 20., 34.) + 5.)) * .0034;
   }
-  float weave(vec3 p){ vec3 w = p * 2700.; return (sin(w.y + w.x * .5) * sin(w.x + w.z)) * seen(.0016); }
+  float weave(vec3 p){ vec3 w = p * 3600.; return (sin(w.y + w.x * .5) * sin(w.x + w.z)) * seen(.0013); }
+  /** Szwy i zamek na rekawie. x: rowek szwu (m, ujemny), y: ile czarnej tasmy zamka, z: gdzie nitka. */
+  vec3 sewn(vec3 p){
+    vec3 a = onArm(p); float on = smoothstep(.215, .24, abs(p.z)) * smoothstep(.93, .96, p.y), out_ = step(0., a.y), rear = step(p.x, .0) * smoothstep(.1, .08, abs(p.z)) * smoothstep(.79, .8, p.y) * step(p.y, 1.5);
+    float top = abs(a.z + .014), low = abs(a.z - .004), zip = on * out_ * smoothstep(.352, .355, a.x), mid = abs(p.z);
+    float groove = bell(top, .0016) * on * out_ + bell(low, .0016) * on * (1. - out_) + bell(mid, .0016) * rear, thread = max(smoothstep(.0008, .0004, abs(top - .0046)) * on * out_, smoothstep(.0007, .0003, abs(mid - .004)) * rear);
+    return vec3(-groove, zip * smoothstep(.0036, .003, top), thread * smoothstep(.12, .3, abs(fract((on > .5 ? a.x : p.y) * 280.) - .5)) * seen(.0022));
+  }
 `;
+// satyna: przy krawedzi tylko troche jasniej, a polysk robia swiatla
+const SATIN = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * diffuseColor.rgb * .35; }\n`;
 const FUZZ = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * 1.1 + .05); }\n`;
 
 // front: przedni panel (suit), a tylny z rekawami to trim. Gladkie pola koloru, jak na prawdziwych strojach
 const SUIT = (front) => ({
   head: `${TOOLS}${FOLDS}`,
   color: /* glsl */`
-    vec3 rest = vRest; float deep, wrinkle = folds(rest, deep), seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
-    { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .86);
-      c *= .97 + .05 * noise3(rest * 14.) + .05 * weave(rest);
-      c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) ;
+    vec3 rest = vRest, sew = sewn(rest); float deep, wrinkle = folds(rest, deep), seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
+    { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .94);
+      c *= .96 + .06 * noise3(rest * 14.) + .05 * weave(rest);
+      c *= 1. - .34 * deep; c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) + .28 * sew.x;
       // stebnowanie: dwa rzedy nitek po bokach szwu
-      float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, row * stitch * seen(.0022) * .8);
+      float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, max(row * stitch * seen(.0022), sew.z) * .8); c = mix(c, vec3(.011), sew.y);
       ${front ? /* glsl */`// kryty suwak na biodrze
       { vec2 g = vec2(abs(rest.z) - .128, rest.y - .9), way = vec2(.2, .98); float along = dot(g, way), off = abs(dot(g, vec2(way.y, -way.x))), on = smoothstep(.062, .058, abs(along)) * step(0., rest.x);
         c = mix(c * (1. - .25 * on * smoothstep(.008, .002, off)), vec3(.012), on * smoothstep(.0026, .0018, off)); }` : ''}
       // wdmuchany snieg na dole nogawek
-      c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.56, .8, noise3(rest * 150.) * .6 + noise3(rest * 34.) * .4) * .55);
+      c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.5, .85, noise3(rest * 420.) * .45 + noise3(rest * 60.) * .55) * .3);
       diffuseColor.rgb = c; }
   `,
-  normal: 'normal = dent(normal, wrinkle + flap(rest) - .0011 * bell(seam, .0022) + weave(rest) * .00005);\n', glow: FUZZ,
-  rough: 'roughnessFactor = .74;\n',
+  normal: 'normal = dent(normal, wrinkle + flap(rest) - .0011 * bell(seam, .0022) + sew.x * .0011 + sew.y * .0008 + weave(rest) * .000035);\n', glow: SATIN,
+  rough: 'roughnessFactor = mix(.5 + .1 * noise3(rest * 23.), .62, sew.y);\n',
 });
 // plastron: cienka siatka, ktora marszczy sie skosnie od pach, zbiera nad pasem i sklada miedzy lopatkami, gdy rece ida do tylu
 const BIB = {
   head: `${TOOLS}
     float drape(vec3 p){
       vec3 w = vec3(noise3(p * 7.), noise3(p * 7. + 5.), noise3(p * 7. + 11.)) * .05, q = p + w; float z = abs(p.z), pull = bell(z - .15, .07) * bell(p.y - 1.28, .13), low = bell(p.y - 1.05, .075);
-      float slant = q.y * .8 - z * .62, a = crease(vec3(slant * 30., (q.y * .6 + z) * 7., q.x * 9.)), b = crease(vec3(q.x * 13., q.y * 36., q.z * 9.));
-      float back = smoothstep(.0, -.05, p.x) * bell(p.y - 1.33, .1), pleat = crease(vec3(z * 34. + q.y * 5., q.y * 5., 3.));
-      return a * a * .0045 * pull + b * b * .0045 * low + pleat * pleat * .003 * back * bell(z - .05, .06);
+      float slant = q.y * .8 - z * .62, a = fold(vec3(slant * 30., (q.y * .6 + z) * 7., q.x * 9.)), b = fold(vec3(q.x * 13. + z * 4., q.y * 34. + z * 9., q.z * 9.));
+      float back = smoothstep(.0, -.05, p.x) * bell(p.y - 1.33, .1), pleat = fold(vec3(z * 34. + q.y * 5., q.y * 5., 3.));
+      // brzeg jest na gumce, wiec nad nim material zbiera sie w pionowe faldki, a w przysiadzie klatka schodzi na biodra i sklada go w poprzek
+      float hem = fold(vec3(z * 34. + q.x * 22. + w.y * 30., p.y * 9. + q.x * 5., q.x * 12. - z * 8.)), hang = fold(vec3(z * 15. + q.y * 6., q.y * 6., q.x * 15.) + 2.), sit = max(uBend.z, uBend.w);
+      return a * a * .012 * pull + b * b * (.007 + .008 * sit) * low + pleat * pleat * .008 * back * bell(z - .05, .06) + hem * hem * .005 * bell(p.y - 1.03, .045) + hang * hang * .0062 * smoothstep(1.42, 1.25, p.y) + noise3(q * vec3(15., 9., 15.)) * .0045;
     }
     /** m od brzegu plastronu, ta sama linia co krawiec.bib_edge. */
     float rim(vec3 p){
@@ -135,11 +165,11 @@ const LOOSE = new Set(['suit', 'trim', 'bib']); // co trzepocze
 
 /** -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth() {
-  const uniforms = { uBend: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector2() } };
+  const uniforms = { uBend: { value: new THREE.Vector4() }, uArm: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector2() } };
   return {
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, pass: PASS, vertex: VERTEX, shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
-    /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci. */
-    blow(f) { uniforms.uAir.value.set(Math.min(1.2, (f.speed / 27) ** 2) * (f.phase === 'flight' ? 1 : f.phase === 'inrun' ? 0.6 : 0.5), f.t % 60); },
-    bend(amount) { uniforms.uBend.value.set(amount.kolano_L ?? 0, amount.kolano_R ?? 0, amount.biodro_L ?? 0, amount.biodro_R ?? 0); },
+    /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci wzgledem wiatru: pod narty (plus) kombinezon trzepocze mocniej, z tylu slabiej. */
+    blow(f) { uniforms.uAir.value.set(Math.min(1.9, (Math.hypot(f.vx + f.wind, f.vy - f.windUp) / 27) ** 2) * (f.phase === 'flight' ? 1 : f.phase === 'inrun' ? 0.6 : 0.5), f.t % 60); },
+    bend(amount) { uniforms.uBend.value.set(amount.kolano_L ?? 0, amount.kolano_R ?? 0, amount.biodro_L ?? 0, amount.biodro_R ?? 0); uniforms.uArm.value.set(amount.lokiec_L ?? 0, amount.lokiec_R ?? 0, amount.reka_L ?? 0, amount.reka_R ?? 0); },
   };
 }
