@@ -8,18 +8,18 @@ const SHELVES = 512, SHELF = 1.6; // przegrodki sortowania i ile m odleglosci ma
 const VERTEX = (masts, rows, cols) => /* glsl */`
   attribute vec4 spot, kind; // spot = x, y, z, obrot; kind = wiersz, skala, odbicie, jasnosc
   uniform vec2 uSize[${rows}]; uniform vec4 uSeen; // xyz: na co patrzy kamera, w: ile m wolnego trzymac wokol
-  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix, vShow;
+  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix;
   ${masts.glsl}
-  // drzewo, ktore stanelo miedzy kamera a skoczkiem, znika z tego ujecia; w swiecie stoi dalej
-  float inTheWay(vec2 size){
-    if (uSeen.w <= 0. || kind.y < .05) return 1.;
+  // drzewo, ktore stanelo miedzy kamera a skoczkiem, znika z tego ujecia; w swiecie stoi dalej. Znika cale: wygaszane czesciowo zostawialo w kadrze strzepy galezi
+  bool inTheWay(vec2 size){
+    if (uSeen.w <= 0.) return false;
     vec2 a = cameraPosition.xz, d = uSeen.xz - a; float t = clamp(dot(spot.xz - a, d) / max(dot(d, d), 1e-3), 0., 1.);
     float side = distance(a + d * t, spot.xz) - size.x * .42 - uSeen.w * t, over = mix(cameraPosition.y, uSeen.y, t) - uSeen.w * t - spot.y - size.y;
-    return max(smoothstep(0., 2.5, side), smoothstep(0., 1.5, over));
+    return side < 1.2 && over < .7;
   }
   void main(){
     vec2 size = uSize[int(kind.x + .5)] * kind.y;
-    vShow = inTheWay(size); if (vShow < .02) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    if (inTheWay(size)) { gl_Position = vec4(2., 2., 2., 1.); return; }
     vec3 away = cameraPosition - spot.xyz, side = normalize(vec3(away.z, 0., -away.x));
     // strona drzewa zwrocona do kamery; w polowie drogi do nastepnej oba obrazy przechodza jeden w drugi
     float turn = mod((spot.w - atan(away.z, away.x)) / 6.28318 * ${cols}., ${cols}.), col = floor(turn), next = mod(col + 1., ${cols}.);
@@ -34,13 +34,13 @@ const VERTEX = (masts, rows, cols) => /* glsl */`
   }`;
 const FRAGMENT = /* glsl */`
   uniform sampler2D tColor, tNormal; uniform vec3 uAmbient;
-  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix, vShow;
+  varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix;
   void main(){
     vec4 c = vec4(0.);
     if (vMix < .998) { c = texture2D(tColor, vUv.xy); c.rgb *= c.a; c *= 1. - vMix; }
     if (vMix > .002) { vec4 k = texture2D(tColor, vUv.zw); k.rgb *= k.a; c += k * vMix; }
     c.rgb /= max(c.a, 1e-3);
-    float a = c.a * 1.25 * vShow;
+    float a = c.a * 1.25;
     #ifdef SOFT
       a = clamp((a - .42) / max(fwidth(a), .08) + .5, 0., 1.); if (a < .03) discard;
     #else

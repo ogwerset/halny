@@ -55,18 +55,18 @@ function flying(f, out) {
   out.v = ((f.vL + f.vR) / 2) * DEG; out.skew += ((f.vL - f.vR) / 2) * DEG; out.edge += (out.v - 16) * 0.5 * f.vOpen; // kazda narta z osobna, im szerzej, tym mocniej na krawedzi
   // pierwsza sekunda: tulow zostaje nisko, choc dzioby juz ida w gore, i cialo otwiera sie w biodrach, zanim polozy sie cale; rece na chwile odchodza od bokow
   const early = smooth(f.air / 0.14) * (1 - smooth((f.air - 0.35) / 0.95)) * clamp((f.body * DEG - 18) / 26, 0, 1) * (1 - clamp(f.balance, 0, 1)), loose = smooth(f.air / 0.12) * (1 - smooth((f.air - 0.28) / 0.6));
-  out.torso -= 11 * early; out.legA -= 5 * early; out.head += 5 * early; out.outL += 13 * loose; out.outR += 11 * loose; out.armL += 5 * loose; out.armR += 7 * loose;
+  out.torso -= 11 * early; out.legA -= 5 * early; out.head += 5 * early; out.outL += 6 * loose; out.outR += 5 * loose; out.armL += 4 * loose; out.armR += 5 * loose;
   // cialo caly czas szuka rownowagi: podmuch najpierw odgina tulow i rece, wiatr z boku kladzie barki, a rece kontruja. Blisko krawedzi kontruja mocno
   const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.75 + 2.2 * lost + Math.min(1, Math.abs(f.windUp) / 12) + 0.8 * loose, side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2), free = 0.3 + 0.7 * f.vOpen;
-  const hit = soft(2.6 * f.rise + 1.5 * f.gust, 6) * free, lean = soft(2.4 * f.windSide, 4) * free, tip = soft(f.spin * DEG * 0.3, 7) * free, busy = Math.abs(f.balance) * (1 - lost) * 9 + soft(5 * Math.abs(f.gust), 7) * free;
+  const hit = soft(2.6 * f.rise + 1.5 * f.gust, 6) * free, lean = soft(2.4 * f.windSide, 4) * free, tip = soft(f.spin * DEG * 0.3, 7) * free, busy = Math.abs(f.balance) * (1 - lost) * 5 + soft(3 * Math.abs(f.gust), 4) * free;
   out.torso += hit * 0.75 + tip * 0.35; out.bend += hit * 0.5; out.legA -= hit * 0.25; out.head -= hit * 0.5 + tip * 0.3;
   out.roll += live * 0.9 * side + lean; out.twist += live * 0.8 * drift(f.t, 0.37, 2.2) - lean * 0.5; out.tilt += live * 0.9 * drift(f.t, 0.6, 0.4) - lean * 0.4; out.skew += live * 0.6 * drift(f.t, 0.52, 5.1);
-  const wide = lost * 30;
+  const wide = lost * 20;
   out.outL += wide + busy + 1.6 * lean + live * (2 * side + 1.5 * quick); out.outR += wide + busy - 1.6 * lean - live * (2 * side - 1.3 * drift(f.t, 1.21, 0.8));
   out.armL += f.lean * 6 + tip + live * 1.8 * quick; out.armR += f.lean * 6 + tip * 0.8 - live * 1.8 * drift(f.t, 1.1, 2.9);
   // prad z dolu odrywa rece od bokow i wygina plecy, prad z gory przyciska je do ciala
   const lift = clamp(f.windUp / 14, -0.6, 1.2);
-  out.outL += lift * 17; out.outR += lift * 17; out.armL += Math.max(0, lift) * 9; out.armR += Math.max(0, lift) * 9; out.bend += lift * 5;
+  out.outL += lift * 10; out.outR += lift * 10; out.armL += Math.max(0, lift) * 9; out.armR += Math.max(0, lift) * 9; out.bend += lift * 5;
   if (f.pro) { out.outL += Math.max(0, f.side) * 38 + Math.max(0, f.steer) * 10; out.outR += Math.max(0, -f.side) * 38 + Math.max(0, -f.steer) * 10; out.roll -= f.side * 10; out.skew += f.steer * 3; }
   if (f.trick) { mixPoses(out, POSES.salto, 1, out); return 15; }
   if (f.landing) {

@@ -39,13 +39,13 @@ export function createShade({ hill, masts, look, ground }) {
     uniforms,
     /** Tylko ludzie na sniegu. Wolac przed trees, ktore zamyka mape. */
     people({ list, workers }) { for (const { spot: [x, , z] } of list.slice(0, workers)) { under(x, z, 0.65, 0.7); if (sun) cast(x, z, 1.8, 0.95, 0.9); } },
-    trees(spots, kinds, sizes, from) {
+    trees(spots, kinds, sizes) {
       if (sun) for (const u of [0.5]) { // pomost rozbiegu na slupach
         g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = 3.6 * sz; g.beginPath();
         for (let v = 0; v <= hill.maxU; v += 4) { const p = hill.inrunAt(v), high = Math.max(0, p.y - ground.groundHeight(hill, p.x, 0)); g.lineTo(px(p.x + dx * high * u * 2), pz(dz * high * u * 2)); }
         g.stroke();
       }
-      for (let i = from; i < spots.length / 4; i++) {
+      for (let i = 0; i < spots.length / 4; i++) {
         const { width, height } = sizes[kinds[i * 4]], scale = kinds[i * 4 + 1], x = spots[i * 4], z = spots[i * 4 + 2];
         under(x, z, width * scale * 0.62, sun ? 0.5 : 0.75);
         if (sun) cast(x, z, height * scale, width * scale, 0.85);

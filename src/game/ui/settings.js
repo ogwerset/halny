@@ -1,6 +1,7 @@
 // Ustawienia gracza. Kazda zmiana dziala od razu, nie ma czego zatwierdzac. ← i → zmieniaja wartosc zaznaczonego pasa.
 import { CHOICES } from '../quality.js';
-import { $, esc, field, option, redraw, strip } from './dom.js';
+import { KOLORY } from '../kolory.js';
+import { $, esc, field, option, palette, redraw, strip } from './dom.js';
 import { modeOf } from '../store.js';
 import { sheet } from './menu.js';
 import { CONTROL, PHYSICS } from './opcje.js';
@@ -16,21 +17,34 @@ const OPTIONS = {
   hints: ['Wskazówki', [[true, 'Włączone', 'Klawisze i pasek wybicia na ekranie'], [false, 'Wyłączone', 'Sam skok i zegary']]],
 };
 
-/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. */
-export const showSettings = (screen, save, change, back, picture) => {
+const COLORS = { suit: 'Kombinezon', trim: 'Rękawy i tył', helmet: 'Kask' };
+
+/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa, wiec kamera pokazuje skoczka. */
+export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
   const draw = (id) => option(id, ...OPTIONS[id], save[id]);
   /** Nastepna albo poprzednia wartosc. */
   function turn(id, way = 1) {
     const values = OPTIONS[id][1].map(([v]) => v); save[id] = values[(values.indexOf(save[id]) + +way + values.length) % values.length];
     redraw($(`[data-do=${id}]`, screen.root), draw(id)); $('#klawisze', screen.root).innerHTML = sheet(modeOf(save)); change(); if (id === 'quality') picture.changed();
   }
-  const side = (way) => (el) => (el?.dataset.opt === undefined ? false : turn(el.dataset.do, way));
+  const paint = (id) => palette(id, COLORS[id], KOLORY, save[id]);
+  /** to: barwa z kliknietego pola; bez niej nastepna albo poprzednia z palety. Safari nie zaznacza dotknietego przycisku, wiec robimy to sami. */
+  function dye(id, to, way) {
+    screen.pick($(`[data-do=${id}]`, screen.root)); if (!to && !way) return;
+    const at = KOLORY.findIndex(([c]) => c === save[id]); save[id] = to ?? KOLORY[at < 0 ? (way > 0 ? 0 : KOLORY.length - 1) : (at + way + KOLORY.length) % KOLORY.length][0];
+    redraw($(`[data-do=${id}]`, screen.root), paint(id)); change();
+  }
+  const side = (way) => (el) => (el?.dataset.opt === undefined ? false : el.dataset.do in COLORS ? dye(el.dataset.do, null, way) : turn(el.dataset.do, way));
+  /** Na telefonie w przymiarce widac same palety, a dotkniecie obok wraca do calej listy. */
+  const leave = (e) => { const main = $('main', screen.root); if (e.target.closest('.pas') || !main.matches('.przymiarka')) return; main.classList.remove('przymiarka'); screen.pick($('[data-do=quality]', screen.root)); };
+  const watch = (e) => { const on = e.target.dataset?.barwa !== undefined; $('main', screen.root).classList.toggle('przymiarka', on); fitting(on); };
   screen.show(`<main class="strona gra ustawienia"><section class="pasy"><h2 class="tytul spon">Ustawienia</h2>${Object.keys(OPTIONS).map(draw).join('')}
     ${field('Asysta balansu', `<input type="range" id="assist" min="0" max="1" step="0.05" value="${save.assist}"><output for="assist"></output>`, 'Im więcej, tym słabiej rzuca wiatr')}
-    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${field('Kombinezon', `<input type="color" id="suit" value="${save.suit}">`)}${field('Kask i dodatki', `<input type="color" id="trim" value="${save.trim}">`)}
+    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}
     ${strip('measure', 'Zmierz płynność', { value: 'około minuty', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
-  { back, measure: picture.measure, ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])) }, back, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  { back, measure: picture.measure, ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  screen.root.addEventListener('focusin', watch); $('main', screen.root).addEventListener('pointerdown', leave);
   const out = () => { $('output', screen.root).textContent = `${Math.round(save.assist * 100)}%`; };
   out();
-  for (const id of ['name', 'suit', 'trim', 'assist']) $(`#${id}`).addEventListener('input', (e) => { save[id] = id === 'assist' ? +e.target.value : e.target.value || 'Ty'; out(); change(); });
+  for (const id of ['name', 'assist']) $(`#${id}`).addEventListener('input', (e) => { save[id] = id === 'assist' ? +e.target.value : e.target.value || 'Ty'; out(); change(); });
 };

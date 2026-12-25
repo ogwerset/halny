@@ -34,22 +34,12 @@ export function blocks(lines, x, y, z, high, wide) {
   return false;
 }
 
-/** sizes: { width, height } kolejnych drzew z atlasu. -> spots i kinds po cztery liczby na drzewo, twigs: ile pierwszych to galazki w zeskoku. */
+/** sizes: { width, height } kolejnych drzew z atlasu. -> spots i kinds po cztery liczby na drzewo. */
 export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense: 1, tone: 1 } }) {
   const left = hill.inrunAt(hill.maxU).x - 75, right = hill.endX + 420, spots = [], kinds = [], lines = sightLines(hill, anchors);
   const add = (x, y, z, t, scale, tone) => { spots.push(x, y, z, rng.range(0, 6.283)); kinds.push(t, scale, rng.next() < 0.5 ? -1 : 1, tone); };
 
-  // galazki wedlug przepisow FIS (ICR 417.3 i 417.4): rzad w poprzek co 5 m od 10 m przed punktem P do HS, gesty na HS i na linii upadku. Wyzej co 10 m i przy brzegach, zeby skoczek widzial snieg
-  // prawdziwa galazka to czubek swierka: drzewko tak zakopane, ze wystaje 18-36 cm ostatnich okolkow
-  const twig = (x, z) => { const t = YOUNG[rng.int(0, 2)], scale = rng.range(0.055, 0.085); add(x, ground.groundHeight(hill, x, z) - sizes[t].height * scale + rng.range(0.18, 0.36), z, t, scale, 0.8); };
-  const row = (x, gap, bare = 0) => { const half = ground.slopeHalfWidth(hill, x) - 1.25; for (let z = -half; z <= half; z += gap * rng.range(0.8, 1.2)) if (Math.abs(z) > 3 || rng.next() > bare) twig(x + rng.range(-0.09, 0.09), z); }; // na srodku, gdzie jezdza skoczkowie, czesc jest wyrwana
-  const first = Math.ceil((hill.K - 1.3 * (hill.HS - hill.K) - 10) / 5) * 5;
-  for (let d = Math.ceil((hill.K * 0.5) / 10) * 10; d < first; d += 10) row(hill.xAt(d), 1.6, 0.8);
-  for (let d = first; d < hill.HS - 1.5; d += 5) row(hill.xAt(d), 1.15, 0.65);
-  row(hill.xAt(hill.HS), 0.42, 0.25); row(hill.fallLine, 0.5, 0.6);
-  for (let x = 6; x < hill.flatX; x += 2.5) for (const s of [-1, 1]) twig(x, s * (ground.slopeHalfWidth(hill, x) - 1.35));
-  const twigs = spots.length / 4;
-
+  // galazek w zeskoku nie ma: w ruchu i z boku wygladaly jak oderwane strzepy drzew. Odleglosc pokazuja barwione linie (snow.js)
   const clear = (x, z) => {
     const side = Math.abs(z), half = ground.slopeHalfWidth(hill, x);
     if (x < 2) return side > 13 || x < left + 25; // rozbieg stoi na przecince
@@ -70,5 +60,5 @@ export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense
     const young = rng.next() < (near ? 0.62 : 0.4), y = ground.groundHeight(hill, x, z), t = young ? YOUNG[rng.int(0, 2)] : TALL[rng.int(0, 1)], scale = rng.range(0.75, 1.2) * (young ? rng.range(0.7, 1.25) : 1), tone = rng.range(0.28, 0.48) * look.tone;
     if (!blocks(lines, x, y, z, sizes[t].height * scale, sizes[t].width * scale)) add(x, y, z, t, scale, tone);
   }
-  return { spots, kinds, twigs, lines };
+  return { spots, kinds, lines };
 }

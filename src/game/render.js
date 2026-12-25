@@ -12,18 +12,20 @@ export function createRender(canvas) {
   renderer.toneMappingExposure = 1.05;
   renderer.info.autoReset = false; // jedna klatka to kilka przejsc, licznik ma objac wszystkie
   const post = createPost(renderer);
-  let step = START, squeeze = 1;
+  let step = START, squeeze = 1, wanted = null; // wanted: rozmiar okna, ktory czeka na najblizsze rysowanie
   return {
     renderer, post,
     get step() { return step; },
     /** Szczebel z quality.js. -> czy zmienil sie takze wyglad, a nie sama liczba pikseli */
     setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
-    resize(w, h) { renderer.setPixelRatio(ratioFor(step, w, h, devicePixelRatio, squeeze)); renderer.setSize(w, h, false); },
+    /** Zmiana rozmiaru czysci plotno na czarno, wiec robimy ja tuz przed rysowaniem. Automat jakosci odzywa sie juz po klatce i gracz widzialby pusty ekran. */
+    resize(w, h) { wanted = [w, h]; },
     /** Ile naprawde trwa ta klatka na karcie: czekamy, az ja skonczy. */
     timed(scene, camera) { const t = performance.now(), gl = renderer.getContext(); this.render(scene, camera, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t; },
     /** Wolane w kazdej klatce przed render(): post pamieta poprzednie polozenie kamery. cut: kamera przeskoczyla. */
     follow(camera, cut) { if (cut) post.cut(); post.follow(camera); },
     render(scene, camera, dt) {
+      if (wanted) { const [w, h] = wanted; wanted = null; renderer.setPixelRatio(ratioFor(step, w, h, devicePixelRatio, squeeze)); renderer.setSize(w, h, false); }
       renderer.info.reset();
       post.render(scene, camera, scene.userData.post);
     },

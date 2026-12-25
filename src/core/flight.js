@@ -4,7 +4,7 @@ import { aero, smooth } from './aero.js';
 import { spinTrick, trick } from './arcade.js';
 import { emit, fallFrom } from './events.js';
 import { stepFall } from './fall.js';
-import { touchDown } from './landing.js';
+import { digIn, touchDown } from './landing.js';
 import { sideInAir } from './pro.js';
 import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RHO, TUNING } from './tuning.js';
 
@@ -59,6 +59,7 @@ export function stepFlight(s) {
 
   const q = (0.5 * RHO * speed2) / MASS;
   let { lift, drag } = aero(s.attack, s.body, s.open, prep, { deep: s.deep / T.deep, spread: s.trick ? 0 : spread });
+  const hand = handOn(s, prep); lift += hand.lift; drag += hand.drag;
   drag += T.dragMove * Math.abs(s.lieV) * s.open + T.dragLay * s.press * clamp(-s.lieV - T.layRate, 0, 1) * (1 - smooth(s.airTime - 0.5)); // kazdy ruch ciala psuje oplyw, a gwaltowne kladzenie sie zaraz za progiem najbardziej
   if (s.pro) lift *= Math.cos(PRO_TUNING.bank * s.side);
   if (hill.updraft) lift *= hill.updraft; // nad urwiskiem powietrze samo nosi
@@ -122,6 +123,17 @@ function spreadSkis(s, along, gust, speed, prep) {
   return s.open < 0.98 || prep > 0 || s.hill.giant ? 0 : (s.veeL + s.veeR) / 2 - plain;
 }
 
+/**
+ * Co robi z torem reka gracza, w m2 nosnosci i oporu ponad to, co wynika z samego kata natarcia. off: o ile rad narty sa wyzej niz wzorcowo.
+ * Szybko podniesione narty niosa przez chwile mocniej, bo oplyw odrywa sie z opoznieniem, a potem zostaje sam opor. Nizej na nartach skoczek idzie waskim klinem: najpierw schodzi, potem oddaje to predkoscia.
+ */
+function handOn(s, prep) {
+  const H = TUNING.hand, off = clamp(s.attack - s.flap - idealAttack(s), -s.front, H.most), k = !s.led || s.trick || s.wind.wild || s.hill.giant ? 0 : s.open * (1 - prep) * Math.min(1, s.hill.K / H.full) * clamp((H.long - s.hill.K) / (H.long - H.full), H.least, 1); // led: kto niczego nie dotknal, ten nic nie dostaje; im dluzszy lot, tym wiecej z kazdego stopnia zbiera sie samo
+  s.flow += ((off - s.flow) * DT) / (H.time * (0.1 + 0.9 * smooth((s.airTime - H.from) / 0.6))); // zaraz za progiem narty podnosza sie same, wiec to sie nie liczy
+  const late = clamp(off - s.flow, -H.jerk, H.jerk) * (1 - clamp((s.idle - 0.3) / 0.5, 0, 1)); // kto nic nie trzyma, tego tylko obraca
+  return { lift: k * H.lift * (late < 0 ? H.sink * late : late), drag: k * off * (off > 0 ? H.up * Math.min(2, off / H.slack) : H.down) }; // drobna korekta prawie nic nie kosztuje, a zadarte narty hamuja z kwadratem
+}
+
 /** Narty na kostkach: podmuch podrywa dzioby, szybki ruch ciala do przodu tez, a kostki sciagaja je z powrotem z lekkim rozkolysaniem. */
 function flapSkis(s, gust, prep) {
   const T = TUNING, w = 2 * Math.PI * T.flapHz;
@@ -168,7 +180,7 @@ function turnInAir(s) {
 }
 
 function land(s) {
-  fallFrom(s, touchDown(s));
+  fallFrom(s, touchDown(s)); digIn(s);
   s.phase = s.fall ? 'crash' : 'outrun';
   if (s.fall) s.slip = s.doll.com[0] - s.x; else { s.pitch = -s.hill.floorSlope(s.x); s.flap = s.flapV = 0; }
   emit(s, 'touchdown', { impact: s.impact, landing: s.landing, distance: s.distance });

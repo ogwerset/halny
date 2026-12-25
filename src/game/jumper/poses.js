@@ -3,7 +3,7 @@ import { lying } from '../../core/fall.js';
 // Pozy skoczka jako dane. Strojone do zdjec z zawodow, sprawdza je tests/jumper.test.js.
 // Katy w stopniach wzgledem ukladu ciala phi (na sniegu to stok, w locie narty); 90 = prostopadle do nart.
 // hipX, hipY: biodra wzgledem punktu na sniegu miedzy stopami plasko (m); dalej liczy sie z nich dlugosc i kat nog od kostek. split: wykrok prawej nogi (m), stance: polowa rozstawu stop (m).
-// torso: pochylenie tulowia, bend: wygiecie plecow (minus = zaokraglone, miednica podwinieta, plus = wypiete), head: kierunek kasku (90 = prosto), yaw: obrot glowy (plus = w lewo).
+// torso: pochylenie tulowia, bend: wygiecie plecow (minus = zaokraglone, miednica podwinieta, plus = wypiete), head: kierunek kasku (90 = prosto), neck: kark (minus = wyciagniety w przod, glowa nizej), yaw: obrot glowy (plus = w lewo).
 // arm: reka wzgledem tulowia (0 = wzdluz bokow, plus = do przodu), fore: zgiecie lokcia, out: odwiedzenie na bok, flare: obrot ramienia wokol wlasnej osi (przedramie na zewnatrz, przy rece w bok do gory).
 // pron: obrot dloni wokol przedramienia (plus = grzbietem do przodu, jak na belce).
 // hold: jak mocno dlon trzyma belke (0..1), wtedy reka liczy sie od niej wstecz (body.js). open: palce rozlozone, zeby dlon lapala powietrze (0..1).
@@ -11,7 +11,7 @@ import { lying } from '../../core/fall.js';
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
 // Pary [lewa, prawa] moga byc rozne.
 const BASE = {
-  hipX: 0, hipY: 0.95, side: 0, split: 0, stance: 0.12, torso: 88, bend: 4, head: 90, yaw: 0, roll: 0, twist: 0,
+  hipX: 0, hipY: 0.95, side: 0, split: 0, stance: 0.12, torso: 88, bend: 4, head: 90, neck: 0, yaw: 0, roll: 0, twist: 0,
   arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0, open: 0, eyes: 0, cap: 0, waist: 0, fidget: 0,
 };
 const HIP = 0.172; // m, wysokosc kostki i odstep stawu biodrowego od srodka miednicy
@@ -33,14 +33,14 @@ export const POSES = {
   wysoko: pose({ hipX: -0.17, hipY: 0.66, torso: 32, bend: -16, head: 70, arm: 1, fore: 7, out: 6, stance: 0.155, knees: 2, com: 0.07 }), // rozbieg bez glebokiego przysiadu
   wybicie: pose({ stance: 0.155, hipX: 0.17, hipY: 0.93, torso: 46, bend: -2, head: 68, arm: 4, fore: 6, out: 9, com: 0.2, open: 0.5 }),
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
-  lot: pose({ torso: 13, bend: 9, head: 54, arm: -11, fore: 4, out: 17, stance: 0.25, v: 16, edge: 13, knees: 2, open: 1 }),
-  siegniecie: pose({ hipX: 0.02, hipY: 0.94, torso: 58, bend: 8, head: 78, arm: [22, 24], fore: 14, out: 52, stance: 0.14, com: 0.02, open: 0.9 }),
-  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [3, 24], fore: [11, 21], out: [94, 79], flare: 4, heel: [21, 0], knees: 0, com: 0.1, open: 0.8 }),
-  dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05, open: 0.6 }),
+  lot: pose({ torso: 13, bend: -8, head: 46, neck: -9, arm: -16, fore: 7, out: 9, stance: 0.25, v: 16, edge: 13, knees: 2, open: 1 }),
+  siegniecie: pose({ hipX: 0.02, hipY: 0.94, torso: 58, bend: 2, head: 78, arm: [22, 24], fore: 14, out: 34, stance: 0.14, com: 0.02, open: 0.9 }),
+  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [3, 24], fore: [11, 21], out: [72, 60], flare: 4, heel: [21, 0], knees: 0, com: 0.1, open: 0.8 }),
+  dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 20, out: 34, com: 0.05, open: 0.6 }),
   luz: pose({ hipX: -0.02, hipY: 0.915, split: 0.1, stance: 0.13, torso: 80, bend: -6, head: 86, arm: [13, 10], fore: [26, 21], out: [9, 11], com: 0.04 }),
-  hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
+  hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 22, com: -0.06 }),
   // skret stop: niski siad, tulow zostaje przodem do jazdy, a narty juz sa w poprzek; narta od gory lekko z przodu
-  skret: pose({ hipX: -0.12, hipY: 0.72, stance: 0.17, split: -0.12, torso: 64, bend: -8, head: 84, arm: [40, 26], fore: [30, 24], out: [46, 58], twist: 24, yaw: 30, com: 0 }),
+  skret: pose({ hipX: -0.12, hipY: 0.72, stance: 0.17, split: -0.12, torso: 64, bend: -8, head: 84, arm: [40, 26], fore: [30, 24], out: [34, 42], twist: 24, yaw: 30, com: 0 }),
   gora: pose({ hipY: 0.95, stance: 0.15, torso: 94, bend: 6, head: 100, arm: 150, fore: 12, out: 30 }), // rece nad glowa: z tej pozy sa faldy na barkach
   // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
   salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),
@@ -65,7 +65,7 @@ export function flightPose(body, open, out = {}) {
   out.legA = legs; out.legR = STRAIGHT;
   out.heelL = out.heelR = Math.min(21.5, Math.max(0, DORSI + BENT - out.legA));
   out.torso = torso; // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
-  out.head = Math.min(80, 50 + torso * 0.36);
+  out.head = Math.min(80, 42 + torso * 0.42);
   // glowa pod nartami: stopy szerzej, zeby tulow zmiescil sie miedzy nartami, narty mocniej na krawedziach, plecy proste, rece prawie poziomo nad plecami
   if (under > 0) { out.stance += 0.12 * under; out.edge += 7 * under; out.bend -= 5 * under; out.armL += 10 * under; out.armR += 10 * under; out.outL += 5 * under; out.outR += 5 * under; }
   return out;

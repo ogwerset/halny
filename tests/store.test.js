@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, read, recordKey, save } from '../src/game/store.js';
+import { shellOf } from '../src/game/kolory.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
 import { DEFAULT_WIND, WILD_PRESETS, WIND_PRESETS, cleanWind, windCode, windFromCode } from '../src/core/wind.js';
 
@@ -23,6 +24,10 @@ test('rekordy z edytora przechodza na wlasny wiatr, a domyslna kamera na widok z
   const s = read(JSON.stringify({ v: 2, best: { 'krucza-gran': 131, 'krucza-gran:chory': 210, 'sorholm:chory:arcade:trudny': 160 }, camera: 0 }));
   assert.deepEqual(s.best, { 'krucza-gran': 131, 'krucza-gran:wlasny': 210, 'sorholm:wlasny:arcade:trudny': 160 }); assert.equal(s.camera, 'side');
   assert.equal(read(JSON.stringify({ v: 2, camera: 3 })).camera, 'runout'); assert.equal(read(JSON.stringify({ v: 3, camera: 'chase' })).camera, 'chase'); assert.deepEqual(read(JSON.stringify(s)), s);
+});
+test('kask ma wlasna barwe, a stary zapis dostaje taka, jaka mial na glowie', () => {
+  const old = read(JSON.stringify({ v: 3, suit: '#112233', trim: '#eeeeee' })); assert.equal(old.helmet, shellOf('#112233', '#eeeeee'));
+  assert.equal(read(JSON.stringify({ ...old, helmet: '#c8102e' })).helmet, '#c8102e');
 });
 test('rekord z wlasnym wiatrem ma osobne miejsce', () => {
   assert.equal(recordKey('krucza-gran', false), 'krucza-gran');

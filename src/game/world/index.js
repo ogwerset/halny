@@ -7,6 +7,7 @@ import { createMasts, createSun } from './night/masts.js';
 import { createShade } from './night/shade.js';
 import { createNightSky } from './night/sky.js';
 import { createNightLight } from './night/light.js';
+import { createNightCrater } from './night/crater.js';
 import { createNightSnow } from './night/snow.js';
 import { createNightInrun } from './night/inrun.js';
 import { createNightArena } from './night/arena.js';
@@ -21,9 +22,9 @@ import { FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
  * Trzecia liczba to kolejnosc rysowania: najpierw to, co zaslania. Snieg pod lasem i niebo za gorami nie licza wtedy pikseli, ktorych nie widac.
  */
-const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3], [createStreams, 'linie wiatru', 5]];
+const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightCrater, 'lej', -4], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3], [createStreams, 'linie wiatru', 5]];
 const FIRST = -5; // skoczek
-function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = place; }); }
+function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = o.userData.place ?? place; }); }
 
 /** look: opis z looks.js */
 export function createWorld(hill, look, assets, quality = 'high') {
@@ -49,7 +50,7 @@ export function createWorld(hill, look, assets, quality = 'high') {
       const { camera: { position: c }, frame: f, view } = state, deep = Math.abs(c.z), riding = deep > 5 && deep < 18 && Math.abs(c.x - f.x) < 6;
       FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy
       const up = f.phase === 'gate' || f.phase === 'inrun';
-      UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6)); UNDER_TURN.value = f.phase === 'outrun' ? f.swerve ?? 0 : 0;
+      UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6)); UNDER_TURN.value.set(f.phase === 'outrun' ? f.swerve ?? 0 : 0, f.fall ? 0 : 1);
       for (const p of parts) p.update?.(dt, state);
     },
     event(ev) { for (const p of parts) p.event?.(ev); },

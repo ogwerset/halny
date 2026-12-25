@@ -35,9 +35,9 @@ export const CAMERAS = [
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
-    // wywrotka: blizej, troche z boku i na cialo, a nie na stok przed nim
-    if (f.fall) { const z = f.fall.z; return { pos: V(f.x - dx * 4, f.y - dy * 4 + 1.75, z + 1.7), look: V(f.x + dx * 0.8, f.y + dy * 0.8 + 0.1, z), fov: 56 }; }
-    return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0.9 + air * 0.4), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + (f.boost || 0) * 9 };
+    // dokladnie za plecami, na osi skoczni. Wywrotka: blizej i na cialo, a nie na stok przed nim
+    if (f.fall) { const z = f.fall.z; return { pos: V(f.x - dx * 4.4, f.y - dy * 4.4 + 1.9, z), look: V(f.x + dx * 0.8, f.y + dy * 0.8 + 0.1, z), fov: 56 }; }
+    return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + (f.boost || 0) * 9 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
     const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), 0);

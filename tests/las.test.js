@@ -15,9 +15,9 @@ import { COUNT, plant } from '../src/game/world/night/planting.js';
 const sizes = JSON.parse(readFileSync(new URL('../src/game/world/night/swierki.json', import.meta.url))).trees;
 /** Las skoczni i drzewa w postaci, ktorej potrzebuje seen(). */
 function forest(hill) {
-  const look = lookOf(hill), anchors = createAnchors(hill, look), { spots, kinds, twigs } = plant({ hill, anchors, ground, rng: createRng(hill.K * 7919), masts: { list: [] }, sizes, look: look.forest }), trees = [];
-  for (let k = twigs; k < spots.length / 4; k++) { const [x, y, z] = spots.slice(k * 4, k * 4 + 3), [t, scale] = kinds.slice(k * 4, k * 4 + 2); trees.push({ x, z, top: y + sizes[t].height * scale, near: sizes[t].width * scale * 0.25 }); }
-  return { look, anchors, trees, twigs };
+  const look = lookOf(hill), anchors = createAnchors(hill, look), { spots, kinds } = plant({ hill, anchors, ground, rng: createRng(hill.K * 7919), masts: { list: [] }, sizes, look: look.forest }), trees = [];
+  for (let k = 0; k < spots.length / 4; k++) { const [x, y, z] = spots.slice(k * 4, k * 4 + 3), [t, scale] = kinds.slice(k * 4, k * 4 + 2); trees.push({ x, z, top: y + sizes[t].height * scale, near: sizes[t].width * scale * 0.25 }); }
+  return { look, anchors, trees };
 }
 
 /** trees: [{ x, z, top, near }], near: ile m od pnia obraz jest juz zasloniety. */
@@ -38,8 +38,8 @@ function seen(hill, anchors, trees) {
 }
 
 for (const h of HILLS) test(`${h.id}: las jest gesty, a przez caly skok nic nie stoi miedzy kamera a skoczkiem`, () => {
-  const { look, anchors, trees, twigs } = forest(h);
-  assert.ok(trees.length + twigs > COUNT * 0.75 * look.forest.dense, `${trees.length} drzew`);
+  const { look, anchors, trees } = forest(h);
+  assert.ok(trees.length > COUNT * 0.75 * look.forest.dense, `${trees.length} drzew`);
   assert.deepEqual(seen(h, anchors, trees), []);
   for (let u = 0; u < h.maxU; u += 3) { // rozbieg z pierwszej wiezy
     const p = h.inrunAt(u), c = anchors.tv[0];

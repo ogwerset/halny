@@ -34,6 +34,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
   let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false; // early: wcisniete przed zielonym, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
+  let fitting = false; // gracz wybiera barwy stroju: kamera menu stoi przy skoczku
   let quality = 'high', start = null; // start: swiatlo startowe, dopoki skoczek siedzi na belce
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
@@ -50,11 +51,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- skok ---
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
-  function stage(next, gate, { suit, trim, country, id }, number = BIB, yellow = false) {
+  function stage(next, gate, { suit, trim, helmet, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate); world.setLine(null);
-    jumper.setLook({ suit, trim, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
+    jumper.setLook({ suit, trim, helmet, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
@@ -187,23 +188,23 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
     world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook({ suit: save.suit, trim: save.trim, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
   }
   function menu() {
     mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;
     ui.hud.hide(); ui.tv.hide(); backdrop();
     ui.menu(save, hill, {
-      train, comp: () => startContest(false), cup: () => startContest(true),
+      train, comp: () => startContest(false), cup: () => startContest(true), fresh: () => { save.cup = null; store(); startContest(true); },
       set: () => store(), mute: () => act('mute'),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
-      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim }); }, menu, picture),
+      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet }); }, menu, picture, (on) => { fitting = on; }),
     });
   }
   function pause() {
     paused = true;
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
-    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, rivals: () => store() }, !contest, costs);
+    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, rivals: () => store(), again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup);
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames, { tv: true }); frame = replay.first;
@@ -285,6 +286,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get before() { return before; },
     freeze, menu,
     get training() { return !contest; },
+    get fitting() { return fitting; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
     get grip() { return grip; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */

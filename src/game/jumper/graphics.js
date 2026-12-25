@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawFlag } from '../flagi.js';
 import { MARKI } from '../marki.js';
 import { brand, logo, text, whenLoaded } from '../pismo.js';
+import { shellOf } from '../kolory.js';
 import { createCloth } from './cloth.js';
 
 const RED = '#c8102e', WHITE = '#f3f5f7', INK = '#14263f';
@@ -67,8 +68,6 @@ export const skiTopTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => ca
   g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '240', 0, 0, 74, ink, { weight: 700 }); g.restore();
 });
 
-/** Jasny kolor znika na sniegu, wiec czubek kasku bierze wtedy druga barwe stroju. */
-const bright = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255 > 0.8; };
 /** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). color: tyl przy szyi, top: czubek i potylica. */
 export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', top = '#d9532f', ink = '#17304c', front = null } = {}) => canvas(1024, 512, (g, w, h) => {
   g.save(); g.translate(0, h); g.scale(1, -1);
@@ -122,11 +121,11 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
       pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = kind; pairs[kind] ??= [skiBaseTexture(SKIS[kind]), skiTopTexture(SKIS[kind])];
       for (const m of mats.ski_base) m.map = pairs[kind][0]; for (const m of mats.ski_top) m.map = pairs[kind][1];
     }
-    const shell = `${look.suit}|${look.trim}|${id}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
+    const top = look.helmet ?? (look.suit && look.trim && shellOf(look.suit, look.trim)), shell = `${top}|${look.trim}|${id}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
     helmet = shell; mats.helmet[0].map.dispose();
-    const map = helmetTexture({ color: look.trim, top: bright(look.suit) ? look.trim : look.suit, front: id === 'player' ? null : sponsorsOf(id)[0] });
+    const map = helmetTexture({ color: look.trim, top, front: id === 'player' ? null : sponsorsOf(id)[0] });
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
-  return { recolor, bend: cloth.bend, blow: cloth.blow };
+  return { recolor, bend: cloth.bend, blow(f) { cloth.blow(f); cloth.harm(f); } };
 }

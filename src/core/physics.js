@@ -26,13 +26,13 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     u: hill.gateU(gate), v: 0, pitch: -start.angle, spin: 0, attack: 0, gamma: 0,
     flap: 0, flapV: 0, shiftV: 0, dip: 0, dipV: 0, // odchylenie samych nart (rad) i ugiecie nog po ladowaniu (m)
     front: TUNING.frontStart, back: TUNING.backGap, // rad, od wzorcowego kata natarcia do krawedzi
-    lie: 0, lieV: 0, deep: 0, pressT: 0, veeL: 0, veeR: 0, veeLV: 0, veeRV: 0, vane: 0, calmPath: 0, sinking: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, o ile rad cialo zeszlo jeszcze nizej i ile s gracz dociska je do konca, polowy V (rad) i ich predkosci, obrot nart za pionowym pradem, opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
+    lie: 0, lieV: 0, deep: 0, pressT: 0, veeL: 0, veeR: 0, veeLV: 0, veeRV: 0, vane: 0, calmPath: 0, sinking: 0, flow: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, o ile rad cialo zeszlo jeszcze nizej i ile s gracz dociska je do konca, polowy V (rad) i ich predkosci, obrot nart za pionowym pradem, spozniony za nartami oplyw (rad), opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
     lean: 0, idle: 0, shift: 0, press: 0, led: false, body: 0, open: 0, balance: 0, load: 1, // press: jak mocno gracz trzyma ↑ (0..1); led: czy w locie w ogole czegos dotknal; ustawia hands.js
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
     windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, windSide: 0, gust: 0, gusting: false,
     wobble: 0, deviation: 0, sway: 0, edgeT: 0, impact: 0, strain: 0, landedT: 0, safe: false, stopped: false, swerve: 0, swerveV: 0,
-    fall: null, fallDir: 0, fallT: 0, fallSpin: 0, doll: null, slip: 0, bounce: 0, // doll: przewracajace sie cialo z ragdoll.js
+    fall: null, fallDir: 0, fallT: 0, fallSpin: 0, doll: null, slip: 0, bounce: 0, hole: null, slam: 0, // doll: przewracajace sie cialo z ragdoll.js, hole: lej w sniegu z wreck.js, slam: m/s w glab sniegu przy pierwszym zetknieciu
     done: false, events: [],
   };
 }
@@ -71,7 +71,7 @@ export function step(s, lean = 0, steer = 0) {
   s.windNow = s.wind.at(s.clock, s.x, s.height);
   s.lean = clamp(lean, -1, 1);
   if (s.phase === 'gate') return;
-  s.t += DT;
+  s.t += DT; if (s.hole) s.hole.age += DT;
   if (s.pro) s.steer = clamp(steer, -1, 1);
   noteGust(s);
   if (s.phase === 'inrun') stepInrun(s);

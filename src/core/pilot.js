@@ -39,7 +39,7 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
         if (next && !s.trick && left > SPARE) trick(s, next); else if (!s.trick && left < SPARE + 0.7 && left > 1) gust(s);
       }
       if (!s.trick && timeToGround(s) < landAt) prepareLanding(s, s.distance > hill.HS * 1.02 ? 'parallel' : 'telemark');
-      return leanFor(s, idealAttack(s) - EDGE * s.front + off + sway * Math.sin(beat * s.airTime));
+      return leanFor(s, idealAttack(s) - (hill.giant ? 0.09 : EDGE) * s.front + off + sway * Math.sin(beat * s.airTime));
     },
   };
 }

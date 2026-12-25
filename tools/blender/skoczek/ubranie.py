@@ -121,7 +121,7 @@ def anchor(c):
     return out
 
 
-ZIP = .005
+ZIP, COLLAR = .005, 1.4        # zamek widac tylko pod szyja, nizej zakrywa go plastron
 
 
 def suit(c):
@@ -130,12 +130,12 @@ def suit(c):
     for d in (.0035, -.0035): c, _ = c.split(lambda p, d=d: border(p) - d, 4e-4)        # zeby rowek i cien szwu mialy wszedzie te sama szerokosc
     for s in (1, -1): c, _ = c.split(lambda p, s=s: p[:, 1] - ZIP * s, 2e-4)
     p, n = c.cut, c.n; edge = stroj.lids(p) + BIND
-    front = (p[:, 0] > 0) * np.clip((p[:, 2] - .9) / .01, 0, 1)
+    front = (p[:, 0] > 0) * np.clip((p[:, 2] - COLLAR) / .01, 0, 1)
     seam = .002 * bump(border(p), .0018) + .0016 * front * bump(np.abs(p[:, 1]) - ZIP, .001) + .0012 * bump(edge, .0012)
     c = c.push(n * (np.clip(edge / .002, 0, 1) * .0008 - seam)[:, None])
     # w szwie zbiera sie cien, takze za kilka metrow od kamery
     c.dark = 1 - .4 * np.clip(seam / .002, 0, 1)
-    m = c.mid; bind = stroj.lids(m) > -BIND; zipper = (np.abs(m[:, 1]) < ZIP) & (m[:, 0] > 0) & (m[:, 2] > .9)
+    m = c.mid; bind = stroj.lids(m) > -BIND; zipper = (np.abs(m[:, 1]) < ZIP) & (m[:, 0] > 0) & (m[:, 2] > COLLAR)
     return c, np.where(bind | zipper, 2, (border(m) > 0).astype(int))
 
 

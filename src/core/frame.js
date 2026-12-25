@@ -3,7 +3,7 @@
 import { timeToGround } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING, TUNING } from './tuning.js';
-import { pointsFrom, turnsFrom } from './ragdoll.js';
+import { bitsFrom, pointsFrom, turnsFrom } from './ragdoll.js';
 import { skiAim } from './ski.js';
 
 /** Bez symulacji nart: proste, pod katem, ktorego chce skoczek. */
@@ -26,7 +26,9 @@ export function frameOf(s, ski = null) {
     wind: s.windNow, windUp: s.windUp, windSide: flying ? s.windSide : 0, gust: flying ? s.gust : 0, rise: flying ? s.windUp - s.upMean : 0, // gust i rise: o ile teraz wieje mocniej niz przed chwila, wzdluz stoku i w gore
     ski: ski?.was || (ski && s.doll) ? { l: { ...ski.l }, r: { ...ski.r } } : rigid(s),
     // upadek: polozenia stawow wzgledem (x, y), turns: obroty pietnastu czesci (PARTS w ragdoll.js, po cztery liczby), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
+    // slam: m/s w glab sniegu przy pierwszym zetknieciu (0: jeszcze leci), broken: gdzie pekla narta (m od buta; dziob i tyl lewej, dziob i tyl prawej, 0: cala), bits: oderwane kawalki wedlug BITS w wreck.js
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], slam: s.slam, broken: [...s.doll.broken], bits: bitsFrom(s.doll, s.x, s.y), points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
+    hole: s.hole && { ...s.hole }, // lej po uderzeniu z duzej wysokosci: srodek, glebokosc, polosie, czas powstawania i wiek (wreck.js)
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
     pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
@@ -47,6 +49,7 @@ export function mixFrames(a, b, k) {
   }
   const side = (p, q) => ({ tip: lerp(p.tip, q.tip, k), tail: lerp(p.tail, q.tail, k), turn: lerp(p.turn, q.turn, k) });
   out.ski = { l: side(a.ski.l, b.ski.l), r: side(a.ski.r, b.ski.r) };
-  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)), turns: b.fall.turns.map((q, i) => lerp(a.fall.turns[i], q, k)) } : { ...b.fall };
+  if (a.hole && b.hole) out.hole = { ...b.hole, age: lerp(a.hole.age, b.hole.age, k) };
+  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)), bits: a.fall.bits && b.fall.bits ? b.fall.bits.map((v, i) => lerp(a.fall.bits[i], v, k)) : b.fall.bits, turns: b.fall.turns.map((q, i) => lerp(a.fall.turns[i], q, k)) } : { ...b.fall };
   return out;
 }

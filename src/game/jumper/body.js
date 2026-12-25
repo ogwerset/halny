@@ -28,7 +28,7 @@ const GIRDLE = { lift: 32, reach: 15 };
  * Rzeczy, ktorych dotykaja dlonie, dla prawej reki (lewa to odbicie). at: nadgarstek (m), way: dokad wskazuja palce, back: w ktora strone patrzy grzbiet dloni, elbow: kierunek lokcia, arc: o ile w polowie drogi nadgarstek odchodzi od prostej.
  * Belka jest w osiach skoczni, liczona od srodka deski, a reszta w osiach swojej kosci (on), w pozie stojacej.
  */
-const HOLD = { at: V(0.048, 0.09, 0.335), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.85, 0.2, 0.5), uneven: 0.03 }; // uneven: lewa dlon lezy o tyle m dalej, bo nikt nie siada jak pod linijke
+const HOLD = { at: V(0.048, 0.09, 0.335), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.95, 0.2, 0.18), uneven: 0.03 }; // uneven: lewa dlon lezy o tyle m dalej, bo nikt nie siada jak pod linijke
 const EYES = { on: 'head', at: V(0.135, 1.555, 0.165), way: V(-0.15, 0.85, -0.45), back: V(0.75, 0.1, 0.6), elbow: V(0.15, -0.8, 0.55), nudge: V(0, 1, 0), arc: V(0.13, 0, 0.07) };
 const CAP = { on: 'head', at: V(0.04, 1.86, 0.17), way: V(-0.1, 0.3, -0.93), back: V(0, 0.93, 0.35), elbow: V(0.1, 0.2, 1), nudge: V(0, 0.9, 0.4), arc: V(0.2, 0, 0.2) };
 const WAIST = { on: 'hips', at: V(-0.02, 1.035, 0.235), way: V(0.74, -0.38, -0.42), back: V(0.3, 0.5, 0.8), elbow: V(-0.45, -0.1, 1), arc: V(0.06, 0, 0.1) };
@@ -153,8 +153,8 @@ export function createBody(rig) {
       // tulow, glowa i rece; katy wzgledem phi
       const lean = p.torso - 90 + p.phi, { roll, twist } = p;
       turns.hips = turn(lean - p.bend * 0.6, roll * 0.5, -twist * 0.5); turns.spine = turn(lean, roll * 0.8); turns.chest = turn(lean + p.bend, roll, twist);
-      const look = p.head - 90 + p.phi;
-      turns.neck = turn((lean + p.bend + look) / 2, roll * 0.6, (twist + p.yaw) * 0.45); turns.head = turn(look, roll * 0.25, p.yaw);
+      const look = p.head - 90 + p.phi, nape = lean + p.bend; // kark idzie za plecami, a glowe odchyla dopiero jego gora
+      turns.neck = turn(nape + 11 * Math.tanh((look - nape) / 22) + p.neck, roll * 0.6, (twist + p.yaw) * 0.45); turns.head = turn(look, roll * 0.25, p.yaw);
       // rece: ramie w bok (out) i w przod (arm), obrot wokol wlasnej osi (flare: przedramie na zewnatrz, a przy rece w bok w gore), potem zgiecie lokcia (fore)
       for (const { side, s, way, hinge } of arms) {
         const upper = (turns[`upperarm_${side}`] = turn(lean + p.bend + p[`arm${side}`]).multiply(turn(0, -s * (p[`out${side}`] - 36)))).multiply(q.setFromAxisAngle(way, s * p[`flare${side}`] * RAD));

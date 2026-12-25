@@ -1,6 +1,7 @@
 // Skoczek: model z pliku, ruch z migawki skoku (motion.js), cialo policzone od nart w gore (body.js).
 import * as THREE from 'three';
 import { createBody } from './body.js';
+import { createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
@@ -18,7 +19,7 @@ export function createJumper(assets, look = {}) {
   const root = new THREE.Group(), motion = createMotion(), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
-  let body = null, folds = null, outfit = null, looks = { ...look }, last = null, face = [];
+  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [];
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
@@ -28,7 +29,8 @@ export function createJumper(assets, look = {}) {
     body = createBody(rig);
     face = pack(scene).head;
     folds = createFolds(scene, rig, body);
-    root.add(scene);
+    breakage = createBreakage(scene, rig);
+    root.add(scene, breakage.object);
     if (last) place(last, 0);
   });
 
@@ -42,7 +44,7 @@ export function createJumper(assets, look = {}) {
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
   }
   function place(frame, dt) {
-    const before = last; last = frame; outfit?.blow(frame);
+    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame.fall);
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();
@@ -73,6 +75,6 @@ export function createJumper(assets, look = {}) {
     update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
     snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},
-    dispose() { disposeTree(root); },
+    dispose() { breakage?.dispose(); disposeTree(root); },
   };
 }

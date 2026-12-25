@@ -50,10 +50,19 @@ function flyover(camera, hill, time) {
   camera.fov = 44; camera.lookAt(x, y - under, 0); camera.updateProjectionMatrix();
 }
 
+/** Przymiarka w ustawieniach: skoczek na belce z bliska, po prawej od pasow, a kamera przechodzi powoli z przodu na bok, zeby bylo widac rekawy i kask. */
+function mirror(camera, f, time) {
+  const tall = camera.aspect < 1, yaw = 0.5 + 0.55 * Math.sin(time * 0.6), away = tall ? 7.5 : 5.2, x = f.x + 0.25, y = f.y + 0.62, lean = Math.tan(f.slope) * 0.35;
+  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35, Math.sin(yaw) * away);
+  camera.fov = 26; camera.userData.lens = 0; camera.lookAt(x, y, 0);
+  if (tall) camera.translateY(-0.9); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
+  camera.updateProjectionMatrix();
+}
+
 perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () => perf.end() });
 
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
-let time = 0;
+let time = 0, near = false;
 function tick(now) {
   requestAnimationFrame(tick);
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
@@ -64,7 +73,9 @@ function tick(now) {
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
-  if (mode === 'menu') flyover(camera, hill, time);
+  const moved = near !== (near = mode === 'menu' && flow.fitting);
+  if (near) mirror(camera, frame, time);
+  else if (mode === 'menu') flyover(camera, hill, time);
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
   world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' ? null : rig.current.id });
@@ -77,7 +88,7 @@ function tick(now) {
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;
   if (aside || above) camera.setViewOffset(innerWidth, innerHeight, -aside, above, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
-  view.follow(camera, rig.cut);
+  view.follow(camera, rig.cut || moved);
   const js = performance.now() - began;
   if (ui.covers) return;
   view.render(world.scene, camera, dt);

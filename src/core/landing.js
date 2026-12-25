@@ -3,6 +3,8 @@ import { clamp, lerp } from './hill.js';
 import { smooth } from './aero.js';
 import { trickDone } from './arcade.js';
 import { sideOnSnow } from './pro.js';
+import { bowl, makeHole } from './wreck.js';
+import { slam } from './ragdoll.js';
 import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RAD, RHO, TUNING } from './tuning.js';
 
 /** Jak bardzo stok ucieka spod nart: 1 na zeskoku, 0 na plaskim. from, to: stopnie nachylenia, miedzy ktorymi to przechodzi. */
@@ -38,6 +40,7 @@ export function touchDown(s) {
   s.distance = Math.round(s.hill.distanceAt(s.x) * 2) / 2;
   s.load = 1 + vn * 1.1;
   s.dip = 0; s.dipV = 0.72 * vn; // reszte przejmuja kostki i wygiete narty
+  s.slam = vn;
   if (s.fall) return null;
   if (s.trick && trickDone(s) < ARCADE_TUNING.done) return 'trick';
   if (!s.landing || s.landT < TUNING.minPrep) return 'unprepared';
@@ -55,6 +58,12 @@ export function touchDown(s) {
   return null;
 }
 
+/** Po zetknieciu ze sniegiem, gdy juz wiadomo, czy skoczek ustal: z ogromnej wysokosci zostaje po nim lej, a po upadku takze polamany sprzet. */
+export function digIn(s) {
+  const { doll } = s, body = doll ? doll.com : [s.x, s.y, 0], x = Math.max(1, body[0]), a = s.hill.floorSlope(x);
+  s.hole = makeHole({ vn: s.slam, vt: s.vx * Math.cos(a) - s.vy * Math.sin(a), x, z: body[2], stands: !s.fall });
+  if (doll) slam(doll, s.slam, s.hole);
+}
 /** Nogi przejmuja predkosc uderzenia jak amortyzator: siad, lekkie odbicie i spokoj. */
 function bendLegs(s) {
   const w = 2 * Math.PI * TUNING.legsHz;
@@ -77,7 +86,7 @@ export function stepOutrun(s) {
   // poza zbudowanym wybiegiem teren hamuje sam, wiec nikt nie jedzie w nieskonczonosc
   s.x += s.v * Math.cos(a) * DT;
   if (s.x > hill.endX - 3 && s.distance < hill.distanceAt(hill.endX) - 20) s.x = hill.endX - 3;
-  s.y = hill.floor(s.x);
+  s.y = hill.floor(s.x) - bowl(s.hole, s.x, 0);
   const bend = (hill.floorSlope(s.x) - a) / Math.max(1e-6, s.v * DT); // krzywizna stoku, ujemna w przejsciu
   s.load += (Math.cos(a) - (s.v * s.v * Math.min(0, Math.max(-0.05, bend))) / G - s.load) * Math.min(1, 9 * DT);
   s.pitch = -a;

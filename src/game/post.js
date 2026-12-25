@@ -7,9 +7,13 @@ const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
 const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 }, ultra: { samples: 4, blur: 26, haze: 1, ao: 1 } };
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
+/** Jeden piksel bez liczby (0/0 w ktoryms materiale) rozlalby sie przez poswiate na czarna plame. Sprawdzamy bity, bo karta upraszcza porownanie x != x. */
+const SANE = /* glsl */`
+  vec3 sane(vec3 c, float most){ uvec3 b = floatBitsToUint(c) & uvec3(0x7f800000u); return any(equal(b, uvec3(0x7f800000u))) ? vec3(0.) : clamp(c, 0., most); }`;
+
 const DOWN = /* glsl */`
-  varying vec2 uv0; uniform sampler2D src; uniform vec2 px; uniform float first;
-  vec3 at(vec2 o){ return min(texture2D(src, uv0 + o * px).rgb, vec3(24.)); }
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px; uniform float first; ${SANE}
+  vec3 at(vec2 o){ return sane(texture2D(src, uv0 + o * px).rgb, 24.); }
   float w(vec3 c){ return first > .5 ? 1. / (1. + max(c.r, max(c.g, c.b))) : 1.; }
   void main(){
     vec3 s = vec3(0.); float n = 0.;
@@ -28,10 +32,10 @@ const UP = /* glsl */`
 
 /** Tlo bez skoczka w polowie rozdzielczosci: z niego biora sie dlugie smugi, wiec nie widac w nich pojedynczych probek. */
 const BACK = /* glsl */`
-  varying vec2 uv0; uniform sampler2D src; uniform vec2 px;
+  varying vec2 uv0; uniform sampler2D src; uniform vec2 px; ${SANE}
   void main(){
     vec4 s = vec4(0.);
-    for (int i = 0; i < 4; i++) { vec4 c = texture2D(src, uv0 + (vec2(i % 2, i / 2) - .5) * px * 2.); float a = clamp(c.a, 0., 1.); s += vec4(min(c.rgb, vec3(12.)) * a, a); }
+    for (int i = 0; i < 4; i++) { vec4 c = texture2D(src, uv0 + (vec2(i % 2, i / 2) - .5) * px * 2.); float a = clamp(c.a, 0., 1.); s += vec4(sane(c.rgb, 12.) * a, a); }
     gl_FragColor = s / 4.;
   }`;
 
@@ -84,7 +88,7 @@ const FINAL = () => /* glsl */`
   varying vec2 uv0;
   uniform sampler2D src, depth, soft, glow, beams, shade;
   uniform mat4 toWorld, before; uniform vec3 eye, ahead, fogColor, fogSun, sunDir; uniform vec2 size;
-  uniform float exposure, fog, haze, shutter, focus, defocus, seed;
+  uniform float exposure, fog, haze, shutter, focus, defocus, seed; ${SANE}
   vec3 worldAt(vec2 uv, float d){ vec4 p = toWorld * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float noise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
   float white(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -96,7 +100,7 @@ const FINAL = () => /* glsl */`
     return m * pow(max(x, 0.) / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (1. - (1. - S1) * exp(-C2 * (x - S0))) * w2;
   }
   void main(){
-    vec4 sharp = texture2D(src, uv0);
+    vec4 sharp = texture2D(src, uv0); sharp.rgb = sane(sharp.rgb, 6e4);
     float d = texture2D(depth, uv0).x;
     vec3 p = worldAt(uv0, d), ray = p - eye; float len = length(ray); ray /= len;
     bool sky = d > .999999; if (sky) len = 900.;
@@ -113,7 +117,7 @@ const FINAL = () => /* glsl */`
     #if BLUR > 0
       // tlo rozmyte ruchem kamery i glebia ostrosci; skoczek zostaje ostry
       vec4 old = before * vec4(sky ? eye + ray * 900. : p, 1.);
-      vec2 v = (uv0 - (old.xy / old.w * .5 + .5)) * shutter;
+      vec2 v = (uv0 - (old.xy / max(old.w, 1e-2) * .5 + .5)) * shutter;
       float reach = length(v * size); v *= min(1., 90. / max(reach, 1e-3));
       float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
       if (reach > .7 || off > .6) {
@@ -124,7 +128,7 @@ const FINAL = () => /* glsl */`
           float t = (float(i) + grain) / float(count), a = (float(i) + grain) * 2.39996;
           vec2 at = uv0 + v * (t - .5) + vec2(cos(a), sin(a)) * sqrt(t) * off / size;
           if (far) { vec4 k = texture2D(soft, at); s += k.rgb + 1e-4 * sharp.rgb; n += k.a + 1e-4; }
-          else { vec4 k = texture2D(src, at); float w = clamp(k.a, 0., 1.) + 1e-4; s += min(k.rgb, vec3(12.)) * w; n += w; }
+          else { vec4 k = texture2D(src, at); float w = clamp(k.a, 0., 1.) + 1e-4; s += sane(k.rgb, 12.) * w; n += w; }
         }
         c = mix(s / n, sharp.rgb, self);
       }
@@ -224,6 +228,8 @@ export function createPost(renderer) {
     },
     cut() { fresh = true; },
     get level() { return q; },
+    /** Do pomiaru: obraz sceny przed obrobka. */
+    get image() { return main; },
     /** Do pomiaru: nadpisuje pola poziomu jakosci, np. { blur: 0 }. */
     tune(part) { q = { ...q, ...part }; free(); final?.dispose(); final = null; },
     aim() { renderer.getDrawingBufferSize(size); if (!main || main.width !== size.x || main.height !== size.y) build(size.x, size.y); renderer.setRenderTarget(main); },

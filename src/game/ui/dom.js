@@ -19,6 +19,18 @@ export const option = (act, name, options, value, attr = '') => {
   const shown = options.length === 2 ? `<span class="dwa">${options.map((o) => `<span data-way="${on(o) ? 0 : 1}" aria-current="${on(o)}">${o[1]}</span>`).join('')}</span>` : `<b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b>`;
   return strip(act, name, { value: shown, more, attr: `data-opt ${attr}` }).replace(/<em>|<\/em>/g, (t) => t.replace('em', 'span'));
 };
+/** Pas z paleta: ← i → ida po kolei, klik w pole bierze od razu. colors: [[barwa, nazwa], ...]; barwa spoza palety (ze starego zapisu) dochodzi na poczatku. */
+export const palette = (act, name, colors, value) => {
+  const all = colors.some(([c]) => c === value) ? colors : [[value, 'Własny'], ...colors];
+  return strip(act, name, { value: `<span class="barwy">${all.map(([c, label]) => `<i data-way="${c}" style="background:${c}" title="${label}" aria-current="${c === value}"></i>`).join('')}</span>`, more: all.find(([c]) => c === value)[1], attr: 'data-opt data-barwa' }).replace(/<em>|<\/em>/g, '');
+};
+/** Akcja, ktorej nie da sie cofnac: pierwsze nacisniecie pyta na tym samym pasie, drugie dziala. Odejscie z pasa cofa pytanie. */
+export const sure = (run) => (value, el) => {
+  if (el.dataset.pewny) return run();
+  const name = $('.t > span', el), was = name.textContent;
+  el.dataset.pewny = 1; name.textContent = 'Na pewno? Naciśnij jeszcze raz';
+  el.addEventListener('focusout', () => { name.textContent = was; delete el.dataset.pewny; }, { once: true });
+};
 /** Zapis w kazdej klatce: strona przelicza uklad przy kazdym przypisaniu, takze tym samym, wiec piszemy tylko nowe. */
 export const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 /** To samo dla stylu; liczby w procentach z dokladnoscia do 0,1. */

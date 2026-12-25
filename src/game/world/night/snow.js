@@ -94,10 +94,11 @@ const COLOR = /* glsl */`
   // znaki wedlug przepisow FIS (ICR 417.3): czerwony barwnik na HS po 5 m od brzegu, a wzdluz band pasy: niebieski do K, czerwony od K do HS, zielony przed linia upadku
   float side_ = gHalf - abs(p.y), wet = clamp(.72 + 1.5 * comb.z + 1.1 * grain.x + .9 * field2, .12, 1.), rag = .05 * grain.y + .10 * field2; // farba z opryskiwacza: poszarpany brzeg, przeswity
   float strip = gGroom * smoothstep(.25 + w, .19 - w * .5, abs(side_ - .82 + rag)) * wet;
-  float hs = gGroom * smoothstep(.17 + w, .11 - w * .5, abs(p.x - uLines.z + rag)) * smoothstep(5.3, 4.7, side_ + 4. * rag) * wet;
+  float hs = gGroom * smoothstep(.17 + w, .11 - w * .5, abs(p.x - uLines.z + rag)) * mix(.45, 1., smoothstep(5.3, 4.7, side_ + 4. * rag)) * wet; // na srodku, gdzie jezdza skoczkowie, starta
+  float low_ = gGroom * smoothstep(.14 + w, .09 - w * .5, abs(p.x - uLines.w + rag)) * smoothstep(.1, .5, side_) * wet; // linia upadku w poprzek
   snowColor = mix(snowColor, vec3(.035, .10, .46), strip * step(uLines.x, p.x) * step(p.x, uLines.y) * .85);
   snowColor = mix(snowColor, vec3(.60, .03, .045), max(strip * step(uLines.y, p.x) * step(p.x, uLines.z), hs) * .88);
-  snowColor = mix(snowColor, vec3(.02, .27, .10), strip * step(uGreen, p.x) * step(p.x, uLines.w) * .85);
+  snowColor = mix(snowColor, vec3(.02, .27, .10), max(strip * step(uGreen, p.x) * step(p.x, uLines.w) * .85, low_ * .6));
   // linia, za ktora trzeba wyladowac, zeby prowadzic: rzucana na snieg swiatlem, wiec ma rowny brzeg i nie zna faktury
   float beat = uBeat > 0. ? gGroom * smoothstep(.17 + w, .10 - w * .5, abs(p.x - uBeat)) * smoothstep(.1, .5, side_) : 0.;
   snowColor = mix(snowColor, vec3(.0, .78, .13), beat * .92);

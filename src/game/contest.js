@@ -35,6 +35,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     if (quit) ui.toast('Przerwany skok: 0 punktów');
     else if (!!save.cup.arcade !== modeOf(save).arcade) ui.toast(save.cup.arcade ? 'Ten puchar idzie w trybie Arcade' : 'Ten puchar idzie w trybie Symulacja');
   }
+  /** Od nowa: ten konkurs od listy startowej albo (whole) caly puchar od pierwszej skoczni. */
+  function again(whole) { if (!cup && !whole) return start(hill); if (whole) save.cup = null; else save.cup.comp = null; startCup(); }
   function keep(next = comp, started = false) { save.cup.comp = saveCompetition(next, started); store(); }
   /** Gracz ruszyl z belki. Od teraz wyjscie z pucharu kosztuje ten skok. */
   function started() { if (cup) keep(comp, true); }
@@ -124,7 +126,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.standings({ hill: 'Puchar', state: `po ${round} z ${CUP_HILLS.length} konkursów`, title, sub }, rows, { next: over ? 'Menu' : 'Następny konkurs' }, { next: over ? menu : startCup, menu });
   }
   return {
-    start, startCup, started, turn, submit, skip, skipAll, rivalDone,
+    start, startCup, again, started, turn, submit, skip, skipAll, rivalDone,
     get comp() { return comp; }, get cup() { return cup; },
   };
 }

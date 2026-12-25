@@ -58,12 +58,12 @@ const FOLDS = /* glsl */`
   /** Miejsce na rece: x od barku (0) przez lokiec (.288) do nadgarstka (.543), y na zewnatrz (+) albo od strony ciala, z do przodu od osi. */
   vec3 onArm(vec3 p){ vec2 g = vec2(abs(p.z) - .198, p.y - 1.446); float s = dot(g, vec2(.569, -.823)); return vec3(s, dot(g, vec2(.823, .569)), p.x + .014 - .03 * smoothstep(.288, .543, s)); }
   float weave(vec3 p){ vec3 w = p * 3600.; return (sin(w.y + w.x * .5) * sin(w.x + w.z)) * seen(.0013); }
-  /** Szwy i zamek na rekawie. x: rowek szwu (m, ujemny), y: ile czarnej tasmy zamka, z: gdzie nitka. */
-  vec3 sewn(vec3 p){
+  /** Szwy na rekawach i srodku plecow. x: rowek szwu (m, ujemny), y: gdzie nitka. */
+  vec2 sewn(vec3 p){
     vec3 a = onArm(p); float on = smoothstep(.215, .24, abs(p.z)) * smoothstep(.93, .96, p.y), out_ = step(0., a.y), rear = step(p.x, .0) * smoothstep(.1, .08, abs(p.z)) * smoothstep(.79, .8, p.y) * step(p.y, 1.5);
-    float top = abs(a.z + .014), low = abs(a.z - .004), zip = on * out_ * smoothstep(.352, .355, a.x), mid = abs(p.z);
+    float top = abs(a.z + .014), low = abs(a.z - .004), mid = abs(p.z);
     float groove = bell(top, .0016) * on * out_ + bell(low, .0016) * on * (1. - out_) + bell(mid, .0016) * rear, thread = max(smoothstep(.0008, .0004, abs(top - .0046)) * on * out_, smoothstep(.0007, .0003, abs(mid - .004)) * rear);
-    return vec3(-groove, zip * smoothstep(.0036, .003, top), thread * smoothstep(.12, .3, abs(fract((on > .5 ? a.x : p.y) * 280.) - .5)) * seen(.0022));
+    return vec2(-groove, thread * smoothstep(.12, .3, abs(fract((on > .5 ? a.x : p.y) * 280.) - .5)) * seen(.0022));
   }
 `;
 // satyna: przy krawedzi tylko troche jasniej, a polysk robia swiatla
@@ -72,28 +72,25 @@ const SATIN = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosit
 const FIBRE = 'material.specularColorBlended *= .62; material.specularF90 = .45;\n';
 const FUZZ = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * 1.1 + .05); }\n`;
 
-// front: przedni panel (suit), a tylny z rekawami to trim. Gladkie pola koloru, jak na prawdziwych strojach
-const SUIT = (front) => ({
+// Przedni panel to suit, a tylny z rekawami to trim. Gladkie pola koloru, bez suwakow poza zamkiem pod szyja, jak na prawdziwych strojach
+const SUIT = {
   head: `${TOOLS}${CRUMPLE}${FOLDS}`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
   color: /* glsl */`
-    vec3 rest = vRest, sew = sewn(rest), pressed = crumple(rest); float seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
+    vec3 rest = vRest, pressed = crumple(rest); vec2 sew = sewn(rest); float seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
     { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .94);
       c *= .96 + .06 * noise3(rest * 14.) + .05 * weave(rest);
       c *= mix(1., pressed.z, .7); c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) + .28 * sew.x;
       // stebnowanie: dwa rzedy nitek po bokach szwu
-      float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, max(row * stitch * seen(.0022), sew.z) * .8); c = mix(c, vec3(.011), sew.y);
-      ${front ? /* glsl */`// kryty suwak na biodrze
-      { vec2 g = vec2(abs(rest.z) - .128, rest.y - .9), way = vec2(.2, .98); float along = dot(g, way), off = abs(dot(g, vec2(way.y, -way.x))), on = smoothstep(.062, .058, abs(along)) * step(0., rest.x);
-        c = mix(c * (1. - .25 * on * smoothstep(.008, .002, off)), vec3(.012), on * smoothstep(.0026, .0018, off)); }` : ''}
+      float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, max(row * stitch * seen(.0022), sew.y) * .8);
       // w siadzie krok chowa sie miedzy udami i pod brzegiem plastronu: wypalony cien jest z pozy wyprostowanej, wiec ten trzeba dolozyc
       { float mid = abs(rest.z), sit = smoothstep(.16, .25, max(uBend.z, uBend.w)); c *= 1. - .66 * sit * smoothstep(-.02, .03, rest.x) * smoothstep(.115, .035, mid + .35 * max(0., rest.y - .93)) * smoothstep(.76, .84, rest.y) * smoothstep(1.06, .98, rest.y); }
       // wdmuchany snieg na dole nogawek
       c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.5, .85, noise3(rest * 420.) * .45 + noise3(rest * 60.) * .55) * .3);
       diffuseColor.rgb = c; }
   `,
-  normal: 'normal = pleated(normal, pressed.xy); normal = dent(normal, flap(rest) - .0011 * bell(seam, .0022) + sew.x * .0011 + sew.y * .0008 + weave(rest) * .000035);\n', glow: SATIN,
-  rough: 'roughnessFactor = mix(.66 + .1 * noise3(rest * 23.), .5, sew.y);\n', gloss: FIBRE,
-});
+  normal: 'normal = pleated(normal, pressed.xy); normal = dent(normal, flap(rest) - .0011 * bell(seam, .0022) + sew.x * .0011 + weave(rest) * .000035);\n', glow: SATIN,
+  rough: 'roughnessFactor = .66 + .1 * noise3(rest * 23.);\n', gloss: FIBRE,
+};
 // plastron: cienka siatka, ktora marszczy sie skosnie od pach, zbiera nad pasem i sklada miedzy lopatkami, gdy rece ida do tylu
 const BIB = {
   attrs: 'attribute vec2 uv1;\n', pass: SHEET, vertex: 'vSheet = vec2(uv1.x, 1. - uv1.y);\n',
@@ -128,7 +125,7 @@ const SKIN = {
     /** x: czerwien wargowa 0..1, y: ile m nad szpara ust (minus: dolna warga), z: polowa szerokosci ust jako ulamek. Szpara: twarz.py seam(). */
     vec3 lips(vec3 p){
       float s = abs(p.z), t = min(s / .0268, 1.), h = p.y - (1.6229 - .9 * pow(s, 1.9));
-      float top = .0072 * (1. - pow(t, 2.4)) + .0011 * bell(s - .0058, .0034) - .0007 * bell(s, .0024), low = .0088 * pow(1. - pow(t, 2.2), .85), edge = h > 0. ? top - h : low + h, soft = max(.0005, fwidth(edge));
+      float top = .0072 * (1. - pow(t, 2.4)) + .0011 * bell(s - .0058, .0034) - .0007 * bell(s, .0024), low = .0088 * pow(max(0., 1. - pow(t, 2.2)), .85), edge = h > 0. ? top - h : low + h, soft = max(.0005, fwidth(edge));
       return vec3(smoothstep(-soft, soft, edge + (noise3(p * 1100.) - .5) * .0007) * step(s, .0268) * smoothstep(.08, .088, p.x), h, t);
     }
     /** Ile zarostu rosnie w tym miejscu: szczeka, broda i nad gorna warga. */
@@ -205,7 +202,20 @@ const SKI = {
   head: TOOLS, color: 'vec3 rest = vRest; { float near = seen(.012), scratch = smoothstep(.72, .95, noise3(vec3(rest.x * 5., rest.y * 300., rest.z * 900.))) * seen(.003), rime = smoothstep(.6, .85, noise3(rest * vec3(16., 60., 60.)) * .6 + mix(.5, noise3(rest * 230.), near) * .4); diffuseColor.rgb = mix(diffuseColor.rgb * (.93 + .1 * noise3(rest * 24.)), vec3(.72), scratch * .16 + rime * .3); }\n',
   rough: 'roughnessFactor = .52 + .24 * smoothstep(.45, .8, noise3(vRest * vec3(16., 60., 60.)));\n',
 };
-const WEAR = { suit: SUIT(true), trim: SUIT(false), bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
+// Po upadku: uHarm.x ile sniegu przykleilo sie do stroju, y jak bardzo jest podarty i popekana szyba gogli
+const POWDER = /* glsl */`
+  if (uHarm.x > .01) { float n = noise3(vRest * 7.) * .5 + noise3(vRest * 31.) * .32 + noise3(vRest * 170.) * .18, lies = smoothstep(.8 - uHarm.x * .5, .92 - uHarm.x * .5, n); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .94) * (.82 + .3 * noise3(vRest * 420.)), lies * .94); }
+`, TORN = /* glsl */`
+  if (uHarm.y > .01) { // rozdarcia: dlugie szpary na udach, barkach i bokach, pod nimi ciemna bielizna, a brzeg strzepi sie jasnymi nitkami
+    vec3 q = vRest * vec3(9., 5., 9.) + 17., w = vec3(noise3(vRest * 40.), noise3(vRest * 40. + 7.), 0.) * .22; float line_ = abs(noise3(q + w) - .5), where_ = smoothstep(.66 - .14 * uHarm.y, .72 - .14 * uHarm.y, noise3(vRest * 6.1 + 31.)), slit = smoothstep(.05 * uHarm.y, .036 * uHarm.y, line_) * where_, fray = smoothstep(.085 * uHarm.y, .05 * uHarm.y, line_) * where_;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .4), fray * .5 * step(.45, noise3(vRest * 900.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .02, .024), slit); }
+`, CRACKED = /* glsl */`
+  if (uHarm.y > .01) { // szyba peka gwiazda od miejsca uderzenia i pierscieniami wokol niego
+    vec2 d = vec2(vRest.z - .034, vRest.y - 1.722); float far = length(d), turn_ = atan(d.y, d.x) + .5 * noise3(vec3(far * 60., 3., 1.)), spoke = abs(fract(turn_ * 1.9 + .3 * sin(turn_ * 3.)) - .5) * far * 1.4, ring = abs(fract(far * 38. + .35 * sin(turn_ * 5.)) - .5) / 38., reach = .035 + .16 * uHarm.y;
+    float line_ = max(smoothstep(.0011, .0004, spoke), smoothstep(.0009, .0003, ring) * smoothstep(.05, .01, far)) * smoothstep(reach, reach * .6, far) + smoothstep(.007, .003, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .88), min(1., line_) * .85); }
+`;
+const AFTER = { suit: TORN + POWDER, trim: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };
+const WEAR = { suit: SUIT, trim: SUIT, bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
 // powloki szyb: [na wprost, na krawedzi] - pomaranczowa, niebieska, zielona, czerwona, srebrna
 const LENSES = [[[0.66, 0.27, 0.06], [0.42, 0.08, 0.2]], [[0.06, 0.2, 0.5], [0.2, 0.08, 0.42]], [[0.2, 0.42, 0.08], [0.5, 0.36, 0.05]], [[0.6, 0.09, 0.05], [0.5, 0.26, 0.05]], [[0.34, 0.37, 0.42], [0.14, 0.17, 0.26]]];
@@ -215,14 +225,16 @@ const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); 
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
   return {
     /** Zarost, odcien skory i szyba gogli: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
       const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); }, [near, edge] = LENSES[n < 0 ? 0 : Math.floor(part(3.7) * LENSES.length)];
       uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2)); uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge);
     },
-    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
+    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm;\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
+    /** f: migawka skoku. Im mocniejsze pierwsze uderzenie, tym wiecej sniegu na stroju; rozdarcia i pekniecia dopiero po takim, ktore lamie narty. */
+    harm({ fall, landedT }) { const hit = fall?.slam ?? 0, k = Math.min(1, landedT * 2.2); uniforms.uHarm.value.set(hit ? k * Math.min(0.62, 0.24 + Math.max(0, hit - 3) * 0.028) : 0, hit > 10 ? Math.min(1, 0.35 + (hit - 10) / 10) : 0); },
     /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci wzgledem wiatru: pod narty (plus) kombinezon trzepocze mocniej, z tylu slabiej. */
     blow(f) { uniforms.uAir.value.set(Math.min(1.9, (Math.hypot(f.vx + f.wind, f.vy - f.windUp) / 27) ** 2) * (f.phase === 'flight' ? 1 : f.phase === 'inrun' ? 0.6 : 0.5), f.t % 60); },
     bend(amount) { uniforms.uBend.value.set(amount.kolano_L ?? 0, amount.kolano_R ?? 0, amount.biodro_L ?? 0, amount.biodro_R ?? 0); uniforms.uSpread.value.set((amount.bark_L ?? 0) + (amount.reka_L ?? 0), (amount.bark_R ?? 0) + (amount.reka_R ?? 0), amount.kostka_L ?? 0, amount.kostka_R ?? 0); },

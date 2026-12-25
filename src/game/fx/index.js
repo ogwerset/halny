@@ -2,6 +2,7 @@
 // Wszystko wynika z migawki skoku, wiec powtorka wyglada tak samo.
 import * as THREE from 'three';
 import { INDEX, RADIUS } from '../../core/ragdoll.js';
+import { shapeOf } from '../../core/wreck.js';
 import { disposeTree } from '../world/kit.js';
 import { createFlakes } from './flakes.js';
 import { createPowder } from './powder.js';
@@ -77,6 +78,16 @@ export function createFx({ hill, look, rng, quality }) {
       tracks.draw(side, !!last, last && last.at.x + ((tail.at.x + tip.at.x) / 2 - last.at.x) * wide, last && last.at.z + ((tail.at.z + tip.at.z) / 2 - last.at.z) * wide, half, 0.44 + 0.22 * ski.press - 0.35 * wide);
     }
   }
+  /** Uderzenie, po ktorym zostaje lej: snieg wylatuje z niego korona na boki i w gore, a za nia stoi chmura, ktora opada kilka sekund. */
+  function blast(h) {
+    const y = floor(h.x), a = hill.floorSlope(h.x), k = Math.min(1, 0.35 + h.deep * 0.6), along = [Math.cos(a) * h.vt, -Math.sin(a) * h.vt];
+    for (let i = 0; i < 36; i++) {
+      const turn = ((i + rng.next()) / 36) * Math.PI * 2, c = Math.cos(turn), s = Math.sin(turn), spot = [h.x + 0.7 * c * (c > 0 ? h.ahead * 0.6 : h.back), y + 0.05, h.z + 0.7 * s * h.across], out = h.vn * (0.16 + 0.24 * rng.next()), push = [along[0] * 0.18 + c * out, along[1] * 0.18, s * out];
+      powder.grain(many(240 * k), spot, 0.3, push, 0.12 * h.vn, 0.72 * h.vn, 2); powder.chunk(many(26 * k), spot, 0.25, push, 0.12 * h.vn, 0.6 * h.vn);
+      powder.puff(many(5 * k), spot, 0.5, push.map((v) => v * 1.5), 0.14 * h.vn, 0.62 * h.vn, { size: 0.9, grow: 3.6 * k, life: 3.2, alpha: 0.4 });
+    }
+    powder.puff(many(46 * k), [h.x, y + 0.2, h.z], h.across * 0.8, [along[0] * 0.5, along[1] * 0.4, 0], 0.2 * h.vn, 0.9 * h.vn, { size: 1.1, grow: 4.4 * k, life: 3.6, alpha: 0.42 });
+  }
   /** Kazda czesc ciala, ktora sunie po sniegu, zostawia bruzde i wyrzuca snieg. */
   function falling(f, dt) {
     const { fall } = f, old = before?.fall;
@@ -87,7 +98,7 @@ export function createFx({ hill, look, rng, quality }) {
       powder.grain(many(3000 * k), spot, 0.42, [f.vx * 0.9, f.vy * 0.8, 0], 1.7 * k, 7.6 * k, 1.7); powder.grain(many(1300 * k), spot, 0.3, [f.vx * 0.72, f.vy * 0.58, 0], 1.1 * k, 9.5 * k, 1.9);
     }
     for (const [name, half] of Object.entries(PLOUGH)) {
-      const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH;
+      const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH && !(f.hole && shapeOf(f.hole, x, z) > 0.02);
       tracks.draw(name, on, x, z, half, half > 0.06 ? 0.34 : 0.42);
       if (!on || !old) continue;
       const q = joint(old, i), vx = (x - before.x - q[0]) / dt, vy = (y - before.y - q[1]) / dt, vz = (z - q[2]) / dt, v = Math.hypot(vx, vy, vz); if (v < 1.5 || v > 60) continue;
@@ -107,6 +118,7 @@ export function createFx({ hill, look, rng, quality }) {
       if (f.phase === 'gate') { breath += step; if (breath > 3.1) breath = 0; if (breath < 0.55 && step) { sockets.mouth.getWorldPosition(at); powder.puff(many(step * 26), [at.x + 0.06, at.y - 0.02, at.z], 0.012, [0.75, -0.1, 0], 0.1, 0.1, { size: 0.05, grow: 0.34, life: 0.95, alpha: 0.1 }); } }
       else if (f !== before && f.t > before.t) {
         if (before.phase === 'inrun' && f.phase === 'flight') powder.puff(many(12), [-0.2, 0.05, 0], 0.25, [f.vx * 0.4, 0, 0], 0.6, 0.7, { size: 0.16, grow: 0.7, life: 0.7, alpha: 0.2 });
+        if (f.hole && !before.hole) blast(f.hole);
         if (f.fall) falling(f, h); else if (f.phase === 'inrun') running(f, h, sockets); else if (f.phase === 'outrun' || (f.phase === 'flight' && f.x > 2 && f.height < 1.2)) sliding(f, h, sockets);
       }
       powder.update(step, f.wind, floor); before = f;
