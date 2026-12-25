@@ -37,6 +37,13 @@ export function createShade({ hill, masts, look, ground }) {
   };
   return {
     uniforms,
+    /** Bryla na ziemi: dlugosc, szerokosc i wysokosc, obrocona o yaw. Wolac przed trees. */
+    solid(x, z, yaw, l, w, h) {
+      const c = Math.cos(yaw), s = Math.sin(yaw), at = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + (a * l * c + b * w * s) / 2, z + (b * w * c - a * l * s) / 2]), ex = dx * h, ez = dz * h;
+      const face = (q) => { q.forEach(([u, v], j) => g[j ? 'lineTo' : 'moveTo'](px(u), pz(v))); g.closePath(); }; g.fillStyle = '#fff'; g.globalAlpha = sun ? 0.85 : 0.6; g.beginPath(); face(at);
+      if (sun) at.forEach(([ax, az], i) => { const [bx, bz] = at[(i + 1) % 4]; if ((bx - ax) * ez - (bz - az) * ex < 0) face([[ax, az], [bx, bz], [bx + ex, bz + ez], [ax + ex, az + ez]].reverse()); }); // cien ciagnie sie od scian po zacienionej stronie
+      g.fill();
+    },
     /** Tylko ludzie na sniegu. Wolac przed trees, ktore zamyka mape. */
     people({ list, workers }) { for (const { spot: [x, , z] } of list.slice(0, workers)) { under(x, z, 0.65, 0.7); if (sun) cast(x, z, 1.8, 0.95, 0.9); } },
     trees(spots, kinds, sizes) {

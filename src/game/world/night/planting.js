@@ -1,5 +1,6 @@
 // Gdzie stoja drzewa. Czyste liczenie bez grafiki: polozenia, wielkosci i przecinki, przez ktore kamery widza skoczka.
 import { CAMERAS } from '../../cameras.js';
+import { taken } from '../../okolice.js';
 
 /** Ile drzew ma las skoczni dlugiej jak Krucza Gran i jaka ich czesc rysuje kazda jakosc. */
 export const COUNT = 8000, SHARE = { low: 0.33, medium: 0.65, high: 1, ultra: 1 };
@@ -41,6 +42,7 @@ export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense
 
   // galazek w zeskoku nie ma: w ruchu i z boku wygladaly jak oderwane strzepy drzew. Odleglosc pokazuja barwione linie (snow.js)
   const clear = (x, z) => {
+    if (taken(hill, x, z)) return false; // stoja tu domy, drogi i wyciagi
     const side = Math.abs(z), half = ground.slopeHalfWidth(hill, x);
     if (x < 2) return side > 13 || x < left + 25; // rozbieg stoi na przecince
     if (x > hill.flatX - 40 && x < hill.endX + 26) return side > half + 34; // trybuny i plac za bandami

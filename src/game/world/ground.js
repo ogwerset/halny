@@ -1,6 +1,7 @@
 // Wysokosc terenu: jedyne zrodlo dla swiata, kamer i efektow. Bez Three.js, wiec dziala tez w testach.
 import { clamp, lerp } from '../../core/hill.js';
 import { halfWidth } from '../../core/wreck.js';
+import { flatten, okolicaOf } from '../okolice.js';
 import { siteOf } from '../sites.js';
 
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -32,5 +33,6 @@ export function groundHeight(hill, x, z) {
   // stok, ktory z boku spada do doliny
   if (edge.drop) { const low = hill.flatY + (site.water ?? 0) - 4; if (y > low) y = lerp(y, low, edge.drop * smooth(0, edge.reach, far)); }
   // za wybiegiem srodek doliny zostaje plaski, bo z mocnym wiatrem da sie tam doleciec
-  return y + (x > hill.flatX ? smooth(hill.endX - 26, hill.endX + 60, x) * smooth(half + 6, half + 50, side) * site.bowl : 0);
+  y += x > hill.flatX ? smooth(hill.endX - 26, hill.endX + 60, x) * smooth(half + 6, half + 50, side) * site.bowl : 0;
+  return flatten(okolicaOf(hill).zones, hill.flatY, x, z, y); // place pod budynki i drogi
 }

@@ -10,12 +10,12 @@ const inks = new Map(), ink = (hex) => { let c = inks.get(hex); if (!c) { const 
 
 /** Zbiera czworokaty. at ustawia miejsce i obrot, dalej wspolrzedne sa wlasne bryly: x wzdluz, y w gore, z w poprzek. */
 export function pile() {
-  let room = 6000, n = 0, pos = new Float32Array(room * 3), nor = new Int8Array(room * 4), col = new Uint8Array(room * 4), wal = new Float32Array(room * 4), X = 0, Y = 0, Z = 0, c = 1, s = 0, glow = 0;
-  const grow = () => { room *= 2; const more = (A, a) => { const b = new A(a.length * 2); b.set(a); return b; }; pos = more(Float32Array, pos); nor = more(Int8Array, nor); col = more(Uint8Array, col); wal = more(Float32Array, wal); };
+  let room = 6000, n = 0, pos = new Float32Array(room * 3), nor = new Int8Array(room * 4), col = new Uint8Array(room * 4), own = new Uint8Array(room * 4), wal = new Float32Array(room * 4), X = 0, Y = 0, Z = 0, c = 1, s = 0, glow = 0;
+  const grow = () => { room *= 2; const more = (A, a) => { const b = new A(a.length * 2); b.set(a); return b; }; pos = more(Float32Array, pos); nor = more(Int8Array, nor); col = more(Uint8Array, col); own = more(Uint8Array, own); wal = more(Float32Array, wal); };
   const P = {
     at(x, y, z, yaw = 0) { X = x; Y = y; Z = z; c = Math.cos(yaw); s = Math.sin(yaw); return P; },
     /** Swiatlo wlasne nastepnych bryl: 0 nic, 1 pelne (iluminacja, lampa, neon). */
-    glow(v) { glow = Math.round(v * 127); return P; },
+    glow(v) { glow = Math.round(v * 255); return P; },
     /** Czworokat a b c d. w: [u0, v0, u1, v1, ziarno, uklad okien + 16 * pietra] w komorkach okien; a jest w (u0, v0), c w (u1, v1). */
     quad(a, b, d, e, hex, w = null) {
       if (n + 4 > room) grow();
@@ -23,7 +23,7 @@ export function pile() {
       const rgb = ink(hex), nX = nx * c + nz * s, nZ = nz * c - nx * s;
       for (let i = 0; i < 4; i++) {
         const p = i === 0 ? a : i === 1 ? b : i === 2 ? d : e, j = n + i; pos[j * 3] = X + p[0] * c + p[2] * s; pos[j * 3 + 1] = Y + p[1]; pos[j * 3 + 2] = Z + p[2] * c - p[0] * s;
-        nor[j * 4] = nX; nor[j * 4 + 1] = ny; nor[j * 4 + 2] = nZ; nor[j * 4 + 3] = glow; col[j * 4] = rgb[0]; col[j * 4 + 1] = rgb[1]; col[j * 4 + 2] = rgb[2]; col[j * 4 + 3] = 255;
+        nor[j * 4] = nX; nor[j * 4 + 1] = ny; nor[j * 4 + 2] = nZ; col[j * 4] = rgb[0]; col[j * 4 + 1] = rgb[1]; col[j * 4 + 2] = rgb[2]; own[j * 4] = Math.min(255, Math.max(0, p[1] * 8)); own[j * 4 + 1] = glow;
         if (w) { wal[j * 4] = i === 0 || i === 3 ? w[0] : w[2]; wal[j * 4 + 1] = i < 2 ? w[1] : w[3]; wal[j * 4 + 2] = w[4]; wal[j * 4 + 3] = w[5]; }
       }
       n += 4; return P;
@@ -76,7 +76,8 @@ export function pile() {
     get count() { return n; },
     geometry() {
       const g = new THREE.BufferGeometry(), idx = new Uint32Array((n / 4) * 6); for (let i = 0, k = 0; i < n; i += 4) { idx[k++] = i; idx[k++] = i + 1; idx[k++] = i + 2; idx[k++] = i; idx[k++] = i + 2; idx[k++] = i + 3; }
-      g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, n * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col.slice(0, n * 4), 4, true)); g.setAttribute('wall', new THREE.BufferAttribute(wal.slice(0, n * 4), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, n * 3), 3)); const part = (array) => new THREE.InterleavedBuffer(array.slice(0, n * 4), 4), field = (name, buffer, many, from = 0) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, many, from, true)), rest = part(own);
+      field('normal', part(nor), 3); field('color', part(col), 3); field('tall', rest, 1); field('glow_', rest, 1, 1); g.setAttribute('wall', new THREE.BufferAttribute(wal.slice(0, n * 4), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
       return g;
     },
   };
