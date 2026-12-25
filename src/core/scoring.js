@@ -4,18 +4,27 @@ import { trickPoints } from './arcade.js';
 import { clamp } from './hill.js';
 
 export const FAIR_STYLE = 54; // 3 x 18: tyle zaklada odleglosc potrzebna do prowadzenia
-export const meterValue = (K) => (K >= 700 ? 0.3 : K >= 250 ? 0.6 : K >= 170 ? 1.2 : K >= 100 ? 1.8 : K >= 80 ? 2 : 2.2);
+export const meterValue = (K) => (K >= 700 ? 0.3 : K >= 250 ? 0.6 : K >= 170 ? 1.2 : K >= 135 ? 1.6 : K >= 100 ? 1.8 : K >= 80 ? 2 : K >= 70 ? 2.2 : 2.4);
 const half = (v) => Math.round(v * 2) / 2;
 const r1 = (v) => Math.round(v * 10) / 10;
 
-/** Metry na 1 m/s wiatru i na 1 stopien belki. Na gigantach wiatr nie dodaje juz wiecej, wiec przelicznik ma sufit. */
-const windMeters = (hill) => Math.min((hill.K - 36) / 20, 8);
-const gateMeters = (hill) => hill.gateStep * Math.min(hill.K / 31, 5); // zmierzone na pilocie: npm run balance
+/**
+ * Przeliczniki jak na arkuszach FIS: punkty za 1 m/s pod narty i za metr rozbiegu, osobne dla kazdej skoczni. Liczone tak jak prawdziwe: skok w polowie miedzy K i HS
+ * powtorzony przy 3 m/s i z rozbiegu krotszego o 3 m (node tools/przeliczniki.mjs, a tests/scoring.test.js pilnuje, zeby nadazaly za fizyka lotu).
+ */
+const SHEET = {
+  'mglawy-zleb': [6, 5.2], sorholm: [8.7, 6.7], 'krucza-gran': [11.4, 7.2], 'monte-ceniza': [13.5, 5.9], 'wielki-orlik': [12.6, 5.4], przepasc: [5.6, 1.5], lodospad: [6.4, 1.6], 'koniec-swiata': [2.1, 0.5],
+};
+const TAIL = 1.5; // wiatr w plecy liczy sie poltora raza mocniej, tak jest na kazdym arkuszu
+/** -> { head, tail: punkty za 1 m/s, gate: punkty za stopien belki } */
+export const factors = (hill) => { const [head, run] = SHEET[hill.id]; return { head, tail: head * TAIL, gate: run * hill.gateStep }; };
+/** Punkty za wiatr: pod narty odejmuje, w plecy dodaje. head: przelicznik skoczni za 1 m/s pod narty. */
+export const windPoints = (head, wind) => r1(-wind * head * (wind < 0 ? TAIL : 1));
 const base = (hill) => (hill.K >= 170 ? 120 : 60);
 
 const points = (hill, { distance, wind, gates }) => {
   const mv = meterValue(hill.K);
-  return { distancePts: r1(base(hill) + (distance - hill.K) * mv), windPts: r1(-wind * windMeters(hill) * mv), gatePts: r1(gates * gateMeters(hill) * mv) };
+  return { distancePts: r1(base(hill) + (distance - hill.K) * mv), windPts: windPoints(factors(hill).head, wind), gatePts: r1(gates * factors(hill).gate) };
 };
 
 /** Odleglosc, przy ktorej skok z solidnymi notami daje `total` punktow. gates: o ile belka jest nizsza od wyjsciowej. */

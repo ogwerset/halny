@@ -1,12 +1,13 @@
 // Konkurs: 24 zawodnikow, dwie serie, w drugiej 12 najlepszych w odwroconej kolejnosci.
 import { createRng } from './rng.js';
-import { createWind } from './wind.js';
+import { createWind, windDuring } from './wind.js';
 import { chooseGate, createPilot, flyOut } from './pilot.js';
 import { distanceFor, judgeJump } from './scoring.js';
 
 export const CUP_POINTS = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7];
 export const FINALISTS = 12;
 const LOWER_BY = 2, MAX_LOWERED = 6; // stopnie, o ktore jury obniza belke po skoku za HS
+const MEASURED = 3, WORTH = 3;        // z ilu ostatnich skokow jury bierze wiatr i od ilu stopni oplaca sie ruszyc belke
 
 // Fikcyjni zawodnicy i fikcyjne kluby
 export const RIVALS = [
@@ -18,11 +19,11 @@ export const RIVALS = [
   ['Pavel Závějka', 'Orlik', 0.69], ['Wyatt Snowmere', 'Kojot', 0.66], ['Luc Congère', 'Lawa', 0.62],
 ].map(([name, club, skill], i) => ({ id: `r${i}`, name, club, skill }));
 
-export function createCompetition(hill, player, seed, { wind = createWind(hill, seed ^ 0x51ed), arcade = false } = {}) {
-  const rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
+export function createCompetition(hill, player, seed, { wind: given, arcade = false } = {}) {
+  const wind = given ?? createWind(hill, seed ^ 0x51ed), rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
   const entries = RIVALS.map((r) => ({ ...r, form: Math.min(0.99, r.skill + rng.gauss() * 0.03), jumps: [], total: 0 }));
   entries.push({ id: 'player', name: player.name, club: 'Halny', player: true, jumps: [], total: 0 });
-  const comp = { hill, wind, seed, gate, baseGate: gate, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
+  const comp = { hill, wind, day: given ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
   comp.order.splice(14, 0, entries.at(-1));
   comp.order.forEach((e, i) => { e.bib = i + 1; });
@@ -50,17 +51,33 @@ export const rivalPilot = (comp) => {
   return createPilot(comp.hill, comp.wind, { gate: comp.gate, skill: e.form, rng: rngFor(comp, e, 0), startTime: startTime(comp), arcade: !!comp.arcade });
 };
 
+/** Wiatr na nastepny skok. Ten z edytora jest zawsze taki, jaki ustawil gracz. */
+const weather = (comp) => { if (comp.day) comp.wind = windDuring(comp.hill, comp.day, comp.seed, startTime(comp)); };
+/** Belka na nastepny skok: nizej po skoku za HS, a gdy wiatr niesie inaczej niz przy ustawianiu, tyle stopni w dol albo w gore, zeby skoki byly tak samo dlugie. */
+function jury(comp, result) {
+  const { hill, day } = comp, from = comp.gate; comp.moved = null; if (comp.arcade) return;
+  const far = result.distance > hill.HS && comp.lowered < MAX_LOWERED; if (far) comp.lowered += LOWER_BY;
+  if (day && Number.isFinite(result.wind)) {
+    comp.winds.push(result.wind); if (comp.winds.length > MEASURED) comp.winds.shift();
+    const usual = day.gateMean ?? day.mean, off = comp.winds.reduce((a, b) => a + b, 0) / comp.winds.length - usual;
+    if (!far && comp.winds.length === MEASURED && Math.abs(off) > 0.2) { comp.steps ??= (chooseGate(hill, usual - 1) - chooseGate(hill, usual + 1)) / 2; const shift = Math.round(off * comp.steps); if (Math.abs(shift - comp.shift) >= WORTH) comp.shift = shift; }
+    else if (!far && Math.abs(off) <= 0.2 && comp.winds.length === MEASURED) comp.shift = 0;
+  }
+  comp.gate = Math.max(1, Math.min(hill.gates, comp.baseGate - comp.lowered - comp.shift));
+  if (comp.gate !== from) comp.moved = { from, to: comp.gate, why: far ? 'hs' : 'wind' };
+}
 function record(comp, entry, result) {
   entry.jumps.push(result);
   entry.total = Math.round((entry.total + result.total) * 10) / 10;
-  if (!comp.arcade && result.distance > comp.hill.HS && comp.baseGate - comp.gate < MAX_LOWERED) comp.gate = Math.max(1, comp.gate - LOWER_BY);
+  jury(comp, result);
   comp.index++;
-  if (comp.index < comp.order.length) return;
+  if (comp.index < comp.order.length) return weather(comp);
   if (comp.round === 2) { comp.finished = true; return; }
   comp.round = 2;
   comp.index = 0;
   // remis na ostatnim miejscu wpuszcza obu
   comp.order = ranking(comp).filter((e) => placeOf(comp, e) <= FINALISTS).reverse();
+  weather(comp);
 }
 const submit = (comp, jump) => {
   const entry = current(comp), result = judgeJump(jump, rngFor(comp, entry, 1), comp.baseGate);

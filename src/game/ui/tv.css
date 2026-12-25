@@ -1,6 +1,6 @@
 /* Zegary: oprawa transmisji z sezonu 2001/02. Granatowa szyba na cala szerokosc, nad nia biala tabliczka z napisem, pod nia jasny blekit. Kolory, kreska i cien sa w style.css (:root). */
 .zegar { font-size:var(--z); line-height:1; color:#fff; text-shadow:var(--cien); font-weight:700; white-space:nowrap; letter-spacing:.018em; } #tv { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
-.klub { display:inline-flex; align-items:center; gap:.32em; height:1.12em; flex:none; } .klub b { font-size:.68em; line-height:1; letter-spacing:.02em; } .klub i { width:1.5em; height:1em; background:linear-gradient(112deg,var(--g) 52%,var(--d) 53%); }
+.klub { display:inline-flex; align-items:center; gap:.32em; height:1.12em; flex:none; } .klub b { font-size:.68em; line-height:1; letter-spacing:.02em; min-width:2.2em; text-align:right; } .klub i { width:1.5em; height:1em; background:linear-gradient(112deg,var(--g) 52%,var(--d) 53%); }
 
 /* pas z nazwiskiem */
 .tvbar { position:absolute; left:0; right:0; bottom:var(--dolpasa); font-size:1.34em; transition:transform .28s ease-out, visibility 0s; } .tvbar > .spon { height:1.2em; padding:0 .95em 0 var(--m); border-radius:0 .34em 0 0; } .tvbar .halny { height:.64em; }
@@ -24,6 +24,19 @@
 .noty { position:absolute; right:calc(var(--mp) + 1.2em); bottom:calc(var(--dolpasa) + var(--pas) + .45em); margin:0; padding:0; list-style:none; font-size:1.2em; border-radius:.5em .5em 0 0; overflow:hidden; background:linear-gradient(180deg,rgba(134,198,246,.88),rgba(46,114,196,.9)); } .noty:empty { display:none; }
 .noty li { display:flex; align-items:center; gap:.5em; height:1.72em; padding:0 .72em 0 .6em; box-shadow:inset 0 .09em 0 rgba(255,255,255,.8); } .noty li:first-child { box-shadow:none; } .noty .flaga { box-shadow:.05em .07em 0 rgba(8,8,66,.55); } .noty b { margin-left:.35em; min-width:2.3em; text-align:right; } .noty .skreslona b, .noty .skreslona span { opacity:.58; }
 
+/* czolowka po skoku: nad pasem, a obok karty gracza w gornym rogu */
+.czolowka { position:absolute; left:0; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 2.6); margin:0; padding:0; list-style:none; width:21em; font-size:1.2em; border-radius:0 .44em 0 0; overflow:hidden; } .czolowka:empty { display:none; } .moja .czolowka { bottom:auto; top:var(--gora); border-radius:0 0 .44em 0; }
+.czolowka li { display:flex; align-items:center; gap:.6em; height:1.8em; padding:0 .8em 0 calc(var(--m) / 1.2); background:var(--granat); box-shadow:inset 0 .06em 0 rgba(222,231,255,.6); } .czolowka li.teraz { background:var(--blekit-p); } .czolowka .ktory { min-width:1.1em; text-align:right; } .czolowka .ile { min-width:3em; text-align:right; }
+.cel::before { content:''; display:inline-block; width:.24em; height:1em; margin-right:.5em; vertical-align:-.14em; background:#19c832; box-shadow:0 0 0 .06em rgba(255,255,255,.75); }
+
+/* wejscia jak w transmisji: pas wyjezdza od lewej krawedzi, noty i czolowka wiersz po wierszu, a zmieniona tresc wsuwa sie od dolu */
+.wjazd .tvbar .gora > * { animation:wyjazd .42s cubic-bezier(.2,.75,.2,1) backwards; } .wjazd .tvbar .panel { animation-delay:.12s; } .wjazd .tvbar .dol { animation-delay:.08s; } .wjazd .tvbar .halny { animation:wyjazd .3s .02s ease-out backwards; }
+.tvbar .panel > *, .tvbar .dol > * { animation:podmiana .24s ease-out backwards; }
+.noty li, .czolowka li { animation:wiersz .3s cubic-bezier(.2,.8,.25,1) backwards; } .czolowka li { --z-boku:-100%; } .noty li { --z-boku:calc(100% + 3em); } :is(.noty,.czolowka) li:nth-child(2) { animation-delay:.07s; } :is(.noty,.czolowka) li:nth-child(3) { animation-delay:.14s; } :is(.noty,.czolowka) li:nth-child(4) { animation-delay:.21s; } .noty li:nth-child(5) { animation-delay:.28s; }
+@keyframes wyjazd { from { clip-path:inset(-1em 100% -1em 0); } to { clip-path:inset(-1em 0 -1em 0); } }
+@keyframes podmiana { from { opacity:0; transform:translateY(55%); } }
+@keyframes wiersz { from { transform:translateX(var(--z-boku)); } }
+
 /* tabela wynikow: biala tabliczka i pasy od lewej krawedzi */
 .tabela { position:absolute; left:0; top:max(5vh, env(safe-area-inset-top)); bottom:var(--dolpasa); width:min(38em, 62vw); display:flex; flex-direction:column; animation:wjazd .34s cubic-bezier(.2,.8,.25,1) backwards; }
 .tabela .gora { flex:none; display:flex; align-items:center; gap:.9em; width:max-content; max-width:100%; height:2.1em; padding:0 1.1em 0 var(--m); font-size:1.06em; background:var(--biel); color:var(--ink); text-shadow:none; border-radius:0 .34em 0 0; } .tabela .gora .nazwisko { font-size:1.18em; font-weight:800; } .tabela .gora .stan { color:var(--czerwony); }
@@ -32,6 +45,8 @@
 
 @media (max-width:620px) and (orientation:portrait) {
   .tvbar { font-size:1.24em; } .tvbar .gora { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); } .tvbar .panel { gap:.4em; padding-left:.55em; } .tvbar .dol { grid-column:1 / -1; gap:1em; border-radius:0; padding-right:var(--mp); } .tvbar .szeroko { display:none; } .noty { right:0; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 4.7); font-size:1.12em; border-radius:.5em 0 0 0; } .noty li { padding-right:calc(var(--mp) + .2em); }
+  .czolowka { width:calc(100vw - var(--z) * 8.7); font-size:1.05em; } .czolowka li { gap:.5em; } .czolowka :is(.imie, .klub b) { display:none; } .czolowka .ile { min-width:2.7em; }
+  .czolowka { bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 4.7); } .moja .czolowka { width:min(100vw, 21em); }
   .tab { font-size:1.12em; } .tabela { width:100vw; bottom:calc(var(--z) * 17); } .tabela td { padding:0 .32em; }
 }
-@media (prefers-reduced-motion:reduce) { .tvbar, .schowana .tvbar, .predkosc, .wlocie .predkosc { transition:none; } .tabela { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .tvbar, .schowana .tvbar, .predkosc, .wlocie .predkosc { transition:none; } .tabela, .tvbar *, .noty li, .czolowka li { animation:none !important; } }

@@ -3,6 +3,7 @@ import { CUP_HILLS } from '../core/hills.js';
 import { createCustomWind } from '../core/wind.js';
 import { flyOut } from '../core/pilot.js';
 import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, FINALISTS } from '../core/competition.js';
+import { factors } from '../core/scoring.js';
 import { CLUBS } from './clubs.js';
 import { modeOf } from './store.js';
 import { num } from './ui/dom.js';
@@ -10,13 +11,13 @@ import { num } from './ui/dom.js';
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
 export function createContest({ save, store, ui, audio, begin, watch, menu, table, setHill, seed }) {
-  let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null;
+  let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null, shown = null; // shown: belka, ktora gracz widzial ostatnio
   const me = () => comp.entries.at(-1);
 
   function open(next, isCup) {
-    final = false; comp = next; hill = comp.hill; cup = isCup; last = null;
+    final = false; comp = next; hill = comp.hill; cup = isCup; last = null; shown = comp.gate;
     seenRound = comp.round === 2 && comp.index === 0 ? 1 : comp.round;
-    turn();
+    if (comp.round === 1 && comp.index === 0) startList(); else turn();
   }
   /** Zwykly konkurs. Uzywa wiatru z edytora, jesli gracz go wlaczyl. */
   function start(onHill) {
@@ -42,10 +43,20 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function turn() {
     if (comp.finished || comp.round > seenRound) return standings();
     const entry = current(comp);
-    if (entry.player) return begin(comp.wind, comp.gate, startTime(comp), entry, clocks(), { pro: modeOf(save).pro, arcade: !!comp.arcade });
+    if (entry.player) return news(begin(comp.wind, comp.gate, startTime(comp), entry, clocks(), { pro: modeOf(save).pro, arcade: !!comp.arcade }));
     if (final || save.rivals === 'all' || (save.rivals === 'best' && isHighlight(comp))) return showRival(entry);
     // skok liczy sie tak samo, tylko go nie widac
     playRival(comp); turn();
+  }
+  /** Jury ruszylo belke, odkad gracz ja ostatnio widzial. */
+  function news() {
+    if (comp.gate !== shown) ui.toast(`Jury ${comp.gate < shown ? 'obniża' : 'podnosi'} belkę: ${shown} → ${comp.gate}`, 3);
+    shown = comp.gate;
+  }
+  /** Czolowka po skoku entry, licza sie tylko ci, ktorzy maja tyle samo skokow; kto jest dalej niz trzeci, dostaje wlasny wiersz. */
+  function top(entry) {
+    const all = ranking(comp).filter((e) => e.jumps.length === entry.jumps.length).map((e) => ({ place: placeOf(comp, e), name: e.name, club: e.club, total: e.total, now: e === entry }));
+    return all.length > 1 ? all.filter((e, i) => i < 3 || e.now).slice(0, 4) : null;
   }
   /** Co zegary pisza na belce przed skokiem. */
   const clocks = () => ({ hill, round: comp.round, gate: comp.gate, goal: distanceToLead(comp), first: leader(comp) });
@@ -54,14 +65,15 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.tv.jumper(entry, { ...clocks(), short: !full });
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
-    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, full, falls: !!flyOut(rivalPilot(comp)).fall });
+    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, full, falls: !!flyOut(rivalPilot(comp)).fall, goal: distanceToLead(comp) });
+    news();
   }
   /** Rywal wyladowal i juz widac, czy ustal: zapisz i pokaz wynik, po chwili nastepny. */
   function rivalDone(dt) {
     if (!last) {
       const entry = current(comp), r = playRival(comp);
       last = { entry, r };
-      ui.tv.result(r, { place: placeOf(comp, entry), total: entry.total });
+      ui.tv.result(r, { place: placeOf(comp, entry), total: entry.total, top: top(entry) });
     }
     if ((timer += dt) > RESULT_TIME) turn();
   }
@@ -78,10 +90,16 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const { round } = comp, r = submitPlayer(comp, jump);
     if (cup) keep();
     const left = comp.round === round && !comp.finished ? comp.order.length - comp.index : 0;
-    return { r, shown: { place: placeOf(comp, me()), total: me().total }, note: left ? `Do końca serii: ${left}` : 'Koniec serii', next: left ? 'Dalej' : 'Wyniki' };
+    return { r, shown: { place: placeOf(comp, me()), total: me().total, top: top(me()) }, note: left ? `Do końca serii: ${left}` : 'Koniec serii', next: left ? 'Dalej' : 'Wyniki' };
   }
 
   // --- tabele ---
+  function startList() {
+    table();
+    const { points } = save.cup ?? {}, wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10;
+    const rows = comp.order.map((e) => ({ ...e, place: e.bib, detail: '', points: cup && Object.keys(points).length ? `${points[e.id] ?? 0}` : '' }));
+    ui.standings({ hill: hill.name, state: 'lista startowa', title: `Twój numer: ${me().bib}`, facts: [['Skocznia', `K ${hill.K}, HS ${hill.HS}`], ['Belka', comp.gate], ['Wiatr', `${blow > 0 ? 'pod narty' : blow < 0 ? 'w plecy' : 'cichy'}${blow ? ` ${num(Math.abs(blow))} m/s` : ''}`], ['Za 1 m/s', `${num(-factors(hill).head)} / +${num(factors(hill).tail)} pkt`]], sub: `Do drugiej serii wchodzi ${FINALISTS} najlepszych.` }, rows, { next: 'Zaczynamy' }, { next: turn, menu });
+  }
   function standings() {
     table();
     const place = placeOf(comp, me()), out = comp.round === 2 && !comp.order.includes(me());

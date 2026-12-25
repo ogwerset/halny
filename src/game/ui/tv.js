@@ -17,16 +17,26 @@ const LIGHTS = { red: 'czerwone', yellow: 'żółte', green: 'zielone' };
 
 export function createTv(root) {
   let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, judges = [], read = 0;
-  const arrow = createWindArrow();
+  const arrow = createWindArrow(), mould = document.createElement('template');
   const set = (name, on) => root.classList.toggle(name, on);
   root.innerHTML = `<div class="tab wiatr" role="img"><div class="spon"></div><div class="pole"><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-9 -3.4H1V-8.6L11 0L1 8.6V3.4H-9Z"/></svg><span class="ile"></span><span class="pion" hidden></span></div></div>
     <div class="tab predkosc">${LOGO}<div class="pole"><span class="ile"></span></div><div class="pod" hidden></div></div>
-    <ol class="noty"></ol><div class="tvbar">${LOGO}<div class="gora"><div class="belka"></div><div class="panel"></div><div class="dol"></div></div></div>`;
+    <ol class="czolowka"></ol><ol class="noty"></ol><div class="tvbar">${LOGO}<div class="gora"><div class="belka"></div><div class="panel"></div><div class="dol"></div></div></div>`;
 
   const pair = (name, value) => `<span>${name} ${value}</span>`;
   /** Drugi wiersz pasa: po lewej pod nazwiskiem, po prawej drobniej. */
-  const second = (left, right = '') => { $('.dol', root).innerHTML = `${left}${right ? `<em>${right}</em>` : ''}`; };
-  const panel = (html) => { $('.panel', root).innerHTML = html; };
+  const second = (left, right = '') => fill($('.dol', root), `${left}${right ? `<em>${right}</em>` : ''}`);
+  const panel = (html) => fill($('.panel', root), html);
+  /** Zmienia tylko te kawalki, ktore maja inna tresc: nowe wchodza w ruchu (tv.css), a stare stoja. */
+  function fill(box, html) {
+    mould.innerHTML = html; const next = [...mould.content.childNodes], now = [...box.childNodes];
+    next.forEach((n, i) => { if (!now[i]) box.append(n); else if (now[i].dataset?.was !== n.outerHTML) now[i].replaceWith(n); else return; if (n.dataset) n.dataset.was = n.outerHTML; });
+    now.slice(next.length).forEach((n) => n.remove());
+  }
+  /** Imie osobno, bo na waskim ekranie zostaje samo nazwisko. */
+  const surname = (name) => { const at = name.indexOf(' ') + 1; return at ? `<span class="imie">${esc(name.slice(0, at))}</span>${esc(name.slice(at))}` : esc(name); };
+  /** Trzech najlepszych po tym skoku i ten, kto wlasnie skoczyl, jesli jest dalej. */
+  const table = (rows) => { $('.czolowka', root).innerHTML = rows.map((e) => `<li class="${e.now ? 'teraz' : ''}"><b class="ktory">${e.place}</b><span class="nazwisko">${surname(e.name)}</span>${club(e.club)}<b class="ile">${num(e.total)}</b></li>`).join(''); };
   /** Odslania kolejne kroki po skoku: 1 odleglosc, 2 noty, 3 miejsce. */
   function show(n) {
     const { r, info } = who; step = n;
@@ -35,7 +45,8 @@ export function createTv(root) {
     // rekompensaty i predkosc na progu mieszcza sie tylko na szerokim ekranie; punkty za skok i miejsce sa zawsze
     if (n > 2) second(`<span>${num(r.distance)} m</span><span>${num(r.total)} pkt</span>`, `${fell ? '<span>Upadek</span>' : ''}<span class="szeroko">Wiatr ${signed(r.windPts)}</span><span class="szeroko">Belka ${signed(r.gatePts)}</span>${r.trickPts ? pair('Figury', signed(r.trickPts)) : ''}`);
     else second(`<span>${num(r.distance)} m</span>`, fell ? '<span>Upadek</span>' : speed);
-    $('.noty', root).innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
+    if (n > 2 && info.top) table(info.top);
+    const notes = $('.noty', root), was = notes.childElementCount; if (n < 2 || !was || !steps) notes.innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
     if (n > 2 && info.place) panel(`<span>Miejsce</span><strong>${info.place}</strong>${info.round === 2 ? `<b class="szeroko">${num(info.total)}</b>` : ''}`);
     else if (n > 2 && info.record) panel('<b>Nowy rekord</b>');
     else if (!info.round && info.best) panel(`<span>Rekord</span><b>${num(info.best)}<span class="szeroko"> m</span></b>`);
@@ -52,10 +63,10 @@ export function createTv(root) {
     /** info: { hill, round (brak w treningu), gate, goal, first, best, own, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       who = { entry, info, r: null, fallen: false, speed: 0 }; judges = judgesOf(info.hill); step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
-      root.hidden = false; root.className = 'zegar'; $('.noty', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); }
+      root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); }
       $('.belka', root).innerHTML = `<b class="numer">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${club(entry.club)}`;
       const { goal, first, best, round, gate } = info;
-      second(goal != null ? pair('Do prowadzenia', `${num(goal)} m`) : round ? '<span>Otwiera serię</span>' : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
+      second(goal != null ? `<span class="cel">Do prowadzenia ${num(goal)} m</span>` : round ? '<span>Otwiera serię</span>' : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
         `${first && !info.short ? `<span class="szeroko">${esc(first.name)} ${num(first.total)}</span>` : `<span class="szeroko">${round ? (info.short ? '' : `${round}. seria`) : 'Trening'}</span>`}${pair('Belka', gate)}`);
       if (info.short) panel(first ? `<span class="nazwisko">${esc(first.name)}</span><b>${num(first.total)}</b>` : `<b>${round}. seria</b>`);
       else panel(`<span class="swiatla" role="img"><i></i><i></i><i></i></span>${round ? '<b class="czas"></b>' : ''}`);
@@ -67,10 +78,10 @@ export function createTv(root) {
       if (e.type === 'fall') { who.fallen = true; if (step === 1) show(1); }
       if (e.type === 'touchdown') { speedLeft = 0; who.r = { distance: e.distance, notes: [], dropped: [] }; show(1); }
     },
-    /** info: { place, total, round, record }. slow: noty i miejsce wchodza po kolei. */
+    /** info: { place, total, round, record, top: czolowka, mine: skok gracza, wiec obok stoi karta }. slow: noty i miejsce wchodza po kolei. */
     result(r, info, slow = false) {
       if (!who) return;
-      root.hidden = false; who.r = r; who.info = { ...who.info, ...info }; steps = slow; since = 0; speedLeft = 0;
+      root.hidden = false; who.r = r; who.info = { ...who.info, ...info }; set('moja', !!info.mine); steps = slow; since = 0; speedLeft = 0;
       show(slow ? 1 : 3);
     },
     /** Pokazuje od razu wszystko, co zostalo. -> czy bylo co pokazywac */

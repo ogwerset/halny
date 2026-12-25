@@ -18,7 +18,7 @@ export const NOISE = /* glsl */`
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen; uniform vec4 uCliff; uniform float uVeil, uWoods;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat; uniform vec4 uCliff; uniform float uVeil, uWoods;
   vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
@@ -79,6 +79,9 @@ const COLOR = /* glsl */`
   snowColor = mix(snowColor, vec3(.035, .10, .46), strip * step(uLines.x, p.x) * step(p.x, uLines.y) * .85);
   snowColor = mix(snowColor, vec3(.60, .03, .045), max(strip * step(uLines.y, p.x) * step(p.x, uLines.z), hs) * .88);
   snowColor = mix(snowColor, vec3(.02, .27, .10), strip * step(uGreen, p.x) * step(p.x, uLines.w) * .85);
+  // linia, za ktora trzeba wyladowac, zeby prowadzic: rzucana na snieg swiatlem, wiec ma rowny brzeg i nie zna faktury
+  float beat = uBeat > 0. ? gGroom * smoothstep(.17 + w, .10 - w * .5, abs(p.x - uBeat)) * smoothstep(.1, .5, side_) : 0.;
+  snowColor = mix(snowColor, vec3(.0, .78, .13), beat * .92);
   // cien drzew: w dzien zabiera slonce (SHADE), a pod sama korona takze niebo
   gShade = texture2D(tShade, (p - uShade.xy) * uShade.zw).r;
   snowColor *= 1. - gShade * mix(.42, .22, step(.5, uOpen));
@@ -127,16 +130,21 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = sharp; return t; });
-  const material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
+  const beat = { value: -1 }, material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
       ...shade.uniforms, uUnder: UNDER, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
-      uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] },
+      uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat,
     },
     head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true;
-  return { object, ready: Promise.all(jobs), dispose() { disposeTree(object); } };
+  return {
+    object, ready: Promise.all(jobs),
+    /** Zielona linia na zeskoku: odleglosc w m albo nic. */
+    setLine(far) { beat.value = far > 0 && far < hill.distanceAt(hill.endX) ? hill.xAt(far) : -1; },
+    dispose() { disposeTree(object); },
+  };
 }

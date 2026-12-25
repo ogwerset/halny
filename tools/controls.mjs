@@ -68,7 +68,7 @@ async function pointer() {
   errors.push(...m.errors); await m.close();
 }
 async function contest() {
-  const g = await openGame({}), { page } = g; await g.click('[data-do=comp]'); await g.tick(30);
+  const g = await openGame({}), { page } = g; await g.click('[data-do=comp]'); await g.tick(2); check('konkurs otwiera lista startowa', (await look(g)).mode === 'table' && await g.page.locator('tbody tr.me').count() === 1); await g.click('[data-do=next]'); await g.tick(30);
   let s = await look(g); check('konkurs zaczyna rywal', s.mode === 'watch');
   await press(g, 'Escape'); const a = await look(g); await g.tick(60); const b = await look(g); check('pauza przy rywalu', a.sheet === 'Pauza' && a.t === b.t && !(await page.$('[data-do=restart]')));
   await press(g, 'Enter'); await g.tick(5); const first = await page.innerText('.tvbar'); await press(g, 'Space'); await g.tick(5); check('spacja pokazuje nastepnego', first !== await page.innerText('.tvbar'));
@@ -79,7 +79,7 @@ async function contest() {
   await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
   await page.keyboard.down('Space'); await g.tick(400); await page.keyboard.up('Space'); s = await look(g); check('trzymana spacja rusza razem z zielonym', s.phase !== 'gate');
   errors.push(...g.errors); await g.close();
-  const h = await openGame({}); await h.click('[data-do=comp]'); await h.tick(5); await press(h, 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowRight'); const kept = (await saved(h)).rivals; await press(h, 'Escape', 'Space'); await h.tick(5); const own = await look(h);
+  const h = await openGame({}); await h.click('[data-do=comp]'); await h.tick(2); await h.click('[data-do=next]'); await h.tick(5); await press(h, 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowRight'); const kept = (await saved(h)).rivals; await press(h, 'Escape', 'Space'); await h.tick(5); const own = await look(h);
   check('skoki rywali da sie wylaczyc pod pauza', kept === 'none' && own.mode === 'play' && own.phase === 'gate', kept); errors.push(...h.errors); await h.close();
 }
 /** Kazda kamera w obie strony: kolkiem i klawiszami. Miara to wysokosc skoczka na ekranie. */

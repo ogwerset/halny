@@ -11,7 +11,7 @@ import { createTv } from './tv.js';
 export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
   let toastT = 0;
-  const toast = (t) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1500); };
+  const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {
     hud: createHud($('#hud')), tv: createTv($('#tv')),
     menu: (...a) => showMenu(screen, ...a),

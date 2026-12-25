@@ -38,6 +38,8 @@ export function createWorld(hill, look, assets, quality = 'high') {
     /** Dopasowuje materialy skoczka do swiatla tej sceny. */
     wear(root) { order(root, FIRST); root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) lit(m, ctx.masts, { mask: true, soft: true, ...m.userData.cloth }); }); },
     setGate(gate) { moveGate(anchors, hill, gate); },
+    /** Zielona linia na zeskoku: tyle metrow daje prowadzenie, a w treningu rekord. null ja gasi. */
+    setLine(far) { for (const p of parts) p.setLine?.(far); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
     /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie] } */
     update(dt, state) {

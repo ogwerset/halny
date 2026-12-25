@@ -53,13 +53,14 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function stage(next, gate, { suit, trim }, number = BIB) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
-    world.setGate(gate);
+    world.setGate(gate); world.setLine(null);
     jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
     stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
+    world.setLine(info.round ? info.goal : info.best);
     ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     start = createStart({ free: !contest });
@@ -128,7 +129,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (record) { save.best[key] = r.distance; store(); }
     const shaky = (jump.wobble * 9 + jump.deviation * 24) / Math.max(jump.airTime, 1), hard = jump.strain > 0.5; // tak samo licza sedziowie
     lastResult = (slow = false) => {
-      ui.tv.result(r, { ...shown, record }, slow);
+      ui.tv.result(r, { ...shown, record, mine: true }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
       ui.result(r, { note, next, own, wild, shaky, hard, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
     };
@@ -137,8 +138,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- rywal na ekranie ---
   /** full: caly skok od belki, w przeciwnym razie samo ladowanie. falls: ten skok skonczy sie upadkiem. */
-  function watch(pilot, { gate, look, bib, full, falls }) {
-    stage(pilot.jump, gate, look, bib);
+  function watch(pilot, { gate, look, bib, full, falls, goal }) {
+    stage(pilot.jump, gate, look, bib); world.setLine(goal);
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;

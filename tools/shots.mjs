@@ -38,7 +38,7 @@ const SETS = {
     }
   },
   async konkurs(game, shot) {
-    await game.bot(); await game.click('[data-do=comp]');
+    await game.bot(); await game.click('[data-do=comp]'); await game.tick(3); await shot('0-lista'); await game.click('[data-do=next]');
     await game.tick(20); await shot('1-rywal'); await game.tick(3000, "document.querySelector('.tvbar strong')"); await game.tick(5); await shot('2-wynik-rywala');
     await game.tick(20000, "m==='play'"); await game.tick(3); await shot('3-twoja-kolej');
     await game.tick(9000, "m==='result'"); await game.tick(110); await shot('4-twoj-wynik');

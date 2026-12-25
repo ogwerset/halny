@@ -16,6 +16,15 @@ export function createWind(hill, seed, strength = 1) {
     },
   };
 }
+/**
+ * Wiatr w ciagu zawodow powoli sie zmienia, bo po zachodzie slonca albo za chmura stok wieje inaczej. Zwraca wiatr na jeden skok, ktory zaczyna sie w chwili time (s od poczatku konkursu).
+ * Same podmuchy zostaja takie, jak w wind.
+ */
+export function windDuring(hill, wind, seed, time) {
+  const rng = createRng(seed ^ 0x2f6e), size = hill.giant ? 0.18 : 0.28; // m/s
+  let off = 0; for (const [minutes, k] of [[16, 1], [6.5, 0.7]]) { const phase = rng.range(0, 6.28); off += k * size * (Math.sin((6.283 * time) / (minutes * 60) + phase) - Math.sin(phase)); } // jury ustawia belke przed pierwszym skokiem, wiec tam zmiana jest zerowa
+  return { mean: wind.mean + off, gateMean: wind.gateMean ?? wind.mean, at: (t, x, high) => wind.at(t, x, high) + off };
+}
 export const calm = { mean: 0, at: () => 0 };
 
 /** Ustawienia edytora: base/gust w m/s, tempo = szybkosc zmian, profile = korekta w 5 punktach od progu do HS. */

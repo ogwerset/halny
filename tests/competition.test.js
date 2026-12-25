@@ -4,6 +4,7 @@ import { HILLS } from '../src/core/hills.js';
 import { createCompetition, advance, current, distanceToLead, finishRound, isHighlight, leader, placeOf, playRival, restoreCompetition, rivalPilot, saveCompetition, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS } from '../src/core/competition.js';
 import { pilotJump, settled } from '../src/core/pilot.js';
 import { step } from '../src/core/physics.js';
+import { createWind } from '../src/core/wind.js';
 import { distanceFor, judgeJump, FAIR_STYLE } from '../src/core/scoring.js';
 
 const play = (hill, seed, skill) => {
@@ -156,4 +157,30 @@ test('przed graczem widac dwa pelne skoki, a w finale trzy ostatnie', () => {
   let shown = 0;
   while (!current(c).player) { shown += isHighlight(c); playRival(c); }
   assert.equal(shown, 2);
+});
+test('jury rusza belke, gdy wiatr w ciagu konkursu niesie inaczej niz przy ustawianiu', () => {
+  let moves = 0;
+  for (const hill of HILLS) for (const seed of [1, 2, 3]) {
+    const c = createCompetition(hill, { name: 'Test' }, seed); const usual = c.day.mean, winds = [];
+    assert.equal(c.wind.mean, usual, 'przed pierwszym skokiem wieje tak, jak przy ustawianiu belki');
+    while (c.round === 1) {
+      const r = current(c).player ? pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) }) : null, from = c.gate;
+      winds.push((r ? submitPlayer(c, r) : playRival(c)).wind - usual);
+      assert.ok(Math.abs(c.wind.mean - usual) < 1, `${hill.id}: wiatr odjechal o ${c.wind.mean - usual}`);
+      if (!c.moved) { assert.equal(c.gate, from); continue; }
+      assert.ok(c.gate >= 1 && c.gate <= hill.gates && c.moved.from === from && c.moved.to === c.gate);
+      if (c.moved.why !== 'wind') continue;
+      moves++; const off = winds.slice(-3).reduce((a, b) => a + b, 0) / 3, away = Math.abs(c.gate - c.baseGate) > Math.abs(from - c.baseGate);
+      if (away) assert.ok(off * (c.gate - from) < 0, `${hill.id}/${seed}: wiatr ${off.toFixed(2)}, a belka ${from} -> ${c.gate}`); // niesie mocniej: nizej
+    }
+  }
+  assert.ok(moves >= 8, `tylko ${moves} zmian belki w 24 seriach`);
+});
+test('przy wietrze z edytora i w arcade belka nie rusza sie przez wiatr', () => {
+  const hill = HILLS[2];
+  for (const options of [{ wind: createWind(hill, 5) }, { arcade: true }]) {
+    const c = createCompetition(hill, { name: 'Test' }, 1, options), { gate } = c;
+    while (!c.finished) { if (current(c).player) submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) })); else playRival(c); assert.notEqual(c.moved?.why, 'wind'); }
+    if (options.arcade) assert.equal(c.gate, gate);
+  }
 });
