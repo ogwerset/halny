@@ -12,10 +12,13 @@ function blank(name, { array, itemSize, normalized }, count) {
   return new THREE.BufferAttribute(new array.constructor(count * itemSize).fill(name === 'color' ? full : 0), itemSize, normalized);
 }
 
-/** Czesc bez fald (rekawice, buty) dostaje zerowe poprawki, zeby dala sie skleic z kombinezonem. */
-function still(g, like) {
-  for (const key in like.morphAttributes) g.morphAttributes[key] ??= like.morphAttributes[key].map((a) => new THREE.BufferAttribute(new a.array.constructor(g.attributes.position.count * a.itemSize), a.itemSize, a.normalized));
-  g.morphTargetsRelative = like.morphTargetsRelative;
+/** Kazda czesc dostaje komplet poprawek calej grupy (names), a te, ktorych nie ma, sa zerowe: buty bez fald i rekawice z samym chwytem daja sie wtedy skleic z kombinezonem. */
+function still(g, own, names, like) {
+  const mine = g.morphAttributes; g.morphAttributes = {}; g.morphTargetsRelative = like.morphTargetsRelative;
+  for (const key in like.morphAttributes) {
+    const [a] = like.morphAttributes[key];
+    g.morphAttributes[key] = names.map((n) => (own && n in own && mine[key]?.[own[n]]) || new THREE.BufferAttribute(new a.array.constructor(g.attributes.position.count * a.itemSize), a.itemSize, a.normalized));
+  }
 }
 
 /** Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac. */
@@ -29,16 +32,16 @@ export function pack(model) {
     groups.get(key).meshes.push(o);
   });
   for (const { hides, meshes } of groups.values()) {
-    const [first] = meshes, folded = meshes.find((m) => m.morphTargetDictionary), all = Object.assign({}, ...meshes.map((m) => m.geometry.attributes));
+    const [first] = meshes, folded = meshes.filter((m) => m.morphTargetDictionary), names = [...new Set(folded.flatMap((m) => Object.keys(m.morphTargetDictionary)))], all = Object.assign({}, ...meshes.map((m) => m.geometry.attributes));
     const parts = meshes.map((m) => {
       const g = m.geometry.clone();
       for (const n in all) if (!g.attributes[n]) g.setAttribute(n, blank(n, all[n], g.attributes.position.count));
-      if (folded) still(g, folded.geometry);
+      if (names.length) still(g, m.morphTargetDictionary, names, folded[0].geometry);
       return g;
     });
     const one = new THREE.SkinnedMesh(mergeGeometries(parts), (meshes.find((m) => m.material.vertexColors) ?? first).material);
     one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = !FLAT.has(one.name) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
-    if (folded) { one.morphTargetDictionary = folded.morphTargetDictionary; one.morphTargetInfluences = folded.morphTargetInfluences.slice(); }
+    if (names.length) { one.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i])); one.morphTargetInfluences = names.map(() => 0); }
     first.parent.add(one);
     for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }
     for (const g of parts) g.dispose();

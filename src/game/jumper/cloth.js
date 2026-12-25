@@ -90,6 +90,8 @@ const SUIT = (front) => ({
       ${front ? /* glsl */`// kryty suwak na biodrze
       { vec2 g = vec2(abs(rest.z) - .128, rest.y - .9), way = vec2(.2, .98); float along = dot(g, way), off = abs(dot(g, vec2(way.y, -way.x))), on = smoothstep(.062, .058, abs(along)) * step(0., rest.x);
         c = mix(c * (1. - .25 * on * smoothstep(.008, .002, off)), vec3(.012), on * smoothstep(.0026, .0018, off)); }` : ''}
+      // w siadzie krok chowa sie miedzy udami i pod brzegiem plastronu: wypalony cien jest z pozy wyprostowanej, wiec ten trzeba dolozyc
+      { float mid = abs(rest.z), sit = smoothstep(.16, .25, max(uBend.z, uBend.w)); c *= 1. - .66 * sit * smoothstep(-.02, .03, rest.x) * smoothstep(.115, .035, mid + .35 * max(0., rest.y - .93)) * smoothstep(.76, .84, rest.y) * smoothstep(1.06, .98, rest.y); }
       // wdmuchany snieg na dole nogawek
       c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.5, .85, noise3(rest * 420.) * .45 + noise3(rest * 60.) * .55) * .3);
       diffuseColor.rgb = c; }

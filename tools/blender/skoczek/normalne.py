@@ -34,6 +34,7 @@ def fix(path):
         if not parts: continue
         names, load = mesh['extras']['targetNames'], lambda key: np.concatenate([read(p['attributes'][key]) for p in parts])
         base, start = to_blender(load('POSITION').astype(float)) - [0, 0, LIFT], np.cumsum([0] + [j['accessors'][p['attributes']['POSITION']]['count'] for p in parts])
+        if 'kolano_L' not in names: continue      # rekawice ida z jedna koscia, tu Blender liczy dobrze
         faces = np.concatenate([read(p['indices']).reshape(-1, 3).astype(int) + s for p, s in zip(parts, start)])
         moves = {n: to_blender(np.concatenate([read(p['targets'][k]['POSITION']) for p in parts]).astype(float)) for k, n in enumerate(names)}
         at, how = load('JOINTS_0'), load('WEIGHTS_0').astype(float); how /= how.sum(1, keepdims=True)

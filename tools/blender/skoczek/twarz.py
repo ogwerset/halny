@@ -116,28 +116,38 @@ def loose(t, a, h, links, curl=(24, 30, 36, 42), split=.12, knuckle=.098, close=
     return np.where(on, knuckle + np.sin(o) / k + (h - mid) * np.sin(o), t), a, np.where(on, mid - (1 - np.cos(o)) / k + (h - mid) * np.cos(o), h)
 
 
+HOLD = (88, 94, 98, 100)    # stopnie, o ile zginaja sie palce zawiniete na krawedz belki
+
+
 def glove(v, f, w, relax, target):
-    """Lewa rekawica: dlon ze skanu, palce rozluznione i prawie razem, ocieplony material 5 mm, na grzbiecie grubszy. -> wierzcholki, trojkaty, pole barwy (dodatnie = wierzch)"""
+    """Lewa rekawica: dlon ze skanu, palce rozluznione i prawie razem, ocieplony material 5 mm, na grzbiecie grubszy.
+    -> wierzcholki (kolumny 3-5: przesuniecie do chwytu belki), trojkaty, pole barwy (dodatnie = wierzch)"""
+    from scipy.spatial import cKDTree
     v, f, _ = hand(v, f, w)
     d = unit(WRIST - ELBOW); x = unit(V(1, 0, 0) - d * d[0]); up = np.cross(-d, x)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
-    t, a, h = loose((v - WRIST) @ d, (v - WRIST) @ x, (v - WRIST) @ up, links)
-    v = WRIST + np.outer(t, d) + np.outer(a, x) + np.outer(h, up); t = (v - WRIST) @ d
-    v = relax(v, links, np.full(len(v), .5), 5)
-    n = normals(v, f); top = np.clip(n @ up, 0, 1); finger = np.clip((t - .085) / .03, 0, 1); palm = np.clip((t - .02) / .03, 0, 1)
+    raw = (v - WRIST) @ d, (v - WRIST) @ x, (v - WRIST) @ up
+    t0, _, _ = loose(*raw, links)
+    def sewn(**way):
+        t, a, h = loose(*raw, links, **way); v = WRIST + np.outer(t, d) + np.outer(a, x) + np.outer(h, up)
+        v = relax(v, links, np.full(len(v), .5), 5); n = normals(v, f)
+        return v, n
+    v, n = sewn(); held, m = sewn(curl=HOLD, close=.85)
+    t = t0; top = np.clip(n @ up, 0, 1); finger = np.clip((t - .085) / .03, 0, 1); palm = np.clip((t - .02) / .03, 0, 1)
     # poduszki na grzbiecie dloni i szwy miedzy nimi
-    pads = np.clip(np.sin((t - .03) * 150), -.2, 1) * top * palm * (1 - finger)
-    v = v + n * (.0038 + .0016 * finger + .0016 * top * palm + .0009 * pads)[:, None]; v = relax(v, links, np.full(len(v), .35), 2)
+    pads = np.clip(np.sin((t - .03) * 150), -.2, 1) * top * palm * (1 - finger); thick = (.0038 + .0016 * finger + .0016 * top * palm + .0009 * pads)[:, None]
+    v, held = (relax(p + q * thick, links, np.full(len(v), .35), 2) for p, q in ((v, n), (held, m))); full, move = v, held - v
     o = common.obj('dlon', v, f); common.apply(o, 'DECIMATE', ratio=target / len(f)); v, f = common.arrays(o); common.bpy.data.objects.remove(o)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
     n = relax(normals(v, f), links, np.full(len(v), .6), 4)
-    return v, f, n @ up, (v - WRIST) @ d
+    far, near = cKDTree(full).query(v, k=4); share = 1 / (far + 1e-5); share /= share.sum(1, keepdims=True)
+    return np.concatenate([v, (move[near] * share[..., None]).sum(1)], 1), f, n @ up, (v - WRIST) @ d
 
 
 def two_tone(v, f, back, along):
     """Biale plecy dloni, czarna strona chwytna i rzep na nadgarstku, granice rowne. -> wierzcholki, trojkaty, czy czarny"""
     from barwy import split
     t = np.concatenate([v, back[:, None], along[:, None]], 1)
-    for rule in (lambda t: t[:, 3] + .15, lambda t: t[:, 4] - .012, lambda t: t[:, 4] - .034): t, f, _ = split(t, f, rule(t), 3e-4)
+    for rule in (lambda t: t[:, -2] + .15, lambda t: t[:, -1] - .012, lambda t: t[:, -1] - .034): t, f, _ = split(t, f, rule(t), 3e-4)
     m = t[f].mean(1)
-    return t[:, :3], f, (m[:, 3] < -.15) | (np.abs(m[:, 4] - .023) < .011)
+    return t[:, :-2], f, (m[:, -2] < -.15) | (np.abs(m[:, -1] - .023) < .011)

@@ -6,15 +6,16 @@ import { lying } from '../../core/fall.js';
 // torso: pochylenie tulowia, bend: wygiecie plecow (minus = zaokraglone, miednica podwinieta, plus = wypiete), head: kierunek kasku (90 = prosto), yaw: obrot glowy (plus = w lewo).
 // arm: reka wzgledem tulowia (0 = wzdluz bokow, plus = do przodu), fore: zgiecie lokcia, out: odwiedzenie na bok, flare: obrot ramienia wokol wlasnej osi (przedramie na zewnatrz, przy rece w bok do gory).
 // pron: obrot dloni wokol przedramienia (plus = grzbietem do przodu, jak na belce).
+// hold: jak mocno dlon trzyma belke (0..1), wtedy reka liczy sie od niej wstecz (body.js).
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
 // Pary [lewa, prawa] moga byc rozne.
 const BASE = {
   hipX: 0, hipY: 0.95, side: 0, split: 0, stance: 0.12, torso: 88, bend: 4, head: 90, yaw: 0, roll: 0, twist: 0,
-  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0,
+  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0,
 };
 const HIP = 0.172; // m, wysokosc kostki i odstep stawu biodrowego od srodka miednicy
 const LEG = 1.045; // pozy byly strojone dla nogi 82 cm, a postac ma 85,8: dluzsza noga zgina sie pod tymi samymi katami
-const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel'];
+const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel', 'hold'];
 
 export function pose(values) {
   const p = { ...BASE, ...values };
@@ -26,7 +27,7 @@ export function pose(values) {
 
 export const POSES = {
   stoi: pose({ hipY: 0.97, out: 36, fore: 0, bend: 0, torso: 90 }),
-  belka: pose({ hipX: -0.5, hipY: 0.36, torso: 102, bend: -19, head: 95, arm: 17, fore: 29, out: 21, pron: 75, stance: 0.155, knees: 15, com: -0.3 }),
+  belka: pose({ hipX: -0.5, hipY: 0.36, torso: 102, bend: -19, head: 95, arm: 17, fore: 29, out: 21, pron: 75, hold: 1, stance: 0.155, knees: 15, com: -0.3 }),
   dojazd: pose({ hipX: -0.2, hipY: 0.572, torso: 14, bend: -16, head: 60, arm: 1, fore: 4, out: 3, stance: 0.155, knees: 2, com: 0.07 }),
   wysoko: pose({ hipX: -0.17, hipY: 0.66, torso: 32, bend: -16, head: 70, arm: 1, fore: 7, out: 6, stance: 0.155, knees: 2, com: 0.07 }), // rozbieg bez glebokiego przysiadu
   wybicie: pose({ stance: 0.155, hipX: 0.17, hipY: 0.93, torso: 46, bend: -2, head: 68, arm: 4, fore: 6, out: 9, com: 0.2 }),

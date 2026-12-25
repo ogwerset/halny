@@ -1,10 +1,10 @@
 // Belka startowa: stalowy profil miedzy bandami, wpiety w szyny z gniazdem na kazdy numer, i tabliczki z numerami. Ta sama na kazdej skoczni.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SEAT, seatAt } from '../../core/seat.js';
 import { text } from '../pismo.js';
 import { batch, canvasTexture } from './night/build.js';
 
-const SEAT = { along: -0.51, up: 0.36, drop: 0.105 }; // biodra siedzacego skoczka wzgledem stop w ukladzie rozbiegu (poza `belka`) i ile pod nimi jest lawa (m)
 const CELL = [96, 56], COLS = 10, NAME = 72;
 
 /**
@@ -57,6 +57,6 @@ export function createStartBar({ hill, half, left, right, material }) {
   for (const o of bar.children) o.castShadow = true;
   return {
     bar, fixed,
-    place({ x, y, tilt }) { const c = Math.cos(tilt), s = Math.sin(tilt); bar.position.set(x + c * SEAT.along + s * SEAT.up, y - s * SEAT.along + c * SEAT.up - SEAT.drop, 0); },
+    place({ x, y, tilt }) { const [along, up] = seatAt(tilt); bar.position.set(x + along, y + up, 0); },
   };
 }

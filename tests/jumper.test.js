@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { DT, prepareLanding, step, timeToGround } from '../src/core/physics.js';
+import { createJump, DT, prepareLanding, release, step, timeToGround } from '../src/core/physics.js';
 import { frameOf } from '../src/core/frame.js';
 import { hillById, HILLS } from '../src/core/hills.js';
 import { chooseGate, createPilot } from '../src/core/pilot.js';
+import { seatAt } from '../src/core/seat.js';
 import { createSki, stepSki } from '../src/core/ski.js';
 import { createWind } from '../src/core/wind.js';
 import { LIMITS, SKI } from '../src/game/jumper/body.js';
@@ -116,4 +117,19 @@ test('mocniejsze uderzenie glebiej ugina nogi, a potem skoczek sie prostuje', ()
   const soft = land(-3), hard = land(3);
   assert.ok(hard.hit > soft.hit && hard.deep > soft.deep + 0.02, JSON.stringify([soft, hard]));
   for (const l of [soft, hard]) assert.ok(l.first < 0.05 && l.at > 0.08 && l.at < 0.25 && Math.abs(l.end) < 0.3 * l.deep, JSON.stringify(l));
+});
+
+test('na belce dlonie leza na desce, przy odepchnieciu zostaja na niej, a potem puszczaja bez szarpniecia', () => {
+  const hill = hillById('krucza-gran'), wind = createWind(hill, 7), s = createJump(hill, wind, { gate: chooseGate(hill, wind.mean) }), motion = createMotion(), wrist = (n) => rig.bones.get(n).bone.getWorldPosition(V());
+  const ski = createSki(), pose = (dt) => { const f = frameOf(s, ski); motion.update(dt, f); body.solve(motion.pose, f.ski); scene.updateMatrixWorld(true); return f; };
+  motion.snap(frameOf(s, ski)); const start = pose(0), bar = V(...seatAt(-start.pitch), 0).add(V(start.x, start.y, 0)), from = (f, n) => wrist(n).add(V(f.x, f.y, 0)).sub(bar);
+  const rest = from(start, 'hand_R'); assert.ok(rest.x > 0 && rest.x < 0.12 && rest.y > 0.05 && rest.y < 0.13, `nadgarstek ${rest.x.toFixed(3)}, ${rest.y.toFixed(3)} od srodka deski`);
+  for (let i = 0; i < 80; i++) { const f = pose(1 / 60); for (const n of ['hand_L', 'hand_R']) assert.ok(Math.abs(from(f, n).x - rest.x) < 0.01 && Math.abs(from(f, n).y - rest.y) < 0.01, 'oddech rusza dlonia na belce'); }
+  release(s); let was = null, gone = 0;
+  for (let i = 1; s.t < 1.2; i++) {
+    step(s, 0); stepSki(ski, s); if (i % 4) continue;
+    const f = pose(4 * DT), at = from(f, 'hand_R'); if (f.t < 0.14) assert.ok(at.distanceTo(rest) < 0.015, `t ${f.t.toFixed(2)}: dlon zjechala z belki o ${at.distanceTo(rest).toFixed(3)} m`);
+    if (was) assert.ok(at.distanceTo(was) < f.speed * 4 * DT + 0.05, `t ${f.t.toFixed(2)}: dlon skoczyla o ${at.distanceTo(was).toFixed(3)} m w klatce`); was = at; if (!gone && body.grasp.R < 0.05) gone = f.t;
+  }
+  assert.ok(gone > 0.15 && gone < 0.5, `puszcza po ${gone.toFixed(2)} s`);
 });

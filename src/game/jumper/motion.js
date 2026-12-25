@@ -92,9 +92,9 @@ function axis(f) {
 }
 
 export function createMotion() {
-  const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, skiL: 0, skiR: 0, dip: 0, grip: 0 }; // ski: kat nart do poziomu, srednio i kazdej z osobna
+  const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, skiL: 0, skiR: 0, dip: 0, grip: 0, slid: 0 }; // ski: kat nart do poziomu, srednio i kazdej z osobna
   const info = { rest: 0, glad: 0, hill: null };
-  let phiSpeed = 0;
+  let phiSpeed = 0, seat = null; // seat: gdzie na rozbiegu stala belka
   for (const key of KEYS) speed[key] = 0;
   /** Sprezyna z tlumieniem krytycznym, dokladna dla kazdego dt. */
   const spring = (x, v, to, w, dt) => { const d = x - to, e = Math.exp(-w * dt), j = (v + w * d) * dt; return [to + (d + j) * e, (v - w * j) * e]; };
@@ -108,6 +108,7 @@ export function createMotion() {
     // glebiej niz do FLOOR kolana sie nie zegna, wiec im nizej, tym wolniej
     const room = Math.max(0.05, pose.legR - FLOOR - pose.split * 0.12);
     pose.dip = f.phase === 'outrun' ? room * Math.tanh(f.dip / room) * (1 - smooth((f.landedT - 0.9) / 0.6)) : 0;
+    if (f.phase === 'gate' || (f.phase === 'inrun' && f.t < 0.03)) seat = f.u; pose.slid = f.phase === 'gate' ? 0 : f.phase === 'inrun' && seat !== null ? Math.abs(f.u - seat) : 9; // tyle zostawil belke za soba
     // drzenie nog na lodzie
     if (f.phase === 'inrun') pose.dip += 0.0035 * Math.min(1.3, f.speed / 26) * drift(f.t, 7.3, 0.6) + clamp(f.load - 1, 0, 1) * (f.pushed ? 0 : 0.02);
     pose.grip = f.phase === 'inrun' ? smooth(f.t / 0.8) * (f.pushed ? 1 - smooth(f.pushAge / 0.1) : 1) : f.phase === 'outrun' ? smooth(f.landedT / 0.22) : 0;

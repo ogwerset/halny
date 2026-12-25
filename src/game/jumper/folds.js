@@ -30,6 +30,7 @@ export function createFolds(model, rig, body) {
     meshes, amount,
     update() {
       for (const k in range) for (const [i, s] of ['L', 'R'].entries()) amount[`${k}_${s}`] = share(clamp((measure[k](s, i) - range[k][0]) / (range[k][1] - range[k][0]), 0, k === 'kostka' ? 1 : 9), CURVE[k]);
+      for (const s of ['L', 'R']) amount[`chwyt_${s}`] = body.grasp[s];
       for (const s of ['L', 'R']) amount[`lokiec_${s}`] = clamp((bent(s) - 0.12) / 1.1, 0, 1);
       for (const s of ['L', 'R']) amount[`bark_${s}`] *= 1 - Math.min(1, amount[`reka_${s}`]); // nad glowa zostaja same faldy z rak w gorze
       for (const m of meshes) for (const n in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary[n]] = amount[n] ?? 0;

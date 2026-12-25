@@ -15,6 +15,7 @@ export function idle(t, out) {
   out.yaw += coach * 38; out.head += coach * 6;
   if (goggles > 0) { const nudge = wave(k, 1.7) * 3 * window(k, 5.1, 6.4); reach(out, 'L', [62, 135, 5, -30], goggles, nudge); reach(out, 'R', [62, 135, 5, -30], goggles, -nudge); out.head += goggles * 7; out.torso -= goggles * 5; }
   if (shake > 0) for (const s of ['L', 'R']) { out[`arm${s}`] += shake * (24 + wave(k, 4.2, s === 'L' ? 0 : 1.4) * 12); out[`fore${s}`] += shake * (26 + wave(k, 4.2, 1) * 16); out[`out${s}`] += shake * 8; }
+  out.holdL *= 1 - Math.max(goggles, shake); out.holdR *= 1 - Math.max(goggles, shake, slap);
   if (slap > 0) { reach(out, 'R', [116, 121, 24, -30], slap, Math.max(0, wave(k, 2.6)) * -16); out.head -= slap * 5; }
   return out;
 }

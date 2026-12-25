@@ -1,6 +1,7 @@
 // Cialo z parametrow pozy. Prowadza stopy: narty leza tam, gdzie kaze skok, buty siedza w wiazaniach, nogi licza sie same (IK),
 // a miednica przesuwa sie tak, zeby srodek ciezkosci wypadal nad stopami. Dzieki temu kazda poza stoi, a nie udaje.
 import * as THREE from 'three';
+import { seatAt } from '../../core/seat.js';
 import { SIDES, turn } from './rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEG = 180 / Math.PI;
@@ -20,6 +21,9 @@ const LEG = { thigh: 0.1, shin: 0.0465, boot: 0.028 };
 
 /** Stopnie, o ktore obojczyk idzie w gore przy rece nad glowa i w przod przy rece wyciagnietej. */
 const GIRDLE = { lift: 32, reach: 15 };
+
+/** Chwyt belki: nadgarstek wzgledem srodka deski (m), nachylenie dloni w dol i jej skret na zewnatrz (stopnie), kierunek lokcia. */
+const HOLD = { x: 0.048, y: 0.09, z: 0.385, down: 50, out: 12, elbow: V(-0.35, 0.75, 0.6) };
 
 export function createBody(rig) {
   const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), X = V(1, 0, 0), Z = V(0, 0, 1);
@@ -45,6 +49,40 @@ export function createBody(rig) {
       const high = clamp((dir.angleTo(DOWN) * DEG - 25) / 140, 0, 1), lift = high * (1.6 - 0.6 * high) * GIRDLE.lift, reach = clamp(dir.x, -0.4, 1) * GIRDLE.reach;
       const shoulder = (turns[`shoulder_${side}`] ??= new THREE.Quaternion()).copy(chest).multiply(turn(0, -s * lift, s * reach, q2));
       (turns[`delt_${side}`] ??= new THREE.Quaternion()).slerpQuaternions(shoulder, up, 0.5);
+    }
+  }
+  // Chwyt: osie dloni i kosci w pozie stojacej, do ustawiania reki od nadgarstka wstecz
+  const axes = (y, z, out = new THREE.Matrix4()) => { const b = y.clone().normalize(), c = z.clone().addScaledVector(b, -z.dot(b)).normalize(); return out.makeBasis(V().crossVectors(b, c), b, c); };
+  for (const r of arms) {
+    const from = at(`forearm_${r.side}`), wrist = at(`hand_${r.side}`); r.long = [from.distanceTo(at(`upperarm_${r.side}`)), wrist.distanceTo(from)]; r.fore = V().subVectors(wrist, from).normalize();
+    r.rest = { upper: axes(r.way, r.hinge).transpose(), fore: axes(r.fore, r.hinge).transpose(), hand: axes(r.fore, V().crossVectors(r.fore, X).multiplyScalar(r.s)).transpose() }; r.free = [0, 1, 2].map(() => new THREE.Quaternion());
+  }
+  const NAMES = ['upperarm', 'forearm', 'hand'], wrist = V(), reach = V(), elbow = V(), plane = V(), aimQ = new THREE.Quaternion(), twist = new THREE.Quaternion();
+  const facing = (rest, y, z) => new THREE.Quaternion().setFromRotationMatrix(axes(y, z).multiply(rest));
+  const grasp = { L: 0, R: 0 }; // jak mocno zawiniete palce
+  /** Dlonie na belce. Bark idzie za cialem, nadgarstek zostaje na desce, a lokiec wypada miedzy nimi. */
+  function hold(p) {
+    grasp.L = grasp.R = 0; if (!(p.holdL > 0.005 || p.holdR > 0.005) || p.slid > 1.2) return;
+    const [bx, by] = seatAt(-p.phi * RAD), c = Math.cos(p.phi * RAD), s = Math.sin(p.phi * RAD), gone = p.slid ?? 0;
+    for (const r of arms) NAMES.forEach((n, i) => r.free[i].copy(turns[`${n}_${r.side}`]));
+    for (let pass = 0; pass < 2; pass++) {
+      for (const r of arms) {
+        const from = rig.from(`upperarm_${r.side}`, at(`upperarm_${r.side}`), V()).add(hips);
+        wrist.set(bx + HOLD.x - gone * c, by + HOLD.y - gone * s, r.s * HOLD.z); reach.subVectors(wrist, from);
+        // puszcza belke, gdy reka juz do niej nie siega
+        const [la, lb] = r.long, far = reach.length(), k = clamp(p[`hold${r.side}`], 0, 1) * clamp(1 - (far - la - lb) / 0.32, 0, 1), blend = k * k * (3 - 2 * k); grasp[r.side] = blend; if (blend <= 0) continue;
+        const d = Math.min(far, (la + lb) * 0.995), along = (la * la - lb * lb + d * d) / (2 * d); reach.normalize();
+        pole.copy(HOLD.elbow).setZ(r.s * HOLD.elbow.z); pole.addScaledVector(reach, -pole.dot(reach)).normalize();
+        elbow.copy(reach).multiplyScalar(along).addScaledVector(pole, Math.sqrt(Math.max(0, la * la - along * along))); // wzgledem barku
+        const fore = V().copy(reach).multiplyScalar(d).sub(elbow); plane.crossVectors(elbow, fore); // zawias lokcia
+        const up = facing(r.rest.upper, elbow, plane), low = facing(r.rest.fore, fore, plane);
+        const down = HOLD.down * RAD, out = r.s * HOLD.out * RAD, way = V(Math.cos(down) * Math.cos(out), -Math.sin(down), Math.cos(down) * Math.sin(out)), back = V(Math.sin(down) * Math.cos(out), Math.cos(down), Math.sin(down) * Math.sin(out));
+        const palm = facing(r.rest.hand, way, back);
+        // skret dloni bierze na siebie po polowie przedramie i nadgarstek
+        aimQ.copy(low).invert().multiply(palm); twist.set(0, 0, 0, 1); const t = aimQ.x * r.fore.x + aimQ.y * r.fore.y + aimQ.z * r.fore.z; twist.setFromAxisAngle(r.fore, 2 * Math.atan2(t, aimQ.w) * 0.55); low.multiply(twist);
+        [up, low, palm].forEach((to, i) => turns[`${NAMES[i]}_${r.side}`] = r.free[i].clone().slerp(to, blend));
+      }
+      girdle(q); rig.turn(turns);
     }
   }
   const hips = V(), com = V(), upper = V(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), a = V(), pole = V(), base = V(), forward = V(), turns = {}, places = {};
@@ -82,7 +120,7 @@ export function createBody(rig) {
   }
   const flat = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
   return {
-    legs, com, hips, turns,
+    legs, com, hips, turns, grasp,
     /** Nieruchoma poza na plaskim, do podgladu modelu. */
     pose(p, phi = 0) { this.solve({ ...p, phi, ski: phi, dip: 0, grip: phi ? 0 : 1 }, flat); },
     /**
@@ -138,6 +176,7 @@ export function createBody(rig) {
         turns[`thigh_${l.side}`] = l.q.thigh; turns[`shin_${l.side}`] = l.q.shin; turns[`foot_${l.side}`] = l.q.boot;
         places[`ski_${l.side}_3`] = l.ski0.copy(l.ski).applyQuaternion(l.q.ski).add(l.under);
       }
+      hold(p);
       curve(bend);
       places.hips = hips;
       rig.turn(turns); rig.write(places);
@@ -155,7 +194,7 @@ export function createBody(rig) {
     bent(side, hip, knee, ankle) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; l.angles.ankle = clamp(pole.negate().angleTo(a.set(1, 0, 0).applyQuaternion(turns[`foot_${side}`])) * DEG, 0, 120); },
     skiPlace(side, q, under) { const l = legs[side === 'L' ? 0 : 1]; l.q.ski.copy(q); l.under.copy(under); return V().copy(l.ski).applyQuaternion(q).add(under); },
     show(next, spots, bend) {
-      Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
+      grasp.L = grasp.R = 0; Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
       curve(bend);
       rig.turn(turns); rig.write(places);
     },
