@@ -59,7 +59,7 @@ export function stepFlight(s) {
 
   const q = (0.5 * RHO * speed2) / MASS;
   let { lift, drag } = aero(s.attack, s.body, s.open, prep, { deep: s.deep / T.deep, spread: s.trick ? 0 : spread });
-  drag += T.dragMove * Math.abs(s.lieV) * s.open; // kazdy ruch ciala psuje oplyw
+  drag += T.dragMove * Math.abs(s.lieV) * s.open + T.dragLay * s.press * clamp(-s.lieV - T.layRate, 0, 1) * (1 - smooth(s.airTime - 0.5)); // kazdy ruch ciala psuje oplyw, a gwaltowne kladzenie sie zaraz za progiem najbardziej
   if (s.pro) lift *= Math.cos(PRO_TUNING.bank * s.side);
   if (hill.updraft) lift *= hill.updraft; // nad urwiskiem powietrze samo nosi
   if (s.soft) lift *= 1 + s.soft.sail * clamp(s.windUp / 25, 0, 1);
@@ -92,7 +92,7 @@ function layBody(s) {
   const T = TUNING, w = 2 * Math.PI * T.bodyHz, auto = s.assist > 0 || s.trick ? leanFor(s, idealAttack(s)) : 0, lean = s.trick ? auto : s.lean * (1 - 0.6 * s.assist) + auto * s.assist; // z obrotu skoczek wychodzi od razu w pozycji
   s.shift = clamp(lean, -1, 1);
   if (s.airTime < s.unfolding) return;
-  const free = smooth((s.airTime - 0.5) / (T.layFree - 0.5)), most = lerp(T.layRate * (0.7 + 0.3 * s.takeoff) + T.layPress * clamp(-s.shift, -1, 1), 8, free);
+  const free = smooth((s.airTime - 0.5) / (T.layFree - 0.5)), most = lerp(T.layRate * (0.7 + 0.3 * s.takeoff) + T.layPress * clamp(-s.shift, -1, 1) + T.layHard * s.press * (1 - smooth(s.airTime - 0.5)), 8, free);
   s.lieV += (w * w * (lieFor(s.shift) - s.lie) - 2 * T.bodyDamping * w * s.lieV) * DT;
   s.lieV = clamp(s.lieV, -most, 8); s.lie += s.lieV * DT;
 }
@@ -137,7 +137,9 @@ function pitchInAir(s, speed, gust, prep) {
   const middle = idealAttack(s), attack = s.attack - s.flap, off = attack - middle, brake = T.brakeFrom * room;
   const low = smooth((-off - s.front + T.soft) / T.soft), high = smooth((off - s.back + T.soft) / T.soft);
   const kick = T.kickMax * Math.tanh((gust * T.gustKick + (s.windUp - s.upMean) * 0.12) / T.kickMax) * hard * (1 - 0.6 * s.assist) * (0.3 + 0.7 * s.open); // tuz za progiem stol jeszcze oslania
-  const ankles = W || s.trick || s.shift > 0.5 ? 0 : T.settle * Math.max(0, off - T.settleOver) * (1 - smooth((s.airTime - T.settleFor[0]) / (T.settleFor[1] - T.settleFor[0]))); // kto ciagnie ster do siebie, ten chce wstac
+  // kostki i biodra: zaraz za progiem odruch, potem tylko na zyczenie. Kto z calej sily kladzie sie na narty, ten je polozy, nawet gdy prad zdazyl go juz postawic; kto ciagnie ster do siebie, ten chce wstac
+  const reflex = 1 - smooth((s.airTime - T.settleFor[0]) / (T.settleFor[1] - T.settleFor[0]));
+  const ankles = s.trick || s.shift > 0.5 ? 0 : Math.max(T.settle * (s.wind.wild ? 0 : reflex) * Math.max(0, off - T.settleOver), T.press * s.press * Math.max(0, off - T.pressOver));
   const air = T.unstable * clamp(off, -brake, brake) - ankles - T.brake * Math.max(0, off - brake) * (1 - high) + (W ?? T).runaway * (high - low);
   s.spin += (power * (air + T.grip * (weight(s) + needOf(s)) + T.flareUp * prep) + kick - T.damping * Math.sqrt(power) * s.spin) * DT;
   s.pitch += s.spin * DT;

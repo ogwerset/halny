@@ -27,7 +27,7 @@ export const TUNING = {
   deep: 15 * RAD, deepFrom: 0.8, deepOver: 0.2, deepAfter: 0.35, deepHold: 1.3, deepIn: 2.4, deepOut: 2.8, deepFold: 0.15, deepEase: 0.3, deepGap: 0.1, deepLift: 0.02, // rad, od jakiego steru, o ile mocniej niz trzeba i po ilu s, ile s da sie tak docisnac bez odpuszczania, 1/s w dol i z powrotem, o ile unosza sie wtedy narty, o ile slabiej ciagnie wtedy cialo do przodu (tyle samo da sie juz tylko trzymac), o ile blizej jest krawedz i ile nosnosci daje tulow, ktory nie zaslania juz nart
   // V: polowa kata rozwarcia, kazda narta osobno. Rozpycha je napor powietrza i wiatr pod narty, wiatr w plecy je zbiera, wysoko podniesione narty prad rozchyla bardziej, a slabe wybicie otwiera wolniej, wezej i krzywo
   vee: { after: 0.06, over: 0.42, rest: 16 * RAD, flow: 4 * RAD, wind: 0.8 * RAD, up: 0.2 * RAD, push: 0.34, deep: 3.6 * RAD, stand: 3.5 * RAD, hz: 1.5, damping: 0.42, gust: 1.1 * RAD, cross: 1.5 * RAD, skew: 5.5 * RAD, calm: 0.7 * RAD, least: 13 * RAD, most: 22 * RAD, lift: 0.02 },
-  bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
+  bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layHard: 0.25, dragLay: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
   // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
   // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory
   idealStart: 0.24, idealFrom: 0.315, idealPath: 0.64, // wzorcowy kat natarcia: na progu, po rozlozeniu V i ile rosnie na kazdy radian opadania toru
@@ -35,6 +35,7 @@ export const TUNING = {
   needFrom: -0.46, needPath: 2.05, needLow: 0.14, needMost: 0.74, // ile trzeba lezec na nartach, zeby kat stal w miejscu: zaraz po wybiciu, ile dochodzi na radian opadania toru ile najmniej, gdy prad niesie poziomo, i ile najwiecej
   frontGap: 12 * RAD, frontStart: 20 * RAD, backGap: 27 * RAD, soft: 5 * RAD, // od wzorcowego kata do przewrotki i do przeciagniecia
   settle: 12, settleOver: 0.1, settleFor: [1.2, 2], // rad/s2 na radian ponad tyle odchylenia: zanim skoczek ulozy sie w locie, sam wciska dzioby kostkami, wiec prad go nie stawia; miedzy tymi sekundami lotu przejmuje to gracz
+  press: 60, pressOver: 0.14, // to samo przez caly lot i w kazdym trybie, gdy gracz trzyma ↑ albo dociaga drazek do konca: im wyzej dzioby, tym mocniej je wciska
   brakeFrom: 15 * RAD, brake: 16, runaway: 4.2, // odkad i jak mocno powietrze trzyma stojacego skoczka, rad/s2 na radian; za krawedzia rad/s2
   edgeTime: 0.35, lead: 0.12, // s: tyle za krawedzia do upadku i o tyle naprzod widac rownowage
   gustKick: 0.5, kickMax: 3, powerMax: 1.3,

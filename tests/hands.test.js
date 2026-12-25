@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { HILLS, hillById } from '../src/core/hills.js';
 import { hold } from '../src/core/hands.js';
 import { chooseGate } from '../src/core/pilot.js';
-import { createJump, idealAttack, load, push, release, step } from '../src/core/physics.js';
+import { createJump, DT, idealAttack, load, push, release, step } from '../src/core/physics.js';
 import { calm as still, createCustomWind, createWind, WIND_PRESETS } from '../src/core/wind.js';
 import { keyLean } from '../src/game/keys.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
@@ -60,4 +60,17 @@ test('piec skokow z tej samej belki nie wychodzi tak samo, a pol sekundy zlego k
   assert.ok(new Set(far).size >= 4, far.join(' ')); // pomiar co pol metra, wiec dwa moga wyjsc rowno assert.ok(Math.max(...far) - Math.min(...far) > 3 && Math.max(...far) - Math.min(...far) < 25, far.join(' '));
   const clean = playJump(hill, still, { gate, ...STEADY }), slip = playJump(hill, still, { gate, delay: 0.2, keys: (s, v, dir) => (s.airTime > 2.4 && s.airTime < 2.9 ? 1 : STEADY.keys(s, v, dir)) });
   assert.ok(!slip.fall && slip.distance < clean.distance - 3, `${slip.distance} ${clean.distance}`);
+});
+for (const [name, mode] of Object.entries({ symulacja: {}, trudne: { pro: true }, arcade: { arcade: true } })) test(`${name}: kto trzyma ↑, ten kladzie sie na narty takze po niedokladnym wybiciu`, () => {
+  const hill = hillById('krucza-gran');
+  for (const tau of [0.16, 0.26, 0.42]) for (const mean of [0, 2, -1.5]) for (const from of [0, 1]) {
+    const s = createJump(hill, { mean, at: () => mean }, { gate: chooseGate(hill, mean), assist: 0.12, ...mode }); release(s); load(s); let key = 0, since = 0; const at = {}, tag = `${tau} s, wiatr ${mean}, ↑ od ${from} s`;
+    while (s.airTime < 1.7 && !s.fall) {
+      if (s.phase === 'inrun' && s.pushT === null && s.u / Math.max(1, s.v) <= tau) push(s);
+      let lean = 0; if (s.phase === 'flight') { const dir = s.airTime >= from ? -1 : 0; since = dir ? since + DT : 0; key = keyLean(key, dir, since, DT); lean = hold(s, key); }
+      step(s, lean); for (const t of [0.6, 1.65]) if (s.airTime >= t) at[t] ??= { body: s.lie * DEG, tips: (s.attack - s.flap - idealAttack(s)) * DEG };
+    }
+    assert.ok(at[1.65], `${tag}: ${s.fall}`); assert.ok(at[1.65].body < 16 && at[1.65].tips < 6, `${tag}: cialo do nart ${at[1.65].body.toFixed(0)}, dzioby o ${at[1.65].tips.toFixed(0)} za wysoko`);
+    if (!from && tau >= 0.26) assert.ok(at[0.6].body < 42, `${tag}: po 0,6 s cialo do nart ${at[0.6].body.toFixed(0)}`); // PMC3588694: 38 +- 8 stopni 15 m za progiem
+  }
 });

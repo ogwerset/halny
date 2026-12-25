@@ -4,7 +4,7 @@ import { DT, TUNING, createJump, gust, load, release, push, prepareLanding, step
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
-import { hold, holdSide } from '../core/hands.js';
+import { grab, hold, holdSide } from '../core/hands.js';
 import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
@@ -110,7 +110,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     // klawisz ma dwa stany, wiec tlumaczy go hands.js; mysz i palec to drazek i ida prosto do fizyki
     const typed = () => jump.phase === 'flight' && input.device === 'key';
-    simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : stick; }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
+    simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : grab(jump, stick); }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
