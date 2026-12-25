@@ -23,6 +23,10 @@ export const TUNING = {
   // cialo: kat miedzy nogami a nartami, ktory ustawia gracz
   takeoffBody: 62 * RAD, bestBody: 16 * RAD, midBody: 22 * RAD, bodyFront: 14 * RAD, bodyBack: 24 * RAD, // na progu, wzorcowo, ster w srodku, ile w przod i ile w tyl
   yields: 0.2, // przy wyzszym kacie natarcia prad podnosi tulow i otwiera biodra, przy nizszym skoczek kladzie sie plasko: ulamek odchylenia od wzorcowego kata
+  // za gleboko: kto dalej ciagnie do przodu, choc lezy juz najnizej, sklada tulow miedzy narty, az glowa schodzi pod nie. Mniejszy opor i troche wiecej nosnosci, ale do przewrotki jest blizej, a z tak nisko dluzej sie wstaje
+  deep: 15 * RAD, deepFrom: 0.8, deepOver: 0.2, deepAfter: 0.35, deepHold: 1.3, deepIn: 2.4, deepOut: 2.8, deepFold: 0.15, deepEase: 0.3, deepGap: 0.1, deepLift: 0.02, // rad, od jakiego steru, o ile mocniej niz trzeba i po ilu s, ile s da sie tak docisnac bez odpuszczania, 1/s w dol i z powrotem, o ile unosza sie wtedy narty, o ile slabiej ciagnie wtedy cialo do przodu (tyle samo da sie juz tylko trzymac), o ile blizej jest krawedz i ile nosnosci daje tulow, ktory nie zaslania juz nart
+  // V: polowa kata rozwarcia, kazda narta osobno. Rozpycha je napor powietrza i wiatr pod narty, wiatr w plecy je zbiera, wysoko podniesione narty prad rozchyla bardziej, a slabe wybicie otwiera wolniej, wezej i krzywo
+  vee: { rest: 14.6 * RAD, flow: 4 * RAD, wind: 0.8 * RAD, up: 0.2 * RAD, push: 0.34, deep: 3.6 * RAD, stand: 3.5 * RAD, hz: 1.5, damping: 0.42, gust: 0.9 * RAD, skew: 5.5 * RAD, calm: 0.7 * RAD, least: 12 * RAD, most: 22 * RAD, lift: 0.02 },
   bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
   // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
   // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory

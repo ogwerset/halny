@@ -5,12 +5,14 @@ import * as THREE from 'three';
 import { hillById, HILLS } from '../src/core/hills.js';
 import { chooseGate } from '../src/core/pilot.js';
 import { DT, step } from '../src/core/physics.js';
-import { energyOf, INDEX, PARTS, POINTS, RADIUS, RANGE } from '../src/core/ragdoll.js';
+import { energyOf, INDEX, PARTS, POINTS, RADIUS, RANGE, REST } from '../src/core/ragdoll.js';
 import { createWind } from '../src/core/wind.js';
 import { playJump } from '../tools/players.mjs';
 
 const KINDS = { 'przez dzioby': { hold: -1 }, 'na plecy': { hold: 1 }, 'bez ladowania': { land: 0 }, 'za pozno': { land: 0.12 } };
 const dist = (p, a, b) => Math.hypot(...[0, 1, 2].map((k) => p[INDEX[a] * 3 + k] - p[INDEX[b] * 3 + k]));
+/** Dlugosc kosci w spoczynku, ze szkieletu (m). */
+const long = (a, b) => Math.hypot(...[0, 1, 2].map((k) => REST[a.slice(0, -1)][k] - REST[b.slice(0, -1)][k]));
 /** Skok zakonczony upadkiem, dokrecony do bezruchu. each po kazdym kroku na sniegu. */
 function crash(hill, player, seed, each = () => {}) {
   const s = playJump(hill, createWind(hill, seed), { gate: chooseGate(hill, 0), ...player });
@@ -47,7 +49,7 @@ for (const [name, player] of Object.entries(KINDS)) test(`${name}: stawy zostaja
         within(`kolano ${S}`, a[`kolano${S}`][0], ...RANGE.knee); within(`kolano ${S} na bok`, a[`kolano${S}`][1], 0, 0); within(`lokiec ${S}`, a[`lokiec${S}`], ...RANGE.elbow); within(`kostka ${S}`, a[`kostka${S}`], ...RANGE.ankle);
         within(`udo ${S} za plecami`, a[`biodro${S}`][0], -RANGE.hip.back, 90); within(`udo ${S} na bok`, a[`biodro${S}`][1], -RANGE.hip.in, RANGE.hip.out);
       }
-      for (const [p, q, l] of [['hipL', 'kneeL', 0.42], ['kneeR', 'ankleR', 0.4], ['shoulderL', 'elbowL', 0.288]]) assert.ok(Math.abs(dist(d.p, p, q) - l) < 0.03, `${p}-${q}: ${dist(d.p, p, q).toFixed(3)} m`);
+      for (const [p, q] of [['hipL', 'kneeL'], ['kneeR', 'ankleR'], ['shoulderL', 'elbowL']]) assert.ok(Math.abs(dist(d.p, p, q) - long(p, q)) < 0.01, `${p}-${q}: ${dist(d.p, p, q).toFixed(3)} m`);
       for (let i = 0; i < POINTS.length; i++) assert.ok(d.p[i * 3 + 1] - hill.floor(d.p[i * 3]) > -0.06, `${POINTS[i]} pod sniegiem o ${(hill.floor(d.p[i * 3]) - d.p[i * 3 + 1]).toFixed(2)} m, promien ${RADIUS[i]}`);
       const energy = energyOf(d); gained += Math.max(0, energy - last); last = energy;
     });

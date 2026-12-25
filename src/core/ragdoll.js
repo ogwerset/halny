@@ -6,7 +6,7 @@ import { DT, G, RAD } from './tuning.js';
 import { clamp } from './hill.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
-const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
+export const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
 const at = (name, s = 1) => { const [x, y, z] = REST[name]; return [x, y, z * s]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -156,7 +156,7 @@ function muscle(s, j, tone) {
 }
 
 /** figure: { ski, legs, reach, torso } w radianach i metrach: katy do poziomu i odleglosc biodra od kostki. spin: rad/s, + to dzioby w gore. */
-export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, twist = 0 }) {
+export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0 }) {
   const { ski, legs, reach, torso } = figure, q = {}, d = 180 / Math.PI, z = (a) => qAxis(Zed, a * d);
   const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, SHIN, THIGH), thigh = legs + bow(1, THIGH, SHIN), lean = z(torso - Math.PI / 2);
   q.hips = q.chest = lean; q.head = qMul(z(Math.min(0, torso - Math.PI / 2 + 0.6)), [0, 0, 0, 1]);
@@ -167,7 +167,7 @@ export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, 
   for (const [S, s] of SIDES) {
     const wide = qAxis(X, -9 * open * s), arm = qMul(qMul(lean, qAxis(Zed, -14)), qAxis(X, 18 * s)), bend = JOINTS.find((j) => j.b === ID[`forearm_${S}`]).hinge;
     q[`upperarm_${S}`] = arm; q[`forearm_${S}`] = qMul(arm, qAxis(bend, 12)); q[`thigh_${S}`] = qMul(z(thigh - Math.PI / 2), wide); q[`shin_${S}`] = qMul(z(shin - Math.PI / 2), wide);
-    const heel = clamp((ski - shin + Math.PI / 2) * d - 38, 0, RANGE.heel[1] - 2); q[`ski_${S}`] = qMul(z(ski), qAxis(Y, -14 * open * s)); q[`foot_${S}`] = qMul(q[`ski_${S}`], qAxis(Zed, -heel));
+    const heel = clamp((ski - shin + Math.PI / 2) * d - 38, 0, RANGE.heel[1] - 2); q[`ski_${S}`] = qMul(z(ski), qAxis(Y, (-vee[s > 0 ? 0 : 1] / RAD) * s)); q[`foot_${S}`] = qMul(q[`ski_${S}`], qAxis(Zed, -heel));
     hang(`upperarm_${S}`, at('shoulder', s), end('chest', at('shoulder', s))); hang(`forearm_${S}`, at('elbow', s), end(`upperarm_${S}`, at('elbow', s)));
     hang(`thigh_${S}`, at('hip', s), end('hips', at('hip', s))); hang(`shin_${S}`, at('knee', s), end(`thigh_${S}`, at('knee', s))); hang(`foot_${S}`, at('ankle', s), end(`shin_${S}`, at('ankle', s))); hang(`ski_${S}`, at('toe', s), end(`foot_${S}`, at('toe', s)));
   }

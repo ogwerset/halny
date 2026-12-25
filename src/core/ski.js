@@ -18,7 +18,7 @@ export const SKI = {
   shake: 0.034,    // m, dochodzi przy utracie rownowagi
   gust: 0.004,    // m na kazdy m/s podmuchu ponad srednia
   // przed ziemia kostki opuszczaja dzioby prawie do kata zeskoku; tyly zostaja o tyle nizej, wiec dotykaja pierwsze
-  set: { from: 0.5, done: 0.13, hand: 0.2, lag: 0.09, clear: 0.05, tails: { l: 6 * RAD, r: 7.2 * RAD } }, // s do ziemi: poczatek i koniec ruchu; s od wcisniecia ladowania; s spoznienia kostki; m zapasu pod tylem; rad
+  set: { from: 0.5, done: 0.13, hand: 0.2, lag: 0.09, clear: 0.062, tails: { l: 6 * RAD, r: 7.2 * RAD } }, // s do ziemi: poczatek i koniec ruchu; s od wcisniecia ladowania; s spoznienia kostki; m zapasu pod tylem; rad
   ankle: 22, flat: 75, // 1/s: jak szybko idzie za kostka w powietrzu i jak szybko ciezar kladzie ja na sniegu
   reach: { tip: 1.42, tail: 0.817 }, share: { tip: 0.78, tail: 1 }, // m od buta do punktu, ktory dotyka sniegu, i ile z ugiecia konca ma ten punkt
   give: { tip: 0.12, tail: 0.045 }, // m: tyle konca wygnie sie najwyzej, zanim snieg obroci cala narte

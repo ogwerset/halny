@@ -38,6 +38,7 @@ function sway(f, out, k) {
 function flying(f, out) {
   const prep = f.landing ? clamp(f.landAge / 0.35, 0, 1) : 0;
   flightPose(f.body * DEG - prep * 40, f.vOpen, out);
+  out.v = ((f.vL + f.vR) / 2) * DEG; out.skew += ((f.vR - f.vL) / 2) * DEG; out.edge += (out.v - 14.5) * 0.5 * f.vOpen; // kazda narta z osobna, im szerzej, tym mocniej na krawedzi
   // w dobrej pozycji cialo stoi jak wryte. Dopiero blisko krawedzi rece i barki lapia rownowage: reka po stronie, na ktora ucieka cialo, wychodzi szerzej
   const lost = smooth((Math.abs(f.balance) - 0.7) / 0.35), live = 0.35 + 2.6 * lost + Math.min(1, Math.abs(f.windUp) / 12), side = drift(f.t, 0.45, 1.3), quick = drift(f.t, 1.35, 4.2);
   out.roll += live * 0.9 * side; out.twist += live * 0.7 * drift(f.t, 0.37, 2.2); out.tilt += live * 0.9 * drift(f.t, 0.6, 0.4); out.skew += live * 0.8 * drift(f.t, 0.52, 5.1);

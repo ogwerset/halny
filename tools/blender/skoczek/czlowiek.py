@@ -20,8 +20,8 @@ BONES = [('hips', (.885, 1.0)), ('spine', (1.0, 1.16)), ('chest', (1.16, 1.39)),
 LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'shoulder', 'elbow'), ('forearm', 'upperarm', 'elbow', 'wrist'), ('hand', 'forearm', 'wrist', 'tip'),
          ('thigh', 'hips', 'hip', 'knee'), ('shin', 'thigh', 'knee', 'ankle'), ('foot', 'shin', 'ankle', 'toe')]
 # szczupły skoczek: ile zostaje z obwodu (skan ma ok. 72 kg przy 1,69 m, skoczek ok. 60 kg przy 1,75 m)
-GIRTH = {'hips': (.88, .82), 'spine': (.9, .9), 'chest': (.85, .86), 'neck': (.9, .9), 'head': (1.03, 1.03),
-         'shoulder': .78, 'upperarm': .72, 'forearm': .88, 'hand': 1.0, 'thigh': .84, 'shin': .92, 'foot': 1.03}
+GIRTH = {'hips': (.98, .97), 'spine': (.98, .98), 'chest': (.92, .95), 'neck': (.9, .9), 'head': (1.03, 1.03),
+         'shoulder': .92, 'upperarm': .98, 'forearm': 1.04, 'hand': 1.0, 'thigh': .94, 'shin': 1.0, 'foot': 1.03}
 
 
 def heat(v, f):

@@ -26,7 +26,7 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     u: hill.gateU(gate), v: 0, pitch: -start.angle, spin: 0, attack: 0, gamma: 0,
     flap: 0, flapV: 0, shiftV: 0, dip: 0, dipV: 0, // odchylenie samych nart (rad) i ugiecie nog po ladowaniu (m)
     front: TUNING.frontStart, back: TUNING.backGap, // rad, od wzorcowego kata natarcia do krawedzi
-    lie: 0, lieV: 0, vane: 0, calmPath: 0, sinking: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, obrot nart za pionowym pradem, opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
+    lie: 0, lieV: 0, deep: 0, pressT: 0, veeL: 0, veeR: 0, veeLV: 0, veeRV: 0, vane: 0, calmPath: 0, sinking: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, o ile rad cialo zeszlo jeszcze nizej i ile s gracz dociska je do konca, polowy V (rad) i ich predkosci, obrot nart za pionowym pradem, opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
     lean: 0, idle: 0, shift: 0, body: 0, open: 0, balance: 0, load: 1,
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,

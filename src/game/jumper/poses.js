@@ -1,3 +1,5 @@
+import { lying } from '../../core/fall.js';
+
 // Pozy skoczka jako dane. Strojone do zdjec z zawodow, sprawdza je tests/jumper.test.js.
 // Katy w stopniach wzgledem ukladu ciala phi (na sniegu to stok, w locie narty); 90 = prostopadle do nart.
 // hipX, hipY: biodra wzgledem punktu na sniegu miedzy stopami plasko (m); dalej liczy sie z nich dlugosc i kat nog od kostek. split: wykrok prawej nogi (m), stance: polowa rozstawu stop (m).
@@ -48,18 +50,20 @@ export function mixPoses(a, b, k, out = {}) {
 }
 
 /** Nogi w locie: prawie proste (kolano ok. 168 stopni) i oparte o najwieksze zgiecie w kostce, wiec pieta schodzi z narty. */
-const STRAIGHT = 0.815 * LEG, BENT = 6, DORSI = 32, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
+const STRAIGHT = 0.815 * LEG, BENT = 6, DORSI = 32;
 /**
  * Lot: caly uklad ciala wynika z kata cialo-narty, ktory liczy fizyka i ktorym steruje gracz.
  * Zaraz po wybiciu cialo jest wyprostowane i wysoko, potem kladzie sie na nartach. body w stopniach, open: rozlozenie V 0..1.
  */
 export function flightPose(body, open, out = {}) {
   mixPoses(POSES.wybicie, POSES.lot, open, out);
-  const up = body - LOW, high = Math.max(0, up);
-  out.legA = Math.max(9, body + 1); out.legR = STRAIGHT;
+  const { legs, torso } = lying(body), under = Math.min(1, Math.max(0, 6 - body) / 14);
+  out.legA = legs; out.legR = STRAIGHT;
   out.heelL = out.heelR = Math.min(21.5, Math.max(0, DORSI + BENT - out.legA));
-  out.torso = Math.max(-7, -1.5 + up * 0.3 + high * high * 0.0097); // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
-  out.head = Math.min(80, 50 + out.torso * 0.36);
+  out.torso = torso; // 15 m za progiem 21 stopni do poziomu, potem prawie rownolegle do nart
+  out.head = Math.min(80, 50 + torso * 0.36);
+  // glowa pod nartami: stopy szerzej, zeby tulow zmiescil sie miedzy nartami, narty mocniej na krawedziach, plecy proste, rece prawie poziomo nad plecami
+  if (under > 0) { out.stance += 0.12 * under; out.edge += 7 * under; out.bend -= 5 * under; out.armL += 10 * under; out.armR += 10 * under; out.outL += 5 * under; out.outR += 5 * under; }
   return out;
 }
 Object.assign(POSES.lot, flightPose(16, 1));

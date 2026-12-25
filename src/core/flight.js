@@ -14,7 +14,7 @@ const PREP = 40 * Math.PI / 180, MOST = 3; // o ile cialo wstaje przed ziemia; i
 
 /** Wychylenie ciala od srodka w jednostkach steru, nasycone: stojace cialo nie dziala bez konca. */
 const stands = (s) => (s.soft ? lerp(TUNING.stands, s.soft.stands, s.open) : TUNING.stands);
-const weight = (s) => { const w = (s.lie - TUNING.midBody) / TUNING.bodyFront, most = w < 0 ? MOST : stands(s); return most * Math.tanh(w / most) + TUNING.pull * Math.max(0, s.shift); }; // sciagniecie steru do siebie podnosi dzioby od razu, zanim cialo wstanie
+const weight = (s) => { const w = (s.lie - TUNING.midBody) / TUNING.bodyFront, most = w < 0 ? MOST : stands(s); return most * Math.tanh(w / most) + ((TUNING.deepEase * (s.pro ? 0.5 : 1) * s.deep) / TUNING.deep) * (1 - smooth((s.pressT - TUNING.deepHold) / 0.8)) + TUNING.pull * Math.max(0, s.shift); }; // sciagniecie steru do siebie podnosi dzioby od razu, zanim cialo wstanie
 const lieFor = (lean) => TUNING.midBody + lean * (lean < 0 ? TUNING.bodyFront : TUNING.bodyBack);
 const prepOf = (s) => (s.landing ? clamp(s.landT / 0.35, 0, 1) : 0);
 /** Wzorcowy kat natarcia w tej chwili: na poczatku nisko, zeby nie tracic predkosci, potem coraz wyzej, a przed ziemia najwyzej. */
@@ -50,13 +50,15 @@ export function stepFlight(s) {
   if (s.landing) s.landT += DT;
   const prep = prepOf(s);
   s.open = smooth(s.airTime / (T.openTime * (s.tau === null ? 1.5 : 1)));
-  layBody(s);
+  layBody(s); sinkBetween(s, prep);
   flapSkis(s, gust);
   s.attack = s.pitch + s.flap + s.gamma;
-  s.body = s.lie + prep * PREP - 0.8 * s.flap + T.yields * s.open * clamp(s.attack - s.flap - idealAttack(s), -s.front, s.back);
+  s.body = s.lie - s.deep + prep * PREP - 0.8 * s.flap + T.yields * s.open * clamp(s.attack - s.flap - idealAttack(s), -s.front, s.back);
+
+  const spread = spreadSkis(s, along, gust, speed, prep);
 
   const q = (0.5 * RHO * speed2) / MASS;
-  let { lift, drag } = aero(s.attack, s.body, s.open, prep);
+  let { lift, drag } = aero(s.attack, s.body, s.open, prep, { deep: s.deep / T.deep, spread: s.trick ? 0 : spread });
   drag += T.dragMove * Math.abs(s.lieV) * s.open; // kazdy ruch ciala psuje oplyw
   if (s.pro) lift *= Math.cos(PRO_TUNING.bank * s.side);
   if (hill.updraft) lift *= hill.updraft; // nad urwiskiem powietrze samo nosi
@@ -95,6 +97,31 @@ function layBody(s) {
   s.lieV = clamp(s.lieV, -most, 8); s.lie += s.lieV * DT;
 }
 
+/** Za gleboko: ster dalej w przod, choc cialo lezy juz na nartach. Tulow schodzi miedzy narty, a wstaje, gdy gracz odpusci. Kto nic nie wciska, ten leci na glowe w calosci, bez skladania. */
+function sinkBetween(s, prep) {
+  const T = TUNING, free = !s.trick && !s.arcade && !s.hill.giant && prep === 0 && s.airTime > 1 && s.idle < 0.1 && s.shift < -T.deepFrom; // arcade i giganty maja za krawedzia wlasne zasady
+  // wejscie: cialo juz lezy, narty nie stoja za wysoko, a gracz i tak ciagnie wyraznie mocniej, niz trzeba do rownowagi
+  const low = free && (s.deep > 0 || (s.balance < 0.1 && s.lie < T.midBody - 0.7 * T.bodyFront && s.shift < leanFor(s, idealAttack(s)) - T.deepOver));
+  s.pressT = low ? s.pressT + DT : Math.max(0, Math.min(T.deepHold, s.pressT) - 3 * DT);
+  const to = low && s.pressT > T.deepAfter ? T.deep : 0, rate = (to ? T.deepIn * smooth((s.pressT - T.deepAfter) / 0.4) : T.deepOut * (1 + prep)) * T.deep * DT;
+  const move = clamp(to - s.deep, -rate, rate); s.deep += move; s.pitch += T.deepFold * move; // tulow w dol, wiec narty w gore: moment pedu ukladu sie nie zmienia
+}
+
+/** Powolny szum -1..1 z zegara skoku, wiec powtorka daje to samo. */
+const sway = (t, p) => (Math.sin(2.1 * t + p) + 0.6 * Math.sin(3.7 * t + 2.3 * p)) / 1.6;
+/** V: kazda narta wisi na swojej kostce i sama szuka miejsca w pradzie. Zwraca, o ile rad V jest szersze niz po czystym wybiciu bez wiatru: tylko to zmienia nosnosc. */
+function spreadSkis(s, along, gust, speed, prep) {
+  const V = TUNING.vee, w = 2 * Math.PI * V.hz, weak = 1 - clamp(s.takeoff, 0, 1), side = s.pro ? s.side : 0;
+  const plain = V.rest + V.flow * (Math.min(speed, 32) ** 2 / 26.5 ** 2 - 1), wide = plain + V.wind * clamp(along, -8, 10) + V.up * clamp(s.windUp, -15, 25) + (V.deep * s.deep) / TUNING.deep + V.stand * clamp((s.balance - 0.4) / 0.6, 0, 1);
+  const open = smooth(s.airTime / (TUNING.openTime * (1.1 + 0.7 * weak))) * (1 - prep);
+  const crooked = V.skew * weak * (s.tau === null || s.tau < TUNING.pushIdeal ? 1 : -1) * Math.exp(-0.45 * s.airTime); // spoznione wybicie zostawia z tylu jedna narte, za wczesne druga
+  for (const [key, sign, p] of [['veeL', 1, 0.8], ['veeR', -1, 4.4]]) {
+    const live = V.calm + V.gust * Math.min(7, Math.abs(gust) + 0.3 * Math.abs(s.windUp - s.upMean)), to = s.trick ? 2 * Math.PI / 180 : open * clamp(wide * (1 - V.push * weak) + sign * (crooked - 3 * Math.PI / 180 * side) + live * sway(s.clock, p) * 1.2, V.least, V.most);
+    s[`${key}V`] += (w * w * (to - s[key]) - 2 * V.damping * w * s[`${key}V`]) * DT; s[key] += s[`${key}V`] * DT;
+  }
+  return s.open < 0.98 || prep > 0 || s.hill.giant ? 0 : (s.veeL + s.veeR) / 2 - plain;
+}
+
 /** Narty na kostkach: podmuch podrywa dzioby, szybki ruch ciala do przodu tez, a kostki sciagaja je z powrotem z lekkim rozkolysaniem. */
 function flapSkis(s, gust) {
   const T = TUNING, w = 2 * Math.PI * T.flapHz;
@@ -106,7 +133,7 @@ function flapSkis(s, gust) {
 /** Pochylenie calego ukladu: ciagnie je polozenie ciala, a kazde odchylenie od wzorcowego kata samo rosnie. */
 function pitchInAir(s, speed, gust, prep) {
   const T = TUNING, W = s.soft, power = Math.min(T.powerMax, speed / 26.5) ** 2, room = (W ? W.room : 1) * (s.pro ? PRO_TUNING.room : 1), hard = (W ? W.kick : 1) * (s.pro ? PRO_TUNING.gust : 1);
-  s.front = lerp(T.frontStart, T.frontGap, s.open) * room * (1 + 0.6 * prep); s.back = T.backGap * room;
+  s.front = lerp(T.frontStart, T.frontGap, s.open) * room * (1 + 0.6 * prep) * (1 - (T.deepGap * s.deep) / T.deep); s.back = T.backGap * room;
   const middle = idealAttack(s), attack = s.attack - s.flap, off = attack - middle, brake = T.brakeFrom * room;
   const low = smooth((-off - s.front + T.soft) / T.soft), high = smooth((off - s.back + T.soft) / T.soft);
   const kick = T.kickMax * Math.tanh((gust * T.gustKick + (s.windUp - s.upMean) * 0.12) / T.kickMax) * hard * (1 - 0.6 * s.assist) * (0.3 + 0.7 * s.open); // tuz za progiem stol jeszcze oslania

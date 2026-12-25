@@ -20,7 +20,8 @@ for (const hill of HILLS) {
     const c = play(hill, 11, 1);
     const r = ranking(c);
     assert.equal(r.length, 24);
-    assert.equal(r.filter((e) => e.jumps.length === 2).length, FINALISTS);
+    // do drugiej serii wchodzi dwunastu, a przy remisie na ostatnim miejscu wszyscy z tym samym wynikiem
+    const last = r.map((e) => e.jumps[0].total).sort((a, b) => b - a)[FINALISTS - 1]; assert.deepEqual(r.map((e) => e.jumps.length === 2), r.map((e) => e.jumps[0].total >= last));
     for (let i = 1; i < FINALISTS; i++) assert.ok(r[i - 1].total >= r[i].total);
     for (const e of r) for (const j of e.jumps) {
       assert.ok(Number.isFinite(j.total) && j.notes.length === 5);

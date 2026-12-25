@@ -76,8 +76,10 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `balance` | -1 przewrót do przodu, 0 równowaga, 1 przewrót do tyłu; w locie i na odjeździe |
 | `pushed`, `pushAge` | czy było wybicie i ile sekund temu |
 | `takeoff` | jakość wybicia 0..1 |
-| `body` | kąt między ciałem a nartami w radianach |
-| `vOpen` | otwarcie nart do V 0..1 |
+| `body` | kąt między ciałem a nartami w radianach; poniżej zera tułów leży między nartami |
+| `deep` | jak głęboko tułów zszedł między narty, 0..1; w zwykłym locie 0 |
+| `vOpen` | ile minęło z rozkładania V, 0..1 |
+| `vL`, `vR` | połowa kąta V lewej i prawej narty w radianach |
 | `safe` | skok ustany: skoczek minął linię upadku |
 | `air`, `height`, `ttg` | czas lotu, wysokość nad zeskokiem, sekundy do kontaktu |
 | `distance` | odległość |

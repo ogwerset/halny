@@ -8,12 +8,19 @@ import { DT, PRO_TUNING, RAD } from './tuning.js';
 const DIRECTION = { tumble: -1, stall: 1, unprepared: -1, impact: 1, balance: null, blown: 1, side: null, trick: null };
 const STILL = 0.35, LONGEST = 16; // s bez ruchu, po ktorych cialo lezy, i najdluzsza wywrotka
 
+/** Katy lezacego skoczka do nart (stopnie) z kata ciala: nogi i tulow. Ponizej LOWEST nogi oparly sie juz o kostki, wiec dalej sklada sie sam tulow. */
+export function lying(body) {
+  const up = body - 16, high = Math.max(0, up), under = Math.min(0, body - LOWEST);
+  return { legs: Math.max(LOWEST + 1, body + 1) + 0.2 * under, torso: -1.5 + up * 0.3 + high * high * 0.0097 + under * 1.4 };
+}
+const LOWEST = 8;
+
 /** Jak skoczek jest ulozony w chwili upadku; te same katy rysuje jumper/poses.js. */
 function figureOf(s) {
   if (s.phase === 'outrun') { const a = -s.hill.floorSlope(s.x); return { ski: a, legs: a + (86 - 8 * s.balance) * RAD, reach: 0.775 - Math.min(0.24, s.dip), torso: a + (72 + 16 * s.balance) * RAD }; }
-  const lie = s.pitch + s.flap + s.turn, prep = s.landing ? clamp(s.landT / 0.35, 0, 1) : 0, up = s.body - 16 * RAD, slope = s.hill.floorSlope(s.x);
+  const lie = s.pitch + s.flap + s.turn, prep = s.landing ? clamp(s.landT / 0.35, 0, 1) : 0, figure = lying((s.body - prep * 40 * RAD) / RAD), slope = s.hill.floorSlope(s.x);
   const ski = s.height > 0 ? lie : clamp(skiAim(s), -slope - 3 * RAD, -slope + 3 * RAD); // przy ziemi snieg zdazyl juz polozyc narty prawie plasko
-  return { ski, legs: lie + lerp(Math.max(9 * RAD, s.body + RAD), 88 * RAD, prep), reach: 0.847, torso: lie + lerp(-4 * RAD + 0.3 * up, 58 * RAD, prep) };
+  return { ski, legs: lie + lerp(figure.legs, 88, prep) * RAD, reach: 0.847, torso: lie + lerp(figure.torso, 58, prep) * RAD };
 }
 
 /** Zapisuje pierwsza przyczyne upadku i oddaje cialo fizyce zderzen. Zwraca true tylko wtedy, gdy upadek wlasnie sie zaczal. */
@@ -27,7 +34,7 @@ export function beginFall(s, cause) {
   s.doll = createRagdoll({
     hill: s.hill, x: s.x, y: s.y, vx: riding ? s.v * Math.cos(a) : s.vx, vy: riding ? -s.v * Math.sin(a) : s.vy, figure: figureOf(s),
     spin: (riding ? 1.2 * s.spin + 1.6 * s.fallDir : s.spin) + (s.trick ? (s.trick.kind === 'back' ? 5 : s.trick.kind === 'front' ? -5 : 0) : 0),
-    bank: s.barrel + side * PRO_TUNING.bank + 0.07 * Math.sin(5 * s.x), open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x), // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
+    bank: s.barrel + side * PRO_TUNING.bank + 0.07 * Math.sin(5 * s.x), open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), vee: riding ? [0, 0] : [s.veeL, s.veeR], twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x), // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
   });
   if (s.distance < s.hill.distanceAt(s.hill.endX) - 20) s.doll.end = s.hill.endX - 2;
   return true;
