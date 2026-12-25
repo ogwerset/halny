@@ -49,9 +49,9 @@ export const CAMERAS = [
     return { pos: V(head.x + 0.22, head.y + 0.1, head.z), look: V(head.x + dx * 12, head.y + dy * 12 - (f.phase === 'flight' ? 1.4 : 0), 0), fov: 86 };
   } },
   { id: 'runout', name: 'Z zeskoku', stiff: 6, view(f, h, { outrun }) {
-    // dlugi teleobiektyw: skoczek jest duzy juz na rozbiegu, a im blizej ladowania, tym wiecej stoku widac pod nim
-    const pos = V(outrun.x, outrun.y + 5, 11), look = V(f.x, f.y + 0.7, 0), away = pos.distanceTo(look), air = f.phase === 'flight' ? clamp(f.x / h.n, 0, 1) : f.phase === 'outrun' ? 1 : 0;
-    return { pos, look, fov: clamp((360 / Math.PI) * Math.atan(lerp(5, 8, air) / 2 / away), 0.8, 40), fixed: true, track: true, lens: 0.12 };
+    // dlugi teleobiektyw trzyma skoczka duzego przez caly skok; im wyzej nad zeskokiem, tym wiecej stoku musi byc pod nim widac, zeby bylo wiadomo, kiedy ladowac
+    const pos = V(outrun.x, outrun.y + 5, 11), air = f.phase === 'flight' ? clamp(f.height, 0, 9) : 0, look = V(f.x, f.y + 0.75 - air * 0.12, 0), away = pos.distanceTo(look);
+    return { pos, look, fov: clamp((360 / Math.PI) * Math.atan((4.3 + air * 0.34) / 2 / away), 0.8, 40), fixed: true, track: true, wide: 3.7, lead: 0, lens: 0.12 };
   } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
