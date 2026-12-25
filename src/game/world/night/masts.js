@@ -8,6 +8,7 @@ const COOL = new THREE.Color(0.945, 1, 1), WARM = new THREE.Color(1.09, 0.93, 0.
 const SNOW_LEVEL = 3.5; // natezenie na srodku zeskoku, od ktorego liczy sie cala ekspozycja
 const DRONE = { x: -14, y: 44, z: 12 }; // skad swieci reflektor, ktory leci nad skoczkiem poza zasiegiem masztow
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const VALLEY = 1.3; // reflektory z dolu zeskoku, ktore swieca pod gore na zawodnika: jaka czesc jasnosci sniegu
 const SPILL = 0.006; // tyle lampa swieci poza swoim stozkiem
 
 /** Slonce albo ksiezyc zamiast masztow: ten sam zestaw pol, wiec materialy, drzewa i cienie nie wiedza o roznicy. */
@@ -53,7 +54,7 @@ export function createMasts({ hill, anchors, ground, look }) {
   const uniforms = {
     uMastAt: { value: list.map((m) => new THREE.Vector4(m.at.x, m.at.y, m.at.z, m.side)) },
     uMastAim: { value: list.map((m) => new THREE.Vector4(m.aim.x, m.aim.y, m.aim.z, m.cone[0])) },
-    uMastPower: { value: list.map((m) => new THREE.Vector4(m.power.r, m.power.g, m.power.b, m.cone[1])) }, uOpen: { value: look.open },
+    uMastPower: { value: list.map((m) => new THREE.Vector4(m.power.r, m.power.g, m.power.b, m.cone[1])) }, uOpen: { value: look.open }, uValley: { value: new THREE.Vector2(hill.flatX, VALLEY * SNOW_LEVEL) },
   };
   const glsl = /* glsl */`
     #define MASTS ${count}

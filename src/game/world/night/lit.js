@@ -5,6 +5,7 @@ import * as THREE from 'three';
 const BEGIN = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', AFTER = '#if ( NUM_RECT_AREA_LIGHTS > 0 )';
 const source = THREE.ShaderChunk.lights_fragment_begin, from = source.indexOf(BEGIN), to = source.indexOf(AFTER);
 if (from < 0 || to < 0) throw new Error('Zmienil sie shader Three.js: popraw night/lit.js');
+const END = '// koniec masztow\n';
 const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 ||')}
   vec3 dL, cL, dR, cR; mastLight(vWorld, dL, cL, dR, cR);
   float shadeL = 1., shadeR = 1.;
@@ -25,7 +26,11 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
   { float k = length(dR); directLight.color = cR * k * shadeR; directLight.direction = normalize((viewMatrix * vec4(dR, 0.)).xyz); }
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   #endif
-${source.slice(to)}`;
+${END}${source.slice(to)}`;
+// Zawodnik od przodu: nad bula swiatlo z doliny jest pelne, na wybiegu slabnie, na rozbiegu go nie ma
+const VALLEY = `{ directLight.color = vec3(.95, 1., 1.) * uValley.y * smoothstep(-3., 14., vWorld.x) * mix(1., .2, smoothstep(uValley.x * .45, uValley.x * .95, vWorld.x)); directLight.direction = normalize((viewMatrix * vec4(.9, .3, .3, 0.)).xyz); }
+  RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+`;
 
 /**
  * Co stoi miedzy kamera z boku a skoczkiem, znika z obrazu, a jego cien i swiatlo zostaja: maszt, statyw, obsluga przy bandzie.
@@ -51,6 +56,7 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  * attrs: atrybuty siatki (deklaracja), widoczne tylko w wierzcholkach.
  * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
+ *   Skoczek dostaje w nocy jeszcze swiatlo z reflektorow, ktore stoja w dole i swieca pod gore.
  * front: to moze stanac przed kamera z boku.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  */
@@ -75,12 +81,12 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
         ${soft ? 'mastLight(vWorld, vdL, vcL, vdR, vcR);' : ''}
         ${vertex}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${pass}${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${mask && !masts.sun ? 'uniform vec2 uValley;\n' : ''}${pass}${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
-      .replace('#include <lights_fragment_begin>', LIGHTS.replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
+      .replace('#include <lights_fragment_begin>', (mask && !masts.sun ? LIGHTS.replace(END, `${VALLEY}${END}`) : LIGHTS).replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
       // odbite od sniegu swiatlo jest w nocy tylko tam, gdzie dochodza maszty; w dzien (uOpen 1) wszedzie
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         { float near = clamp((cL.g + cR.g) * .32, uOpen, 1.1); irradiance *= near; radiance *= max(near, .25); }`)
