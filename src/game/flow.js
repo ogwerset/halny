@@ -8,6 +8,7 @@ import { hold, holdSide } from '../core/hands.js';
 import { chooseGate, createPilot } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
+import { createStart, windSteady } from '../core/start.js';
 import * as assets from './assets.js';
 import * as ground from './world/ground.js';
 import { createWorld } from './world/index.js';
@@ -26,14 +27,14 @@ const TAP = 0.45; // s od belki: krotsze przytrzymanie to stukniecie. Skoczek je
 const LAND_FROM = 2; // s przed ziemia: wczesniejsze klikniecie nie zaczyna ladowania
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
-const DIRECTOR = 'director';
+const DIRECTOR = 'director', RED = { on: 'red', left: null }, GREEN = { on: 'green', left: null };
 
 /** quality: { changed(), measure() }: gracz zmienil jakosc obrazu albo chce ja zmierzyc. */
 export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture }) {
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
-  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false; // grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
-  let quality = 'high';
+  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false; // early: wcisniete przed zielonym, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
+  let quality = 'high', start = null; // start: swiatlo startowe, dopoki skoczek siedzi na belce
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
   function setHill(next) {
@@ -51,7 +52,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary. */
   function stage(next, gate, { suit, trim }, number = BIB) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; replay = null; wait = 0; grip = false; excitement = 0; paused = false; rival = null;
+    frames = []; acc = 0; replay = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate);
     jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
@@ -61,8 +62,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
     ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
+    start = createStart({ free: !contest });
     mode = 'play'; rig.select(save.camera);
   }
+  /** Skoczek rusza z belki: swiatlo wraca na czerwone. */
+  function go() { release(jump); load(jump); input.center(); grip = input.holding; early = false; contest?.started(); }
   function train() {
     contest = null;
     const wind = save.wind.on ? createCustomWind(hill, save.wind, seed) : createWind(hill, seed);
@@ -97,6 +101,12 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Rosnie, odkad skok jest rozstrzygniety: ustany za linia upadku albo lezy na sniegu. */
   const settle = (dt) => { if (jump.safe || jump.phase === 'crash') wait += dt; };
   function play(dt) {
+    if (jump.phase === 'gate') {
+      start.step(dt, windSteady(hill, jump.wind, jump.clock));
+      // kto trzyma juz na zoltym, rusza z zielonym
+      if (early && !input.holding) early = false;
+      if (early && start.go()) go();
+    }
     // klawisz ma dwa stany, wiec tlumaczy go hands.js; mysz i palec to drazek i ida prosto do fizyki
     const typed = () => jump.phase === 'flight' && input.device === 'key';
     simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : stick; }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
@@ -192,7 +202,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function pause() {
     paused = true;
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
-    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu }, !contest, costs);
+    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, rivals: () => store() }, !contest, costs);
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames); frame = replay.first;
@@ -253,7 +263,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       return startTraining(jump.wind, gate, jump.clock);
     }
-    if (main && phase === 'gate') { release(jump); load(jump); input.center(); grip = input.holding; contest?.started(); }
+    if (main && phase === 'gate') { if (start.go()) go(); else early = true; }
     else if (main && phase === 'inrun') push(jump); // kto tylko stuknal na belce, wybija sie wcisnieciem
     else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) push(jump);
     else if (phase !== 'flight') return;
@@ -276,6 +286,12 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get training() { return !contest; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
     get grip() { return grip; },
+    /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
+    get light() {
+      if (jump?.phase !== 'gate') return RED;
+      if (mode === 'watch') return GREEN;
+      return mode === 'play' && start ? { on: start.light, left: start.left, windy: start.windy, missed: start.missed } : RED;
+    },
     /** Tempo obrazu: 0 w pauzie, 0,1-2 w powtorce, ujemne przy cofaniu. */
     get rate() { return paused || mode === 'still' ? 0 : replay?.rate ?? 1; },
     act,

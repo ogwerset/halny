@@ -10,11 +10,11 @@ import { num } from './ui/dom.js';
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
 export function createContest({ save, store, ui, audio, begin, watch, menu, table, setHill, seed }) {
-  let comp = null, hill = null, cup = false, seenRound = 1, timer = 0, last = null;
+  let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null;
   const me = () => comp.entries.at(-1);
 
   function open(next, isCup) {
-    comp = next; hill = comp.hill; cup = isCup; last = null;
+    final = false; comp = next; hill = comp.hill; cup = isCup; last = null;
     seenRound = comp.round === 2 && comp.index === 0 ? 1 : comp.round;
     turn();
   }
@@ -42,13 +42,16 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function turn() {
     if (comp.finished || comp.round > seenRound) return standings();
     const entry = current(comp);
-    if (entry.player) begin(comp.wind, comp.gate, startTime(comp), entry, clocks(), { pro: modeOf(save).pro, arcade: !!comp.arcade }); else showRival(entry);
+    if (entry.player) return begin(comp.wind, comp.gate, startTime(comp), entry, clocks(), { pro: modeOf(save).pro, arcade: !!comp.arcade });
+    if (final || save.rivals === 'all' || (save.rivals === 'best' && isHighlight(comp))) return showRival(entry);
+    // skok liczy sie tak samo, tylko go nie widac
+    playRival(comp); turn();
   }
   /** Co zegary pisza na belce przed skokiem. */
   const clocks = () => ({ hill, round: comp.round, gate: comp.gate, goal: distanceToLead(comp), first: leader(comp) });
   function showRival(entry) {
     const full = isHighlight(comp) && !hill.giant;
-    ui.tv.jumper(entry, clocks());
+    ui.tv.jumper(entry, { ...clocks(), short: !full });
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
     watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, full, falls: !!flyOut(rivalPilot(comp)).fall });
@@ -86,7 +89,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     if (!comp.finished) {
       const go = () => { seenRound = comp.round; turn(); }, end = () => { advance(comp); seenRound = comp.round; standings(); };
       return ui.standings({ hill: hill.name, state: 'po 1. serii', title: `${place}. miejsce`, sub: out ? `Do drugiej serii wchodzi ${comp.order.length}. Tym razem bez Ciebie.` : `Do drugiej serii wchodzi ${comp.order.length}, Ty też.` }, rows,
-        { next: out ? 'Wyniki końcowe' : 'Druga seria', watch: out ? 'Oglądaj finał' : null }, { next: out ? end : go, watch: go, menu }, comp.order.length);
+        { next: out ? 'Wyniki końcowe' : 'Druga seria', watch: out ? 'Oglądaj finał' : null }, { next: out ? end : go, watch: () => { final = true; go(); }, menu }, comp.order.length);
     }
     if (cup && !comp.scored) { comp.scored = true; scoreCup(save.cup, comp); store(); }
     if (place === 1) audio.play('chime');

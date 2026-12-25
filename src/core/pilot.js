@@ -5,7 +5,7 @@ import { calm } from './wind.js';
 import { clamp } from './hill.js';
 
 const LIMIT = 48000; // krokow, czyli 200 s
-const REACH = 11 * RAD; // o tyle kat natarcia slabszego skoczka odbiega od wzorca
+const REACH = 7.5 * RAD; // o tyle kat natarcia slabszego skoczka odbiega od wzorca
 const EDGE = 0.09; // tak blisko przedniej krawedzi leci najlepszy: odrobine nizej na nartach niz wzorzec niesie dalej
 const SPARE = 1.9;   // s do ziemi, od ktorych rywal w arcade odwazy sie na figure
 /** Figury rywala w arcade: im lepszy, tym wiecej, ale kazdy ma swoje. */

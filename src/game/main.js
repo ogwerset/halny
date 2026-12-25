@@ -4,7 +4,6 @@ import './ui/pismo.css';
 import './style.css';
 import './ui/hud.css';
 import './ui/tv.css';
-import './ui/telegazeta.css';
 import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
@@ -66,12 +65,12 @@ function tick(now) {
   if (mode === 'menu') flyover(camera, hill, time);
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
-  world.update(dt, { time, frame, camera, excitement, windAt: flow.windAt, view: mode === 'menu' ? null : rig.current.id });
+  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, view: mode === 'menu' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
-    ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut });
-    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip });
+    ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut, light: flow.light });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, light: flow.light });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;

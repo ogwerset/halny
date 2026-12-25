@@ -1,33 +1,38 @@
-/* Edytor wiatru to tez strona telegazety (otwiera sie z menu): ten sam kroj, siatka znakow i osiem kolorow co telegazeta.css.
-   Na gorze obraz z klockow (wind-view.js), pod nim listy i suwaki, na dole kolorowe klawisze pilota. */
-.tele.pogoda { --kol:104; --wie:36; left:0; top:0; width:calc(100% / var(--szer)); height:100%; transform:scaleX(var(--szer)); font-size:min(calc(100vh / (var(--wie) * .862)), calc(100vw / (var(--kol) * .4 * var(--szer))));
-  overflow:auto; scroll-padding:calc(var(--w) * 4) 0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto; position:absolute; background:#000; }
-.pogoda .naglowek { margin:0; padding:calc(var(--w) * .5) 2ch 0; height:calc(var(--w) * 1.75); }
-.tele.pogoda > h2 { position:absolute; left:28ch; top:calc(var(--w) * .5); margin:0; font:inherit; line-height:inherit; color:var(--cyjan); transform:none; }
-.widok { position:relative; min-height:calc(var(--w) * 14); overflow:hidden; } #windview { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
-.maszt { position:absolute; left:0; top:0; opacity:0; pointer-events:none; } .tele.pogoda .maszt { width:3em; height:3em; }
-.widok .wynik { position:absolute; right:2ch; top:calc(var(--w) * .5); text-align:right; pointer-events:none; } .widok .wynik > * { background:#000; } .tele #w-path { transform:scaleY(2); transform-origin:0 0; margin:0 0 var(--w); color:var(--zolty); min-height:var(--w); } #w-more { min-height:var(--w); }
-.snieg { display:grid; grid-template-columns:23ch 24ch 25ch 1fr; gap:0 1.5ch; padding:var(--w) 2ch; align-items:start; min-height:0; }
+/* Edytor wiatru: skocznia w przekroju na granatowym niebie (wind-view.js), a jej snieg przechodzi w biale pole z ustawieniami, jak biala tabliczka oprawy. Wybrane to granatowy pas, zaznaczone blekit z lampka. */
+.pogoda { --pole:#dfe3ec; position:absolute; inset:0; overflow:auto; scroll-padding:calc(54vh + 1em) 0 6em; display:grid; grid-template-rows:auto 1fr auto; background:var(--pole); color:var(--ink); text-shadow:none; }
+.widok { position:sticky; top:0; z-index:2; height:54vh; overflow:hidden; } #windview { display:block; width:100%; height:100%; touch-action:none; }
+.maszt { position:absolute; left:0; top:0; opacity:0; pointer-events:none; } .pogoda .maszt { width:3em; height:3em; }
+/* wynik: tabliczka przy prawej krawedzi, jak predkosc na progu */
+.wynik { position:absolute; right:0; top:var(--gora); z-index:3; pointer-events:none; color:#fff; text-shadow:var(--cien); min-width:19em; } .wynik h2 { display:flex; align-items:center; margin-right:1.1em; padding:0 .8em 0 .72em; height:1.75em; overflow:hidden; font-size:1.1em; text-transform:uppercase; border-radius:var(--r) 0 0 0; }
+#w-path { padding:.3em var(--mp) .38em .6em; font-size:1.5em; line-height:1.2; min-height:1.88em; background:var(--granat-p); box-shadow:var(--kreska); } #w-more { padding:.34em var(--mp) .42em .9em; min-height:2.06em; background:var(--blekit); border-radius:0 0 0 var(--r); }
+.snieg { display:grid; grid-template-columns:14fr 14fr 16fr 18fr; gap:0 2em; padding:.8em var(--mp) .5em var(--m); align-items:start; min-height:0; }
 
-.lista { display:grid; } .tele .lista button { display:flex; justify-content:space-between; gap:1ch; width:100%; padding:0 1ch; height:calc(var(--w) * 1.25); line-height:calc(var(--w) * 1.25); } .tele .lista button::before { content:' '; position:static; background:none; box-shadow:none; margin-right:-1ch; width:1ch; } .tele .lista button[aria-pressed=true]::before { content:'•'; margin-left:-.5ch; margin-right:-.5ch; }
-.lista button > span { flex:1; overflow:hidden; text-overflow:ellipsis; } .tele .lista small { color:var(--cyjan); line-height:inherit; } .moj { display:flex; overflow:visible !important; } .tele .moj button:last-child { width:auto; color:var(--czerwony); } .tele .moj button:last-child::before { content:none; }
-.znaczek { height:.7em; width:5.6ch; flex:none; align-self:center; shape-rendering:crispEdges; } .znaczek circle { fill:currentColor; } .znaczek .pod { fill:var(--zielony); } .znaczek .plecy { fill:var(--czerwony); } button:focus .znaczek path { fill:#000; }
+/* listy: zwykly tekst, bo wybrany i zaznaczony wiersz maja byc jedynymi plamami */
+.lista { display:grid; margin-left:calc(var(--m) * -1); } .lista + .lista { margin-left:-1em; } .pogoda .lista button { display:flex; align-items:center; justify-content:space-between; gap:.8em; width:100%; padding:.2em .7em .26em var(--m); color:var(--ink); text-shadow:none; } .pogoda .lista + .lista button { padding-left:1em; }
+.pogoda .lista button::before { background:none; box-shadow:none; } .pogoda .lista button[aria-pressed=true]::before { background:linear-gradient(90deg,#241ca0,#150f82 60%,#2821a6); box-shadow:var(--kreska); border-radius:0 0 var(--r) 0; } .pogoda .lista button[aria-pressed=true], .pogoda .lista button:focus { color:#fff; text-shadow:var(--cien); } .pogoda .lista button:focus::before { background:var(--blekit-p); box-shadow:none; }
+.pogoda .lista button:focus::after { left:calc(var(--m) / 2 - .24em); } .pogoda .lista + .lista button:focus::after { left:.26em; }
+.lista small { font-size:.88em; opacity:.8; } .lista span { overflow:hidden; text-overflow:ellipsis; } .moj { display:flex; overflow:visible !important; } .pogoda .moj button:last-child { width:auto; padding-left:.7em; } .pogoda .moj button:last-child:focus::after { content:none; }
+.znaczek { height:.95em; width:4.9em; flex:none; } .znaczek circle { fill:currentColor; opacity:.5; } .znaczek .pod { fill:#12904f; } .znaczek .plecy { fill:var(--czerwony); } button[aria-pressed=true] .znaczek .pod { fill:#8df2ac; } button[aria-pressed=true] .znaczek .plecy { fill:#ff9c8c; } button:focus .znaczek path { fill:#fff !important; }
 
 /* suwaki: nazwa i wartosc nad torem */
-.stroje { display:grid; gap:calc(var(--w) * .4); } .stroje > * { min-width:0; } #w-kominy { gap:0; } #w-kominy .row { margin-bottom:calc(var(--w) * .4); } #w-kominy .row:last-child { margin:calc(var(--w) * .4) 0 0; } #w-kominy p { margin-bottom:var(--w); }
-.s { display:grid; grid-template-columns:auto 1fr; gap:0 1ch; white-space:nowrap; cursor:pointer; } .s span, .s output { position:relative; z-index:1; pointer-events:none; } .s span { color:var(--cyjan); } .s output { text-align:right; } .s input { grid-column:1 / -1; } .s:focus-within span { color:var(--zolty); }
-.tele.pogoda .s input[type=range]:focus-visible { outline:none; } .tele .stroje p { white-space:normal; } .stroje .row { gap:0 .5ch; } .tele .stroje button { padding:0 .75ch; background:var(--niebieski); height:calc(var(--w) * 1.25); line-height:calc(var(--w) * 1.25); } .tele .stroje .komin { background:var(--zielony); color:#000; } .tele .stroje .docisk { background:var(--czerwony); } .tele .stroje button[aria-pressed=true] { background:#fff; color:#000; } .tele .stroje button:focus { background:var(--zolty); color:#000; }
+.stroje { display:grid; grid-template-columns:1fr 1fr; gap:.45em 1.4em; } .stroje > * { grid-column:1 / -1; min-width:0; } .stroje .gust, .stroje .tempo, .stroje .at, .stroje .power, .stroje .width, .stroje .reach { grid-column:auto; }
+.s { display:grid; grid-template-columns:auto 1fr; gap:0 .6em; white-space:nowrap; cursor:pointer; } .s span { color:#4d5590; } .s output { font-weight:750; text-align:right; } .s input { grid-column:1 / -1; } .s:focus-within span { color:var(--ink); } .pogoda input[type=range]:focus-visible { outline:none; }
+.s input::-webkit-slider-runnable-track { background:#a9b2d0; } .s input::-moz-range-track { background:#a9b2d0; } .s input:focus::-webkit-slider-runnable-track { background:var(--ink); } .s input:focus::-moz-range-track { background:var(--ink); } .s input::-webkit-slider-thumb { box-shadow:none; } .s input::-moz-range-thumb { box-shadow:none; }
+.stroje p { color:#4d5590; font-weight:600; } .stroje button { padding:.26em .95em .32em 1.05em; } .stroje button[aria-pressed=true] { color:var(--ink); } .stroje button[aria-pressed=true]::before { background:var(--zolty); }
 
-.pogoda footer { display:flex; align-items:center; gap:0 2ch; padding:0 2ch calc(var(--w) * .75); } .pogoda footer .row { flex-wrap:nowrap; gap:0; } .tele.pogoda input[type=text] { width:15ch; height:calc(var(--w) * 1.5); } .tele.pogoda footer button { height:calc(var(--w) * 1.5); line-height:calc(var(--w) * 1.5); color:#000; }
-.pogoda .keys { margin-left:auto; font-size:1em; line-height:inherit; color:#fff; } .tele [data-do=keep] { background:var(--zolty); } .tele [data-do=copy] { background:var(--cyjan); } .tele.pogoda .koniec [data-do=back] { background:var(--czerwony); color:#fff; } .tele [data-do=jump] { background:var(--zielony); }
-.koniec button { padding:0 2ch; } .tele.pogoda footer button:focus, .tele.pogoda footer button:hover { background:#fff !important; color:#000 !important; }
+.pogoda footer { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:.6em 1.4em; padding:.6em 0 var(--dol) var(--m); background:var(--pole); } .pogoda footer .row { flex-wrap:nowrap; gap:0; }
+.pogoda input[type=text] { background:#fff; padding:.42em .8em .5em; width:12em; } .pogoda .keys { margin-left:auto; white-space:nowrap; } .koniec { font-size:1.14em; } .koniec button { padding-left:1.5em; padding-right:1.5em; } .koniec [data-do=jump] { padding-right:calc(var(--mp) + .6em); } .koniec [data-do=jump]:not(:focus)::before { background:var(--czerwony); }
 
-@media (min-aspect-ratio:17/9) { .tele.pogoda { --wie:34; } }
-/* telefon: strona jest dluzsza niz ekran, na dole zostaja tylko dwa przyciski */
-@media (max-height:520px), (max-width:760px) and (orientation:portrait) {
-  .tele.pogoda { display:block; font-size:calc(100vw / (var(--kol) * .4 * var(--szer))); scroll-padding-bottom:calc(var(--w) * 4); } .pogoda footer { display:contents; } .pogoda footer .row { padding:0 2ch var(--w); } .pogoda footer input { flex:1; } .pogoda .keys { display:none; }
-  .tele .lista button, .tele .stroje button { height:calc(var(--w) * 1.9); line-height:calc(var(--w) * 1.9); } .stroje .row { row-gap:calc(var(--w) * .5); } .tele.pogoda footer button, .tele.pogoda input[type=text] { height:calc(var(--w) * 2.4); line-height:calc(var(--w) * 2.4); } .tele.pogoda .s input[type=range] { height:calc(var(--w) * 1.7); } .tele.pogoda .s input[type=range]::-webkit-slider-runnable-track, .tele.pogoda .s input[type=range]::-webkit-slider-thumb { height:calc(var(--w) * 1.7); } .tele.pogoda .s input[type=range]::-moz-range-track, .tele.pogoda .s input[type=range]::-moz-range-thumb { height:calc(var(--w) * 1.7); }
-  .tele.pogoda .koniec { position:sticky; bottom:0; z-index:2; padding:calc(var(--w) * .5) 2ch max(calc(var(--w) * .75), env(safe-area-inset-bottom)); background:#000; } .koniec button { flex:1; text-align:center; }
+@media (max-width:1200px) and (min-width:941px) { .stroje .gust, .stroje .tempo { grid-column:1 / -1; } }
+@media (max-width:1100px) { .pogoda .keys { display:none; } .koniec { margin-left:auto; } }
+@media (max-height:520px) { .widok { height:50vh; } .wynik { font-size:.9em; } }
+@media (max-width:940px) { .snieg { grid-template-columns:1fr 1fr; gap:1.3em 2em; } }
+/* telefon w pionie: wynik schodzi pod obraz, zeby nie wchodzil na strzalki */
+@media (max-width:760px) and (orientation:portrait) {
+  .widok { height:38vh; order:-1; } .wynik { position:relative; top:0; display:grid; grid-template-columns:1fr auto; min-width:0; } .wynik h2 { grid-column:1 / -1; width:max-content; margin:0; border-radius:0 var(--r) 0 0; padding-left:var(--m); } #w-path { font-size:1.3em; padding-left:var(--m); } #w-more { grid-column:1 / -1; border-radius:0; padding-left:var(--m); } #w-path { grid-column:1 / -1; }
+  .snieg { grid-template-columns:1fr; gap:1.3em; } .lista, .lista + .lista { margin-left:calc(var(--m) * -1); } .pogoda .lista button, .pogoda .lista + .lista button { padding:.4em .7em .46em var(--m); } .pogoda .lista + .lista button:focus::after { left:calc(var(--m) / 2 - .24em); }
 }
-@media (max-height:520px) { .tele.pogoda { --kol:84; } .widok { height:58vh; } .snieg { grid-template-columns:1fr 1fr; gap:var(--w) 3ch; } }
-@media (max-width:760px) and (orientation:portrait) { .tele.pogoda { --kol:45; } .tele.pogoda > h2 { clip-path:inset(50%); } .widok { height:34vh; } .snieg { grid-template-columns:1fr; gap:var(--w); } }
+/* telefon: na dole zostaja tylko dwa przyciski, zapis i kod przewijaja sie z reszta */
+@media (max-height:520px), (max-width:760px) and (orientation:portrait) {
+  .pogoda { display:flex; flex-direction:column; scroll-padding-bottom:4.5em; } .widok, .wynik, .snieg { flex:none; } .pogoda footer { display:contents; } .pogoda footer .row { flex:none; padding:.3em var(--mp) .3em var(--m); } .pogoda footer input { flex:1; } .pogoda .koniec { position:sticky; bottom:0; z-index:4; margin:auto 0 0; padding:0 !important; } .koniec button { flex:1; text-align:center; padding:.75em 0 max(.85em, env(safe-area-inset-bottom)) !important; }
+}

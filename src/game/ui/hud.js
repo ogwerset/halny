@@ -24,9 +24,14 @@ export function createHud(root) {
   let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, shown = null;
   const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
-  function hint(f) {
+  /** Na belce: w konkursie rusza sie dopiero na zielonym. */
+  const gate = ({ on, windy, missed, left }) => {
+    if (on === 'green') return `${left !== null && left <= 5 ? `Zostało ${left} s! ` : ''}${onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')}`}`;
+    return on === 'red' && missed ? 'Czas minął, jury powtarza start' : windy ? 'Wiatr poza korytarzem, jury czeka' : 'Czekaj na zielone';
+  };
+  function hint(f, light) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
-    if (f.phase === 'gate') return onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
+    if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
     if (!hints || f.fall) return '';
     if (f.phase === 'inrun') {
       if (f.pushed) return '';
@@ -72,10 +77,10 @@ export function createHud(root) {
       note = `${FIGURES[tricks.at(-1)]} <b class="plus">+${num(trickPoints(tricks) - trickPoints(tricks.slice(0, -1)), 0)}</b>`;
       noteLeft = TRICK_NOTE;
     },
-    update(dt, f, { paused, grip: holding = true }) {
+    update(dt, f, { paused, grip: holding = true, light = null }) {
       if (root.hidden) return;
       noteLeft -= dt; grip = holding;
-      say(paused ? '' : hint(f));
+      say(paused ? '' : hint(f, light));
       const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching);
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu

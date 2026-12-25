@@ -1,0 +1,36 @@
+// Swiatlo startowe jak w regulaminie FIS (ICR 415.4.1): czerwone, zolte od zajecia belki, zielone 10 s, w ktorych trzeba ruszyc, i z powrotem czerwone.
+// Zolte czeka na wiatr w korytarzu. Prawdziwe trwa 10-60 s, u nas jest krotsze, zeby nikt nie siedzial na belce bez sensu.
+export const LIGHT = { red: 1.5, yellow: 2.2, wait: 7, green: 10, corridor: 0.5 }; // s; korytarz: jaka czesc podmuchow skoczni wolno wiatrowi odejsc od sredniej
+
+/** free: trening, zielone swieci bez odliczania. */
+export function createStart({ free = false } = {}) {
+  let light = free ? 'green' : 'yellow', t = 0, missed = 0;
+  const to = (next) => { light = next; t = 0; };
+  return {
+    get light() { return light; },
+    /** Sekundy zielonego, ktore zostaly, w gore; null, gdy nic nie odlicza. */
+    get left() { return light === 'green' && !free ? Math.max(0, Math.ceil(LIGHT.green - t)) : null; },
+    /** Ile razy zielone minelo bez skoku. */
+    get missed() { return missed; },
+    /** Jury trzyma zolte, bo wiatr wyszedl z korytarza. */
+    get windy() { return light === 'yellow' && t > LIGHT.yellow; },
+    /** steady: czy wiatr miesci sie teraz w korytarzu. */
+    step(dt, steady = true) {
+      if (free) return;
+      t += dt;
+      if (light === 'red' && t >= LIGHT.red) to('yellow');
+      else if (light === 'yellow' && t >= LIGHT.yellow && (steady || t >= LIGHT.wait)) to('green');
+      else if (light === 'green' && t >= LIGHT.green) { missed++; to('red'); }
+    },
+    /** Skoczek chce ruszyc. -> czy wolno */
+    go() { return light === 'green'; },
+  };
+}
+
+/** Czy sredni wiatr nad zeskokiem jest blisko tego, ktory jury przyjelo dla tej serii. Kominy i huragan z edytora puszczamy zawsze. */
+export function windSteady(hill, wind, clock) {
+  if (wind.wild) return true;
+  const spots = [0.05, 0.35, 0.65, 0.95].map((k) => k * Math.min(hill.n, 130)); // na mamucie liczy sie gorna polowa, bo dol i tak wieje w innej chwili
+  const now = spots.reduce((sum, x) => sum + wind.at(clock, x), 0) / spots.length, usual = wind.gateMean ?? wind.mean;
+  return Math.abs(now - usual) <= LIGHT.corridor * Math.max(0.4, wind.gust ?? hill.gust);
+}

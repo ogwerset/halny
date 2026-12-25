@@ -1,4 +1,4 @@
 [
-  { "plik": "fira-sans-condensed-*.woff2", "autor": "Carrois Corporate, Edenspiekermann (dla Mozilli)", "zrodlo": "https://www.npmjs.com/package/@fontsource/fira-sans-condensed (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-23", "zmiany": "bez zmian, tylko dwie grubosci" },
-  { "plik": "vt323-*.woff2", "autor": "Peter Hull (The VT323 Project Authors)", "zrodlo": "https://www.npmjs.com/package/@fontsource/vt323 (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL-vt323.txt", "data": "2026-12-24", "zmiany": "bez zmian" }
+  { "plik": "open-sans-*-wdth-normal.woff2", "autor": "The Open Sans Project Authors (Steve Matteson)", "zrodlo": "https://www.npmjs.com/package/@fontsource-variable/open-sans (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-24", "zmiany": "bez zmian, tylko znaki latin i latin-ext" },
+  { "plik": "napis HALNY w ../znak.js", "autor": "JM Solé (Alfa Slab One)", "zrodlo": "https://www.npmjs.com/package/@fontsource/alfa-slab-one (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL-alfa-slab.txt", "data": "2026-12-25", "zmiany": "piec liter zamienionych na sciezke SVG i pochylonych, pliku kroju nie ma w grze" }
 ]

@@ -8,13 +8,15 @@ export const signed = (v) => { const s = num(v); return v > 0 && /[1-9]/.test(s)
 const ARROWS = { '←': 180, '→': 0, '↑': 270, '↓': 90 };
 /** Klawisz narysowany jak klawisz. Strzalki rysujemy, bo kroj ich nie ma. */
 export const key = (k) => `<kbd>${k in ARROWS ? `<svg viewBox="0 0 12 12" role="img" aria-label="${k}"><path transform="rotate(${ARROWS[k]} 6 6)" d="M1.5 6H10M6.5 2.5 10 6 6.5 9.5"/></svg>` : k}</kbd>`;
-export const slider = (id, name, min, max, stepBy, value) =>
-  `<label class="f"><span>${name}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${stepBy}" value="${value}"><output for="${id}"></output></label>`;
 
-/** Wybor z kilku mozliwosci: wszystkie widac, wybrana jest wypelniona. options: [[wartosc, napis], ...] */
-export const choice = (act, name, options, value) =>
-  `<div class="f" role="group" aria-label="${name}"><span>${name}</span><div class="wybory">${options.map(([v, label]) => `<button data-do="${act}" data-v="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`).join('')}</div></div>`;
-export const press = (root, act, value) => root.querySelectorAll(`[data-do=${act}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(value)));
+/** Pas menu. value: krotko po prawej, more: drugi wiersz, ktory rozwija sie pod zaznaczonym. */
+export const strip = (act, name, { value = '', more = '', attr = '' } = {}) => `<button class="pas" data-do="${act}" ${attr}><span class="t"><span>${name}</span>${value && `<em>${value}</em>`}</span>${more && `<span class="opis"><span><i>${more}</i></span></span>`}</button>`;
+/** Pas z polem do wpisania, suwakiem albo kolorem. */
+export const field = (name, input, more = '') => `<label class="pas"><span class="t"><span>${name}</span>${input}</span>${more && `<span class="opis"><span><i>${more}</i></span></span>`}</label>`;
+/** Pas z wyborem: ← i →, klik albo Enter zmieniaja wartosc na miejscu. options: [[wartosc, napis, opis], ...] */
+export const option = (act, name, options, value) => { const [, label, more = ''] = options.find(([v]) => String(v) === String(value)); return strip(act, name, { value: `<b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b>`, more, attr: 'data-opt' }).replace(/<em>|<\/em>/g, (t) => t.replace('em', 'span')); };
+/** Nowa wartosc w tym samym pasie: przycisk zostaje, wiec zaznaczenie tez. */
+export function redraw(el, html) { const t = document.createElement('template'); t.innerHTML = html; el.innerHTML = t.content.firstElementChild.innerHTML; }
 
 const ITEM = 'button:not([data-quiet]),input,summary';
 
@@ -33,7 +35,7 @@ export function createScreen(root) {
 
   root.addEventListener('focusin', (e) => { held = e.target; });
   root.addEventListener('focusout', () => setTimeout(() => { if (items().length && document.hasFocus() && document.activeElement === document.body) restore(); }));
-  root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b.dataset.v, b); });
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b.dataset.v, b, e.target.closest('[data-way]')?.dataset.way); });
   root.addEventListener('pointermove', (e) => {
     const at = `${e.clientX} ${e.clientY}`, moved = at !== mouse; mouse = at; // przewiniecie listy pod mysza to nie ruch mysza
     if (!moved || e.pointerType !== 'mouse' || e.buttons) return;
@@ -47,7 +49,7 @@ export function createScreen(root) {
     if (e.code === 'Escape' && onBack) { e.preventDefault(); e.stopImmediatePropagation(); onBack(); return; }
     if (!chosen() && items().length) restore();
     const el = chosen(), sideways = ['ArrowLeft', 'ArrowRight'].includes(e.code);
-    if (keys[e.code]) { e.preventDefault(); keys[e.code](); return; }
+    if (keys[e.code] && keys[e.code](el) !== false) { e.preventDefault(); return; } // false: ten klawisz nie jest teraz dla ekranu
     if (!e.code.startsWith('Arrow') || !el || (sideways && ['range', 'text'].includes(el.type))) return;
     e.preventDefault();
     // data-gora, data-dol i data-prawo: droga ustalona recznie tam, gdzie polozenie na ekranie by zmylilo

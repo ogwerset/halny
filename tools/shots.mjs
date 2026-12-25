@@ -47,7 +47,7 @@ const SETS = {
   async wiatr(game, shot) {
     await game.click('[data-do=wind]'); await game.page.waitForTimeout(400); await game.tick(3); await shot('1-zwykly');
     await game.click('[data-do=wild]'); await game.click('[data-v="Pralka"]'); await game.page.waitForTimeout(400); await game.tick(3); await shot('2-chory');
-    await game.page.evaluate(() => { document.querySelector('.sheet').scrollTop = 9999; }); await shot('3-dol');
+    await game.page.evaluate(() => { document.querySelector('.pogoda').scrollTop = 9999; }); await shot('3-dol');
   },
   async menu(game, shot) { await game.tick(60); await shot('menu'); if (o.krotko) return; await game.click('[data-do=settings]'); await game.tick(2); await shot('ustawienia'); },
   /** Szesc kadrow lotu w chorym wietrze, rowno co kawalek czasu, i wynik. */

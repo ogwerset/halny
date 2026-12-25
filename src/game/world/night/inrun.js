@@ -5,6 +5,7 @@ import { createStartBar } from '../start-bar.js';
 import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse } from './build.js';
 import { lit, UNDER, UNDER_HEAD } from './lit.js';
 import { NOISE } from './snow.js';
+import { createSemaphore } from './semaphore.js';
 import { HOUSES, RUNS } from './towers.js';
 import { siteOf } from '../../sites.js';
 
@@ -82,6 +83,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
 
   // belka startowa: jedyna ruchoma czesc
   const start = createStartBar({ hill, half: W, left: run.left, right: run.right, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });
-  object.add(start.bar, start.fixed);
-  return { object, ready: Promise.all(jobs), update() { start.place(anchors.gate); }, dispose() { disposeTree(object); } };
+  const light = createSemaphore({ material: paint });
+  object.add(start.bar, start.fixed, light.object);
+  return { object, ready: Promise.all(jobs), update(dt, state) { start.place(anchors.gate); light.place(anchors.gate); light.show(state.light); }, dispose() { disposeTree(object); } };
 }

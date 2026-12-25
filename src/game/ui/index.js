@@ -19,7 +19,7 @@ export function createUi() {
     wind: (...a) => showWind(screen, toast, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
-    standings: (...a) => showStandings(screen, ...a),
+    standings: (...a) => { toastEl.classList.remove('on'); showStandings(screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby tabele
     replayBar: (...a) => showReplayBar(screen, ...a),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */

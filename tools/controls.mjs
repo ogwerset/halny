@@ -4,7 +4,7 @@ import { openGame } from './page.mjs';
 const out = [], errors = [];
 const check = (name, ok, more = '') => { out.push(`${ok ? 'ok ' : 'ZLE'} ${name}${more ? ` (${more})` : ''}`); };
 const saved = (g) => g.page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')));
-const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2, .pogoda h2, .tele .tytul h2')?.textContent ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
+const look = (g) => g.page.evaluate(() => { const j = __halny.jump; return { mode: __halny.mode, phase: j?.phase, t: j?.t, x: j?.x, gate: j?.gate, fall: j?.fall ?? null, d: j?.distance, focus: document.activeElement?.id || document.activeElement?.dataset?.do || '', sheet: document.querySelector('.sheet h2, .pogoda h2, .strona h2')?.textContent ?? '', toast: document.querySelector('#toast')?.innerText, wild: !!j?.wind?.wild }; });
 const press = async (g, ...keys) => { for (const k of keys) await g.page.keyboard.press(k); };
 const finish = (g) => g.tick(12000, "m === 'result'");
 
@@ -44,7 +44,7 @@ async function windEditor() {
   await press(g, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'); const keyed = (await saved(g)).wind.profile; check('strzalka w lewo dodaje wiatru w lewo, w dol to nastepny maszt', keyed[2] < pulled[2] && keyed[3] > 0, keyed.join());
   await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
   await press(g, 'PageUp', 'ArrowRight', 'ArrowDown', 'PageUp', 'ArrowLeft'); w = (await saved(g)).wind.wild.spots[0]; check('klawisze przesuwaja komin i sile', w.at > 0.31 && w.power !== 25, `miejsce ${w.at}, sila ${w.power}`);
-  await page.waitForTimeout(500); check('podglad liczy lot', /DOBRY SKOCZEK \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
+  await page.waitForTimeout(500); check('podglad liczy lot', /Dobry skoczek \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
   const box = await page.locator('#windview').boundingBox(); await page.mouse.move(box.x + box.width * 0.4, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.7, box.y + 30, { steps: 4 }); await page.mouse.up();
   const moved = (await saved(g)).wind.wild.spots[0]; check('przeciaganie komina na podgladzie', moved.at > w.at + 0.1, `z ${w.at} na ${moved.at.toFixed(2)}`);
   await page.fill('#w-name', 'Test <b>'); await page.focus('[data-do=keep]'); await press(g, 'Enter'); check('zestaw zapisany', (await saved(g)).windSets[0]?.name === 'Test <b>');
@@ -73,8 +73,14 @@ async function contest() {
   await press(g, 'Escape'); const a = await look(g); await g.tick(60); const b = await look(g); check('pauza przy rywalu', a.sheet === 'Pauza' && a.t === b.t && !(await page.$('[data-do=restart]')));
   await press(g, 'Enter'); await g.tick(5); const first = await page.innerText('.tvbar'); await press(g, 'Space'); await g.tick(5); check('spacja pokazuje nastepnego', first !== await page.innerText('.tvbar'));
   await page.keyboard.down('Space'); await g.tick(60); await page.keyboard.up('Space'); s = await look(g); check('przytrzymanie konczy na belce gracza', s.mode === 'play' && s.phase === 'gate');
+  const light = () => page.evaluate(() => document.querySelector('.swiatla').dataset.on); await page.evaluate(() => __halny.jump.wind.at = () => __halny.jump.wind.mean); await g.tick(1);
+  await press(g, 'Space'); await g.tick(5); s = await look(g); check('na zoltym nie da sie ruszyc', await light() === 'yellow' && s.phase === 'gate'); await g.tick(160); const left = +(await page.innerText('.czas')); check('po zoltym zielone i odliczanie', await light() === 'green' && left > 5 && left <= 10, `${left} s`);
+  await g.tick(620); check('po 10 s czerwone, a skoczek zostaje na belce', await light() === 'red' && (await look(g)).phase === 'gate', await page.innerText('#h-hint'));
   await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
+  await page.keyboard.down('Space'); await g.tick(400); await page.keyboard.up('Space'); s = await look(g); check('trzymana spacja rusza razem z zielonym', s.phase !== 'gate');
   errors.push(...g.errors); await g.close();
+  const h = await openGame({}); await h.click('[data-do=comp]'); await h.tick(5); await press(h, 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowRight'); const kept = (await saved(h)).rivals; await press(h, 'Escape', 'Space'); await h.tick(5); const own = await look(h);
+  check('skoki rywali da sie wylaczyc pod pauza', kept === 'none' && own.mode === 'play' && own.phase === 'gate', kept); errors.push(...h.errors); await h.close();
 }
 /** Kazda kamera w obie strony: kolkiem i klawiszami. Miara to wysokosc skoczka na ekranie. */
 async function zoom() {
@@ -98,13 +104,15 @@ async function selection() {
   check('klik w tlo nie kasuje zaznaczenia', await now() === 'cup' && await lit() === 1);
   await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
-  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'physics');
-  await press(g, 'Enter', 'ArrowUp', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] small`).textContent).join()); check('sterowanie i tryb przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'trudne,Arcade', says);
-  await press(g, 'Enter', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp');
+  await press(g, 'ArrowDown'); check('klawiatura idzie dalej z tego miejsca', await now() === 'physics');
+  await press(g, 'Enter', 'ArrowDown', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] [aria-current=true]`).textContent).join()); check('sterowanie i tryb przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'Trudne,Arcade', says);
+  await press(g, 'Enter', 'ArrowUp', 'Enter', 'ArrowUp', 'ArrowUp'); { const off = await saved(g); check('drugie wcisniecie przywraca proste sterowanie i symulacje', off.control === 'simple' && off.physics === 'normal' && await now() === 'wind'); }
   await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
-  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
-  await press(g, 'ArrowRight', 'Enter'); const picked = await page.evaluate(() => [...document.querySelectorAll('[data-do=quality]')].map((b) => b.ariaPressed).join()); const low = (await saved(g)).quality;
-  await page.mouse.click(20, 300); await page.waitForTimeout(30); check('jakosc obrazu z klawiatury, zapamietana', low === 'low' && picked === 'false,true,false,false' && await now() === 'quality', `${low}, ${picked}`);
+  await press(g, 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
+  const chosen = () => page.evaluate(() => document.querySelector('[data-do=quality] [data-v]').textContent), low = [];
+  await press(g, 'ArrowRight'); low.push((await saved(g)).quality, await chosen()); await press(g, 'Enter'); low.push((await saved(g)).quality, await chosen()); await press(g, 'ArrowLeft'); low.push((await saved(g)).quality, await chosen());
+  await page.mouse.click(700, 30); await page.waitForTimeout(30); check('jakosc obrazu z klawiatury, zapamietana', low.join() === 'low,Niska,medium,Średnia,low,Niska' && await now() === 'quality', low.join());
+  await page.click('[data-do=quality] [data-way="1"]'); const up = await chosen(); await page.click('[data-do=quality] [data-way="-1"]'); check('strzalki przy wartosci dzialaja mysza', up === 'Średnia' && await chosen() === 'Niska', up);
   await press(g, 'Escape'); check('powrot z ustawien na to samo miejsce', await now() === 'settings');
   const reach = () => page.evaluate(() => { // czy strzalkami da sie dojsc do kazdej rzeczy na ekranie
     const all = [...document.querySelectorAll('#screen button:not([data-quiet]),#screen input,#screen summary')].filter((x) => x.offsetParent), seen = new Set([document.activeElement]), queue = [...seen];
