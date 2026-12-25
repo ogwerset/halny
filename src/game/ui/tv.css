@@ -1,6 +1,6 @@
 /* Zegary: oprawa transmisji z sezonu 2001/02. Granatowa szyba na cala szerokosc, nad nia biala tabliczka z napisem, pod nia jasny blekit. Kolory, kreska i cien sa w style.css (:root). */
 .zegar { font-size:var(--z); line-height:1; color:#fff; text-shadow:var(--cien); font-weight:700; white-space:nowrap; letter-spacing:.018em; } #tv { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
-.klub { position:relative; display:inline-block; width:2.72em; height:1.12em; flex:none; } .klub b { position:absolute; left:0; bottom:-.12em; font-size:.68em; z-index:1; text-shadow:0 0 .14em #140a5c,.07em .09em 0 #140a5c; } .klub i { position:absolute; right:0; top:0; width:1.68em; height:1.12em; background:linear-gradient(112deg,var(--g) 52%,var(--d) 53%); }
+.klub { display:inline-flex; align-items:center; gap:.32em; height:1.12em; flex:none; } .klub b { font-size:.68em; line-height:1; letter-spacing:.02em; } .klub i { width:1.5em; height:1em; background:linear-gradient(112deg,var(--g) 52%,var(--d) 53%); }
 
 /* pas z nazwiskiem */
 .tvbar { position:absolute; left:0; right:0; bottom:var(--dolpasa); font-size:1.34em; transition:transform .28s ease-out, visibility 0s; } .tvbar > .spon { height:1.2em; padding:0 .95em 0 var(--m); border-radius:0 .34em 0 0; } .tvbar .halny { height:.64em; }

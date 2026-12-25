@@ -1,6 +1,7 @@
 // Belka startowa: stalowy profil miedzy bandami, wpiety w szyny z gniazdem na kazdy numer, i tabliczki z numerami. Ta sama na kazdej skoczni.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { text } from '../pismo.js';
 import { batch, canvasTexture } from './night/build.js';
 
 const SEAT = { along: -0.51, up: 0.36, drop: 0.105 }; // biodra siedzacego skoczka wzgledem stop w ukladzie rozbiegu (poza `belka`) i ile pod nimi jest lawa (m)
@@ -39,15 +40,15 @@ export function createStartBar({ hill, half, left, right, material }) {
       plates.push(g.applyMatrix4(turn.makeRotationZ(-angle).setPosition(px, py, s * (half - 0.008))));
     }
   }
-  const font = '"Fira Sans Condensed", "Fira Sans", sans-serif', print = () => canvasTexture(W, H, (g) => {
-    g.fillStyle = '#e9ecef'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const print = () => canvasTexture(W, H, (g) => {
+    g.fillStyle = '#e9ecef'; g.fillRect(0, 0, W, H);
     // co piata belka na ciemnym tle, zeby dalo sie liczyc z daleka
     for (let k = 0; k < hill.gates; k++) {
       const x = (k % COLS) * CELL[0], y = Math.floor(k / COLS) * CELL[1], fifth = (k + 1) % 5 === 0;
-      g.fillStyle = fifth ? '#1d2b46' : '#f3f5f6'; g.fillRect(x, y, ...CELL); g.fillStyle = fifth ? '#ffffff' : '#16181c'; g.font = `700 46px ${font}`; g.fillText(k + 1, x + CELL[0] / 2, y + CELL[1] / 2 + 3);
+      g.fillStyle = fifth ? '#1d2b46' : '#f3f5f6'; g.fillRect(x, y, ...CELL); text(g, String(k + 1), x + CELL[0] / 2, y + CELL[1] / 2, 50, fifth ? '#ffffff' : '#16181c');
     }
-    const y = H - NAME; g.fillStyle = '#1d2b46'; g.fillRect(0, y, W, NAME); g.fillStyle = '#ffffff'; g.font = `700 50px ${font}`; g.fillText(hill.name.toUpperCase(), W / 2, y + NAME / 2 + 3);
-  });
+    const y = H - NAME; g.fillStyle = '#1d2b46'; g.fillRect(0, y, W, NAME); text(g, hill.name.toUpperCase(), W / 2, y + NAME / 2, 54, '#ffffff', { track: 2 });
+  }, { written: true });
   const signs = material({ map: print(), roughness: 0.6 }), metal = material({ vertexColors: true, roughness: 0.42, metalness: 0.45 });
   // nazwa skoczni na przodzie belki, od strony zeskoku
   const front = cut(new THREE.PlaneGeometry(1.3, 0.0975), 0, H - NAME, W, NAME).applyMatrix4(turn.makeRotationY(Math.PI / 2).setPosition(0.027, -0.078, 0));

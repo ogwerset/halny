@@ -1,6 +1,7 @@
 // Klocki sceny nocnej: wiele bryl w jednej geometrii (jedno wywolanie rysowania) i profil wyciagniety wzdluz rozbiegu.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { whenLoaded } from '../../pismo.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -93,10 +94,12 @@ export function fuse(meshes) {
   return o;
 }
 
-export function canvasTexture(w, h, draw, options = {}) {
+/** written: jest na niej napis, wiec rysuje sie jeszcze raz, gdy wczyta sie kroj. */
+export function canvasTexture(w, h, draw, { written = false, ...options } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
+  if (written) whenLoaded(() => { draw(c.getContext('2d'), w, h); t.needsUpdate = true; });
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return Object.assign(t, options);
 }

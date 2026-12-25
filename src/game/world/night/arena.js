@@ -9,9 +9,10 @@ import { STAND } from './people.js';
 import { screenAt } from './screen.js';
 import { SOCK, SOCK_SHAPE, sockPose } from './socks.js';
 import { JUDGES } from './towers.js';
+import { logo, text } from '../../pismo.js';
 import { siteOf } from '../../sites.js';
 
-const STEEL = '#4a525a', FONT = "'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif", HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
+const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
 const NAMES = ['HALNY', 'REGLE', 'WIERCH', 'GRAŃ', 'HALNY', null, 'REGLE', 'WIERCH']; // null: nazwa skoczni
 
 /** Nadruk band: marki na zmiane w barwach skoczni, a na malej skoczni miedzy nimi zwykle deski. */
@@ -21,15 +22,15 @@ const print = (place, { inks, planks }) => canvasTexture(4096, 80, (g, w, h) => 
     const [back, ink] = inks[i % inks.length], bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else { g.save(); g.translate(i * q + q / 2, h * 0.53); g.scale(0.94, 1); g.fillStyle = ink; g.font = `800 58px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(brand ?? place, 0, 0); g.restore(); }
+    else if (brand === 'HALNY') logo(g, i * q + q / 2, h * 0.5, 250, ink); else text(g, brand ?? place, i * q + q / 2, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
     g.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 3; k++) g.fillRect(i * q + (k * q) / 3, 0, 1.5, h);
   });
   // brud i sol od dolu
   const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.55, 'rgba(200,205,210,0)'); k.addColorStop(1, 'rgba(210,214,220,.55)'); g.fillStyle = k; g.fillRect(0, 0, w, h);
-}, { wrapS: THREE.RepeatWrapping });
+}, { wrapS: THREE.RepeatWrapping, written: true });
 
 /** Wszystkie tablice na jednym obrazie, jedna pod druga. */
-const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = ink; g.font = `800 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 7); }));
+const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text: words, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); text(g, words, w / 2, h / 2, 104, ink); }), { written: true });
 
 const front = { front: true };
 export function createNightArena({ hill, anchors, ground, masts, assets, look }) {

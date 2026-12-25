@@ -19,4 +19,4 @@
 .touch { position:absolute; right:0; bottom:calc(var(--dolpasa) + var(--z) * 5.6); display:none; gap:.3em; flex-direction:column; pointer-events:auto; } .touch button { padding:1em 1.6em 1.06em 1.3em; } .touch button:last-child::before { border-radius:0 0 0 var(--r); }
 .zoom { position:absolute; left:0; top:var(--gora); display:none; gap:.16em; pointer-events:auto; } .zoom button { width:2em; height:2em; padding:0; text-align:center; font-size:1.5em; line-height:1; } .zoom button:last-child::before { border-radius:0 0 var(--r) 0; }
 .istouch .touch, .istouch .zoom { display:flex; } .istouch:not(.lot) .touch { display:none; }
-@media (max-width:620px) and (orientation:portrait) { .hint { top:calc(var(--gora) + 7em); font-size:1.1em; } .gauge { left:auto; right:calc(var(--mp) + 4.4em); } }
+@media (max-width:620px) and (orientation:portrait) { .hint { top:calc(var(--gora) + 7em); font-size:1.1em; } .gauge { left:1.1em; } }

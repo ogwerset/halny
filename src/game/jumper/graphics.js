@@ -58,14 +58,18 @@ export const skiTopTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => ca
   g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '240', 0, 0, 74, ink, { weight: 700 }); g.restore();
 });
 
-/** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). */
-export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', ink = '#17304c' } = {}) => canvas(1024, 512, (g, w, h) => {
+/** Jasny kolor znika na sniegu, wiec czubek kasku bierze wtedy druga barwe klubu. */
+const bright = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255 > 0.8; };
+/** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). color: tyl przy szyi, top: czubek i potylica. */
+export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', top = '#d9532f', ink = '#17304c' } = {}) => canvas(1024, 512, (g, w, h) => {
   g.save(); g.translate(0, h); g.scale(1, -1);
   g.fillStyle = base; g.fillRect(0, 0, w, h);
   for (const s of [-1, 1]) {
     g.save(); g.translate(w / 2, 0); g.scale(s, 1);
     g.fillStyle = color; g.beginPath(); g.moveTo(w * 0.09, 0); g.lineTo(w * 0.5, 0); g.lineTo(w * 0.5, h * 0.5); g.quadraticCurveTo(w * 0.3, h * 0.42, w * 0.09, 0); g.fill();
     g.fillStyle = ink; g.beginPath(); g.moveTo(w * 0.5, h * 0.54); g.quadraticCurveTo(w * 0.28, h * 0.45, w * 0.06, 0); g.lineTo(w * 0.075, 0); g.quadraticCurveTo(w * 0.29, h * 0.42, w * 0.5, h * 0.5); g.fill();
+    const crown = (low) => { g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * (0.93 - low)); g.bezierCurveTo(w * 0.12, h * (0.92 - low), w * 0.2, h * (0.66 - low), w * 0.5, h * (0.6 - low)); g.lineTo(w * 0.5, h); g.fill(); };
+    g.fillStyle = ink; crown(0.022); g.fillStyle = base; crown(0.01); g.fillStyle = top; crown(0);
     g.restore();
   }
   g.restore();
@@ -79,7 +83,7 @@ export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', ink = '#173
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture({ color: trim }) }, cloth = createCloth(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -92,7 +96,7 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
-  let helmet = trim, print = `${number}|${place}`;
+  let helmet = '', print = `${number}|${place}`;
   const recolor = (look) => {
     for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
     const next = `${look.number ?? number}|${look.place ?? place}`;
@@ -101,9 +105,9 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
       const map = bibTexture({ number: look.number ?? number, place: look.place ?? place });
       for (const m of mats.bib) m.map = map;
     }
-    if (!look.trim || look.trim === helmet || !mats.helmet) return;
-    helmet = look.trim; mats.helmet[0].map.dispose();
-    const map = helmetTexture({ color: helmet });
+    const shell = `${look.suit}|${look.trim}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
+    helmet = shell; mats.helmet[0].map.dispose();
+    const map = helmetTexture({ color: look.trim, top: bright(look.suit) ? look.trim : look.suit });
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
