@@ -26,4 +26,4 @@ Powstanie `mac/Halny.app`, którą możesz przeciągnąć do Aplikacji. Konto de
 ## Czego się spodziewać
 
 - Automat jakości zaczyna od Ultra i schodzi, gdy karta nie nadąża. W Ustawieniach można Ultra wymusić.
-- WebKit rysuje strony najwyżej 60 razy na sekundę, także na ekranach 120 Hz, a w trybie niskiego zużycia energii 30 razy.
+- Aplikacja pójdzie raczej w 60 klatkach, także na ekranie 120 Hz. WebKit w aplikacjach trzyma taki limit według [zgłoszeń programistów](https://bugs.webkit.org/show_bug.cgi?id=294338), przełącznik z Safari tu nie sięga. Na Macu tego jeszcze nie sprawdziliśmy.

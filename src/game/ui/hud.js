@@ -32,7 +32,8 @@ export function createHud(root) {
   function hint(f, light) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
     if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
-    if (!hints || f.fall) return '';
+    if (!hints) return '';
+    if (f.fall) return f.phase === 'inrun' && noteLeft > 0 ? note : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
     if (f.phase === 'inrun') {
       if (f.pushed) return '';
       if (noteLeft > 0) return note;

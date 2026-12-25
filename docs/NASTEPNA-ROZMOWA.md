@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Nocna lista z 25.12.2026 jest zrobiona, opisuje ją [raport 30](raporty/30.md). Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Nocna lista i siedem uwag z 25.12.2026 są zrobione, opisuje je [raport 30](raporty/30.md). Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Aktualna wersja jest na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
@@ -24,17 +24,18 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Co sprawdzić w grze
 
-- **Powtórka:** po dobrym skoku kliknij „Powtórka” i nic nie ruszaj, potem to samo po upadku.
-- **Narty:** lądowanie w powtórce na 0,1x, a na końcu zjazdu hamowanie bokiem.
-- **Lot:** pięć skoków pod rząd na Kruczej Grani, w tym jeden z przesadnym pochyleniem do przodu.
-- **Skoczek:** belka od przodu (dłonie na desce, gogle, odepchnięcie), ręce w telemarku od przodu, a po skoku 20 sekund bez klikania.
-- **Koniec Świata z kamery „Z zeskoku”:** skoczek ma być duży przez cały lot.
-- **Konkurs:** lista startowa, zielona linia, czołówka, zmiana belki. W pucharze żółty plastron lidera.
-- **Telefon w pionie:** upadek i powtórka.
-- **Mac:** „Zmierz płynność” w Ustawieniach i dźwięk, bo tego z chmury nie da się ocenić.
+- **Lot:** pięć skoków pod rząd na Kruczej Grani. Przejście z najazdu, V bez krzyżowania i migotania, kładzenie się na narty strzałką w górę.
+- **Za wczesna spacja:** puść ją w połowie najazdu, skoczek ma się przewrócić i spaść z progu.
+- **Wiatr:** linie w powietrzu przy podmuchu pod narty i w plecy (klawisz V zmienia wiatr na treningu).
+- **Lodospad:** rozbieg i zeskok z bliska.
+- **Twarz:** belka od przodu i powtórka po lądowaniu.
+- **Konkurs:** nazwiska, flagi i sponsorzy na bandach i plastronach.
+- **Dźwięk:** cały skok ze słuchawkami, bo tego z chmury nie da się ocenić.
+- **Mac:** „Zmierz płynność” w Ustawieniach, potem aplikacja z [mac/README.md](../mac/README.md).
 
 ## Kandydaci na dalszy ciąg
 
+- **Z uwag Adama, zapisane na później:** czytelne przełączniki symulacja/arcade i prosty/trudny, czystszy interfejs bez nakładania.
 - **Spiker i trybuny,** które wiedzą, o co toczy się skok (zadanie 42).
 - **Podium** po konkursie i pucharze (reszta zadania 41).
 - **Słabsze laptopy** po pomiarze na Macu (zadanie 60).
@@ -54,6 +55,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Model „3D Male Base” z biblioteki Godota:** odpada, to prosta siatka low-poly. Szczegóły w ZRODLA.md.
 - **Wersja pod linkiem:** to `out/halny.html` z `npm run plik`. Strona blokuje `fetch()` i WebAssembly, dlatego `assets.js` czyta wbudowane pliki bez nich.
 - **Kupny model skoczka:** licencje sklepów wymagają zwykle, żeby gracz nie mógł wyjąć modelu z gry. W przeglądarce plik trafia do gracza, więc przed zakupem trzeba pisemnej zgody sprzedawcy.
+- **Aplikacja na Maca bez Maca:** składnię i typy sprawdza Swift z obrazu Docker `swift:6.0` (biblioteki Apple jako atrapy), a grę pod adresem `halny://` WebKitGTK z pakietu `gir1.2-webkit2-4.1` w `xvfb`. Samego Xcode nic tu nie zastąpi.
 - **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to „Zmierz płynność” w Ustawieniach na Macu Adama.
 - **Publikacje z PMC w paczce S3:** Adam odrzucił to pobranie. Nie ponawiaj, liczby do lotu są w ZRODLA.md i w `tests/flight.test.js`.
 - **Sterowanie sprawdzaj człowiekiem, nie botem:** gracze „klawiatura” w `tools/players.mjs` idą tą samą drogą co klawisz. Bot z `pilot.js` omija `hands.js` i nie zauważy zepsutego klawisza.
