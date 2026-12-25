@@ -2,6 +2,8 @@
 
 Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (27, 24, 25, 26 i dwa zadania spoza mapy, 28 i 29) są w grze i czekają na jego ocenę.
 
+> **Najbliższa praca, 25.12.2026:** nocna lista z kolejnością i warunkami odbioru jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md). Ma pierwszeństwo przed resztą tej mapy. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
+
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.

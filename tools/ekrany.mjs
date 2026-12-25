@@ -1,0 +1,18 @@
+// Kadry wszystkich ekranow interfejsu do obejrzenia: node tools/ekrany.mjs pc|tel|poz menu,skok,upadek,pauza,konkurs,wiatr,gigant [skocznia]. Zapisuje do out/ekrany.
+import { openGame } from './page.mjs';
+import { mkdirSync } from 'node:fs';
+const [dev, what, hill = 'krucza-gran'] = process.argv.slice(2), D = `out/ekrany/${dev}`; mkdirSync(D, { recursive: true });
+const own = { on: true, base: 0.5, gust: 0.6, tempo: 1, profile: [0, 0.6, 1.1, 0.2, -0.9], wild: { on: false } };
+const size = dev === 'tel' ? { width: 390, height: 844, scale: 1, touch: true } : dev === 'poz' ? { width: 844, height: 390, scale: 1, touch: true } : { width: 1440, height: 810 };
+const open = (more = {}) => openGame({ save: { hill, camera: 'side', name: 'Adam', best: { 'krucza-gran': 131.5, 'wielki-orlik': 231 }, hints: true, ...more }, ...size });
+const snap = async (g, n) => { await g.page.waitForTimeout(450); if (/wiatr|pralka/.test(n)) await g.tick(60); await g.shot(`${D}/${n}.png`); };
+const RUN = {
+  async menu() { const g = await open(); await g.tick(30); await snap(g, 'menu'); await g.page.keyboard.press('ArrowDown'); await g.page.keyboard.press('ArrowDown'); await snap(g, 'menu2'); await g.click('[data-do=settings]'); await snap(g, 'ustawienia'); return g; },
+  async skok() { const g = await open(); await g.click('[data-do=train]'); await g.bot(); await g.tick(6); await snap(g, 'belka'); await g.tick(3000, "j.phase==='flight'&&j.x>18"); await snap(g, 'prog'); await g.tick(3000, "m==='result'"); await g.tick(30); await snap(g, 'wynik'); await g.click('[data-do=replay]'); await g.tick(60); await snap(g, 'powtorka'); return g; },
+  async upadek() { const g = await open(); await g.click('[data-do=train]'); await g.bot({ land: 0.05 }); await g.tick(9000, "m==='result'"); await g.tick(30); await snap(g, 'upadek'); return g; },
+  async pauza() { const g = await open(); await g.click('[data-do=train]'); await g.bot(); await g.tick(200); await g.page.keyboard.press('Escape'); await snap(g, 'pauza'); return g; },
+  async konkurs() { const g = await open(); await g.bot(); await g.click('[data-do=comp]'); await g.tick(20); await snap(g, 'rywal'); await g.tick(3000, "document.querySelector('.tvbar strong')"); await snap(g, 'rywal-wynik'); await g.page.keyboard.down('Space'); await g.tick(60000, "m!=='watch'"); await g.page.keyboard.up('Space'); await g.tick(4); await snap(g, 'moja-belka'); await g.page.evaluate(() => { window.__B.on = false; }); await g.tick(300); await snap(g, 'moja-zielone'); await g.page.keyboard.up('Space'); await g.bot(); await g.tick(9000, "m==='result'"); await g.tick(30); await snap(g, 'moj-wynik'); await g.click('[data-do=next]'); await g.click('[data-do=next]'); await g.page.keyboard.down('Space'); await g.tick(20000, "m==='table'"); await g.page.keyboard.up('Space'); await snap(g, 'tabela'); return g; },
+  async wiatr() { const g = await open({ wind: own }); await g.click('[data-do=wind]'); await snap(g, 'wiatr'); await g.click('[data-do=sick][data-v="Pralka"]'); await snap(g, 'pralka'); if (dev !== 'pc') { await g.page.evaluate(() => { document.querySelector('.pogoda').scrollTop = 420; }); await snap(g, 'pralka-dol'); await g.page.evaluate(() => { document.querySelector('.pogoda').scrollTop = 9999; }); await snap(g, 'pralka-koniec'); } return g; },
+  async gigant() { const g = await open({ wind: own, hill: 'wielki-orlik' }); await g.click('[data-do=train]'); await g.bot(); await g.tick(6); await snap(g, 'g-belka'); await g.tick(3000, "j.phase==='flight'&&j.x>120"); await snap(g, 'g-lot'); return g; },
+};
+for (const w of what.split(',')) { const g = await RUN[w](); console.log(dev, w, g.errors.length ? g.errors.slice(0, 4) : 'ok'); await g.close(); }
