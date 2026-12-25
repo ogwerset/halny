@@ -35,7 +35,7 @@ export const POSES = {
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
   lot: pose({ torso: 13, bend: 9, head: 54, arm: -11, fore: 4, out: 17, stance: 0.25, v: 14.5, edge: 13, knees: 2, open: 1 }),
   siegniecie: pose({ hipX: 0.02, hipY: 0.94, torso: 58, bend: 8, head: 78, arm: [22, 24], fore: 14, out: 52, stance: 0.14, com: 0.02, open: 0.9 }),
-  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [10, 14], fore: 8, out: [89, 86], flare: 4, heel: [21, 0], knees: 0, com: 0.1, open: 0.8 }),
+  telemark: pose({ hipX: 0.03, hipY: 0.79, split: 0.48, stance: 0.105, torso: 84, bend: 3, head: 90, arm: [3, 24], fore: [11, 21], out: [94, 79], flare: 4, heel: [21, 0], knees: 0, com: 0.1, open: 0.8 }),
   dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05, open: 0.6 }),
   luz: pose({ hipX: -0.02, hipY: 0.915, split: 0.1, stance: 0.13, torso: 80, bend: -6, head: 86, arm: [13, 10], fore: [26, 21], out: [9, 11], com: 0.04 }),
   hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),

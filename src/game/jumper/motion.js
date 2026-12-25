@@ -78,7 +78,10 @@ function riding(f, out, hill, glad) {
   // ratowanie rownowagi: ciezar ucieka w strone zachwiania, rece kontruja
   const b = f.safe ? 0 : f.balance, tilt = Math.abs(b);
   out.com -= b * 0.16; out.torso += b * 16; out.roll += b * 9 * drift(t, 0.8, 1); out.outL += tilt * (26 + 22 * drift(t, 1.5, 0.3)); out.outR += tilt * (26 + 22 * drift(t, 1.4, 2.6)); out.armL -= b * 40; out.armR -= b * 34;
-  out.outL += 2.5 * drift(t, 0.7, 0.9); out.outR += 2.5 * drift(t, 0.63, 3.1); out.roll += 0.8 * drift(t, 0.5, 2);
+  // rece lapia rownowage: mocno zaraz po uderzeniu, potem coraz spokojniej, a barki ida za nimi
+  const busy = smooth(t / 0.18) * Math.exp(-t / 1.1);
+  out.outL += (2.5 + 10 * busy) * drift(t, 1.15, 0.9); out.outR += (2.5 + 11 * busy) * drift(t, 1.02, 3.1); out.armL += 10 * busy * drift(t, 0.93, 2.2); out.armR += 12 * busy * drift(t, 1.08, 5); out.foreL += 7 * busy * drift(t, 1.3, 1); out.foreR += 7 * busy * drift(t, 1.2, 4);
+  out.roll += (0.8 + 2.2 * busy) * drift(t, 0.8, 2); out.side += 0.012 * busy * drift(t, 0.8, 2);
   if (f.pro && !f.safe) sway(f, out, 1.5);
   // reakcja po linii upadku, tylko gdy skok sie udal
   if (f.safe) cheer(glad, f, hill, out);
