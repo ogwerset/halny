@@ -1,13 +1,13 @@
-# Aplikacja na Maca: buduje ja tym samym skryptem co w README, odpala na maszynie z macOS, robi zdjecia ekranu i oddaje gotowy plik.
+# Aplikacja na Maca: buduje ja tym samym skryptem co w README, odpala na maszynach z macOS, robi zdjecia ekranu i oddaje gotowy plik.
 name: Mac
 on:
   workflow_dispatch:
   push: { paths: ['mac/**', '.github/workflows/mac.yml'], branches: [main] }
 permissions: { contents: read }
 jobs:
-  mac:
+  buduj:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,17 +15,36 @@ jobs:
       - run: npm ci
       - run: xcodebuild -version && swift --version && sw_vers
       - run: mac/zbuduj.sh
-      - run: codesign -dv mac/Halny.app && lipo -archs mac/Halny.app/Contents/MacOS/Halny && du -sh mac/Halny.app && ls mac/Halny.app/Contents/Resources
+      - run: codesign --verify --deep --strict --verbose=2 mac/Halny.app && codesign -dv mac/Halny.app && lipo -archs mac/Halny.app/Contents/MacOS/Halny && du -sh mac/Halny.app && ls mac/Halny.app/Contents/Resources
       - run: ditto -c -k --keepParent mac/Halny.app Halny.zip
       - uses: actions/upload-artifact@v4
         with: { name: Halny, path: Halny.zip, retention-days: 30 }
+  # Droga gracza: pobrany plik z blokada pobrania, zdjecie blokady jak w README, otwarcie
+  pobrana:
+    needs: buduj
+    strategy: { fail-fast: false, matrix: { system: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Halny, path: pobrane }
+      - run: sw_vers; ditto -x -k pobrane/Halny.zip mac && xattr -r -w com.apple.quarantine "0081;67000000;Safari;" mac/Halny.app && xattr -l mac/Halny.app; spctl -a -vv mac/Halny.app || true
+      - run: xattr -dr com.apple.quarantine mac/Halny.app; codesign --verify --deep --strict --verbose=2 mac/Halny.app
       - name: Proba na ekranie
         run: mac/proba.sh proba
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: proba, path: proba, retention-days: 7, if-no-files-found: ignore }
-      # to samo na Macu, ktory ma tylko narzedzia wiersza polecen
-      - run: pkill -x Halny; BEZ_XCODE=1 DEVELOPER_DIR=/Library/Developer/CommandLineTools mac/zbuduj.sh
-      - run: codesign -v mac/Halny.app && plutil -lint mac/Halny.app/Contents/Info.plist && ls -la mac/Halny.app/Contents/Resources mac/Halny.app/Contents/MacOS
-      - name: Proba na ekranie bez Xcode
-        run: mac/proba.sh proba-bez-xcode
+        with: { name: 'proba-${{ matrix.system }}', path: proba, retention-days: 7, if-no-files-found: ignore }
+  # Mac, ktory ma tylko narzedzia wiersza polecen
+  bez-xcode:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: BEZ_XCODE=1 DEVELOPER_DIR=/Library/Developer/CommandLineTools bash mac/zbuduj.sh
+      - run: codesign --verify --deep --strict --verbose=2 mac/Halny.app && plutil -lint mac/Halny.app/Contents/Info.plist && ls -la mac/Halny.app/Contents/Resources mac/Halny.app/Contents/MacOS
+      - name: Proba na ekranie
+        run: mac/proba.sh proba
