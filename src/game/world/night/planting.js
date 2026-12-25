@@ -18,9 +18,9 @@ export function sightLines(hill, anchors) {
     }
   };
   for (let u = hill.maxU; u >= 0; u -= 4) { const p = hill.inrunAt(u); add({ phase: 'inrun', x: p.x, y: p.y, vx: 20, vy: -12, height: 0 }); }
-  // zwykly lot i wysoki, jaki zdarza sie na wiekszych skoczniach
-  const spots = anchors.tv.slice(1).map((c) => c.from + 0.5); for (let x = 2; x < hill.n * 1.15; x += gap) spots.push(x); // takze chwila, w ktorej skoczka przejmuje nastepna wieza
-  for (const high of new Set([5, Math.max(5, hill.HS * 0.045)])) for (const x of spots) { const y = hill.surface(x) + high * Math.sin(Math.PI * Math.min(1, x / hill.n)); add({ phase: 'flight', x, y, vx: 24, vy: -14, height: 3 }); }
+  // liczy sie lot najnizszy: z tego samego miejsca wyzszy tor widac nad tymi samymi drzewami. Osobno chwila, w ktorej skoczka przejmuje nastepna wieza
+  const spots = anchors.tv.slice(1).map((c) => c.from + 0.5); for (let x = 2; x < hill.n * 1.15; x += gap) spots.push(x);
+  for (const x of spots) add({ phase: 'flight', x, y: hill.surface(x) + 2 * Math.sin(Math.PI * Math.min(1, x / hill.n)), vx: 24, vy: -14, height: 2 });
   for (let x = hill.n * 0.7; x < hill.endX; x += gap) add({ phase: 'outrun', x, y: hill.surface(x), vx: 22, vy: -3, height: 0 });
   return lines;
 }
