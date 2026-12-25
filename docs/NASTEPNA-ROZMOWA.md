@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Nocna lista i siedem uwag z 25.12.2026 są zrobione, opisuje je [raport 30](raporty/30.md). Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Nocna lista i wszystkie uwagi z 25.12.2026 są zrobione, opisuje je [raport 30](raporty/30.md). Ostatnia duża rzecz to skoczek i strój od nowa. Następna noc zaczyna się od feedbacku Adama i kończy o 5:59, a on odbiera koło 10:00. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Aktualna wersja jest na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
@@ -24,18 +24,18 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Co sprawdzić w grze
 
-- **Lot:** pięć skoków pod rząd na Kruczej Grani. Przejście z najazdu, V bez krzyżowania i migotania, kładzenie się na narty strzałką w górę.
-- **Za wczesna spacja:** puść ją w połowie najazdu, skoczek ma się przewrócić i spaść z progu.
-- **Wiatr:** linie w powietrzu przy podmuchu pod narty i w plecy (klawisz V zmienia wiatr na treningu).
-- **Lodospad:** rozbieg i zeskok z bliska.
-- **Twarz:** belka od przodu i powtórka po lądowaniu.
-- **Konkurs:** nazwiska, flagi i sponsorzy na bandach i plastronach.
+- **Sylwetka i strój:** rozbieg, lot z przodu i z tyłu, odjazd po lądowaniu. Czy nogi, pachy i pośladki wyglądają jak u człowieka.
+- **Narty:** Ustawienia, pas „Narty” na dole, 12 modeli.
+- **Zniszczenia i orkan:** Menu, „Zniszczenia”, potem skok na Przepaści.
+- **Lot:** pięć skoków pod rząd na Kruczej Grani, w tym jeden z za wczesną spacją.
 - **Dźwięk:** cały skok ze słuchawkami, bo tego z chmury nie da się ocenić.
-- **Mac:** „Zmierz płynność” w Ustawieniach, potem aplikacja z [mac/README.md](../mac/README.md).
+- **Mac:** „Zmierz płynność” w Ustawieniach.
 
 ## Kandydaci na dalszy ciąg
 
-- **Z uwag Adama, zapisane na później:** czytelne przełączniki symulacja/arcade i prosty/trudny, czystszy interfejs bez nakładania.
+- **Strój w ruchu:** zagniecenia przy kolanie i w pachwinie na rozbiegu, drżenie materiału od pędu.
+- **Twarz:** ruch oczu i ust, różne rysy zawodników.
+- **Światło:** odbicia od śniegu i reflektorów liczone lokalnie.
 - **Spiker i trybuny,** które wiedzą, o co toczy się skok (zadanie 42).
 - **Podium** po konkursie i pucharze (reszta zadania 41).
 - **Słabsze laptopy** po pomiarze na Macu (zadanie 60).
@@ -48,7 +48,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Przepisy FIS:** `assets.fis-ski.com` i załączniki z `www.fis-ski.com/DB/v2/download/` działają z tego środowiska. `medias4.fis-ski.com` i starsze adresy `www.fis-ski.com/DB/pdf/` oddawały błąd 502.
 - **Publikacje o skokach:** `pmc.ncbi.nlm.nih.gov` i `congress.cimne.com` działają. `cds.cern.ch` oddaje stronę sprawdzającą przeglądarkę zamiast pliku, nie obchodź tego. Najważniejsze liczby są już w ZRODLA.md.
 - **MakeHuman:** paczka npm `ara3d` została zablokowana zabezpieczeniem. Nie szukaj obejścia. Jeśli baza MakeHuman miałaby wrócić, najpierw zgoda Adama.
-- **Blender:** `pip install -r tools/blender/requirements.txt` w osobnym środowisku Pythona, potem `python tools/blender/skoczek.py`, ok. 10 s. Po zmianie póz w grze najpierw `node tools/pozy.mjs` i `python tools/blender/skoczek/faldy.py`, ok. 5 minut (z `--kroj` ok. 7). Gotowe pozy z poprzedniego układania leżą w `$TMPDIR`, wtedy `--mapy` trwa pół minuty.
+- **Blender:** `pip install -r tools/blender/requirements.txt` w osobnym środowisku Pythona, potem `python tools/blender/skoczek.py`, ok. 10 s. Po zmianie póz w grze najpierw `node tools/pozy.mjs`, potem `python tools/blender/skoczek/faldy.py --poza lot` i to samo z `dojazd`, na końcu `--mapy` i `skoczek.py`, razem ok. 2 minut. Bez tego strój jest ułożony na starej pozie i robi dołki przy barku. Pełne układanie z `--kroj` trwa ok. 4 minut. Pozy z poprzedniego układania leżą w `$TMPDIR`.
 - **Paczka Human Base Meshes:** nie trzeba jej pobierać drugi raz, ciało leży w `tools/blender/skoczek/czlowiek.npz`. Licencja CC0 sprawdzona w środku pliku.
 - **Światło w fałdach:** kierunki powierzchni w kluczach kształtu muszą być policzone w zgiętej pozie (`normalne.py`). Eksport z Blendera liczy je w pozie spoczynkowej i robi czarne plamy.
 - **Świerki od nowa:** pobierz skan z Poly Haven, potem `tools/blender/swierk.py` i `swierk_atlas.py`. Tekstury śniegu i skoczni: `tools/tekstury.py`.
@@ -64,3 +64,5 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Pełna gra z pliku** (klawiaturą, w czasie rzeczywistym) musi iść sama. Puszczona obok innych renderów nie zdąży i udaje błąd.
 - **Fizyka lotu i przeliczniki:** po każdej zmianie w `aero.js` albo `tuning.js` policz `SHEET` od nowa przez `node tools/przeliczniki.mjs`.
 - **Klatki z nagrań:** `*.us.archive.org` jest zablokowany, więc `archive.org` pokazuje opis, ale nie oddaje filmu. Zostają miniatury z `i.ytimg.com`.
+- **Aplikacja na Maca:** `gh api -X POST repos/ogwerset/halny/actions/workflows/mac.yml/dispatches -f ref=main` buduje ją w ok. 1,5 minuty. Gotowego pliku nie da się pobrać do chmury (serwer GitHuba z plikami jest zablokowany), Adam pobiera go sam ze strony przebiegu.
+- **Rozstaw nóg:** w locie noga ma być prosta od biodra do kostki także z przodu, pilnuje tego `tests/rozstaw.test.js`. Buty 53 cm od siebie wynikają z V i stykających się tyłów nart.

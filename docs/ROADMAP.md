@@ -54,7 +54,7 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 
 - **Silnik: zostaje Three.js z `WebGLRenderer`.** O zabawkowym wyglądzie decyduje brak tekstur, modeli i światła, a nie silnik. Zmiana kosztowałaby przepisanie całego `src/game` bez zysku w obrazie. WebGPU odkładamy: wymaga przepisania shaderów na TSL. Wracamy do tego tylko, gdy pomiar pokaże, że blokuje nas liczba wywołań rysowania.
 - **Ugięcie nart: osobny model w rdzeniu, jednokierunkowy.** `src/core/ski.js` liczy sprężyste drgania z obciążenia, ale nie zmienia toru lotu. Dostajemy żywe narty i czytelne ostrzeżenie o utracie równowagi, bez strojenia od nowa ośmiu skoczni i rywali.
-- **Skoczek:** ciało to skan CC0 z Human Base Meshes (decyzja Adama z 23.12.2026), kombinezon i sprzęt własne. Wszystko buduje skrypt w Blenderze. Fałdy pochodzą z symulacji tkaniny, policzonej raz i zapisanej w modelu, więc gra niczego nie symuluje. [Źródła](ZRODLA.md#ciało-skoczka-cc0).
+- **Skoczek:** ciało to skan CC0 z Human Base Meshes (decyzja Adama z 23.12.2026), kombinezon i sprzęt własne. Wszystko buduje skrypt w Blenderze. Strój to pianka ułożona po ciele w pozach z gry i zapisana w modelu, więc gra niczego nie symuluje. [Źródła](ZRODLA.md#ciało-skoczka-cc0).
 - **Animacje:** własne pozy i prawa ruchu. Mixamo odpada, bo nie ma skoków, a surowych plików nie wolno rozdawać.
 - **Tekstury:** Poly Haven (CC0) oraz generowane. **Dźwięk:** synteza i nagrania CC0.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
