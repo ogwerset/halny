@@ -3,6 +3,7 @@ import { HILLS } from '../../core/hills.js';
 import { $, key, num, option, redraw, strip } from './dom.js';
 import { modeOf, recordKey } from '../store.js';
 import { NAPIS } from './znak.js';
+import { CONTROL, PHYSICS } from './opcje.js';
 import { RIVALS } from './rivals.js';
 
 const windTag = (save) => (save.wind.on ? '<span class="wlasny">włączony</span>' : 'wyłączony');
@@ -33,18 +34,18 @@ export const showMenu = (screen, save, hill, on) => {
     $('#m-best').innerHTML = `<span>${save.wind.on ? 'Własny wiatr' : `Skocznia ${at + 1} z ${HILLS.length}`}</span><span>${best ? `${save.wind.on ? 'Rekord' : 'Twój rekord'} ${num(best)} m` : 'Jeszcze bez rekordu'}</span>`;
   }
   const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
-  /** Dwa przelaczniki na miejscu: w ktorym trybie skacze i jak steruje. Rekord obok zmienia sie razem z nimi. */
-  const SWITCH = { physics: { normal: 'Symulacja', arcade: 'Arcade' }, control: { simple: 'Proste', hard: 'Trudne' } }, SAYS = { physics: 'Tryb', control: 'Sterowanie' };
-  const LINK = { physics: 'data-dol="[data-do=control]"', control: 'data-gora="[data-do=physics]"' }; // stoja obok siebie, a strzalki w bok zmieniaja skocznie
-  const halves = (what) => Object.entries(SWITCH[what]).map(([v, label]) => `<span aria-current="${v === save[what]}">${label}</span>`).join('');
-  const flip = (what) => () => { const names = Object.keys(SWITCH[what]); on.set(what, save[what] = names[save[what] === names[0] ? 1 : 0]); $(`[data-do=${what}]`).innerHTML = halves(what); name(); };
-  const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''} ${what === 'settings' ? 'data-dol="[data-do=physics]"' : ''}` });
-  screen.show(`<main class="menu gra"><p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> skocznia ${key('Enter')} start</p>
-    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni', save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Pięć konkursów, jedna klasyfikacja')}${item('wind', 'Własny wiatr', windTag(save), 'Ustaw wiatr na każdym kawałku skoczni')}${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}
-      <div class="para-pasow">${Object.keys(SWITCH).map((what) => `<button class="przel" data-do="${what}" ${LINK[what]} aria-label="${SAYS[what]}">${halves(what)}</button>`).join('')}</div></nav>
+  /** Dwa wybory na miejscu: w ktorym trybie skacze i jak steruje. Rekord obok zmienia sie razem z nimi. */
+  const SWITCH = { physics: PHYSICS, control: CONTROL }, choice = (what) => option(what, ...SWITCH[what], save[what]);
+  const flip = (what) => (value, el, way = 1) => { if (!+way) return; const [a, b] = SWITCH[what][1]; on.set(what, save[what] = save[what] === a[0] ? b[0] : a[0]); redraw($(`[data-do=${what}]`, screen.root), choice(what)); name(); };
+  /** ← i → na pasie z wyborem zmieniaja wybor, wszedzie indziej skocznie. */
+  const side = (by) => (el) => (el?.dataset.opt === undefined ? turn(by) : flip(el.dataset.do)());
+  const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
+  screen.show(`<main class="menu gra"><p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>
+    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? `konkurs ${save.cup.round + 1} z 5` : '5 skoczni', save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Pięć konkursów, jedna klasyfikacja')}
+      <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Ustaw wiatr na każdym kawałku skoczni')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
     <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p><p class="b" id="m-best"></p></section></main>`,
-  { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), control: flip('control'), physics: flip('physics'), turn, mute: () => on.mute() }, null, () => clearTimeout(timer),
-  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) });
+  { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => clearTimeout(timer),
+  { ArrowLeft: side(-1), ArrowRight: side(1) });
   name();
 };
 

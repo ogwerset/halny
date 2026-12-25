@@ -22,7 +22,7 @@ final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         widok = Widok(frame: .zero, configuration: opis)
         widok.navigationDelegate = self
         widok.underPageBackgroundColor = .black
-        widok.setValue(false, forKey: "drawsBackground") // inaczej WebKit do pierwszej klatki swieci biala kartka
+        if widok.responds(to: Selector(("_setDrawsBackground:"))) { widok.setValue(false, forKey: "drawsBackground") } // inaczej WebKit do pierwszej klatki swieci biala kartka
         widok.allowsMagnification = false
         #if DEBUG
         if #available(macOS 13.3, *) { widok.isInspectable = true }

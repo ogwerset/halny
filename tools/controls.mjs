@@ -104,9 +104,12 @@ async function selection() {
   check('klik w tlo nie kasuje zaznaczenia', await now() === 'cup' && await lit() === 1);
   await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
-  await press(g, 'ArrowDown'); check('klawiatura idzie dalej z tego miejsca', await now() === 'physics');
+  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'wind'); await press(g, 'ArrowUp', 'ArrowUp'); check('nad wlasnym wiatrem stoja sterowanie i tryb', await now() === 'physics');
   await press(g, 'Enter', 'ArrowDown', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] [aria-current=true]`).textContent).join()); check('sterowanie i tryb przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'Trudne,Arcade', says);
-  await press(g, 'Enter', 'ArrowUp', 'Enter', 'ArrowUp', 'ArrowUp'); { const off = await saved(g); check('drugie wcisniecie przywraca proste sterowanie i symulacje', off.control === 'simple' && off.physics === 'normal' && await now() === 'wind'); }
+  await press(g, 'Enter', 'ArrowUp', 'Enter', 'ArrowUp', 'ArrowUp'); { const off = await saved(g); check('drugie wcisniecie przywraca proste sterowanie i symulacje', off.control === 'simple' && off.physics === 'normal' && await now() === 'comp'); }
+  { const hill = () => page.textContent('#m-hill'), was = await hill(), part = (what, n) => page.click(`[data-do=${what}] [data-way]:nth-child(${n})`), seen = []; await press(g, 'ArrowDown', 'ArrowDown');
+    await press(g, 'ArrowRight'); seen.push((await saved(g)).physics, await hill() === was); await press(g, 'ArrowLeft'); seen.push((await saved(g)).physics, await hill() === was); await part('control', 1); seen.push((await saved(g)).control); await part('control', 2); seen.push((await saved(g)).control); await part('control', 1); seen.push((await saved(g)).control);
+    check('na pasie z wyborem strzalki zmieniaja wybor, nie skocznie, a klik wlacza dokladnie to, w co trafil', seen.join() === 'arcade,true,normal,true,simple,hard,simple', seen.join()); await page.focus('[data-do=wind]'); }
   await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
   await press(g, 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
   const chosen = () => page.evaluate(() => document.querySelector('[data-do=quality] [data-v]').textContent), low = [];
