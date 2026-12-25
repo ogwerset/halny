@@ -16,7 +16,7 @@ import { createNightPeople, placePeople } from './night/people.js';
 import { createNightScreen } from './night/screen.js';
 import { createStreams } from './streams.js';
 import { createNightMountains } from './night/mountains.js';
-import { FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
+import { DECK, FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
 
 /**
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
@@ -51,6 +51,7 @@ export function createWorld(hill, look, assets, quality = 'high') {
       FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy
       const up = f.phase === 'gate' || f.phase === 'inrun';
       UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6)); UNDER_TURN.value.set(f.phase === 'outrun' ? f.swerve ?? 0 : 0, f.fall ? 0 : 1, f.fall?.z ?? 0);
+      { const x = Math.min(0, f.x), run = f.x < 0 ? hill.inrunAt(hill.underU(f.x)) : hill.inrunAt(0); DECK.value.set(x, run.y, Math.tan(run.angle), f.x < 14 ? 1 : 0); } // cien skoczka zostaje na torach, a nie na gruncie pod rozbiegiem
       for (const p of parts) p.update?.(dt, state);
     },
     event(ev) { for (const p of parts) p.event?.(ev); },

@@ -1,5 +1,6 @@
 // Drzewa jako obrazy zwrocone do kamery: jedno wywolanie rysowania na cala grupe, oswietlone masztami.
 import * as THREE from 'three';
+import { CROWN, HOLD } from './planting.js';
 
 const BLEND = 0.4; // jaka czesc kata miedzy dwoma obrazami zajmuje przejscie
 const REST = 2.5, TURN = 0.996; // o ile m albo cosinus obrotu kamera musi sie ruszyc, zeby ulozyc drzewa od nowa
@@ -14,8 +15,8 @@ const VERTEX = (masts, rows, cols) => /* glsl */`
   bool inTheWay(vec2 size){
     if (uSeen.w <= 0.) return false;
     vec2 a = cameraPosition.xz, d = uSeen.xz - a; float t = clamp(dot(spot.xz - a, d) / max(dot(d, d), 1e-3), 0., 1.);
-    float side = distance(a + d * t, spot.xz) - size.x * .42 - uSeen.w * t, over = mix(cameraPosition.y, uSeen.y, t) - uSeen.w * t - spot.y - size.y;
-    return side < 1.2 && over < .7;
+    float side = distance(a + d * t, spot.xz) - size.x * ${CROWN} - uSeen.w * t, over = mix(cameraPosition.y, uSeen.y, t) - uSeen.w * t - spot.y - size.y;
+    return side < ${HOLD.toFixed(1)} && over < .7;
   }
   void main(){
     vec2 size = uSize[int(kind.x + .5)] * kind.y;

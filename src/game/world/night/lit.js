@@ -17,6 +17,9 @@ const LIGHTS = `${source.slice(0, from).replace('NUM_SUN_LIGHTS > 0 ||', '1 > 0 
       shadeR = getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, directionalLightShadows[1].shadowIntensity, directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]);
     }
   #endif
+  #ifdef USE_SHADOWMAP
+    if (uDeck.w > 0. && receiveShadow) { shadeL = max(shadeL, behindDeck(vWorld, dL)); shadeR = max(shadeR, behindDeck(vWorld, dR)); }
+  #endif
   #ifdef MAST_SHADE
     MAST_SHADE
   #endif
@@ -45,13 +48,22 @@ export const GONE = `uniform vec4 uBreach;
   bool gone(vec3 p){ float d = p.z * uBreach.x - uBreach.w; if (uBreach.x == 0. || d < -1.2 || d > 2.2) return false;
     float jag = .3 * sin(p.y * 7.3) + .16 * sin(p.y * 19.1 + 1.) + .07 * sin(p.y * 47.); return p.x > uBreach.y + jag && p.x < uBreach.z - .3 * sin(p.y * 8.7 + 2.) - .16 * sin(p.y * 23.); }\n`;
 
+/**
+ * Tory i czolo progu zatrzymuja swiatlo, wiec cien skoczka nie moze przez nie przejsc. Mapa cienia zna samego skoczka, dlatego pilnuje tego wzor: ponizej toru i za krawedzia progu jego cienia nie ma.
+ * DECK: punkt toru przy skoczku, spadek toru, 1 gdy skoczek jest na rozbiegu albo tuz za progiem.
+ */
+export const DECK = { value: new THREE.Vector4() };
+const DECK_HEAD = `uniform vec4 uDeck;
+  float behindDeck(vec3 p, vec3 to) { if (p.x < -.08) return step(p.y, uDeck.y - (p.x - uDeck.x) * uDeck.z - .42);
+    return to.x < 0. && abs(p.z - to.z / to.x * p.x) < 1.8 ? step(p.y - to.y / to.x * p.x, -.03) : 0.; }\n`;
+
 /** Cien tuz pod skoczkiem: tam, gdzie cialo i narty zaslaniaja niebo i lampy rozbiegu. x, y, kat stoku, sila (0: leci wysoko). */
 export const UNDER = { value: new THREE.Vector4() }, UNDER_TURN = { value: new THREE.Vector3(0, 1, 0) }; // UNDER_TURN: skret nart w poprzek jazdy (rad), ile widac samych nart (0 w upadku), ile m od osi lezy cialo
 export const UNDER_HEAD = `uniform vec4 uUnder; uniform vec3 uUnderTurn;
   float under(vec3 p) { if (uUnder.w < .01) return 1.;
-    vec2 d = p.xy - uUnder.xy; float s0 = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), c = cos(uUnderTurn.x), t = sin(uUnderTurn.x), w = p.z - uUnderTurn.z, s = s0 * c + w * t, z = abs(w * c - s0 * t);
+    vec2 d = p.xy - uUnder.xy; float s0 = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), c = cos(uUnderTurn.x), t = sin(uUnderTurn.x), w = p.z - uUnderTurn.z, s = s0 * c + w * t, z = abs(w * c - s0 * t), off = abs(d.x * sin(uUnder.z) + d.y * cos(uUnder.z)); // off: ile m od powierzchni, po ktorej jedzie; grunt pod konstrukcja rozbiegu tego cienia nie dostaje
     float body = exp(-(s * s) / .5 - z * z / .55), ski = smoothstep(1.7, 1.2, abs(s - .35)) * exp(-pow((z - .17) / .085, 2.));
-    return 1. - uUnder.w * min(.8, .68 * body + .4 * ski * uUnderTurn.y); }\n`;
+    return 1. - uUnder.w * smoothstep(1.1, .6, off) * min(.8, .68 * body + .4 * ski * uUnderTurn.y); }\n`;
 
 /** Nadruk na cienkim brzegu: bez tego piksel na krawedzi czyta teksture spoza bryly i mruga obca barwa. */
 const inside = (name) => THREE.ShaderChunk[name].replace('varying vec2 vMapUv', 'centroid varying vec2 vMapUv');
@@ -78,7 +90,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
   const now = live.get(material); if (now) Object.assign(now, masts.uniforms, uniforms);
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (s) => {
-    live.set(material, Object.assign(s.uniforms, masts.uniforms, uniforms));
+    live.set(material, Object.assign(s.uniforms, masts.uniforms, uniforms, { uDeck: DECK }));
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${attrs}${pass}${soft ? `${SOFT}${masts.glsl}` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${shape}`)
@@ -92,7 +104,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
         ${vertex}`);
     if (mask) { s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', inside('uv_pars_vertex')); s.fragmentShader = s.fragmentShader.replace('#include <uv_pars_fragment>', inside('uv_pars_fragment')); }
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${mask && !masts.sun ? 'uniform vec2 uValley;\n' : ''}${pass}${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${soft ? `${SOFT}uniform float uOpen;${masts.sun ? '\n#define ONE_SUN' : ''}` : masts.glsl}\n${mask && !masts.sun ? 'uniform vec2 uValley;\n' : ''}${DECK_HEAD}${pass}${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
