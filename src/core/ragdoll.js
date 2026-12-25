@@ -124,6 +124,18 @@ function pin(s, a, pa, b, pb, d = 0, less = false) { // zachodzace na siebie cze
   if (l < 1e-9 || (less && l >= d)) return; x /= l; y /= l; z /= l;
   const k = (less ? Math.max(l - d, -SLIDE) : l - d) / (ease(s.Q, a, P1, x, y, z) + ease(s.Q, b, P2, x, y, z)); shove(s, a, P1, -x * k, -y * k, -z * k); shove(s, b, P2, x * k, y * k, z * k);
 }
+/** Wypieta narta i cialo: ktore na nia zjedzie, zsuwa ja spod siebie bokiem, a nie przechodzi przez nia. Wlasny but i golen dopiero ja puscily, wiec sie nie licza. */
+const ASIDE = [['hips', [0, 1.02, 0], 0.15], ['chest', [0, 1.24, 0], 0.15], ['chest', [0, 1.4, 0], 0.155], ['head', [0.01, 1.7, 0], 0.15], ...both((S, s) => [[`thigh_${S}`, at('knee', s), 0.085], [`thigh_${S}`, mid(at('hip', s), at('knee', s), 0.45), 0.095], [`forearm_${S}`, [0.02, 0.965, 0.536 * s], 0.06]])].map(([b, p, r]) => ({ b: ID[b], at: local(b, p), r }));
+const DECK = [-0.912, 1.32], TILT = 0.25, ASIDE_MOST = 0.0025; // konce narty od jej srodka (m), ile z odpychania idzie w gore i m na krok czastkowy
+function aside(s, ski, out) {
+  const i = ski * 3; turnBy(s.Q, ski, 1, 0, 0, T); const tx = T[0], ty = T[1], tz = T[2];
+  for (const c of ASIDE) {
+    const j = c.b * 3; turnBy(s.Q, c.b, c.at[0], c.at[1], c.at[2], P1); let x = s.X[i] - s.X[j] - P1[0], y = s.X[i + 1] - s.X[j + 1] - P1[1], z = s.X[i + 2] - s.X[j + 2] - P1[2];
+    const k = clamp(-(x * tx + y * ty + z * tz), DECK[0], DECK[1]); x += tx * k; y += ty * k; z += tz * k; const deep = c.r + 0.03 - Math.sqrt(x * x + y * y + z * z); if (deep <= 0) continue;
+    if (Math.abs(z) < 0.02) z = 0.02 * out; y *= TILT; const l = Math.sqrt(x * x + y * y + z * z); x /= l; y /= l; z /= l; P2[0] = tx * k; P2[1] = ty * k; P2[2] = tz * k;
+    const w = Math.min(deep, ASIDE_MOST) / (ease(s.Q, c.b, P1, x, y, z) + ease(s.Q, ski, P2, x, y, z)); shove(s, c.b, P1, -x * w, -y * w, -z * w); shove(s, ski, P2, x * w, y * w, z * w);
+  }
+}
 const angle = (x, y) => Math.atan2(y, x), soft = (v) => clamp(v, -GIVE, GIVE);
 
 /** Granice jednego stawu. Moment, ktorym je trzyma, zbiera TORQUE. */
@@ -230,6 +242,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
       for (const c of BLOCK) pin(r, c.a, c.pa, c.b, c.pb, c.d, true);
       for (let i = 0; i < TOUCH.length; i++) if (contact(r, i)) touched = true;
     }
+    for (const j of JOINTS) if (j.ski !== undefined && r.free[j.ski]) aside(r, j.b, j.ski ? 1 : -1);
     for (const j of JOINTS) if (j.hinge && j.ski === undefined) { limit(r, j); pin(r, j.a, j.pa, j.b, j.pb); } // snieg nie dogina kolan i lokci ponad granice
     for (let b = 0; b < B; b++) {
       const j = b * 3, i = b * 4; for (let k = 0; k < 3; k++) V[j + k] = (P[j + k] - X1[j + k]) / h;

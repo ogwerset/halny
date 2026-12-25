@@ -87,6 +87,15 @@ test('kazda narta wypina sie osobno, a wypieta zsuwa sie po stoku, zamiast fruwa
   }
   assert.ok(apart >= falls / 2, `osobno ${apart} z ${falls}`);
 });
+test('wypieta narta nie przechodzi przez cialo, tylko zsuwa sie spod niego bokiem', () => {
+  const body = { pelvis: 0.12, neck: 0.1, head: 0.12, kneeL: 0.06, kneeR: 0.06 }; let inside = 0, all = 0;
+  for (const player of [{ tau: 1.6 }, { tau: 1 }, KINDS['przez dzioby'], KINDS['na plecy']]) for (const seed of [1, 2]) crash(K122, player, seed, ({ doll: { p, free } }) => {
+    const at = (n) => new THREE.Vector3().fromArray(p, INDEX[n] * 3); if (!free.some(Boolean)) return; let deep = 0; all++;
+    for (const [k, S] of ['L', 'R'].entries()) if (free[k]) { const ski = new THREE.Line3(at(`tail${S}`), at(`tip${S}`)); for (const n in body) deep = Math.max(deep, body[n] - ski.closestPointToPoint(at(n), true, new THREE.Vector3()).distanceTo(at(n))); }
+    if (deep > 0.02) inside++;
+  });
+  assert.ok(all > 5000 && inside / all < 0.002, `w ciele ${inside} z ${all} krokow`);
+});
 test('upadek z nieba miesci sie w czasie jednej klatki obrazu', () => {
   const s = playJump(K122, createWind(K122, 1), { gate: chooseGate(K122, 0), hold: -1 }), from = performance.now(); let n = 0;
   while (!s.done && n < 2400) { step(s, 0); n++; }
