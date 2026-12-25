@@ -23,12 +23,12 @@ const LEG = { thigh: 0.1, shin: 0.0465, boot: 0.028 };
 const GIRDLE = { lift: 32, reach: 15 };
 
 /**
- * Rzeczy, ktorych dotykaja dlonie, dla prawej reki (lewa to odbicie). at: nadgarstek (m), way: dokad wskazuja palce, back: w ktora strone patrzy grzbiet dloni, elbow: kierunek lokcia.
+ * Rzeczy, ktorych dotykaja dlonie, dla prawej reki (lewa to odbicie). at: nadgarstek (m), way: dokad wskazuja palce, back: w ktora strone patrzy grzbiet dloni, elbow: kierunek lokcia, arc: o ile w polowie drogi nadgarstek odchodzi od prostej.
  * Belka jest w osiach skoczni, liczona od srodka deski, a gogle i czubek kasku w osiach glowy, w pozie stojacej.
  */
 const HOLD = { at: V(0.048, 0.09, 0.385), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.35, 0.75, 0.6) };
-const EYES = { at: V(0.135, 1.555, 0.165), way: V(-0.15, 0.85, -0.45), back: V(0.75, 0.1, 0.6), elbow: V(0.15, -0.8, 0.55), nudge: V(0, 1, 0) };
-const CAP = { at: V(0.04, 1.86, 0.17), way: V(-0.1, 0.3, -0.93), back: V(0, 0.93, 0.35), elbow: V(0.5, -0.2, 0.9), nudge: V(0, 0.9, 0.4) };
+const EYES = { at: V(0.135, 1.555, 0.165), way: V(-0.15, 0.85, -0.45), back: V(0.75, 0.1, 0.6), elbow: V(0.15, -0.8, 0.55), nudge: V(0, 1, 0), arc: V(0.13, 0, 0.07) };
+const CAP = { at: V(0.04, 1.86, 0.17), way: V(-0.1, 0.3, -0.93), back: V(0, 0.93, 0.35), elbow: V(0.1, 0.2, 1), nudge: V(0, 0.9, 0.4), arc: V(0.2, 0, 0.2) };
 
 export function createBody(rig) {
   const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), X = V(1, 0, 0), Z = V(0, 0, 1);
@@ -87,7 +87,7 @@ export function createBody(rig) {
           else { to.addScaledVector(mine(spot.nudge, r, a), p.fidget); rig.from('head', to, to).add(hips); way.applyQuaternion(turns.head); back.applyQuaternion(turns.head); pole.applyQuaternion(turns.chest); }
           const k = clamp(want, 0, 1), blend = k * k * (3 - 2 * k), arc = 4 * blend * (1 - blend), far = clamp(1 - (reach.subVectors(to, from).length() - la - lb) / 0.32, 0, 1), touches = far * far * (3 - 2 * far);
           wrist.lerp(to, blend); bow.lerp(pole.normalize(), blend); palm.slerp(facing(r.rest.hand, way, back), blend); most = Math.max(most, blend); sum += blend; near += touches * blend; grasp[r.side] += (curl * touches - grasp[r.side]) * blend;
-          if (spot !== HOLD) wrist.add(a.set(0.13 * arc, 0, r.s * 0.07 * arc));
+          if (spot.arc) wrist.addScaledVector(mine(spot.arc, r, a), arc);
         }
         near /= sum || 1; if (near <= 0) continue; // near: czy siega
         reach.subVectors(wrist, from);

@@ -11,7 +11,7 @@ const CYCLE = 15; // s, po tylu powtarza sie rytual na belce
 export function idle(t, out) {
   const k = t % CYCLE, breath = wave(t, 0.27);
   out.torso += breath * 1.4; out.bend += breath * 1.2; out.head += wave(t, 0.11, 1) * 2; out.yaw += wave(t, 0.07, 2) * 5;
-  const coach = window(k, 1.4, 3.6), goggles = window(k, 4.4, 6.9), shake = window(k, 8.2, 9.8), slap = window(k, 11.15, 12.6, 0.34);
+  const coach = window(k, 1.4, 3.6), goggles = window(k, 4.4, 6.9), shake = window(k, 8.2, 9.8), slap = window(k, 11.15, 12.6, 0.36);
   out.yaw += coach * 38; out.head += coach * 6;
   const late = window(k, 4.52, 7); // lewa reka idzie za prawa
   out.eyesR = goggles; out.eyesL = late; out.cap = slap; out.fidget = wave(k, 1.7) * 0.007 * window(k, 5.1, 6.4) + Math.max(0, wave(k, 2.6)) * 0.05 * slap;
