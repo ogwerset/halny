@@ -5,7 +5,7 @@ from sdf import V, ball, box, mesh, tube, turn, unit
 from cialo import flip
 
 EYES = 1.664
-SHELL = V(-0.008, 0, 1.694), V(0.131, 0.107, 0.12)
+SHELL = V(-0.008, 0, 1.692), V(0.132, 0.113, 0.108)      # prawdziwy kask: 3-4 cm nad czubkiem glowy, na szerokosc prawie tyle, co od czubka do brody
 
 
 def helmet(step=0.003):
@@ -83,7 +83,7 @@ def _shell(points, normals, thick):
 def _band(phi, v, low, high, out):
     """Punkty na gietej tasmie gogli: phi w stopniach od przodu, v od -1 do 1."""
     a = np.radians(phi)
-    flat = np.stack([np.cos(a) / 0.084, np.sin(a) / 0.097], -1)
+    flat = np.stack([np.cos(a) / 0.084, np.sin(a) / 0.1], -1)
     rad = 1 / np.linalg.norm(flat, axis=-1)
     bulge = out + 0.007 * (1 - v ** 2)
     n = np.stack([np.cos(a), np.sin(a), 0.25 * v], -1)

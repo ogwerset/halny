@@ -10,7 +10,7 @@ import { HOUSES, RUNS } from './towers.js';
 import { siteOf } from '../../sites.js';
 
 const HALF = 1.62, LED = { z: -1.8, up: 1.32 }; // listwa po lewej: z boku widac ja za skoczkiem, a nie na nim
-export const TRACK = { at: 0.135, half: 0.068 }; // os i polowa szerokosci rowka; tak stoja narty na rozbiegu
+export const TRACK = { at: 0.155, half: 0.067 }; // ICR 417.1: osie torow 30-33 cm od siebie, tor 13-13,5 cm; os i polowa szerokosci rowka; tak stoja narty na rozbiegu
 
 const GLOW = /* glsl */`
   { // listwa swieci wzdluz calego rozbiegu, wiec natezenie maleje jak 1/odleglosc

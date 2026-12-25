@@ -26,10 +26,10 @@ export const bibTexture = ({ number = 1, place = 'Krucza Grań', color = '#1d6fb
     const fade = g.createLinearGradient(0, 40, 0, 190); fade.addColorStop(0, deep); fade.addColorStop(0.55, color); fade.addColorStop(1, color);
     g.fillStyle = fade; g.beginPath(); g.moveTo(-280, 0); g.lineTo(280, 0); g.lineTo(280, 128); g.bezierCurveTo(120, 118, 40, 196, -280, 176); g.fill();
     for (const [y, tall, left, right] of [[190, 7, -280, 60], [172, 6, 10, 280], [204, 4, -280, -60], [158, 3.5, 90, 280]]) { g.beginPath(); g.moveTo(left, y); g.quadraticCurveTo((left + right) / 2, y - 16, right, y - 30); g.quadraticCurveTo((left + right) / 2, y - 16 + tall, left, y + tall); g.fill(); }
-    if (!back) logo(g, 0, 214, 172, RED); else logo(g, 0, 214, 150, RED);
-    text(g, String(number), 0, 322, back ? 172 : 158, INK, { track: -3 });
-    text(g, place.toUpperCase(), 0, 421, 27, INK, { weight: 700, most: 210, track: 1.5 });
-    g.fillStyle = color; g.fillRect(-280, 452, 560, 5); g.fillStyle = RED; g.fillRect(-280, 460, 560, 2.5);
+    logo(g, 0, 207, back ? 150 : 168, RED);
+    text(g, String(number), 0, 330, back ? 205 : 192, INK, { track: -4 });
+    text(g, place.toUpperCase(), 0, 431, 25, INK, { weight: 700, most: 210, track: 1.5 });
+    g.fillStyle = color; g.fillRect(-280, 458, 560, 5); g.fillStyle = RED; g.fillRect(-280, 466, 560, 2.5);
     g.restore();
   }
   const field = (i, back, draw) => { g.save(); g.beginPath(); g.rect(i * q, h, q, H - h); g.clip(); g.translate(i * q + q / 2, (h + H) / 2); g.fillStyle = back; g.fillRect(-q / 2, -q / 2, q, q); draw(); g.restore(); };
@@ -75,7 +75,7 @@ export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', top = '#d95
   g.restore();
   // pasek gogli: pole w miejscu otworu na twarz, w kasku niewidoczne
   g.save(); g.fillStyle = '#1d1f24'; g.fillRect(w * 0.41, h * 0.83, w * 0.18, h * 0.12); g.restore(); logo(g, w / 2, h * 0.89, 128, '#f1f3f5');
-  logo(g, w / 2, h * 0.245, 214, RED);
+  logo(g, w / 2, h * 0.245, 168, RED);
 });
 
 /**

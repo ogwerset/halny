@@ -22,7 +22,7 @@ const LEG = { thigh: 0.1, shin: 0.0465, boot: 0.028 };
 const GIRDLE = { lift: 32, reach: 15 };
 
 export function createBody(rig) {
-  const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), Z = V(0, 0, 1);
+  const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), X = V(1, 0, 0), Z = V(0, 0, 1);
   /** Obrot, ktory ustawia kosc wzdluz `up` (od dolu do gory), z zawiasem w osi `hinge`. */
   const basis = (up, hinge, out) => { const y = up.clone().normalize(), x = V().crossVectors(y, hinge).normalize(); return out.makeBasis(x, y, V().crossVectors(x, y)); };
   const legs = SIDES.map(([side, s]) => {
@@ -98,7 +98,7 @@ export function createBody(rig) {
       // rece: ramie w bok (out) i w przod (arm), obrot wokol wlasnej osi (flare: przedramie na zewnatrz, a przy rece w bok w gore), potem zgiecie lokcia (fore)
       for (const { side, s, way, hinge } of arms) {
         const upper = (turns[`upperarm_${side}`] = turn(lean + p.bend + p[`arm${side}`]).multiply(turn(0, -s * (p[`out${side}`] - 36)))).multiply(q.setFromAxisAngle(way, s * p[`flare${side}`] * RAD));
-        turns[`forearm_${side}`] = upper.clone().multiply(q.setFromAxisAngle(hinge, p[`fore${side}`] * RAD)); turns[`hand_${side}`] = turns[`forearm_${side}`].clone().multiply(q.setFromAxisAngle(hinge, 2 * RAD));
+        turns[`forearm_${side}`] = upper.clone().multiply(q.setFromAxisAngle(hinge, p[`fore${side}`] * RAD)).multiply(q.setFromAxisAngle(way, -s * p.pron * 0.45 * RAD)); turns[`hand_${side}`] = turns[`forearm_${side}`].clone().multiply(q.setFromAxisAngle(way, -s * p.pron * 0.55 * RAD)).multiply(q.setFromAxisAngle(hinge, 2 * RAD)).multiply(q.setFromAxisAngle(X, -s * 20 * RAD * clamp((p[`out${side}`] - 35) / 40, 0, 1))); // przy rekach w bok dlon prostuje sie i lapie powietrze, zamiast zwisac
       }
       girdle(q);
       for (const l of legs) {

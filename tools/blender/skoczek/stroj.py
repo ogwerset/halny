@@ -53,11 +53,17 @@ def grid(values, offset):
     return at, LO, HI
 
 
+_FORE = unit(WRIST - ELBOW)
+
+
 def slack(p):
     """Zapas materialu: przepisy daja kilka centymetrow w obwodzie, wiec lezy blisko ciala, a luzniej tylko w kroku i na udach z tylu."""
     x, y, z = p[..., 0], np.abs(p[..., 1]), p[..., 2]
     near = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2))
-    return FOAM + .001 + .006 * near((-.05, .12, .7), (.09, .07, .12)) + .004 * near((-.01, .11, .5), (.1, .1, .1))
+    # rekaw nie zweza sie z reka: przy dloni jest szeroki, bo wchodzi na mankiet rekawiczki
+    t = ((x - ELBOW[0]) * _FORE[0] + (y - ELBOW[1]) * _FORE[1] + (z - ELBOW[2]) * _FORE[2]) / np.linalg.norm(WRIST - ELBOW)
+    cuff = .0055 * np.clip((t - .35) / .5, 0, 1) * np.clip((y - .3) / .06, 0, 1)
+    return FOAM + .001 + .006 * near((-.05, .12, .7), (.09, .07, .12)) + .004 * near((-.01, .11, .5), (.1, .1, .1)) + cuff
 
 
 # nogawka: lydka jak u czlowieka, a rura rozszerza sie dopiero na but, z tylu mocniej. t liczone od biodra do kostki, jak w cialo.leg

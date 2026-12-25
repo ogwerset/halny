@@ -144,9 +144,12 @@ const BOOTS = {
   head: TOOLS, color: 'vec3 rest = vRest; float grain = noise3(rest * 700.); { float worn = smoothstep(.5, .8, noise3(rest * 42.)); diffuseColor.rgb *= .8 + .16 * grain - .12 * worn; }\n',
   normal: 'normal = dent(normal, grain * .00022 * seen(.003) + crease(rest * vec3(36., 60., 36.)) * .0011 * bell(rest.y - .13, .06));\n',
 };
-// lustrzana szyba: barwa plynie z katem patrzenia, od pomaranczu przez czerwien po fiolet
+// lustrzana szyba: odbija snieg u dolu, ciemny pas lasu na wysokosci oczu i niebo nad nim, a barwa plynie z katem patrzenia od zlota po fiolet
 const VISOR = {
-  head: TOOLS, glow: '{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))), up = smoothstep(1.62, 1.74, vRest.y); diffuseColor.rgb = mix(mix(diffuseColor.rgb * vec3(1.05, .72, .6), diffuseColor.rgb * vec3(1.1, 1.35, 1.5), up), vec3(.30, .10, .42), smoothstep(.25, .9, rim)); }\n',
+  head: TOOLS, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
+    float trees = .1 + .13 * noise3(vec3(round * 9., 1., 1.)) + .07 * noise3(vec3(round * 41., 2., 1.)), wood = smoothstep(trees, trees - .03, way.y) * smoothstep(-.1, -.05, way.y), sky = smoothstep(.0, .7, way.y);
+    vec3 tint = mix(vec3(.66, .27, .06), vec3(.42, .08, .20), smoothstep(.12, .75, rim)); tint = mix(tint, vec3(.2, .16, .42), smoothstep(.6, .95, rim));
+    diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood); }\n`,
 };
 // lakier: drobne rysy i luska na polysku
 const HELMET = {
