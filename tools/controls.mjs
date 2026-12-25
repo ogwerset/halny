@@ -145,6 +145,9 @@ async function fresh() {
   await h.page.waitForTimeout(500); let hits = 0; const spots = [['suit', 3], ['helmet', 6], ['trim', 11], ['suit', 8], ['trim', 1], ['helmet', 4]]; // przycisk wcisniety na 60 ms, jak palcem: lista nie moze sie w tym czasie przesunac
   for (const [part, n] of spots) { const field = h.page.locator(`[data-do=${part}] .barwy i:nth-child(${n})`), want = await field.getAttribute('data-way'), old = await worn(), r = await field.boundingBox(), k = ['suit', 'trim', 'helmet'].indexOf(part); await h.page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { delay: 60 }); await h.page.waitForTimeout(30); const now = await worn(); const good = now.every((c, q) => c === (q === k ? want : old[q])); hits += good; if (!good) console.log('   ', part, n, want, old.join(), now.join()); }
   check('klik w pole palety bierze dokladnie te barwe, takze zaraz po zmianie pasa', hits === spots.length, `${hits} z ${spots.length}`);
+  const pair = () => h.page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).skis), label = () => h.page.innerText('[data-do=skis]'); await h.page.focus('[data-do=skis]'); const seen = [await label()], ids = new Set();
+  for (let i = 0; i < 12; i++) { await press(h, 'ArrowRight'); ids.add(await pair()); seen.push(await label()); } check('strzalka przechodzi przez 12 modeli nart i wraca na poczatek', ids.size === 12 && new Set(seen).size === 12 && seen[0] === seen[12], seen[1].split('\n').join(' '));
+  check('przy nartach tez widac skoczka', await h.page.evaluate(() => document.querySelector('#screen main').matches('.przymiarka')));
   errors.push(...h.errors); await h.close();
 }
 /** Zniszczenia: cztery przelaczniki z menu dzialaja w skoku, wiatr ponad limit wraca po wylaczeniu do tego, co bylo, a pauza daje ten sam ekran. */

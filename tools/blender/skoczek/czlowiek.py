@@ -115,10 +115,6 @@ def body():
     v, f, *_ = load()
     w = heat(v, f)
     out = fit(v, w)
-    # skan ma nogi zlaczone wyzej niz skoczek w kombinezonie: uda od srodka chudsze, krocze wyzej, zeby krok stroju mial gdzie usiasc
-    near = np.abs(out[:, 1]); band = lambda z, a, b, e: np.clip((z - a) / e, 0, 1) * np.clip((b - z) / e, 0, 1)
-    out[:, 1] += np.sign(out[:, 1]) * .017 * np.exp(-near / .045) * band(out[:, 2], .56, .84, .06)
-    out[:, 2] += .024 * np.exp(-(near / .05) ** 2) * band(out[:, 2], .70, .90, .055)
     # krocze na gladko: pod pianka i tak nic tam nie widac
     x, y, z = out.T
     soft = np.clip(1 - np.abs(y) / .075, 0, 1) * np.clip((z - .76) / .05, 0, 1) * np.clip((1.02 - z) / .06, 0, 1) * np.clip((x + .02) / .04, 0, 1)

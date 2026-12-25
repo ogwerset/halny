@@ -7,7 +7,6 @@ import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
 import { createRig, SIDES } from './rig.js';
-import { taper } from './taper.js';
 import { createTumble } from './tumble.js';
 import { PRO_TUNING } from '../../core/tuning.js';
 import { disposeTree } from '../world/kit.js';
@@ -25,7 +24,7 @@ export function createJumper(assets, look = {}) {
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
   const ready = Promise.all([assets.loadModel(FILE), ...SHEETS.map(sheet)]).then(([{ scene }, ...sheets]) => {
-    outfit = dress(scene, looks, Object.fromEntries(sheets)); taper(scene);
+    outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);
     face = pack(scene).head;

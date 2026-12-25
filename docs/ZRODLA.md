@@ -113,7 +113,7 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 | `dzwiek` | trybuny: [Ohhh ahhh](https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg) (starlite) i [Slow starting applause](https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg) (stephan), oba z pdsounds.org przez Wikimedia Commons. Reszta (gwar, dzwonki, trąbki, narty, śnieg, powietrze, pękająca narta, łamana banda) policzona od zera w `tools/dzwiek.py` | domena publiczna, reszta własna |
 | `src/game/ui/pismo` | [Open Sans](https://www.npmjs.com/package/@fontsource-variable/open-sans) 5.3.1, Steve Matteson, cały interfejs i napisy w scenie | OFL 1.1 |
 | `src/game/ui/znak.js` | [Alfa Slab One](https://www.npmjs.com/package/@fontsource/alfa-slab-one) 5.3.1, JM Solé, pięć liter napisu HALNY zamienione na ścieżkę | OFL 1.1 |
-| `src/game/marki.js` | Litery w logotypach zmyślonych sponsorów, zamienione na ścieżki przez `tools/marki.py`: Archivo Black, Zilla Slab, Comfortaa, Kanit, Oleo Script, Montserrat, Barlow Condensed, Racing Sans One, Exo 2 (paczki [@fontsource](https://www.npmjs.com/org/fontsource)). Znaki obok liter są własne | OFL 1.1 |
+| `src/game/marki.js` | Litery w logotypach zmyślonych sponsorów, zamienione na ścieżki przez `tools/marki.py`: Archivo Black, Zilla Slab, Comfortaa, Kanit, Oleo Script, Montserrat, Barlow Condensed, Racing Sans One, Exo 2, Playfair Display, Rubik, Michroma (paczki [@fontsource](https://www.npmjs.com/org/fontsource)). Znaki obok liter są własne | OFL 1.1 |
 
 Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 
@@ -141,6 +141,13 @@ Obejrzane 24-25.12.2026 do [raportu 30](raporty/30.md). Same miniatury i klatki,
 - **Sylwetka i głębokie położenie, Domen Prevc:** [1](https://www.youtube.com/watch?v=6gcJoIOaYrM), [2](https://www.youtube.com/watch?v=S4vqPLcU7zU), [3](https://www.youtube.com/watch?v=omJpRHcNeVM), [opis stylu](https://www.sport1.de/news/wintersport/skispringen/2026/01/vierschanzentournee-er-hat-perfektioniert-was-eigentlich-als-unmoglich-gilt)
 - **Kombinezon i plastron:** [1](https://www.youtube.com/watch?v=iZP6X9xGALw), [2](https://www.youtube.com/watch?v=R0rxGUKBFZc), [3](https://www.youtube.com/watch?v=eIBKTluyxGs), [4](https://www.youtube.com/watch?v=fBpI8CbqLSc), [5](https://www.youtube.com/watch?v=e2Blzs75ckY)
 - **Pomiary lądowania i lotu:** [Yu 2023](https://www.nature.com/articles/s12938-023-01087-x), [Bessone 2018](https://www.mdpi.com/2504-3900/2/6/311), [Bessone 2019, PMC6603655](https://pmc.ncbi.nlm.nih.gov/articles/PMC6603655/), [przegląd z 2021](https://link.springer.com/article/10.1007/s42978-020-00096-9), Barnes, Tuplin i Walker 2022
+
+## Kombinezon od nowa, 25.12 wieczorem
+
+- **Krój i luz:** [przepisy FIS o sprzęcie 2026/27](https://assets.fis-ski.com/f/252177/x/378627bb31/merged-specifications-for-cc_jp_nc_competiton-equipment_2025_26-marked-up.pdf): laminat 4-6 mm, szwy tylko od środka, 2-4 cm luzu w obwodzie tułowia i rękawa, 2-5 cm w nogawce, czarna guma do 1,5 cm przy szyi, mankietach i nogawkach, nogawka z wycięciem na but.
+- **Zdjęcia:** miniatury z YouTube i strony FIS (lot z przodu od dołu, rozbieg z boku, stojący zawodnik w białym stroju, kontrola sprzętu). Tylko do porównania, kadrów nie ma w repo.
+- **Kształt ciała:** ten sam skan CC0 co niżej, teraz bez odchudzania ud. W całym stroju wychodzi z niego obwód i ustawienie nóg.
+- **Nazwy nart i nowych sponsorów** (Skavlo, Aurvex, Hoppmar, Tretlan, Linjar, telvika, Paczkora, Kafetora, Oknovar, Wodalia, Granvolt, Lumirra, Serowina): wymyślone, 25.12.2026 wyszukiwarka nie znalazła takiej firmy ani marki. To nie jest sprawdzenie w rejestrze znaków towarowych.
 
 ## Ciało skoczka CC0
 

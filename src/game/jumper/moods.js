@@ -30,13 +30,13 @@ export function shove(t, out) {
   return out;
 }
 
-const up = { hipY: 0.95, split: 0.08, stance: 0.15, com: 0.03 };
+const up = { hipY: 0.98, split: 0.06, stance: 0.11, com: 0.03 };
 const JOY = {
   piesc: pose({ ...up, torso: 92, bend: 2, head: 96, arm: [8, 62], fore: [22, 96], out: [20, 44], flare: [0, 34] }),
   oburacz: pose({ ...up, torso: 96, bend: 8, head: 106, arm: 142, fore: 22, out: 34, flare: 16 }),
   macha: pose({ ...up, torso: 90, bend: 2, head: 94, arm: [6, 22], fore: [18, 62], out: [18, 96], flare: [0, 74], yaw: -30 }),
-  kask: pose({ ...up, hipY: 0.93, torso: 78, bend: -8, head: 72, arm: 101, fore: 131, out: 37, flare: -16 }),
-  opuszcza: pose({ ...up, hipY: 0.92, torso: 74, bend: -12, head: 60, arm: [10, 12], fore: 6, out: 10 }),
+  kask: pose({ ...up, hipY: 0.97, torso: 78, bend: -8, head: 72, arm: 101, fore: 131, out: 37, flare: -16 }),
+  opuszcza: pose({ ...up, hipY: 0.96, torso: 74, bend: -12, head: 60, arm: [10, 12], fore: 6, out: 10 }),
 };
 /** Reakcja zalezy od tego, jak daleko wyladowal: { nazwa, od ktorej sekundy, do ktorej } */
 export function moodOf(f, hill) {
@@ -59,7 +59,7 @@ const FROM = 0.25, TO = 3.9, UP = ['arm', 'fore', 'out', 'flare'].flatMap((n) =>
 /** t: s, odkad przejechal linie upadku. Najpierw reakcja, potem stoi, oddycha i patrzy na tablice wynikow. */
 export function cheer(t, f, hill, out) {
   const after = smooth((t - TO) / 0.9), calm = after * smooth((3 - f.speed) / 3), tired = 1 + 1.4 * Math.exp(-Math.max(0, t - TO) / 9), breath = wave(t, 0.42) * tired;
-  out.yaw += after * (34 + 5 * wave(t, 0.09)); out.head += after * 9;
+  out.yaw += after * (34 + 5 * wave(t, 0.09)); out.head += after * 4;
   out.torso += calm * breath * 1.8; out.bend += calm * breath * 1.6; out.outL += calm * breath * 1.5; out.outR += calm * breath * 1.5; rest(t - TO, calm, out);
   const k = smooth((t - FROM) / 0.45) * (1 - smooth((t - TO) / 0.7)); if (k <= 0) return out;
   const name = moodOf(f, hill), to = JOY[name], beat = wave(t, 1.6);

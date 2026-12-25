@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 
 import krawiec
 import stroj
-from barwy import border, split
+from barwy import split
 from cialo import warp
 from czlowiek import relax
 from krawiec import bump, normals
@@ -15,7 +15,7 @@ from sdf import V, unit
 from twarz import tree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BIND = .0085         # m, czarna lamowka na brzegach
+BIND = .013          # m, czarna guma na szyi, mankietach i dole nogawek (przepisy FIS: do 1,5 cm)
 
 
 class Cloth:
@@ -87,26 +87,15 @@ def load():
     # w przysiadzie material na boku biodra zawijal sie sam na siebie: tam poprawka stawu ma byc lagodna
     from szkielet import step
     z, wide = c.cut[:, 2], np.abs(c.cut[:, 1]); fold = .5 * step(z, .85, .9) * (1 - step(z, 1.02, 1.1)) * step(wide, .07, .11)
+    # pod kolanem zgiety do polowy material lezy plasko: walki rysuje tam mapa
+    pit = .5 * np.exp(-((z - .5) / .075) ** 2) * step(-c.cut[:, 0], -.02, .02)
     for name in ('biodro_L', 'biodro_R'): i = 6 + 3 * names.index(name); c.t[:, i:i + 3] = relax(c.t[:, i:i + 3], c.links(), fold, 60)
+    for name in ('kolano_L', 'kolano_R'): i = 6 + 3 * names.index(name); c.t[:, i:i + 3] = relax(c.t[:, i:i + 3], c.links(), pit, 260)
     # schodki po cieciu znikaja, gdy brzeg wygladzi sie wzdluz samego siebie
     e = np.sort(np.concatenate([c.f[:, [0, 1]], c.f[:, [1, 2]], c.f[:, [2, 0]]]), 1); e, count = np.unique(e, axis=0, return_counts=True); e = e[count == 1]
     edge = np.zeros(len(c.t)); edge[e] = .5
     c.t = relax(c.t, e, edge, 10)
     return c
-
-
-def slim(c, arm=.1, leg=.05):
-    """Dzisiejszy kombinezon ma najwyzej kilka centymetrow luzu, wiec rekawy i nogawki leza blizej ciala. Przy mankiecie i przy bucie obwod zostaje."""
-    from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
-    at = c.at.copy(); d = np.zeros_like(at); w = c.weights
-    for side, s in (('_L', 1), ('_R', -1)):
-        for bones, joints, k in ((('upperarm', 'forearm'), (SHOULDER, ELBOW, WRIST), arm), (('thigh', 'shin'), (HIP, KNEE, ANKLE), leg)):
-            for i, bone in enumerate(bones):
-                if bone + side not in w: continue
-                a, b = joints[i] * V(1, s, 1), joints[i + 1] * V(1, s, 1); t = np.clip((c.cut - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-                hold = 1 - np.clip((t - .62) / .3, 0, 1) if i == 1 else np.clip(t / .3, 0, 1) if k == leg else 1
-                d += ((a + np.outer(t, b - a)) - c.cut) * (k * hold * (w[bone + side] + (w['delt' + side] if bone == 'upperarm' and 'delt' + side in w else 0)))[:, None]
-    out = c.copy(); out.t[:, 3:6] += relax(d, c.links(), np.full(len(d), .5), 8); return out
 
 
 def anchor(c):
@@ -121,22 +110,16 @@ def anchor(c):
     return out
 
 
-ZIP, COLLAR = .005, 1.4        # zamek widac tylko pod szyja, nizej zakrywa go plastron
-
-
 def suit(c):
-    """-> { material: Cloth }: przod, drugi kolor i czarne lamowki. Na szwach i przy zamku material jest wciagniety."""
-    c, _ = c.split(lambda p: stroj.lids(p) + BIND, 3e-4); c, _ = c.split(border)
-    for d in (.0035, -.0035): c, _ = c.split(lambda p, d=d: border(p) - d, 4e-4)        # zeby rowek i cien szwu mialy wszedzie te sama szerokosc
-    for s in (1, -1): c, _ = c.split(lambda p, s=s: p[:, 1] - ZIP * s, 2e-4)
-    p, n = c.cut, c.n; edge = stroj.lids(p) + BIND
-    front = (p[:, 0] > 0) * np.clip((p[:, 2] - COLLAR) / .01, 0, 1)
-    seam = .002 * bump(border(p), .0018) + .0016 * front * bump(np.abs(p[:, 1]) - ZIP, .001) + .0012 * bump(edge, .0012)
-    c = c.push(n * (np.clip(edge / .002, 0, 1) * .0008 - seam)[:, None])
-    # w szwie zbiera sie cien, takze za kilka metrow od kamery
-    c.dark = 1 - .4 * np.clip(seam / .002, 0, 1)
-    m = c.mid; bind = stroj.lids(m) > -BIND; zipper = (np.abs(m[:, 1]) < ZIP) & (m[:, 0] > 0) & (m[:, 2] > COLLAR)
-    return c, np.where(bind | zipper, 2, (border(m) > 0).astype(int))
+    """-> (Cloth, material na trojkat: 0 pianka, 1 czarna guma). Szwy, zamek i linie rysuje cloth.js z miejsca na kroju."""
+    c, _ = c.split(lambda p: stroj.lids(p) + BIND, 3e-4); dark = stroj.lids(c.mid) > -BIND
+    # granica gumy to jedna gladka linia: wyrownana wzdluz samej siebie, bo oczka siatki sa wieksze niz jej szerokosc
+    own = lambda f: {tuple(e) for e in np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1).tolist()}
+    line = np.array(sorted(own(c.f[dark]) & own(c.f[~dark]))); on = np.zeros(len(c.t)); on[line] = .5; c.t = relax(c.t, line, on, 14)
+    edge = stroj.lids(c.cut) + BIND; dent = .0016 * bump(edge, .0016)
+    c = c.push(c.n * (-.0010 * np.clip(edge / .002, 0, 1) - dent)[:, None])        # guma sciska pianke, wiec lezy odrobine nizej
+    c.dark = 1 - .35 * np.clip(dent / .0016, 0, 1)
+    return c, dark.astype(int)
 
 
 def bib(c):

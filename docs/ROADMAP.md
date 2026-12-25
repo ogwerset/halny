@@ -35,6 +35,8 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 16. Konkurs i puchar od nowa, z potwierdzeniem (zrobione).
 17. Czarne klatki, kamera z tyłu na osi, kawałki drzew z boku (zrobione).
 18. Zniszczenia: leje w śniegu, pękające narty, przebijane bandy, przewracane drzewa, wiatr do 90 m/s i ekran z czterema przełącznikami (zrobione, czeka na ocenę Adama).
+19. Skoczek i strój od nowa: ciało jak ze skanu, strój po ciele, bez rysowanych szwów, węższy rozstaw nóg (zrobione, czeka na ocenę Adama).
+20. Narty do wyboru: 12 modeli od 6 zmyślonych producentów, 8 nowych sponsorów (zrobione).
 
 **Dopisane na później (Adam):**
 

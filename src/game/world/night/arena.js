@@ -17,7 +17,7 @@ import { siteOf } from '../../sites.js';
 
 const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
 /** Kolejnosc pol na bandzie: ten sam sponsor stoi kilka razy z rzedu, jak na prawdziwych. Cyfra to miejsce na liscie skoczni, null: nazwa skoczni. */
-const FIELDS = [0, 0, 1, 1, 'halny', 2, 2, null];
+const FIELDS = [0, 0, 1, 1, 'halny', 2, 4, null];
 
 /** Nadruk band w barwach sponsorow skoczni, a na malej skoczni miedzy nimi zwykle deski. */
 const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory obrazu, pod nim material na scianie trybun

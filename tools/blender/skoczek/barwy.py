@@ -1,19 +1,8 @@
-"""Podzial kombinezonu na dwa kolory. Siatka jest cieta dokladnie po linii, wiec granica jest rowna, a nie w zabki."""
+"""Szwy i ciecie siatki dokladnie po linii, wiec granica koloru jest rowna, a nie w zabki."""
 import numpy as np
 
-# tylny panel: wysokosc i linia szwu patrzac z boku; wszystko za nia jest w drugim kolorze
-BACK = np.array([(.0, -.024), (.3, -.02), (.42, -.012), (.505, -.004), (.62, .002), (.78, .012), (.92, .022), (1.0, .02), (1.08, -.02), (1.16, -.3), (1.7, -.3)])
-
-
-def border(v):
-    """Dodatnie na rekawach i tylnym panelu, ujemne na przodzie. Zero to szew."""
-    x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
-    back = np.interp(z, BACK[:, 0], BACK[:, 1]) - x
-    sleeve = (y - .167) * .894 + (z - 1.342) * .447 + 1.6 * np.clip(z - 1.335, 0, .2) * np.clip(y - .06, 0, .1)
-    sleeve = np.maximum(sleeve, np.minimum(y - .135, (z - 1.2) * .8))        # bok pod pacha jest z tego samego materialu co rekaw, szew chowa sie pod plastronem
-    k = .03
-    h = np.maximum(k - np.abs(back - sleeve), 0) / k
-    return np.maximum(back, sleeve) + h ** 3 * k / 6
+# szew boczny i wewnetrzny patrzac z boku: wysokosc i x. Dzieli noge i tulow na rowny przod i tyl, jak w przepisach FIS
+SEAM = np.array([(.0, -.012), (.2, -.010), (.35, -.012), (.505, .003), (.62, .014), (.78, .022), (.9, .012), (1.0, .0), (1.2, -.012), (1.7, -.014)])
 
 
 def split(v, f, g, snap=6e-4):

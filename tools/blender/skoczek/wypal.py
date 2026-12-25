@@ -1,6 +1,5 @@
-"""Drobne zagniecenia kombinezonu jako mapy: roznica miedzy gesta tkanina (tkanina.py) a siatka gry w tej samej pozie.
-Obie siatki znaja swoje miejsce na kroju, wiec nic nie trzeba rzutowac: kazdy piksel mapy ma punkt na kroju, a ten ma polozenie w kazdej pozie.
-Wola go faldy.py (same mapy od nowa: faldy.py --mapy)  -> public/assets/skoczek/faldy-{lot,dojazd,telemark}.webp (r, g: kierunek; b: ile swiatla dochodzi w glab faldy)"""
+"""Zgiecia kombinezonu jako mapy: roznica miedzy pianka z pianka.py a siatka gry w tej samej pozie. Kazdy piksel mapy ma swoj punkt na kroju, wiec nic nie trzeba rzutowac.
+Wola go faldy.py (same mapy od nowa: faldy.py --mapy)  -> public/assets/skoczek/faldy-{lot,dojazd,telemark}.webp (r, g: kierunek; b: ile swiatla dochodzi w glab zgiecia)"""
 import os
 import sys
 
@@ -13,6 +12,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 import barwy
 import common
+import pianka
 from krawiec import normals
 from twarz import tree
 
@@ -22,10 +22,10 @@ SHOULDER, ALONG = np.array([.198, 1.446]), np.array([.569, -.823])
 
 
 def chart(p):
-    """Ktory plat rozwiniecia: nogi, tulow i rece, kazde na przod i tyl. Na nogach granica idzie po szwie miedzy kolorami, wiec jej nie widac."""
+    """Ktory plat rozwiniecia: nogi, tulow i rece, kazde na przod i tyl. Granica idzie po szwie bocznym i wewnetrznym, wiec jej nie widac."""
     x, y, z = p.T; wide = np.abs(y); g = np.stack([wide, z], 1) - SHOULDER; down, out = g @ ALONG, g @ np.array([.823, .569])
     arm, leg = (out > -.062) & (down > .0) & (z > .85), z < .80
-    back = np.interp(z, barwy.BACK[:8, 0], barwy.BACK[:8, 1]) > x; back = np.where(z > 1.0, x < -.012, back)
+    back = np.interp(z, barwy.SEAM[:, 0], barwy.SEAM[:, 1]) > x
     kind = np.where(arm, 2, np.where(leg, 1, 0)); rear = np.where(arm, x < -.014 - .03 * np.clip(down / .54, 0, 1), back)
     return kind * 4 + rear * 2 + np.where(kind > 0, y < 0, False)
 
@@ -100,24 +100,30 @@ def hollow(v, f, n, rays=20, far=.05):
     return np.maximum(out / rays, .3)          # gdzie dwie warstwy weszly w siebie, promien trafia od razu: to nie jest czarna dziura
 
 
-def bake(a, tris, uv, low, dense_a, dense_f, dense, out):
-    """low, dense: { poza: wierzcholki }."""
+def bake(a, tris, uv, low, flat, out):
+    """low: siatka gry w kazdej pozie, flat: ta sama siatka bez walkow. { poza: wierzcholki }"""
     from PIL import Image
-    which, bary = raster(uv); ok = which >= 0; t, w = which[ok], bary[ok].astype(float); p = np.einsum('nk,nkc->nc', w, a[tris[t]])
-    hit, dw = place(p, dense_a, dense_f); dw = np.clip(dw, 0, 1); dw /= dw.sum(1, keepdims=True)
-    fill = distance_transform_edt(~ok, return_distances=False, return_indices=True)
-    for name in dense:
-        x, n = low[name], normals(low[name], tris); high = normals(dense[name], dense_f); shade = hollow(dense[name], dense_f, high)
-        c, m = x[tris], np.einsum('nk,nkc->nc', w, n[tris[t]]); m /= np.linalg.norm(m, axis=1, keepdims=True)
+    which, bary = raster(uv); ok = which >= 0; t, w = which[ok], bary[ok].astype(float); p = np.einsum('nk,nkc->nc', w, a[tris[t]]); unit = lambda q: q / np.linalg.norm(q, axis=1, keepdims=True).clip(1e-9)
+    fill = distance_transform_edt(~ok, return_distances=False, return_indices=True); du, dv = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; area = du[:, 0] * dv[:, 1] - du[:, 1] * dv[:, 0]; area = np.where(np.abs(area) < 1e-12, 1e-12, area)[:, None]
+
+    def ways(x):
+        """O ile metrow przesuwa sie punkt siatki x na jednostke u i v, na trojkat."""
+        e, g = x[tris[:, 1]] - x[tris[:, 0]], x[tris[:, 2]] - x[tris[:, 0]]; return (e * dv[:, 1:2] - g * du[:, 1:2]) / area, (g * du[:, :1] - e * dv[:, :1]) / area
+    cu, cv = (k[t] for k in ways(a)); lu, lv = (np.linalg.norm(k, axis=1, keepdims=True).clip(1e-6) for k in (cu, cv)); EPS = .0009
+    for name in MAPS:
+        # nachylenie walkow liczone na kroju, metr na metr, w dwoch kierunkach mapy
+        rise = [(pianka.height(p + k / l * EPS, name) - pianka.height(p - k / l * EPS, name)) / (2 * EPS) for k, l in ((cu, lu), (cv, lv))]
+        x = flat[name]; n = unit(np.einsum('nk,nkc->nc', w, normals(x, tris)[tris[t]])); pu, pv = (unit(k[t]) for k in ways(x)); c = (pu * pv).sum(1); d = (1 - c * c).clip(.05)
+        want = unit(n - pu * ((rise[0] - c * rise[1]) / d)[:, None] - pv * ((rise[1] - c * rise[0]) / d)[:, None])
         # ta sama podstawa, ktora gra liczy z pochodnych: kierunki, w ktorych na powierzchni rosnie u i v
-        e, g = c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]; face = np.cross(e, g); d = (face ** 2).sum(1, keepdims=True).clip(1e-18); du, dv = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
-        up = lambda k: (du[:, k:k + 1] * np.cross(g, face) + dv[:, k:k + 1] * np.cross(face, e)) / d
-        T, B = up(0)[t], up(1)[t]; T, B = (q - m * (q * m).sum(1, keepdims=True) for q in (T, B)); size = np.sqrt(np.maximum((T ** 2).sum(1), (B ** 2).sum(1)))[:, None].clip(1e-9); T, B = T / size, B / size
-        want = np.einsum('nk,nkc->nc', dw, high[dense_f[hit]]); want /= np.linalg.norm(want, axis=1, keepdims=True)
-        flat = np.linalg.solve(np.stack([T, B, m], 2) + np.eye(3) * 1e-9, want[..., None])[..., 0]; flat /= np.linalg.norm(flat, axis=1, keepdims=True).clip(1e-9)
-        # tam, gdzie tkanina zawinela sie pod siebie, kierunek nie ma sensu: lepiej plasko
-        flat[:, :2] *= np.clip((flat[:, 2:] - .1) / .4, 0, 1); flat[:, :2] /= np.maximum(1, np.linalg.norm(flat[:, :2], axis=1, keepdims=True) / .85)
-        image = np.zeros((SIZE, SIZE, 3)); image[ok] = np.concatenate([flat[:, :2] * .5 + .5, np.einsum('nk,nk->n', dw, shade[dense_f[hit]])[:, None]], 1); image = image[fill[0], fill[1]]
-        image = np.stack([gaussian_filter(image[..., i], .6) for i in range(3)], -1)
-        Image.fromarray((np.clip(image, 0, 1) * 255 + .5).astype(np.uint8)[::-1]).save(os.path.join(out, f'faldy-{name}.webp'), quality=88, method=6)
-        print(name, 'nachylenie', np.round(np.percentile(np.linalg.norm(flat[:, :2], axis=1), [50, 90, 99]), 3), 'cien', np.round(np.percentile(shade, [5, 50]), 2), os.path.getsize(os.path.join(out, f'faldy-{name}.webp')) // 1000, 'kB', flush=True)
+        x = low[name]; m = unit(np.einsum('nk,nkc->nc', w, normals(x, tris)[tris[t]])); e, g = x[tris[:, 1]] - x[tris[:, 0]], x[tris[:, 2]] - x[tris[:, 0]]; face = np.cross(e, g); d = (face ** 2).sum(1, keepdims=True).clip(1e-18)
+        up = lambda k: ((du[:, k:k + 1] * np.cross(g, face) + dv[:, k:k + 1] * np.cross(face, e)) / d)[t]
+        T, B = (q - m * (q * m).sum(1, keepdims=True) for q in (up(0), up(1))); size = np.sqrt(np.maximum((T ** 2).sum(1), (B ** 2).sum(1)))[:, None].clip(1e-9); T, B = T / size, B / size
+        tilt = np.linalg.solve(np.stack([T, B, m], 2) + np.eye(3) * 1e-9, want[..., None])[..., 0]; tilt = unit(tilt)
+        most = np.minimum(.9, np.hypot(*rise)[:, None] * 1.1 + .14); tilt[:, :2] /= np.maximum(1, np.linalg.norm(tilt[:, :2], axis=1, keepdims=True) / most)        # gdzie material wchodzi sam w siebie (pacha, krok), kierunek nie ma sensu
+        shade = hollow(x, tris, normals(x, tris)); deep = pianka.height(p, name); shade = np.einsum('nk,nk->n', w, shade[tris[t]]) * (1 - .6 * np.clip((-deep - .002) / .005, 0, 1))
+        # pod kolanem w pelnym przysiadzie material znika w zgieciu, a w stojacej pozie zostawalaby po nim ciemna plama
+        pit = .8 * np.exp(-((p[:, 2] - .5) / .06) ** 2) * np.clip((.02 - p[:, 0]) / .03, 0, 1); tilt[:, :2] *= (1 - pit)[:, None]; shade = shade + (1 - shade) * pit
+        image = np.zeros((SIZE, SIZE, 3)); image[ok] = np.concatenate([tilt[:, :2] * .5 + .5, shade[:, None]], 1); image = image[fill[0], fill[1]]; image = np.stack([gaussian_filter(image[..., i], .4) for i in range(3)], -1)
+        Image.fromarray((np.clip(image, 0, 1) * 255 + .5).astype(np.uint8)[::-1]).save(os.path.join(out, f'faldy-{name}.webp'), quality=90, method=6)
+        print(name, 'nachylenie', np.round(np.percentile(np.linalg.norm(tilt[:, :2], axis=1), [50, 90, 99]), 3), 'cien', np.round(np.percentile(shade, [5, 50]), 2), os.path.getsize(os.path.join(out, f'faldy-{name}.webp')) // 1000, 'kB', flush=True)

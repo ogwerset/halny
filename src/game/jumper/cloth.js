@@ -1,4 +1,4 @@
-// Wyglad materialow skoczka z bliska: splot, zalamania w mocno zgietych stawach, szwy ze stebnowaniem, meszek pod swiatlo, skora.
+// Wyglad materialow skoczka z bliska: pianka kombinezonu z walkami w zgieciach, plastron, skora, rekawice.
 // Wszystko liczy sie z polozenia na kroju (przed ugieciem), wiec wzor trzyma sie ciala i nie potrzebuje dodatkowych tekstur.
 import * as THREE from 'three';
 
@@ -39,7 +39,7 @@ const TOOLS = /* glsl */`
     vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b), r = abs(d) * n - g; return dot(r, r) > 1e-20 ? normalize(r) : n;
   }
 `;
-// Zagniecenia z symulacji tkaniny (tools/blender/skoczek/tkanina.py): duze sa w ksztalcie siatki, drobne w trzech mapach - lot, dojazd i telemark. Mieszaja sie jak klucze ksztaltu w faldy.py split_up
+// Zgiecia pianki (tools/blender/skoczek/pianka.py): grube walki sa w ksztalcie siatki, a dokladne w trzech mapach - lot, dojazd i telemark. Mieszaja sie jak klucze ksztaltu w faldy.py split_up
 const SHEET = 'varying vec2 vSheet;\n', CRUMPLE = /* glsl */`
   uniform vec4 uSpread; // reka odwiedziona L i P, stopa pod kolanem jak w staniu L i P
   uniform sampler2D tFlight, tCrouch, tSpread;
@@ -47,7 +47,7 @@ const SHEET = 'varying vec2 vSheet;\n', CRUMPLE = /* glsl */`
   vec3 crumple(vec3 p){
     float side = p.z < 0. ? 0. : 1., wide = abs(p.z), arm = smoothstep(.1, .2, wide + (p.y - 1.443) * .36) * smoothstep(.9, 1.02, p.y) * smoothstep(.1, .3, wide), high = smoothstep(.68, .8, p.y);
     float crouch = (1. - arm) * mix(mix(uBend.x, uBend.y, side), mix(uBend.z, uBend.w, side) * smoothstep(1.26, 1.12, p.y), high), open = mix(uSpread.x, uSpread.y, side) * mix(smoothstep(1.14, 1.28, p.y), 1., arm);
-    vec3 up = texture2D(tSpread, vSheet).xyz, m = mix(texture2D(tFlight, vSheet).xyz, up, (1. - arm) * smoothstep(1.1, .95, p.y) * mix(uSpread.z, uSpread.w, side)); m = mix(mix(m, texture2D(tCrouch, vSheet).xyz, min(crouch, 1.)), up, min(open, 1.)); m.xy = (m.xy * 2. - 1.004) * 1.45; return vec3(m.xy * min(1., .92 / max(length(m.xy), .001)), m.z); // szew i podwojna warstwa pianki lamia sie ostrzej niz tkanina z symulacji
+    vec3 up = texture2D(tSpread, vSheet).xyz, m = mix(texture2D(tFlight, vSheet).xyz, up, (1. - arm) * smoothstep(1.1, .95, p.y) * mix(uSpread.z, uSpread.w, side)); m = mix(mix(m, texture2D(tCrouch, vSheet).xyz, min(crouch, 1.)), up, min(open, 1.)); return vec3(m.xy * 2. - 1.004, m.z);
   }
   vec3 pleated(vec3 n, vec2 m){
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 sx = dFdx(vSheet), sy = dFdy(vSheet); vec3 a = cross(py, n), b = cross(n, px), t = a * sx.x + b * sy.x, u = a * sx.y + b * sy.y;
@@ -58,47 +58,28 @@ const FOLDS = /* glsl */`
   /** Miejsce na rece: x od barku (0) przez lokiec (.288) do nadgarstka (.543), y na zewnatrz (+) albo od strony ciala, z do przodu od osi. */
   vec3 onArm(vec3 p){ vec2 g = vec2(abs(p.z) - .198, p.y - 1.446); float s = dot(g, vec2(.569, -.823)); return vec3(s, dot(g, vec2(.823, .569)), p.x + .014 - .03 * smoothstep(.288, .543, s)); }
   float weave(vec3 p){ vec3 w = p * 3600.; return (sin(w.y + w.x * .5) * sin(w.x + w.z)) * seen(.0013); }
-  /** Szwy na rekawach i srodku plecow. x: rowek szwu (m, ujemny), y: gdzie nitka. */
-  vec2 sewn(vec3 p){
-    vec3 a = onArm(p); float on = smoothstep(.215, .24, abs(p.z)) * smoothstep(.93, .96, p.y), out_ = step(0., a.y), rear = step(p.x, .0) * smoothstep(.1, .08, abs(p.z)) * smoothstep(.79, .8, p.y) * step(p.y, 1.5);
-    float top = abs(a.z + .014), low = abs(a.z - .004), mid = abs(p.z);
-    float groove = bell(top, .0016) * on * out_ + bell(low, .0016) * on * (1. - out_) + bell(mid, .0016) * rear, thread = max(smoothstep(.0008, .0004, abs(top - .0046)) * on * out_, smoothstep(.0007, .0003, abs(mid - .004)) * rear);
-    return vec2(-groove, thread * smoothstep(.12, .3, abs(fract((on > .5 ? a.x : p.y) * 280.) - .5)) * seen(.0022));
-  }
 `;
 // satyna: przy krawedzi tylko troche jasniej, a polysk robia swiatla
-const SATIN = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * diffuseColor.rgb * .35; }\n`;
-// wlokno odbija slabiej niz tworzywo: bez tego granat swieci sie bardziej, niz ma koloru, i wyglada jak winyl
-const FIBRE = 'material.specularColorBlended *= .62; material.specularF90 = .45;\n';
+const SATIN = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * diffuseColor.rgb * .3; }\n`;
 const FUZZ = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * 1.1 + .05); }\n`;
 
-// Stroj jest w jednej barwie (uSuit), jak na zdjeciach z zawodow; druga (uTrim) maja tylko wstawki: przedramiona i tyl lydek, ktory zweza sie ku udu. Pol na pol wygladal jak dres.
-const INSERTS = /* glsl */`
-  uniform vec3 uSuit, uTrim;
-  /** m od brzegu wstawki, dodatnie w srodku. */
-  float insert(vec3 p){
-    vec3 a = onArm(p); float leg = p.z < 0. ? -p.z : p.z, mid = .121 - .021 * smoothstep(.15, .42, p.y) - .016 * smoothstep(.45, .65, p.y), turn_ = abs(atan(leg - mid, -(p.x + .02))) * .6366;
-    return leg > .215 && p.y > .78 ? a.x - .285 - .12 * a.z : p.y < .8 ? (.68 - .3 * pow(turn_, 1.3) - p.y) * .8 : -1.;
-  }
-`;
+// Stroj jest w jednej barwie i z wierzchu bez kresek: szyje sie go od srodka, wiec ani szwow, ani zamka pod plastronem nie widac.
 const SUIT = {
-  head: `${TOOLS}${CRUMPLE}${FOLDS}${INSERTS}`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
+  head: `${TOOLS}${CRUMPLE}${FOLDS} uniform vec3 uSuit;`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
   color: /* glsl */`
-    vec3 rest = vRest, pressed = crumple(rest); vec2 sew = sewn(rest); float seam = (vColor.a - .5) * .05; // m od szwu, z koloru wierzcholkow
-    float other = PANEL, soft = max(.0004, fwidth(rest.y) + fwidth(rest.x)); // PANEL: przedni panel nie ma wstawek
-    { vec3 c = diffuseColor.rgb * mix(uSuit, uTrim, smoothstep(-soft, soft, other)); c *= 1. - .35 * bell(other, .0016) * seen(.003); float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .94);
-      c *= .96 + .06 * noise3(rest * 14.) + .05 * weave(rest);
-      c *= mix(1., pressed.z, .7); c *= 1. - .3 * smoothstep(.0021, .0, abs(seam)) + .28 * sew.x;
-      // stebnowanie: dwa rzedy nitek po bokach szwu
-      float row = smoothstep(.0009, .0004, abs(abs(seam) - .0042)), stitch = smoothstep(.15, .35, abs(fract(rest.y * 260.) - .5)); c = mix(c, c * .45 + .16, max(row * stitch * seen(.0022), sew.y) * .8);
+    vec3 rest = vRest, pressed = crumple(rest); float mid = abs(rest.z);
+    { vec3 c = diffuseColor.rgb * uSuit; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .95);
+      c *= .975 + .035 * noise3(rest * 9.) + .035 * weave(rest);
+      c *= 1. - .16 * smoothstep(.3, .16, length(vec2(fract(rest.y * 250. + .5 * step(.5, fract((rest.x + rest.z) * 125.))) - .5, fract((rest.x + rest.z) * 250.) - .5))) * seen(.0032); // naklucia, przez ktore pianka przepuszcza powietrze
+      c *= mix(1., pressed.z, .85);
       // w siadzie krok chowa sie miedzy udami i pod brzegiem plastronu: wypalony cien jest z pozy wyprostowanej, wiec ten trzeba dolozyc
-      { float mid = abs(rest.z), sit = smoothstep(.16, .25, max(uBend.z, uBend.w)); c *= 1. - .66 * sit * smoothstep(-.02, .03, rest.x) * smoothstep(.115, .035, mid + .35 * max(0., rest.y - .93)) * smoothstep(.76, .84, rest.y) * smoothstep(1.06, .98, rest.y); }
+      { float sit = smoothstep(.16, .25, max(uBend.z, uBend.w)); c *= 1. - .66 * sit * smoothstep(-.02, .03, rest.x) * smoothstep(.115, .035, mid + .35 * max(0., rest.y - .93)) * smoothstep(.76, .84, rest.y) * smoothstep(1.06, .98, rest.y); }
       // wdmuchany snieg na dole nogawek
       c = mix(c, vec3(.75), smoothstep(.2, .06, rest.y) * smoothstep(.5, .85, noise3(rest * 420.) * .45 + noise3(rest * 60.) * .55) * .3);
       diffuseColor.rgb = c; }
   `,
-  normal: 'normal = pleated(normal, pressed.xy); normal = dent(normal, flap(rest) - .0011 * bell(seam, .0022) + sew.x * .0011 + weave(rest) * .000035);\n', glow: SATIN,
-  rough: 'roughnessFactor = .66 + .1 * noise3(rest * 23.);\n', gloss: FIBRE,
+  normal: 'normal = pleated(normal, pressed.xy); normal = dent(normal, flap(rest) + weave(rest) * .00003);\n', glow: SATIN,
+  rough: 'roughnessFactor = .5 + .07 * noise3(rest * 31.);\n', gloss: 'material.specularColorBlended *= 1.2; material.specularF90 = .7;\n',
 };
 // plastron: cienka siatka, ktora marszczy sie skosnie od pach, zbiera nad pasem i sklada miedzy lopatkami, gdy rece ida do tylu
 const BIB = {
@@ -223,27 +204,26 @@ const POWDER = /* glsl */`
     vec2 d = vec2(vRest.z - .034, vRest.y - 1.722); float far = length(d), turn_ = atan(d.y, d.x) + .13 * noise3(vec3(far * 34., 3., 1.)), part = turn_ * 1.7507 + .3 * sin(turn_ * 3.), spoke = abs(fract(part) - .5) * far * 1.4, leg = far * cos((fract(part + .5) - .5) / 1.7507) * 38. + .35 * noise3(vec3(floor(part + .5) * 3.7, 1., 5.)), ring = abs(fract(leg) - .5) / 38. + .01 * step(.52, noise3(vec3(floor(part + .5) * 5.3, floor(leg) * 7.1, 2.))), reach = .035 + .16 * uHarm.y;
     float line_ = max(smoothstep(.0011, .0004, spoke), smoothstep(.0009, .0003, ring) * smoothstep(.05, .01, far)) * smoothstep(reach, reach * .6, far) + smoothstep(.007, .003, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .88), min(1., line_) * .85); }
 `;
-const AFTER = { suit: TORN + POWDER, trim: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };
-const panel = (inside) => ({ ...SUIT, color: SUIT.color.replace('PANEL,', `${inside},`) });
-const WEAR = { suit: panel('-1.'), trim: panel('insert(rest)'), bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
+const AFTER = { suit: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };
+const WEAR = { suit: SUIT, bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
 // powloki szyb: [na wprost, na krawedzi] - pomaranczowa, niebieska, zielona, czerwona, srebrna
 const LENSES = [[[0.66, 0.27, 0.06], [0.42, 0.08, 0.2]], [[0.06, 0.2, 0.5], [0.2, 0.08, 0.42]], [[0.2, 0.42, 0.08], [0.5, 0.36, 0.05]], [[0.6, 0.09, 0.05], [0.5, 0.26, 0.05]], [[0.34, 0.37, 0.42], [0.14, 0.17, 0.26]]];
-const LOOSE = new Set(['suit', 'trim', 'bib']); // co trzepocze
+const LOOSE = new Set(['suit', 'bib']); // co trzepocze
 
 const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true; // bez map kombinezon jest po prostu gladszy
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uTrim: { value: new THREE.Color('#fff') }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
   return {
     /** Zarost, odcien skory i szyba gogli: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
       const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); }, [near, edge] = LENSES[n < 0 ? 0 : Math.floor(part(3.7) * LENSES.length)];
       uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2)); uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge);
     },
-    /** Barwy stroju: calosc i wstawki. */
-    dye(suit, trim) { if (suit) uniforms.uSuit.value.set(suit); if (trim) uniforms.uTrim.value.set(trim); },
+    /** Barwa stroju. */
+    dye(suit) { if (suit) uniforms.uSuit.value.set(suit); },
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm;\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
     /** f: migawka skoku. Im mocniejsze pierwsze uderzenie, tym wiecej sniegu na stroju; rozdarcia i pekniecia dopiero po takim, ktore lamie narty. */
     harm({ fall, landedT }) { const hit = fall?.slam ?? 0, torn = fall?.torn ?? 0, k = Math.min(1, landedT * 2.2); uniforms.uHarm.value.set(hit ? k * Math.min(0.62, 0.24 + Math.max(0, hit - 3) * 0.028) : 0, torn > 10 ? Math.min(1, 0.35 + (torn - 10) / 10) : 0); },

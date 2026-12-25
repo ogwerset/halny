@@ -1,8 +1,8 @@
-"""Faldy kombinezonu z symulacji tkaniny, zamiast rysowanych. Kombinezon lezy na ciele z czlowiek.py, cialo przechodzi do pozy z gry
+"""Ulozenie kombinezonu w pozach z gry. Kombinezon lezy na ciele z czlowiek.py, cialo przechodzi do pozy
 (pozy.json z tools/pozy.mjs), a wynik wraca do pozy z pliku jako poprawki do zwyklego uginania koscmi.
-Kolejno: kroj w dwoch gestosciach (5 mm do symulacji, 11 mm do gry), gladkie ulozenie w kazdej pozie (settle), silnik tkanin (tkanina.py), a potem
-duze faldy ida w ksztalt siatki gry, a drobne w mapy (wypal.py).
-python tools/blender/skoczek/faldy.py [--kroj]  -> stroj.npz i public/assets/skoczek/faldy-*.webp. Trwa ok. 7 minut, wiec wynik lezy w repo."""
+Kolejno: kroj w dwoch gestosciach (6 mm do ukladania, 11 mm do gry), gladkie ulozenie w kazdej pozie (settle), walki pianki w zgieciach (pianka.py):
+duze w ksztalcie siatki gry, a dokladne w mapach (wypal.py).
+python tools/blender/skoczek/faldy.py [--kroj | --mapy | --siatka]  -> stroj.npz i public/assets/skoczek/faldy-*.webp. Trwa kilka minut, wiec wynik lezy w repo."""
 import json
 import os
 import subprocess
@@ -21,6 +21,7 @@ import stroj
 import sprzet
 import szkielet
 import cialo
+import pianka
 from cialo import warp
 from krawiec import normals
 from sdf import V
@@ -145,12 +146,12 @@ def threads(f, n):
     return e, cross, pairs(2), pairs(4)
 
 
-SLACK = .01         # zapas materialu ponad kroj: stroj jest szyty na miare, luzu jest tyle, co na oddech
+SLACK = .0           # zapas materialu ponad kroj: stroj jest szyty na miare, a pianka i tak sie rozciaga
 STIFF = {'krawedz': 1.0, 'przekatna': .6, 'dwie': .9, 'cztery': .8}
 
 
-# m na krok ukladania: w locie powietrze wchodzi przez pianke od przodu i wypycha material z tylu, od posladkow do lydek
-PUFF, AWAY = {'lot': .00012}, .042         # AWAY: m, dalej od ciala material juz nie odejdzie; za kolanem idzie prosto, wiec tam moze dalej
+# m na krok ukladania: w locie powietrze wchodzi przez pianke od przodu i lekko wypycha material z tylu, od posladkow do lydek
+PUFF, AWAY = {'lot': .00002}, .016         # AWAY: m, dalej od ciala material juz nie odejdzie; za kolanem idzie prosto, wiec tam moze dalej
 
 
 def puff(a):
@@ -162,7 +163,7 @@ def puff(a):
 
 def settle(name, rounds=400):
     """Kombinezon zaczyna ugiety samymi koscmi, ale pamieta wymiary z kroju: za krotkie miejsca sie rozciagaja, a nadmiar w zgieciach sklada sie w faldy.
-    Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> gladkie ulozenie, od ktorego zaczyna silnik tkanin"""
+    Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> gladkie ulozenie, na ktorym pianka.py kladzie walki"""
     d = np.load(TEMP); f, a, b = d['f'], d['a'], d['b']; n = len(a); v, made = warp(d['v']), warp(a)        # a: miejsce na kroju, made: uszyty stroj na gotowej postaci
     ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; near = cKDTree(made).query(v)[1]; wb = {k: x[near] for k, x in ws.items()}
     pose = bones(name); goal = bend(made, ws, pose); body = .5 * bend_full(v, wb, pose) + .5 * bend(v, wb, pose); out = normals(body, f)
@@ -173,7 +174,7 @@ def settle(name, rounds=400):
     body, out, v0, n0 = np.concatenate([body[low], bp]), np.concatenate([out[low], normals(bp, bf)]), np.concatenate([v0[low], bv]), np.concatenate([n0[low], normals(bv, bf)])
     # w kroju kazde miejsce ma swoj odstep od ciala; w ruchu moze sie zmniejszyc najwyzej do grubosci pianki
     home = cKDTree(v0); reach, under = home.query(made, k=72)          # kazde miejsce zderza sie tylko z ta czescia ciala, na ktorej lezy w kroju
-    d0, i0 = reach[:, 0], under[:, 0]; room = np.clip(((made - v0[i0]) * n0[i0]).sum(1) * .6, .003, .03)
+    d0, i0 = reach[:, 0], under[:, 0]; room = np.clip(((made - v0[i0]) * n0[i0]).sum(1) * .6, .002, .03)
     links = [(p, np.linalg.norm(made[p[:, 0]] - made[p[:, 1]], axis=1) * (1 + SLACK), k) for p, k in zip(threads(b, n), STIFF.values())]
     i, j = np.concatenate([p for p, _, _ in links]).T; long = np.concatenate([x for _, x, _ in links]); k = np.concatenate([np.full(len(p), s) for p, _, s in links])
     total = np.bincount(i, k, n) + np.bincount(j, k, n)
@@ -203,7 +204,7 @@ KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15, 'gora': .0}        # ile zosta
 
 
 def foam(name, x, a, links, rim, body, out, under, room):
-    """Tylko sylwetka: znikaja fale krotsze niz okolo 15 cm, a obwod nogawki i rekawa zostaje. Zagniecenia doklada silnik tkanin."""
+    """Tylko sylwetka: znikaja fale krotsze niz okolo 6 cm, a uda, lydki, posladki i talia zostaja. Zgiecia doklada pianka.py."""
     py, pz = np.abs(a[:, 1]), a[:, 2]; n = len(x)
     # dol nogawki wygladza sie razem z reszta, ale jego brzeg tylko wzdluz samego siebie, wiec tasma nie zabkuje i nie ucieka w gore
     edge = np.zeros(n, bool); edge[rim] = True; edge &= pz < .3; along = rim[edge[rim].all(1)]
@@ -213,7 +214,7 @@ def foam(name, x, a, links, rim, body, out, under, room):
     fold = leg * np.maximum(np.exp(-((pz - .51) / .05) ** 2) * step(-a[:, 0], -.01, .03), np.exp(-((pz - .87) / .05) ** 2) * step(a[:, 0], .0, .04))
     free = np.where(pz < .3, 1, np.clip(-stroj.lids(a) / .02, 0, 1)); y = x.copy()
     side = np.where(a[:, 1:2] > 0, 1.0, -1.0) * np.array([0, 1, 0]) + np.array([1, 0, 1]); free = (free * (1 - .75 * np.exp(-(np.linalg.norm(a * side - cialo.ELBOW, axis=1) / .075) ** 2)))[:, None]        # lokiec zostaje kanciasty
-    for r in range(900):
+    for r in range(150):
         near = np.stack([np.bincount(dst, y[src, i], n) for i in range(3)], 1) / count
         y = y + (near - y) * free * (.5 if r % 2 == 0 else -.514)
     y += (x - y) * (KEEP[name] * fold)[:, None]
@@ -275,6 +276,34 @@ def calm(x, links, rounds):
     return x
 
 
+def span(x, tris, links, where, rounds):
+    """Napieta pianka: wygladza material w pozie, ale nigdy do srodka, wiec przeskakuje rowki i zostaje jedna gladka krzywizna."""
+    y = x.copy(); up = normals(x, tris)
+    for r in range(rounds):
+        y = czlowiek.relax(y, links, where * .5, 6)
+        if r % 5 == 4: up = normals(y, tris)
+        y = y + up * np.maximum(((x - y) * up).sum(1), 0)[:, None] * (.6 * where * (r < rounds - 8))[:, None]
+    return y
+
+
+def seat(a):
+    """Posladki, bok biodra i tyl uda pod nimi: w przysiadzie na zdjeciach to jedna wielka krzywizna od krzyza po udo."""
+    x, wide, z = a[:, 0], np.abs(a[:, 1]), a[:, 2]
+    return step(-x, -.045, .0) * step(z, .66, .76) * (1 - step(z, 1.06, 1.18)) * (1 - (1 - step(wide, .012, .035)) * (1 - step(z, .8, .84)))
+
+
+def groin(a):
+    """Pachwina i podbrzusze: w przysiadzie sa miedzy udami a brzuchem. Tam material idzie najkrotsza droga, inaczej wychodzi miedzy nogami przez siedzenie."""
+    x, z = a[:, 0], a[:, 2]
+    return step(x, -.03, .03) * step(z, .73, .80) * (1 - step(z, .98, 1.07))
+
+
+def pit(a):
+    """Bark i pacha: tu poprawka z lotu zostaje cala, bo reka wzdluz ciala sciska material tak samo w locie, na rozbiegu i w staniu."""
+    wide, z = np.abs(a[:, 1]), a[:, 2]
+    return step(wide, .085, .13) * (1 - step(wide, .27, .32)) * step(z, 1.16, 1.24) * (1 - step(z, 1.5, 1.56))
+
+
 TEMP, MESH = (os.path.join(os.environ.get('TMPDIR', '/tmp'), f'halny-{n}.npz') for n in ('stroj', 'siatka'))
 OUT = os.path.join(HERE, 'stroj.npz')
 MAPS = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'skoczek')
@@ -293,17 +322,29 @@ if __name__ == '__main__':
         v, f, wb, a, b, ws = cut_out(int(sys.argv[2]))
         np.savez(sys.argv[3], v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()}); sys.exit()
     import wypal
-    if '--mapy' not in sys.argv:
+    if not {'--mapy', '--siatka'} & set(sys.argv):
         if '--kroj' in sys.argv or not (os.path.exists(TEMP) and os.path.exists(MESH)): together([[__file__, '--gestosc', str(FINE), TEMP], [__file__, '--gestosc', str(GAME), MESH]])
-        together([[__file__, '--poza', n] for n in POSES]); together([[os.path.join(HERE, 'tkanina.py'), n] for n in POSES])
+        together([[__file__, '--poza', n] for n in POSES])
     big, d = np.load(TEMP), np.load(MESH); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; links = threads(b, len(a))[0]
-    fine, faces = threads(big['b'], len(big['a']))[0], stroj.tri(big['b']); hit, w = wypal.place(a, big['a'], faces); w = np.clip(w, 0, 1); w /= w.sum(1, keepdims=True)
-    dense = {n: tidy(n, np.load(f'{TEMP}.{n}.npy').astype(float), big['a'], fine) for n in POSES}
+    faces = stroj.tri(big['b']); hit, w = wypal.place(a, big['a'], faces); w = np.clip(w, 0, 1); w /= w.sum(1, keepdims=True)
+    dense = {n: np.load(f'{TEMP}.{n}.gladko.npy').astype(float) for n in POSES}
     laid = {n: calm(np.einsum('nk,nkc->nc', w, dense[n][faces[hit]]), links, 8) for n in POSES}
+    flat, tris = laid, stroj.tri(b)
+    # ukladanie przesuwa material o milimetry takze wzdluz powierzchni i szwy falowaly: ta czesc przesuniecia ma byc lagodna, ksztalt zostaje
+    for n in POSES:
+        goal = bend(warp(a), ws, bones(n)); up = normals(flat[n], tris); d = flat[n] - goal; out = up * (d * up).sum(1, keepdims=True); flat[n] = goal + out + czlowiek.relax(d - out, links, np.full(len(a), .5), 70)
+    flat['dojazd'] = span(czlowiek.relax(flat['dojazd'], links, groin(a) * .5, 500), tris, links, seat(a), 60)
+    for n in POSES: flat[n] = span(flat[n], tris, links, pit(a) * .9, 20)
+    # do siatki idzie to, co miesci sie w jej oczkach; reszte dorysowuja mapy
+    laid = {n: flat[n] + normals(flat[n], tris) * czlowiek.relax(pianka.height(a, n)[:, None], links, np.full(len(a), .5), 2) for n in POSES}
     done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, np.full(len(a), .5), 2) for n in POSES}
+    # wyprostowane cialo prawie nie zgina materialu, wiec poprawka z lotu ma byc plynna: bez tego na brzuchu, plecach i przy pasze zostawaly walki po wyrownaniu skretu kosci
+    ease = .5 * (1 - np.exp(-((a[:, 2] - .8) / .09) ** 2) * np.exp(-(a[:, 1] / .1) ** 2)) * np.clip(stroj.hem(a) / .06, 0, 1) * (1 - .95 * pit(a)); done['lot'] = czlowiek.relax(done['lot'], links, ease, 300)
     parts = split_up(a, *[done[n] for n in POSES]); uv, part = wypal.unwrap(a, b)
     np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), uv=uv.round(5), plat=part.astype(np.int8), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
     low = {n: bend(warp(a) + done[n], ws, bones(n)) for n in POSES}
+    flat['lot'] = low['lot']          # w locie i w staniu mapa ma dokladac tylko walki pianki, a nie to, co wygladzilo ease
     for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(low[n] - laid[n], axis=1).mean()) * 1000, 2))
     print(os.path.getsize(OUT) // 1000, 'kB'); tris, corner, _ = wypal.corners(b, uv)
-    wypal.bake(a, tris, corner, low, big['a'], faces, {n: dense[n] for n in wypal.MAPS}, os.path.abspath(MAPS))
+    if '--siatka' in sys.argv: sys.exit()          # sama siatka, bez map
+    wypal.bake(a, tris, corner, low, flat, os.path.abspath(MAPS))

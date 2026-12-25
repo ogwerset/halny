@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { drawFlag } from '../flagi.js';
 import { MARKI } from '../marki.js';
+import { NARTY, drawSki, nartyOf, nartyRywala } from '../narty.js';
 import { brand, logo, text, whenLoaded } from '../pismo.js';
 import { shellOf } from '../kolory.js';
 import { createCloth } from './cloth.js';
 
 const RED = '#c8102e', WHITE = '#f3f5f7', INK = '#14263f';
 /** Sponsor tytularny zawodow: jest na kazdym plastronie. */
-const TITLE = 'termavik', PRIVATE = ['helvard', 'nordrak', 'kvikla', 'bankvara', 'dachovar', 'enelvo'];
+const TITLE = 'termavik', PRIVATE = ['helvard', 'nordrak', 'kvikla', 'bankvara', 'dachovar', 'enelvo', 'telvika', 'paczkora', 'kafetora', 'oknovar', 'wodalia', 'granvolt', 'lumirra', 'serowina'];
 /** Trzej sponsorzy zawodnika: rekaw i czolo kasku, bok, udo. id: r0..r22 albo gracz. */
 export const sponsorsOf = (id = 'player') => { const at = id === 'player' ? 0 : 1 + Number(id.slice(1)); return [0, 1, 3].map((step) => PRIVATE[(at + step * (1 + (at % 2) * 4)) % PRIVATE.length]); };
 function canvas(w, h, draw) {
@@ -42,31 +43,16 @@ export const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false,
   }
   const field = (i, back, draw) => { g.save(); g.beginPath(); g.rect(i * q, h, q, H - h); g.clip(); g.translate(i * q + q / 2, (h + H) / 2); g.fillStyle = back; g.fillRect(-q / 2, -q / 2, q, q); draw(); g.restore(); };
   // 0: rekaw, napis wzdluz reki; 1 i 2: sponsorzy zawodnika; 3: flaga i skrot kraju
-  const [sleeve, first, second] = sponsors, on = (i, id, turned, most, tall) => field(i, MARKI[id].back, () => { if (turned) g.rotate(-Math.PI / 2); brand(g, id, 0, 0, most, tall, { squeeze: turned ? 2.1 : 1.9 }); });
-  on(0, sleeve, true, 218, 130); on(1, first, true, 214, 130); on(2, second, false, 226, 130);
+  const [sleeve, first, second] = sponsors, on = (i, id, turned, most, tall) => field(i, MARKI[id].back, () => { if (turned) g.rotate(-Math.PI / 2); brand(g, id, 0, 0, most, tall, { squeeze: turned || 2 }); }); // squeeze: ile razy naszywka jest dluzsza niz szersza (skoczek.py)
+  on(0, sleeve, 2.67, 222, 128); on(1, first, 2.5, 218, 128); on(2, second, 0, 226, 128);
   field(3, WHITE, () => { drawFlag(g, country, -q / 2 + 10, -96, q - 20, 136); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.strokeRect(-q / 2 + 10, -96, q - 20, 136); g.save(); g.translate(0, 74); g.scale(1.25, 1); text(g, country, 0, 0, 62, INK, { track: 4 }); g.restore(); });
 });
 
-/** Slizg: barwa producenta nart, wielki napis z przodu i maly z tylu, jak na zdjeciach z lotu. u = 0 to tyl narty. Rog przy zerze zostaje ciemny (boki narty i wiazanie), a pasek nad nim to metal okucia i noska wiazania. */
-export const skiBaseTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => canvas(2048, 128, (g, w, h) => {
-  const slant = (from, to, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(w * from + 24, 0); g.lineTo(w * to + 24, 0); g.lineTo(w * to - 24, h); g.lineTo(w * from - 24, h); g.fill(); };
-  g.fillStyle = color; g.fillRect(0, 0, w, h);
-  slant(0.33, 0.6, '#1b1f26'); slant(0.6, 0.612, '#ffffff'); slant(0.62, 0.93, '#f4f6f7'); slant(0.93, 0.942, ink);
-  brand(g, 'fluvik', w * 0.775, h / 2, w * 0.27, h * 0.72, { ink });
-  brand(g, 'fluvik', w * 0.17, h / 2, w * 0.17, h * 0.55, { ink });
-  g.fillStyle = '#70777f'; g.fillRect(0, 0, w * 0.012, h); g.fillStyle = '#1b1f26'; g.fillRect(0, 0, w * 0.012, h * 0.3);
+/** Slizg wedlug modelu z narty.js. Rog przy zerze zostaje ciemny (boki narty i wiazanie), a pasek nad nim to metal okucia i noska wiazania. */
+export const skiBaseTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => {
+  drawSki(g, w, h, model); g.fillStyle = '#70777f'; g.fillRect(0, 0, w * 0.012, h); g.fillStyle = '#1b1f26'; g.fillRect(0, 0, w * 0.012, h * 0.3);
 });
-
-/** Barwy nart w stawce; pierwsza jest gracza. */
-const SKIS = [{ color: '#f2d21f', ink: '#1d2530' }, { color: '#eceff1', ink: '#c4161c' }, { color: '#b9e23a', ink: '#15181c' }, { color: '#e8612c', ink: '#fbf7ef' }, { color: '#2b62b8', ink: '#f4f6f8' }];
-
-export const skiTopTexture = ({ color = '#f2d21f', ink = '#1d2530' } = {}) => canvas(2048, 128, (g, w, h) => {
-  g.fillStyle = color; g.fillRect(0, 0, w, h);
-  g.fillStyle = ink; g.beginPath(); g.moveTo(w * 0.27, 0); g.lineTo(w * 0.53, 0); g.lineTo(w * 0.51, h); g.lineTo(w * 0.25, h); g.fill();
-  g.fillStyle = '#ffffff'; for (const k of [0.545, 0.56]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * (k + 0.007), 0); g.lineTo(w * (k - 0.013), h); g.lineTo(w * (k - 0.02), h); g.fill(); }
-  brand(g, 'fluvik', w * 0.765, h / 2, w * 0.27, h * 0.72, { ink });
-  g.save(); g.translate(w * 0.13, h / 2); g.scale(1.5, 1); text(g, '240', 0, 0, 74, ink, { weight: 700 }); g.restore();
-});
+export const skiTopTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => drawSki(g, w, h, model, true));
 
 /** Kask: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). color: tyl przy szyi, top: czubek i potylica. */
 export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', top = '#d9532f', ink = '#17304c', front = null } = {}) => canvas(1024, 512, (g, w, h) => {
@@ -103,11 +89,11 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
     m.userData.cloth = cloth.of(m.name);
-    if (m.name === 'suit' || m.name === 'trim') { m.metalness = 0.04; m.color.set('#fff'); } // barwe daje cloth.dye, polysk bierze troche barwy tkaniny
+    if (m.name === 'suit') { m.metalness = 0.04; m.color.set('#fff'); } // barwe daje cloth.dye, polysk bierze troche barwy tkaniny
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
-  const pairs = {}; let helmet = '', skis = 0, print = `${number}|${place}|POL|player`;
+  const pairs = {}; let helmet = '', skis = NARTY[0].id, print = `${number}|${place}|POL|player`;
   const recolor = (look) => {
     cloth.dye(look.suit, look.trim);
     const country = look.country ?? 'POL', id = look.id ?? 'player', next = `${look.number ?? number}|${look.place ?? place}|${country}|${id}${look.yellow ? '|lider' : ''}`;
@@ -116,10 +102,11 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
       const map = bibTexture({ number: look.number ?? number, place: look.place ?? place, yellow: look.yellow, country, sponsors: sponsorsOf(id) });
       for (const m of mats.bib) m.map = map;
     }
-    cloth.face(id === 'player' ? -1 : Number(id.slice(1)), country); const kind = id === 'player' ? 0 : Number(id.slice(1)) % SKIS.length;
-    if (kind !== skis && mats.ski_base && mats.ski_top) {
-      pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = kind; pairs[kind] ??= [skiBaseTexture(SKIS[kind]), skiTopTexture(SKIS[kind])];
-      for (const m of mats.ski_base) m.map = pairs[kind][0]; for (const m of mats.ski_top) m.map = pairs[kind][1];
+    cloth.face(id === 'player' ? -1 : Number(id.slice(1)), country);
+    const model = id === 'player' ? nartyOf(look.skis) : nartyRywala(Number(id.slice(1)));
+    if (model.id !== skis && mats.ski_base && mats.ski_top) {
+      pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = model.id; pairs[skis] ??= [skiBaseTexture(model), skiTopTexture(model)];
+      for (const m of mats.ski_base) m.map = pairs[skis][0]; for (const m of mats.ski_top) m.map = pairs[skis][1];
     }
     const top = look.helmet ?? (look.suit && look.trim && shellOf(look.suit, look.trim)), shell = `${top}|${look.trim}|${id}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
     helmet = shell; mats.helmet[0].map.dispose();

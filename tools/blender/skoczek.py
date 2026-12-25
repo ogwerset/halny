@@ -25,7 +25,7 @@ from cialo import ELBOW, SHOULDER, WRIST, warp
 from sdf import V, unit
 
 arg = lambda name, default=None: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
-COLORS = {'suit': ('#262f3c', .72), 'trim': ('#b92d1c', .72), 'helmet': ('#ffffff', .16), 'visor': ('#c2561a', .07, .9), 'skin': ('#d9a585', .55),
+COLORS = {'suit': ('#262f3c', .72), 'helmet': ('#ffffff', .16), 'visor': ('#c2561a', .07, .9), 'skin': ('#d9a585', .55),
           'boots': ('#cfd3d8', .42), 'gloves': ('#c9ced5', .75), 'bib': ('#f4f5f7', .55), 'ski_top': ('#f2c230', .32), 'ski_base': ('#20242b', .4), 'black': ('#17191d', .82)}
 common.reset()
 UP = np.array([0, 0, sprzet.LIFT])
@@ -91,26 +91,26 @@ def shaped(name, geometry, mat, relax, target):
 
 
 # --- kombinezon
-cloth = ubranie.anchor(ubranie.slim(ubranie.load()))
+cloth = ubranie.anchor(ubranie.load())
 vest, uv = ubranie.bib(cloth)
 wear('bib', vest, 'bib', uv); hem = vest.rim(.0015, .006); wear('bib_rim', hem, 'bib', ubranie.print_at(hem.cut, hem.f))
 arm, fore = unit(ELBOW - SHOULDER), unit(WRIST - ELBOW)
 for s in (1, -1):
     m = V(1, s, 1)
     for i, (slot, at, out, up, w, h) in enumerate([
-            (0, SHOULDER + arm * .15 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .13), (1, ELBOW + fore * .12 + V(0, .03, .02), V(.3, .9, .5), -fore, .05, .1),
-            (2, V(.085, .118, .615), V(1, .25, 0), V(0, 0, 1), .08, .04), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
+            (0, SHOULDER + arm * .165 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .16), (1, ELBOW + fore * .13 + V(0, .03, .02), V(.3, .9, .5), -fore, .048, .12),
+            (2, V(.07, .12, .335), V(1, .22, 0), V(0, 0, 1), .082, .041), (3, V(.05, .16, .70), V(.62, 1, 0), V(0, 0, 1), .062, .062)]):
         wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
 rim = cloth.rim(.0045, .006); rim = rim.keep(~((rim.at[:, 2] > 1.48) & (np.abs(rim.at[:, 1]) < .1))[rim.f].all(1))      # przy szyi brzeg chowa sie w stojce
-v, f, weight, moves = ubranie.collar(cloth); stand = common.obj('collar', v + UP, f, mats['trim']); stand.shape_key_add(name='podstawa')
+v, f, weight, moves = ubranie.collar(cloth); stand = common.obj('collar', v + UP, f, mats['black']); stand.shape_key_add(name='podstawa')
 for k, d in moves.items(): stand.shape_key_add(name=k, from_mix=False).data.foreach_set('co', (v + d + UP).ravel())
 szkielet.assign(stand, weight); szkielet.attach(stand, rig); objects.append((stand, None))
 wear('suit_rim', rim, 'black')
-suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 2, 60), 0, side)
+suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 1, 60), 0, side)
 seen = (krawiec.bib_edge(suit.cut) - np.where(suit.cut[:, 2] > 1.36, .003, .012))[suit.f].min(1) < 0         # pod plastronem kombinezonu nie widac
 dark = suit.dark; suit.f, side = suit.f[seen], side[seen]
 used, at = np.unique(suit.f, return_inverse=True); suit = suit.copy(suit.t[used], at.reshape(-1, 3)); suit.dark = dark[used]
-wear('suit', suit, 'suit', on_sheet(suit), side, ['trim', 'black'])
+wear('suit', suit, 'suit', on_sheet(suit), side, ['black'])
 
 # --- glowa
 body, quads, weights, _ = czlowiek.body()
@@ -174,9 +174,6 @@ for o, tint in objects:
     if amount is None: continue
     v, f = common.arrays(o); seen = twarz.shade(v, f, whole, 28)
     seen = 1 - amount * (1 - np.clip(seen * 1.12, 0, 1))
-    # czwarta liczba na kombinezonie: odleglosc od szwu, 0,5 na szwie, 5 cm na caly zakres (rysuje go cloth.js)
-    extra = barwy.border(suit.cut) / .05 + .5 if o.name == 'suit' else None
-    if callable(tint): common.set_color(o, tint(v - UP) * seen[:, None])
-    else: common.set_color(o, seen * (1 if tint is None else tint), extra)
+    common.set_color(o, tint(v - UP) * seen[:, None] if callable(tint) else seen * (1 if tint is None else tint))
 out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))
 common.export(out); normalne.fix(out); common.slim(out)

@@ -1,6 +1,7 @@
 // Ustawienia gracza. Kazda zmiana dziala od razu, nie ma czego zatwierdzac. ← i → zmieniaja wartosc zaznaczonego pasa.
 import { CHOICES } from '../quality.js';
 import { KOLORY } from '../kolory.js';
+import { NARTY } from '../narty.js';
 import { $, esc, field, option, palette, redraw, strip } from './dom.js';
 import { modeOf } from '../store.js';
 import { sheet } from './menu.js';
@@ -17,14 +18,17 @@ const OPTIONS = {
   hints: ['Wskazówki', [[true, 'Włączone', 'Klawisze i pasek wybicia na ekranie'], [false, 'Wyłączone', 'Sam skok i zegary']]],
 };
 
-const COLORS = { suit: 'Kombinezon', trim: 'Wstawki', helmet: 'Kask' };
+const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Tył kasku' };
+const maker = (id) => id[0].toUpperCase() + id.slice(1);
+/** Wybor nart stoi przy barwach: tez zmienia to, co widac na skoczku. */
+const SKIS = ['Narty', NARTY.map((m, i) => [m.id, `${maker(m.brand)} ${m.name}`, `${i + 1} z ${NARTY.length}. Zmienia się tylko wygląd`])];
 
-/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa, wiec kamera pokazuje skoczka. */
+/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa albo narty, wiec kamera pokazuje skoczka. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
-  const draw = (id) => option(id, ...OPTIONS[id], save[id]);
+  const all = { ...OPTIONS, skis: SKIS }, draw = (id) => option(id, ...all[id], save[id], id === 'skis' ? 'data-barwa' : '');
   /** Nastepna albo poprzednia wartosc. */
   function turn(id, way = 1) {
-    const values = OPTIONS[id][1].map(([v]) => v); save[id] = values[(values.indexOf(save[id]) + +way + values.length) % values.length];
+    const values = all[id][1].map(([v]) => v); save[id] = values[(values.indexOf(save[id]) + +way + values.length) % values.length];
     redraw($(`[data-do=${id}]`, screen.root), draw(id)); $('#klawisze', screen.root).innerHTML = sheet(modeOf(save)); change(); if (id === 'quality') picture.changed();
   }
   const paint = (id) => palette(id, COLORS[id], KOLORY, save[id]);
@@ -40,9 +44,9 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   const watch = (e) => { const on = e.target.dataset?.barwa !== undefined; $('main', screen.root).classList.toggle('przymiarka', on); fitting(on); };
   screen.show(`<main class="strona gra ustawienia"><section class="pasy"><h2 class="tytul spon">Ustawienia</h2>${Object.keys(OPTIONS).map(draw).join('')}
     ${field('Asysta balansu', `<input type="range" id="assist" min="0" max="1" step="0.05" value="${save.assist}"><output for="assist"></output>`, 'Im więcej, tym słabiej rzuca wiatr')}
-    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}
+    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}${draw('skis')}
     ${strip('measure', 'Zmierz płynność', { value: 'około minuty', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
-  { back, measure: picture.measure, ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  { back, measure: picture.measure, ...Object.fromEntries(Object.keys(all).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   screen.root.addEventListener('focusin', watch); $('main', screen.root).addEventListener('pointerdown', leave);
   const out = () => { $('output', screen.root).textContent = `${Math.round(save.assist * 100)}%`; };
   out();
