@@ -16,7 +16,7 @@ def flip(part):
 # m: o ile staw jest wyzej niz w kroju. Dlugosci kosci wedlug Wintera dla 175 cm: kolano na 0,285 wzrostu, biodro na 0,53, ramie 0,172, przedramie 0,146
 RISE = [0, .105, .505, .925, 1.446, 1.9], [0, 0, .028, .037, 0, 0]
 # Wymiary w szerokosciach kasku (23 cm) zmierzone na zdjeciach zawodnikow (docs/ZRODLA.md): barki z rekawami 2,1, plastron pod pachami 1,5, w pasie 1,4, biodra 1,65, udo 0,85, lydka 0,65, rekaw 0,6 u gory, 0,48 za lokciem i 0,39 przy dloni
-NARROW, UPPER, DROP = .004, .02, .0      # m: o tyle wezszy bark z kazdej strony, dluzsze ramie i nizszy bark
+NARROW, UPPER, DROP = -.014, .02, .0     # m: o tyle wezszy bark z kazdej strony (ujemne: szerszy), dluzsze ramie i nizszy bark
 HIPS = .02         # o tyle wezsze biodra i gora ud: skan ma miednice szerszego mezczyzny, skoczek w piance ma w biodrach 37-38 cm
 _step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 

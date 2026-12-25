@@ -51,11 +51,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- skok ---
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
-  function stage(next, gate, { suit, trim, helmet, skis, country, id }, number = BIB, yellow = false) {
+  function stage(next, gate, { suit, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate); world.setLine(null);
-    jumper.setLook({ suit, trim, helmet, skis, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
+    jumper.setLook({ suit, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
@@ -188,7 +188,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
     world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, skis: save.skis, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
   }
   function menu() {
     mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;
@@ -199,7 +199,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
       ruin: () => ruin(menu),
-      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, skis: save.skis }); }, menu, picture, (on) => { fitting = on; }),
+      settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, menu, picture, (on) => { fitting = on; }),
     });
   }
   /** Zniszczenia i wiatr ponad limit. then: dokad wraca Gotowe. */

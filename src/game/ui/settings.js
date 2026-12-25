@@ -1,5 +1,7 @@
 // Ustawienia gracza. Kazda zmiana dziala od razu, nie ma czego zatwierdzac. ← i → zmieniaja wartosc zaznaczonego pasa.
 import { CHOICES } from '../quality.js';
+import { GOGLE } from '../gogle.js';
+import { KASKI } from '../kaski.js';
 import { KOLORY } from '../kolory.js';
 import { NARTY } from '../narty.js';
 import { $, esc, field, option, palette, redraw, strip } from './dom.js';
@@ -20,12 +22,13 @@ const OPTIONS = {
 
 const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Tył kasku' };
 const maker = (id) => id[0].toUpperCase() + id.slice(1);
-/** Wybor nart stoi przy barwach: tez zmienia to, co widac na skoczku. */
-const SKIS = ['Narty', NARTY.map((m, i) => [m.id, `${maker(m.brand)} ${m.name}`, `${i + 1} z ${NARTY.length}. Zmienia się tylko wygląd`])];
+/** Sprzet stoi przy barwach: tez zmienia tylko to, co widac na skoczku. [napis pasa, modele, nazwa modelu] */
+const pick = (label, list, name = (m) => m.name) => [label, list.map((m, i) => [m.id, name(m), `${i + 1} z ${list.length}. Zmienia się tylko wygląd`])];
+const GEAR = { helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`) };
 
-/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa albo narty, wiec kamera pokazuje skoczka. */
+/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa albo sprzetem, wiec kamera pokazuje skoczka. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
-  const all = { ...OPTIONS, skis: SKIS }, draw = (id) => option(id, ...all[id], save[id], id === 'skis' ? 'data-barwa' : '');
+  const all = { ...OPTIONS, ...GEAR }, draw = (id) => option(id, ...all[id], save[id], id in GEAR ? 'data-barwa' : '');
   /** Nastepna albo poprzednia wartosc. */
   function turn(id, way = 1) {
     const values = all[id][1].map(([v]) => v); save[id] = values[(values.indexOf(save[id]) + +way + values.length) % values.length];
@@ -44,7 +47,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   const watch = (e) => { const on = e.target.dataset?.barwa !== undefined; $('main', screen.root).classList.toggle('przymiarka', on); fitting(on); };
   screen.show(`<main class="strona gra ustawienia"><section class="pasy"><h2 class="tytul spon">Ustawienia</h2>${Object.keys(OPTIONS).map(draw).join('')}
     ${field('Asysta balansu', `<input type="range" id="assist" min="0" max="1" step="0.05" value="${save.assist}"><output for="assist"></output>`, 'Im więcej, tym słabiej rzuca wiatr')}
-    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}${draw('skis')}
+    ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}${Object.keys(GEAR).map(draw).join('')}
     ${strip('measure', 'Zmierz płynność', { value: 'około minuty', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
   { back, measure: picture.measure, ...Object.fromEntries(Object.keys(all).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   screen.root.addEventListener('focusin', watch); $('main', screen.root).addEventListener('pointerdown', leave);

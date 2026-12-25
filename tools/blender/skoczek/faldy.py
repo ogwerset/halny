@@ -96,10 +96,19 @@ def quads(o):
 FINE, GAME = 66000, 16500        # ile czworokatow ma kroj do symulacji i siatka gry
 
 
+def biggest(v, f):
+    """Sama powloka: w kroku miedzy udami zostawal czasem zamkniety pecherzyk w srodku bryly."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    f = np.asarray(f); i = np.concatenate([f[:, 0]] * (f.shape[1] - 1)); j = np.concatenate([f[:, k] for k in range(1, f.shape[1])])
+    part = connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(v), len(v))), directed=False)[1]; f = f[part[f[:, 0]] == np.bincount(part[f[:, 0]]).argmax()]
+    used, at = np.unique(f, return_inverse=True); return np.asarray(v)[used], at.reshape(f.shape)
+
+
 def cut_out(faces):
     """Kroj: otwarta powierzchnia z rownych czworokatow. -> wierzcholki, sciany, wagi kosci"""
     v, f, w, _ = czlowiek.body()
-    a, b = stroj.shell(v, f)
+    a, b = biggest(*stroj.shell(v, f))
     common.reset(); o = common.obj('stroj', a, b); common.apply(o, 'SMOOTH', iterations=8, factor=.5)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.quadriflow_remesh(mode='FACES', target_faces=faces, use_mesh_symmetry=False, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=1)

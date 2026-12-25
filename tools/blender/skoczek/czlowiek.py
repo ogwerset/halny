@@ -19,9 +19,13 @@ SPINE = [(.60, .67, 0), (.885, .945, -.008), (1.0, 1.07, -.012), (1.16, 1.24, -.
 BONES = [('hips', (.885, 1.0)), ('spine', (1.0, 1.16)), ('chest', (1.16, 1.39)), ('neck', (1.39, 1.51)), ('head', (1.51, 1.68))]
 LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'shoulder', 'elbow'), ('forearm', 'upperarm', 'elbow', 'wrist'), ('hand', 'forearm', 'wrist', 'tip'),
          ('thigh', 'hips', 'hip', 'knee'), ('shin', 'thigh', 'knee', 'ankle'), ('foot', 'shin', 'ankle', 'toe')]
-# szczupły skoczek: ile zostaje z obwodu (skan ma ok. 72 kg przy 1,69 m, skoczek ok. 60 kg przy 1,75 m)
-GIRTH = {'hips': (.98, .97), 'spine': (.98, .98), 'chest': (.92, .95), 'neck': (.9, .9), 'head': (1.03, 1.03),
-         'shoulder': .92, 'upperarm': .98, 'forearm': 1.04, 'hand': 1.0, 'thigh': .94, 'shin': 1.0, 'foot': 1.03}
+# ile zostaje z obwodu skanu (72 kg przy 1,69 m). Tulow: (glebokosc, szerokosc), konczyny: wzdluz kosci od gornego stawu do dolnego.
+# Cel to wymiary ze zdjec w szerokosciach kasku (raport 31): udo 0,75-0,85, kolano 0,55-0,6, lydka 0,6-0,65, biodra 1,6-1,8, pas 1,4-1,5
+GIRTH = {'hips': (1.04, 1.04), 'spine': (1.0, 1.02), 'chest': (.96, 1.05), 'neck': (.97, .97), 'head': (1.03, 1.03),
+         'shoulder': (.98, .98), 'upperarm': (1.12, 1.07, 1.03), 'forearm': (1.03, 1.08, 1.06), 'hand': (1.03, 1.03),
+         'thigh': (1.04, 1.09, 1.15, 1.14, 1.10), 'shin': (1.10, 1.13, 1.13, 1.07, 1.0), 'foot': (1.03, 1.03)}
+FORK, SOFT = .011, .02        # m: tyle od srodka zaczyna sie udo pod krokiem, zeby nogawki sie nie zlewaly, i na ilu m sie do tego uklada
+BACK = .10           # o tyle glebsze plecy na wysokosci lopatek: pod pianka grzbiet jest zaokraglony, a nie plaski
 
 
 def heat(v, f):
@@ -71,7 +75,7 @@ def fit(v, w):
     mid = lambda z: np.interp(z, [.6, .9, 1.06, 1.2, 1.36, 1.46, 1.6], [.0, .012, .03, .012, -.015, .01, .035])   # os tulowia w skanie
     trunk = {}
     for n, _ in BONES:
-        gx, gy = GIRTH[n]; c = mid(v[:, 2])
+        gx, gy = GIRTH[n]; c = mid(v[:, 2]); gx = gx * (1 + BACK * (v[:, 0] < c) * np.exp(-((v[:, 2] - 1.27) / .1) ** 2))
         trunk[n] = np.stack([c + (v[:, 0] - c) * gx + np.interp(v[:, 2], zs, fx), v[:, 1] * gy, np.interp(v[:, 2], zs, zt)], 1)
     head = V(.035, 0, 1.51); top = V(-.011, 0, 1.584)          # glowa nad barkami, a nie wysunieta jak u patrzacego w telefon
     trunk['head'] = top + (v - head) * 1.03
@@ -80,9 +84,9 @@ def fit(v, w):
         m = V(1, s, 1)
         for n, _, a, b in LIMBS:
             A, B, C, D = SCAN[a] * m, SCAN[b] * m, OURS[a] * m, OURS[b] * m
-            u, r, g = unit(B - A), turn(B - A, D - C), GIRTH[n]
+            u, r, g = unit(B - A), turn(B - A, D - C), np.array(GIRTH[n])
             along = np.linalg.norm(D - C) / np.linalg.norm(B - A) if n != 'foot' else 1.03
-            t = (v - A) @ u
+            t = (v - A) @ u; g = np.interp(t / np.linalg.norm(B - A), np.linspace(0, 1, len(g)), g)[:, None]
             p = C + ((np.outer(t * along, u) + (v - A - np.outer(t, u)) * g) @ r.T)
             out += w[n + side][:, None] * p
     return out
@@ -115,6 +119,9 @@ def body():
     v, f, *_ = load()
     w = heat(v, f)
     out = fit(v, w)
+    for side, s in (('_L', 1), ('_R', -1)):
+        ys, near = out[:, 1] * s, (w['thigh' + side] + w['shin' + side] > .3) * np.clip((.82 - out[:, 2]) / .03, 0, 1)
+        out[:, 1] += s * near * np.where(ys < FORK + SOFT, FORK + SOFT * np.exp(np.minimum((ys - FORK) / SOFT, 1) - 1) - ys, 0)
     # krocze na gladko: pod pianka i tak nic tam nie widac
     x, y, z = out.T
     soft = np.clip(1 - np.abs(y) / .075, 0, 1) * np.clip((z - .76) / .05, 0, 1) * np.clip((1.02 - z) / .06, 0, 1) * np.clip((x + .02) / .04, 0, 1)
