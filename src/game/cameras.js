@@ -52,7 +52,7 @@ export const CAMERAS = [
   { id: 'runout', name: 'Z zeskoku', stiff: 6, view(f, h, { outrun }) {
     // dlugi teleobiektyw trzyma skoczka duzego przez caly skok; im wyzej nad zeskokiem, tym wiecej stoku musi byc pod nim widac, zeby bylo wiadomo, kiedy ladowac
     const pos = V(outrun.x, outrun.y + 5, 11), air = f.phase === 'flight' ? clamp(f.height, 0, 9) : 0, look = V(f.x, f.y + 0.75 - air * 0.12, 0), away = pos.distanceTo(look);
-    return { pos, look, fov: clamp((360 / Math.PI) * Math.atan((4.3 + air * 0.34) / 2 / away), 0.8, 40), fixed: true, track: true, wide: 3.7, lead: 0, lens: 0.12 };
+    return { pos, look, fov: clamp((360 / Math.PI) * Math.atan((4.3 + air * 0.34) / 2 / away), LONGEST, 40), fixed: true, track: true, wide: 3.7, lead: 0, lens: 0.12 };
   } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
@@ -82,6 +82,7 @@ const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, h
 
 const byId = (id) => CAMERAS.find((c) => c.id === id) ?? CAMERAS[0];
 
+const LONGEST = 0.3; // stopnie w pionie: tyle maja najdluzsze obiektywy stadionowe
 export const ZOOM = { min: 0.35, max: 5, step: 1.18 };
 
 /** wide: ile metrow szerokosci musi miescic kadr przy skoczku, lead: ile metrow kamera patrzy przed niego. Na telefonie w pionie obiektyw robi sie szerszy. */
@@ -101,7 +102,7 @@ function zoomed(v, f, hill, zoom, away) {
     const to = V(f.x, f.y + 0.6, 0), back = Math.min(1 / zoom, room(f, hill, v.pos.z));
     v = { ...v, pos: v.pos.clone().sub(to).multiplyScalar(back).add(to) }; zoom *= back;
   }
-  return { ...v, fov: clamp((360 / Math.PI) * Math.atan(Math.tan((v.fov * Math.PI) / 360) / zoom), 1.5, 125) };
+  return { ...v, fov: clamp((360 / Math.PI) * Math.atan(Math.tan((v.fov * Math.PI) / 360) / zoom), LONGEST, 125) };
 }
 
 /** zoom: { idKamery: krotnosc }, kazda kamera pamieta swoja. Obiekt moze pochodzic z zapisu gry. */
