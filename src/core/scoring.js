@@ -4,7 +4,7 @@ import { trickPoints } from './arcade.js';
 import { clamp } from './hill.js';
 
 export const FAIR_STYLE = 54; // 3 x 18: tyle zaklada odleglosc potrzebna do prowadzenia
-export const meterValue = (K) => (K >= 700 ? 0.3 : K >= 250 ? 0.6 : K >= 170 ? 1.2 : K >= 135 ? 1.6 : K >= 100 ? 1.8 : K >= 80 ? 2 : K >= 70 ? 2.2 : 2.4);
+export const meterValue = (K) => (K >= 700 ? 0.3 : K >= 250 ? 0.6 : K >= 170 ? 1.2 : K >= 135 ? 1.6 : K >= 100 ? 1.8 : K >= 80 ? 2 : K >= 70 ? 2.2 : K >= 60 ? 2.4 : K >= 50 ? 2.8 : 3.2);
 const half = (v) => Math.round(v * 2) / 2;
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -14,6 +14,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
  */
 const SHEET = {
   'mglawy-zleb': [6, 5.2], sorholm: [8.7, 6.7], 'krucza-gran': [11.4, 7.2], 'monte-ceniza': [13.5, 5.9], 'wielki-orlik': [12.6, 5.4], przepasc: [5.6, 1.5], lodospad: [6.4, 1.6], 'koniec-swiata': [2.1, 0.5],
+  'zajecza-gorka': [5.6, 6.1], 'hutniczy-garb': [6.7, 3.7], yukimine: [14.4, 5.4], 'velika-senca': [14.6, 5.9],
 };
 const MOST = 5; // m/s: przy wietrze ponad limit przelicznik konczy sie tutaj, inaczej upadek w orkanie wygrywalby konkurs
 const TAIL = 1.5; // wiatr w plecy liczy sie poltora raza mocniej, tak jest na kazdym arkuszu

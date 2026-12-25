@@ -69,6 +69,38 @@ const OWN = {
     fog: { color: [0.54, 0.54, 0.66], density: 0.0009, sun: [0.75, 0.42, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0.4, window: [0.9, 0.6, 0.32],
     peaks: { high: 1400, rough: 1, trees: 360, light: [0.3, 0.34, 0.52] }, town: 0, forest: { dense: 0.35, tone: 2.6 }, flakes: 40,
   },
+  // niebieska godzina nad osiedlem: niebo jeszcze swieci, w oknach juz jasno
+  'zajecza-gorka': {
+    sun: { dir: [-0.5, 0.5, -0.7], color: [0.05, 0.07, 0.12] },
+    sky: { zenith: [0.03, 0.055, 0.14], horizon: [0.2, 0.23, 0.34], cloud: [0.13, 0.14, 0.21], cover: 0.5, glow: [0.42, 0.24, 0.13], glowDir: [0.7, 0.05, -0.7], stars: 0.25 },
+    open: 0.2, ambient: [0.2, 0.25, 0.38], around: { sky: [0.07, 0.1, 0.2], low: [0.19, 0.21, 0.3], snow: [0.55, 0.57, 0.62] },
+    fog: { color: [0.075, 0.09, 0.14], density: 0.0014, sun: [0.12, 0.07, 0.04] }, exposure: 0.52, veil: 0.6,
+    peaks: { high: 230, rough: 0.35, trees: 330, light: [0.05, 0.065, 0.11] }, flakes: 200, forest: { dense: 0.8 },
+  },
+  // pochmurny dzien w dolinie huty: niskie chmury, sypie, w halach pali sie swiatlo
+  'hutniczy-garb': {
+    masts: false, sun: { dir: [0.35, 0.72, 0.6], color: [0.72, 0.7, 0.68] },
+    sky: { zenith: [0.42, 0.45, 0.5], horizon: [0.66, 0.66, 0.67], cloud: [0.56, 0.57, 0.6], cover: 0.8, glow: [0.16, 0.12, 0.08], glowDir: [0.35, 0.5, 0.6] },
+    open: 1, ambient: [1.05, 1.1, 1.2], around: { sky: [0.56, 0.59, 0.64], low: [0.64, 0.64, 0.65], snow: [0.8, 0.81, 0.83] },
+    fog: { color: [0.6, 0.62, 0.66], density: 0.0031, sun: [0.06, 0.05, 0.04] }, haze: 0, exposure: 0.8, veil: 0, led: 0.4, window: [1.1, 0.72, 0.36],
+    peaks: { high: 340, rough: 0.4, trees: 330, light: [0.56, 0.59, 0.64] }, town: 0, forest: { tone: 1.5, dense: 0.85 }, flakes: 380,
+  },
+  // bezchmurna noc nad wielkim miastem: luna od dolu, na dole tysiace swiatel
+  yukimine: {
+    sun: { dir: [-0.4, 0.55, -0.7], color: [0.035, 0.045, 0.07] },
+    sky: { zenith: [0.007, 0.009, 0.02], horizon: [0.075, 0.056, 0.05], cloud: [0.05, 0.04, 0.04], cover: 0.25, glow: [0.2, 0.115, 0.055], glowDir: [1, 0, 0.05], stars: 0.45 },
+    ambient: [0.13, 0.12, 0.135], around: { sky: [0.03, 0.03, 0.045], low: [0.12, 0.085, 0.07], snow: [0.55, 0.54, 0.56] },
+    fog: { color: [0.05, 0.04, 0.042], density: 0.0009 }, open: 0.07,
+    peaks: { high: 560, rough: 0.6, trees: 260, light: [0.024, 0.022, 0.028] }, town: 0, flakes: 90, forest: { dense: 0.8 },
+  },
+  // mrozny poranek w cieniu wielkiej sciany: slonce na szczytach i na zeskoku, dolina jeszcze niebieska
+  'velika-senca': {
+    masts: false, sun: { dir: [0.52, 0.42, 0.74], color: [5.2, 4.5, 3.6] },
+    sky: { zenith: [0.13, 0.27, 0.58], horizon: [0.92, 0.98, 1.06], cloud: [1.4, 1.34, 1.3], cover: 0.18, glow: [0.95, 0.72, 0.46], glowDir: [0.52, 0.42, 0.74], disk: 1 },
+    open: 1, ambient: [0.86, 1.02, 1.32], around: { sky: [0.34, 0.47, 0.72], low: [0.78, 0.82, 0.9], snow: [1.15, 1.12, 1.12] },
+    fog: { color: [0.62, 0.74, 0.92], density: 0.0014, sun: [0.5, 0.38, 0.24] }, haze: 0, exposure: 0.56, veil: 0, led: 0, window: [0.2, 0.15, 0.1],
+    peaks: { high: 1150, rough: 0.9, trees: 420, light: [0.4, 0.52, 0.74] }, town: 0, forest: { dense: 0.75, tone: 2 }, flakes: 0,
+  },
   // sciana zorzy: ksiezyc, wielka zorza, zadnych lamp
   lodospad: {
     masts: false, sun: { dir: [0.1, 0.66, -0.74], color: [4.5, 4.8, 5.25] },
