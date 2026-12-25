@@ -39,11 +39,17 @@ const VALLEY = `{ directLight.color = vec3(.95, 1., 1.) * uValley.y * smoothstep
 export const FRONT = { value: new THREE.Vector4() };
 export const inFront = (p) => `(uFront.w > 0. && ${p}.z * sign(uFront.y) > 2.2 && ${p}.z / uFront.y < 1.04 && abs(${p}.x - mix(uFront.z, uFront.x, ${p}.z / uFront.y)) < uFront.w)`;
 
+/** Wyrwa w bandzie: strona (0: banda cala), od i do ktorego metra, polowa szerokosci stoku. Brzeg jest poszarpany. */
+export const BREACH = { value: new THREE.Vector4() };
+export const GONE = `uniform vec4 uBreach;
+  bool gone(vec3 p){ float d = p.z * uBreach.x - uBreach.w; if (uBreach.x == 0. || d < -1.2 || d > 2.2) return false;
+    float jag = .3 * sin(p.y * 7.3) + .16 * sin(p.y * 19.1 + 1.) + .07 * sin(p.y * 47.); return p.x > uBreach.y + jag && p.x < uBreach.z - .3 * sin(p.y * 8.7 + 2.) - .16 * sin(p.y * 23.); }\n`;
+
 /** Cien tuz pod skoczkiem: tam, gdzie cialo i narty zaslaniaja niebo i lampy rozbiegu. x, y, kat stoku, sila (0: leci wysoko). */
-export const UNDER = { value: new THREE.Vector4() }, UNDER_TURN = { value: new THREE.Vector2(0, 1) }; // UNDER_TURN: skret nart w poprzek jazdy (rad), ile widac samych nart (0 w upadku)
-export const UNDER_HEAD = `uniform vec4 uUnder; uniform vec2 uUnderTurn;
+export const UNDER = { value: new THREE.Vector4() }, UNDER_TURN = { value: new THREE.Vector3(0, 1, 0) }; // UNDER_TURN: skret nart w poprzek jazdy (rad), ile widac samych nart (0 w upadku), ile m od osi lezy cialo
+export const UNDER_HEAD = `uniform vec4 uUnder; uniform vec3 uUnderTurn;
   float under(vec3 p) { if (uUnder.w < .01) return 1.;
-    vec2 d = p.xy - uUnder.xy; float s0 = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), c = cos(uUnderTurn.x), t = sin(uUnderTurn.x), s = s0 * c + p.z * t, z = abs(p.z * c - s0 * t);
+    vec2 d = p.xy - uUnder.xy; float s0 = d.x * cos(uUnder.z) - d.y * sin(uUnder.z), c = cos(uUnderTurn.x), t = sin(uUnderTurn.x), w = p.z - uUnderTurn.z, s = s0 * c + w * t, z = abs(w * c - s0 * t);
     float body = exp(-(s * s) / .5 - z * z / .55), ski = smoothstep(1.7, 1.2, abs(s - .35)) * exp(-pow((z - .17) / .085, 2.));
     return 1. - uUnder.w * min(.8, .68 * body + .4 * ski * uUnderTurn.y); }\n`;
 
@@ -59,12 +65,13 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
  *   Skoczek dostaje w nocy jeszcze swiatlo z reflektorow, ktore stoja w dole i swieca pod gore.
- * front: to moze stanac przed kamera z boku.
+ * front: to moze stanac przed kamera z boku. torn: czesc bandy, w ktorej moze powstac wyrwa.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  * matte: snieg, kora, sukno. Odbicie nieba jest tak rozmyte, ze wystarcza jedno czytanie otoczenia zamiast dwoch.
  */
-export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', gloss = '', mask = false, front = false, soft = false, matte = false } = {}) {
+export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', gloss = '', mask = false, front = false, torn = false, soft = false, matte = false } = {}) {
   if (front) { uniforms = { ...uniforms, uFront: FRONT }; head = `uniform vec4 uFront;\n${head}`; color = `if (${inFront('vWorld')}) discard;\n${color}`; }
+  if (torn) { uniforms = { ...uniforms, uBreach: BREACH }; head = `${GONE}${head}`; color = `if (gone(vWorld)) discard;\n${color}`; }
   const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${gloss}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}`;
   material.needsUpdate = true;
   // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie

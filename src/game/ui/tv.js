@@ -1,7 +1,7 @@
 // Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { flaga } from '../flagi.js';
 import { $, esc, lay, num, put, signed } from './dom.js';
-import { createWindArrow } from './wind-arrow.js';
+import { createWindArrow, sideways } from './wind-arrow.js';
 import { judgesOf, LOGO } from './znak.js';
 
 const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc, zanim w dlugim locie zmieni sie w odleglosc na zywo. W zwyklym skoku stoi do ladowania
@@ -103,8 +103,8 @@ export function createTv(root) {
       box.dataset.way = wind.label === 'cisza' ? '' : f.wind > 0 ? 'pod' : 'plecy';
       box.ariaLabel = `Wiatr ${wind.label}, ${signed(f.wind)} m/s`;
       put($('.ile', box), `${signed(f.wind)} m/s`);
-      const pion = $('.pion', box); pion.hidden = Math.abs(up) < UPDRAFT;
-      if (!pion.hidden) put(pion, `${num(Math.abs(up), 0)} m/s ${up > 0 ? 'w górę' : 'w dół'}`);
+      const pion = $('.pion', box), slip = sideways(f), aside = Math.abs(slip) > Math.abs(up); pion.hidden = !slip && Math.abs(up) < UPDRAFT;
+      if (!pion.hidden) put(pion, aside ? `${num(Math.abs(f.windSide), 0)} m/s ${slip > 0 ? 'w prawo' : 'w lewo'}` : `${num(Math.abs(up), 0)} m/s ${up > 0 ? 'w górę' : 'w dół'}`);
     },
     hide() { root.hidden = true; },
   };

@@ -2,6 +2,7 @@
 import { $, createScreen } from './dom.js';
 import { showMenu, showPause } from './menu.js';
 import { showSettings } from './settings.js';
+import { showRuin } from './ruin-menu.js';
 import { showWind } from './wind-editor.js';
 import { showReplayBar, showResult } from './result.js';
 import { showStandings } from './standings.js';
@@ -17,6 +18,7 @@ export function createUi() {
     menu: (...a) => showMenu(screen, ...a),
     settings: (...a) => showSettings(screen, ...a),
     wind: (...a) => showWind(screen, toast, ...a),
+    ruin: (...a) => showRuin(screen, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
     standings: (...a) => { toastEl.classList.remove('on'); showStandings(screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby tabele

@@ -35,7 +35,7 @@ export function stepFlight(s) {
   const { hill, wind } = s, T = TUNING;
   if (!s.fall) s.airTime += DT;
   const shelter = clamp(1 + s.x / SHELTER, 0, 1) * clamp(1 - (s.airTime - CALM_AFTER) / CALM_IN, 0, 1), along = s.windNow * shelter;
-  s.windUp = wind.up ? wind.up(s.clock, s.x, s.height) * shelter : 0; s.windSide = wind.side ? wind.side(s.clock, s.x) * shelter : 0;
+  s.windUp = wind.up ? wind.up(s.clock, s.x, s.height) * shelter : 0; s.windSide = wind.side ? wind.side(s.clock, s.x, s.height) * shelter : 0;
   if (s.fall) return fallInAir(s, along);
   s.alongMean = s.alongMean === null ? along : s.alongMean + (along - s.alongMean) * 0.8 * DT; // rzuca zmiana wiatru, a do rownego podmuchu cialo sie uklada
   const slope = hill.slope(Math.max(s.x, 1)), gust = s.gust = along - s.alongMean;
@@ -61,7 +61,7 @@ export function stepFlight(s) {
   let { lift, drag } = aero(s.attack, s.body, s.open, prep, { deep: s.deep / T.deep, spread: s.trick ? 0 : spread });
   const hand = handOn(s, prep); lift += hand.lift; drag += hand.drag;
   drag += T.dragMove * Math.abs(s.lieV) * s.open + T.dragLay * s.press * clamp(-s.lieV - T.layRate, 0, 1) * (1 - smooth(s.airTime - 0.5)); // kazdy ruch ciala psuje oplyw, a gwaltowne kladzenie sie zaraz za progiem najbardziej
-  if (s.pro) lift *= Math.cos(PRO_TUNING.bank * s.side);
+  if (s.side) lift *= Math.cos(PRO_TUNING.bank * s.side);
   if (hill.updraft) lift *= hill.updraft; // nad urwiskiem powietrze samo nosi
   if (s.soft) lift *= 1 + s.soft.sail * clamp(s.windUp / 25, 0, 1);
   let heavy = G;
@@ -143,6 +143,7 @@ function flapSkis(s, gust, prep) {
 }
 
 /** Pochylenie calego ukladu: ciagnie je polozenie ciala, a kazde odchylenie od wzorcowego kata samo rosnie. */
+const BLOWN = 27; // m/s z boku, od ktorych wiatr ponad skale przewraca w powietrzu tego, kto go nie kontruje
 function pitchInAir(s, speed, gust, prep) {
   const T = TUNING, W = s.soft, power = Math.min(T.powerMax, speed / 26.5) ** 2, room = (W ? W.room : 1) * (s.pro ? PRO_TUNING.room : 1), hard = (W ? W.kick : 1) * (s.pro ? PRO_TUNING.gust : 1);
   s.front = lerp(T.frontStart, T.frontGap, s.open) * room * (1 + 0.6 * prep) * (1 - (T.deepGap * s.deep) / T.deep); s.back = T.backGap * room;
@@ -163,6 +164,8 @@ function pitchInAir(s, speed, gust, prep) {
     s.deviation += Math.max(0, Math.abs(s.balance) - 0.8) * 0.3 * DT;
   }
   if (s.pro) { sideInAir(s, Math.sqrt(power), W, prep); if (!s.landing && s.airTime > 0.8) s.deviation += Math.max(0, Math.abs(s.side) - 0.3) * 0.35 * DT; }
+  else if (s.wind.mad) { s.sideSpin -= Math.sqrt(power) * PRO_TUNING.sidePull * s.side * DT + PRO_TUNING.sideDamping * s.sideSpin * DT; s.side = clamp(s.side + s.sideSpin * DT, -1.2, 1.2); }
+  if (s.wind.mad) s.sideSpin += Math.sqrt(power) * PRO_TUNING.sidePull * (s.windSide / BLOWN) * DT;
   const tipped = Math.abs(s.side) >= 1;
   s.edgeT = (tipped || Math.abs(s.balance) >= 1) && s.airTime > 0.35 ? s.edgeT + DT : 0;
   if (s.edgeT <= (W ? W.rescue : T.edgeTime)) return;

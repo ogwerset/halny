@@ -18,14 +18,14 @@ const FALLS = {
   unprepared: (r, t) => ['Lądowanie bez przygotowania', `${t ? 'Dotknij Telemark albo Dwie nogi' : 'Wciśnij spację albo X'}, gdy znacznik na pasku lądowania wejdzie w zielone pole.`],
   impact: (r, t) => ['Nieustane lądowanie', r.landT < 0.3 ? `Przygotowanie zaczęte ${ms(r.landT)} przed ziemią to za późno. Celuj w pół sekundy.` : `Uderzenie jak przy zeskoku z ${num(r.impact)} m. Przy dalekim skoku ląduj na dwie nogi${t ? '' : ' (X)'} albo obniż belkę.`],
   balance: (r, t) => ['Upadek na odjeździe', `Po lądowaniu balansujesz dalej. Kontruj ${t ? 'palcem w górę i w dół' : '↑ i ↓'} małymi ruchami aż za linię na dole.`],
-  side: (r, t) => ['Upadek na bok', `Podmuch z boku przechylił Cię za mocno. Kontruj ${t ? 'palcem w bok' : '← i →'} od razu, małymi ruchami.`],
+  side: (r, t) => ['Upadek na bok', r.pro ? `Podmuch z boku przechylił Cię za mocno. Kontruj ${t ? 'palcem w bok' : '← i →'} od razu, małymi ruchami.` : 'Takiego wiatru z boku nikt nie utrzyma. W trudnym sterowaniu możesz go chociaż kontrować.'],
   trick: () => ['Nie dokręcone', 'Zabrakło wysokości na pełny obrót. Zacznij figurę wyżej albo najpierw odpal podmuch.'],
   blown: () => ['Zdmuchnięcie za próg', 'Wiatr wygrał jeszcze przed bulą. Zejdź z siłą w edytorze, jeśli chcesz dolecieć niżej.'],
 };
 const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejny' : 'chwiejny'); // punkty stylu stracone w locie
 
 export const showResult = (screen, r, info, on) => {
-  const [head, why] = r.fall ? FALLS[r.fall](r, info.touch) : ['', ''];
+  const [head, why] = r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''];
   const rows = [['Wybicie', takeoff(r)], ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
   screen.show(`<section class="card gra ${r.fall ? 'upadek' : ''}"><h2>${head || 'Twój skok'}</h2><div class="srodek">${why ? `<p>${why}</p>` : ''}${info.own ? '<p class="stan">Własny wiatr, osobny rekord</p>' : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></section>
     <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);

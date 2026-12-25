@@ -11,12 +11,14 @@ export function windArrow(f, heading) {
   const len = Math.hypot(heading.x, heading.z) || 1, fx = heading.x / len, fz = heading.z / len; // w przod
   // plus to wiatr pod narty: w gore stoku, przeciwnie do lotu
   // pochylenie stoku widac tylko z boku; zza skoczka skracaloby strzalke do niczego
-  const aside = Math.abs(fz), along = -f.wind * Math.cos(f.slope * aside), lift = f.wind * Math.sin(f.slope * aside) + (f.windUp ?? 0), force = Math.hypot(along, lift);
+  const aside = Math.abs(fz), along = -f.wind * Math.cos(f.slope * aside), lift = f.wind * Math.sin(f.slope * aside) + (f.windUp ?? 0), slip = sideways(f), force = Math.hypot(along, lift, slip);
   const label = Math.abs(f.wind) < 0.1 ? 'cisza' : f.wind > 0 ? 'pod narty' : 'w plecy';
   // na ekranie: w prawo = (-fz, fx), dalej od widza = wyzej
-  const x = force && (along / force) * -fz, y = force && (lift / force) * Math.cos(TILT) + (along / force) * fx * Math.sin(TILT);
+  const x = force && (along * -fz + slip * fx) / force, y = force && (lift / force) * Math.cos(TILT) + ((along * fx + slip * fz) / force) * Math.sin(TILT);
   return { matrix: turned(Math.atan2(y, x), sizeOf(force)), x, y, force, label };
 }
+/** Wiatr z boku (m/s, + w prawo od skoczka). Zwykle podmuchy z boku sa male i strzalki nie rozpraszaja, liczy sie dopiero to, co ponad nie. */
+export const sideways = (f) => { const v = f.windSide ?? 0; return Math.sign(v) * Math.max(0, Math.abs(v) - 6); };
 const sizeOf = (force) => Math.min(1.15, 0.6 + force * 0.2);
 const turned = (a, size) => [Math.cos(a) * size, -Math.sin(a) * size, Math.sin(a) * size, Math.cos(a) * size];
 const near = (from, to) => { const d = (to - from) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };

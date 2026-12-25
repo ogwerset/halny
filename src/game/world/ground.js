@@ -1,5 +1,6 @@
 // Wysokosc terenu: jedyne zrodlo dla swiata, kamer i efektow. Bez Three.js, wiec dziala tez w testach.
 import { clamp, lerp } from '../../core/hill.js';
+import { halfWidth } from '../../core/wreck.js';
 import { siteOf } from '../sites.js';
 
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -8,7 +9,8 @@ const gullies = (x, z) => Math.abs(Math.sin(x * 0.041 + z * 0.012)) + 0.5 * Math
 const bumps = (x, z) => Math.sin(x * 0.031 + z * 0.047) * 2.2 + Math.sin(x * 0.083 - z * 0.061) * 1.1 + Math.sin(z * 0.13 + x * 0.017) * 0.8;
 
 /** Polowa szerokosci wyrownanego pasa: na rozbiegu stala, na zeskoku rosnie ku dolowi. */
-export const slopeHalfWidth = (hill, x) => (x > 0 ? lerp(8, 17, smooth(0, hill.flatX, x)) : 5);
+export { halfWidth as slopeHalfWidth } from '../../core/wreck.js';
+const slopeHalfWidth = halfWidth;
 
 const lines = new WeakMap();
 /** Grunt pod osia rozbiegu co metr od progu w tyl: prosty stok, a gdzie siegnalby toru, biegnie tuz pod nim. */

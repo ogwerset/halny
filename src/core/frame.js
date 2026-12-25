@@ -26,13 +26,14 @@ export function frameOf(s, ski = null) {
     wind: s.windNow, windUp: s.windUp, windSide: flying ? s.windSide : 0, gust: flying ? s.gust : 0, rise: flying ? s.windUp - s.upMean : 0, // gust i rise: o ile teraz wieje mocniej niz przed chwila, wzdluz stoku i w gore
     ski: ski?.was || (ski && s.doll) ? { l: { ...ski.l }, r: { ...ski.r } } : rigid(s),
     // upadek: polozenia stawow wzgledem (x, y), turns: obroty pietnastu czesci (PARTS w ragdoll.js, po cztery liczby), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem
-    // slam: m/s w glab sniegu przy pierwszym zetknieciu (0: jeszcze leci), broken: gdzie pekla narta (m od buta; dziob i tyl lewej, dziob i tyl prawej, 0: cala), bits: oderwane kawalki wedlug BITS w wreck.js
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], slam: s.slam, broken: [...s.doll.broken], bits: bitsFrom(s.doll, s.x, s.y), points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
+    // slam: m/s w glab sniegu przy pierwszym zetknieciu (0: jeszcze leci), torn: to samo dla stroju i gogli (0: uszkodzenia wylaczone), broken: gdzie pekla narta (m od buta; dziob i tyl lewej, dziob i tyl prawej, 0: cala), bits: oderwane kawalki wedlug BITS w wreck.js, breach i tree: wyrwa w bandzie i drzewo, w ktore uderzylo cialo ({ side, x, v, age }, wyrwa od from do to), limp: cialo leci bezwladnie
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], slam: s.slam, torn: s.ruin.damage ? s.slam : 0, broken: [...s.doll.broken], bits: bitsFrom(s.doll, s.x, s.y), breach: s.doll.breach && { ...s.doll.breach }, tree: s.doll.tree && { ...s.doll.tree }, limp: s.doll.limp, points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
     hole: s.hole && { ...s.hole }, // lej po uderzeniu z duzej wysokosci: srodek, glebokosc, polosie, czas powstawania i wiek (wreck.js)
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
-    pro: s.pro, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
+    pro: s.pro || !!s.wind.mad, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
     front: s.front, back: s.back,
+    storm: !!s.wind.mad && s.ruin.damage, // wiatr ponad skale z wlaczonymi uszkodzeniami: przewraca drzewa
     trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
   };
 }

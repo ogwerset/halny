@@ -5,7 +5,8 @@ import { clamp } from '../../../core/hill.js';
 import { disposeTree } from '../kit.js';
 import { createGlass } from './glass.js';
 import { band, batch, canvasTexture, fuse, scanned } from './build.js';
-import { FRONT, inFront, lit } from './lit.js';
+import { BREACH, FRONT, GONE, inFront, lit } from './lit.js';
+import { createRuin } from './ruin.js';
 import { STAND } from './people.js';
 import { screenAt } from './screen.js';
 import { SOCK, SOCK_SHAPE, sockPose } from './socks.js';
@@ -45,12 +46,12 @@ const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.for
 const front = { front: true };
 export function createNightArena({ hill, anchors, ground, masts, assets, look }) {
   const object = new THREE.Group(), jobs = [], on = (x, z) => ground.groundHeight(hill, x, z);
-  const site = siteOf(hill), paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), masts, front);
+  const site = siteOf(hill), paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), masts, { ...front, torn: true });
   const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts, front), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts, front), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
-  const board = lit(new THREE.MeshStandardMaterial({ map: print(hill.name.toUpperCase(), site.boards), roughness: 0.55, side: THREE.DoubleSide }), masts, front), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
-  net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uFront;').replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')}) discard;`); };
+  const sheet = print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.uniforms.uBreach = BREACH; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform vec4 uFront;\n${GONE}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')} || gone(vAt)) discard;`); };
   const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true) }, poles = k.paint, boards = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
@@ -71,7 +72,8 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * wide) / PRINT, 0.004 + uv.getY(i) * (1 - BOARD - 0.008));
     m.position.set(st.x, st.y + tall / 2, st.z + s * 0.32); if (s > 0) m.rotation.y = Math.PI; m.updateMatrix(); boards.push(m);
   }
-  object.add(fuse(boards), fuse(nets));
+  const ruin = createRuin({ hill, ground, masts, print: sheet, high: HEIGHT, long: PRINT, share: BOARD });
+  object.add(fuse(boards), fuse(nets), ruin.object);
 
   // --- tablice odleglosci ---
   const plates = [];
@@ -86,7 +88,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   }));
   for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
   plate('K', '#12408c', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#a3231b', '#f4f4f2', hill.xAt(hill.HS), 1.7);
-  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, front);
+  const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, { ...front, torn: true });
   object.add(fuse(plates.flatMap(hang)));
 
   // --- wieza sedziowska i trybuny ---
@@ -136,6 +138,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   return {
     object, ready: Promise.all(jobs),
     update(dt, { time, frame, windAt }) {
+      ruin.update(dt, { frame });
       socks.forEach(([x, y, z], i) => {
         // wiatr w tym miejscu, nie u skoczka; material dogania go z opoznieniem
         const [along, up] = windAt ? windAt(x, 4) : [frame.wind, frame.windUp ?? 0], f = flow[i], k = 1 - Math.exp(-dt * 2.2); f.a += (along - f.a) * k; f.b += (up - f.b) * k;
@@ -144,6 +147,6 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
       });
       flags.instanceMatrix.needsUpdate = true; bend.needsUpdate = true;
     },
-    dispose() { disposeTree(object); },
+    dispose() { ruin.dispose(); disposeTree(object); },
   };
 }

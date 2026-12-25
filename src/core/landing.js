@@ -61,7 +61,7 @@ export function touchDown(s) {
 /** Po zetknieciu ze sniegiem, gdy juz wiadomo, czy skoczek ustal: z ogromnej wysokosci zostaje po nim lej, a po upadku takze polamany sprzet. */
 export function digIn(s) {
   const { doll } = s, body = doll ? doll.com : [s.x, s.y, 0], x = Math.max(1, body[0]), a = s.hill.floorSlope(x);
-  s.hole = makeHole({ vn: s.slam, vt: s.vx * Math.cos(a) - s.vy * Math.sin(a), x, z: body[2], stands: !s.fall });
+  if (s.ruin.holes) s.hole = makeHole({ vn: s.slam, vt: s.vx * Math.cos(a) - s.vy * Math.sin(a), x, z: body[2], stands: !s.fall });
   if (doll) slam(doll, s.slam, s.hole);
 }
 /** Nogi przejmuja predkosc uderzenia jak amortyzator: siad, lekkie odbicie i spokoj. */
@@ -105,5 +105,6 @@ function balanceOnSnow(s) {
   s.balance += s.spin * DT;
   s.sway = Math.max(s.sway, Math.abs(s.balance));
   if (s.pro && sideOnSnow(s, pace, shake)) return true;
+  if (!s.pro && s.side) s.side *= 1 - 3 * DT; // po wietrze z boku skoczek prostuje sie sam
   return Math.abs(s.balance) >= 1;
 }

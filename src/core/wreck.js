@@ -1,13 +1,26 @@
 // Co zostaje po uderzeniu z ogromnej wysokosci: lej w sniegu i narty zlamane przed i za wiazaniem. Czysta logika, bez losowania.
 import { DT, G } from './tuning.js';
-import { clamp } from './hill.js';
+import { clamp, lerp } from './hill.js';
 
 export const WRECK = {
-  from: 7, stop: 85, most: 2.6, // m/s w glab sniegu, od ktorych zostaje lej; m/s2, z jakimi ubity snieg zatrzymuje cialo; m, najglebiej
+  from: 7, stop: 85, most: 3.2, // m/s w glab sniegu, od ktorych zostaje lej; m/s2, z jakimi ubity snieg zatrzymuje cialo; m, najglebiej
   stands: 0.45,         // ustane ladowanie: reszte biora nogi i narty
   ahead: 0.2,           // s jazdy, przez ktore cialo orze snieg za lejem, zanim wyjdzie na wierzch
   snap: 9.4, second: 1.1, both: 15, // m/s: peka pierwsza narta, o tyle wiecej trzeba na druga, a od tego lamia sie tez tyly
+  limp: 12,             // m/s w snieg, bande albo drzewo: od tylu cialo leci juz bezwladnie
+  board: 6,             // m/s w poprzek: banda puszcza
 };
+
+/** Co wolno zniszczyc; gracz wlacza to w menu osobno. holes: leje w sniegu, breaks: pekajace narty, damage: bandy, drzewa, stroj i bezwladne cialo. */
+export const RUIN = { holes: true, breaks: true, damage: true };
+
+// ---- bandy ----
+/** Polowa szerokosci wyrownanego pasa, na jej koncu stoi banda: na rozbiegu stala, na zeskoku rosnie ku dolowi. */
+export const halfWidth = (hill, x) => { const t = clamp(x / hill.flatX, 0, 1); return x > 0 ? lerp(8, 17, t * t * (3 - 2 * t)) : 5; };
+/** Wysokosc samej bandy i bandy z siatka (m nad sniegiem). */
+export const BOARD = 0.95; export const fenceAt = (hill, x) => (x > hill.n * 0.5 && x < hill.flatX + 30 ? BOARD + 1.5 : BOARD);
+/** Ile metrow za banda jest pierwsza rzecz, ktorej cialo juz nie ruszy: drzewa, a przy wybiegu sciana trybun. */
+export const behindBoard = (hill, x) => (x > hill.flatX - 45 ? 2.4 : 4.8);
 
 // ---- lej ----
 /** vn: predkosc w glab sniegu, vt: wzdluz stoku. Zwraca null, gdy snieg tylko sie ugial. */

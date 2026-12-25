@@ -17,8 +17,8 @@ const typist = (up, down) => (s, v, dir) => { const middle = (up + down) / 2; re
  * each: wolane po kazdym kroku lotu i jazdy, do podgladu; arcade: fizyka arcade, stunts: figury po kolei, blow: czy odpala podmuchy.
  */
 export function playJump(hill, wind, { gate, each = null, assist = BASE_ASSIST, tau = TUNING.pushIdeal, land = 0.55, delay = 0.2, hand = 1, to = 0.15, burst = 0.5, feel = 0.1, perfect = false, air = true, out = true, hold = null, keys = null, crouch = true, type = 'telemark', startTime = 0, gateUp = 0, ...more } = {}) {
-  const { pro = false, arcade = false, sides = true, aim = 0, jerk = 0, stunts = [], blow = false, spare = 1.6 } = more;
-  const s = createJump(hill, wind, { gate: Math.min(hill.gates, gate + gateUp), assist, startTime, pro, arcade }), lag = Math.round(delay / DT), seen = [];
+  const { pro = false, arcade = false, sides = true, aim = 0, jerk = 0, stunts = [], blow = false, spare = 1.6, ruin } = more;
+  const s = createJump(hill, wind, { gate: Math.min(hill.gates, gate + gateUp), assist, startTime, pro, arcade, ruin }), lag = Math.round(delay / DT), seen = [];
   let stick = 0, press = 0.2, key = 0, dir = 0, since = 0;
   /** Mysz albo palec: nacisk doklada sie powoli, a na odchylenie i na jego ruch reka odpowiada od razu. */
   const reach = (b, spin) => {

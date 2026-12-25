@@ -15,6 +15,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const SHEET = {
   'mglawy-zleb': [6, 5.2], sorholm: [8.7, 6.7], 'krucza-gran': [11.4, 7.2], 'monte-ceniza': [13.5, 5.9], 'wielki-orlik': [12.6, 5.4], przepasc: [5.6, 1.5], lodospad: [6.4, 1.6], 'koniec-swiata': [2.1, 0.5],
 };
+const MOST = 5; // m/s: przy wietrze ponad limit przelicznik konczy sie tutaj, inaczej upadek w orkanie wygrywalby konkurs
 const TAIL = 1.5; // wiatr w plecy liczy sie poltora raza mocniej, tak jest na kazdym arkuszu
 /** -> { head, tail: punkty za 1 m/s, gate: punkty za stopien belki } */
 export const factors = (hill) => { const [head, run] = SHEET[hill.id]; return { head, tail: head * TAIL, gate: run * hill.gateStep }; };
@@ -46,7 +47,7 @@ export function judgeJump(s, rng, baseGate = s.gate) {
   }
   const notes = Array.from({ length: 5 }, () => clamp(half(19.6 - flight - landing + rng.gauss() * 0.3), 0, 20));
   const sorted = [...notes].sort((a, b) => a - b), style = sorted[1] + sorted[2] + sorted[3];
-  const wind = averageWind(s), p = points(hill, { distance: s.distance, wind, gates: baseGate - s.gate });
+  const wind = averageWind(s), p = points(hill, { distance: s.distance, wind: s.wind?.mad ? clamp(wind, -MOST, MOST) : wind, gates: baseGate - s.gate });
   const trickPts = s.fall ? 0 : trickPoints(tricks);
   return {
     distance: s.distance, notes, dropped: [notes.indexOf(sorted[0]), notes.lastIndexOf(sorted[4])],

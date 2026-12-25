@@ -63,6 +63,9 @@ test('w docisku telemark puszcza, dwie nogi trzymaja', () => {
 test('losowe chore ustawienia zawsze koncza skok bez zepsutych liczb', () => {
   for (const h of HILLS) for (let i = 0; i < 30; i++) assert.equal(wildJump(h, i).problem, null, `${h.name}, ustawienie ${i}`);
 });
+test('ustawienia ponad limit tez zawsze koncza skok', () => {
+  for (const h of HILLS) for (let i = 0; i < 14; i++) assert.equal(wildJump(h, i, true).problem, null, `${h.name}, ustawienie ${i}`);
+});
 test('wylaczony chory wiatr nie zmienia zwyklego', () => {
   const plain = createCustomWind(hill, DEFAULT_WIND, 3), off = createCustomWind(hill, { ...DEFAULT_WIND, wild: { on: false, along: 40, up: 30, spots: [{}] } }, 3);
   for (let t = 0; t < 9; t++) { assert.equal(off.at(t, t * 9), plain.at(t, t * 9)); assert.equal(off.up(t, t * 9, 5), plain.up(t, t * 9, 5)); assert.ok(Math.abs(off.up(t, t * 9, 5)) < 1, 'zwykly podmuch unosi najwyzej o ulamek metra na sekunde'); }

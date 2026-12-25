@@ -17,7 +17,7 @@ import { lookOf } from './looks.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
 import { createReplay } from './replay.js';
-import { modeOf, recordKey } from './store.js';
+import { modeOf, ruinOf, recordKey } from './store.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
@@ -60,7 +60,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
-    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib, entry.yellow);
+    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade, ruin: ruinOf(save) }), gate, save, entry.bib, entry.yellow);
     world.setLine(info.round ? info.goal : info.best);
     ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
@@ -198,13 +198,16 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       set: () => store(), mute: () => act('mute'),
       hill: (id) => { setHill(hillById(id)); save.hill = id; store(); backdrop(); },
       wind: () => ui.wind(save, hill, store, { back: menu, jump: train }),
+      ruin: () => ruin(menu),
       settings: () => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet }); }, menu, picture, (on) => { fitting = on; }),
     });
   }
+  /** Zniszczenia i wiatr ponad limit. then: dokad wraca Gotowe. */
+  const ruin = (then) => ui.ruin(save, { change: () => store(), back: then, wind: () => ui.wind(save, hill, store, { back: () => ruin(then), jump: train }) });
   function pause() {
     paused = true;
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
-    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, rivals: () => store(), again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup);
+    ui.pause(save, { resume: () => { paused = false; ui.clear(); }, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), ruin: () => ruin(train), menu, rivals: () => store(), again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup);
   }
   function startReplay() {
     mode = 'replay'; replay = createReplay(frames, { tv: true }); frame = replay.first;
@@ -279,7 +282,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   jumper.ready.then(() => world.wear(jumper.root)); // model wczytuje sie w tle, a swiatlo dostaje od swiata
   return {
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
-    windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0, w.side?.(t, x) ?? 0] : [hill.windBase * 2, 0, 0]; },
+    windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0, w.side?.(t, x, high) ?? 0] : [hill.windBase * 2, 0, 0]; },
     get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
     get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; },
     /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */

@@ -4,7 +4,7 @@
 // Uklad: x w strone lotu, y w gore, z w prawo; metry. Poza spoczynkowa (obroty zerowe) to stojacy model skoczka.
 import { DT, G, RAD } from './tuning.js';
 import { clamp } from './hill.js';
-import { BITS, bowl, createBit, placeOf, sinking, stepBit, WRECK } from './wreck.js';
+import { behindBoard, BITS, bowl, createBit, fenceAt, halfWidth, placeOf, RUIN, sinking, stepBit, WRECK } from './wreck.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
 export const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
@@ -93,12 +93,13 @@ export const SNOW = {
   heels: 0.75,   // tyle dokladaja piety i rece, gdy skoczek po dlugim zjezdzie zaczyna hamowac
 };
 const PARTS_OF_STEP = 4, H = DT / PARTS_OF_STEP, TURNS = 2; // kroki czastkowe i powtorzenia w kazdym
-const WALL = 8, TRACK = 1.45; // m w bok do band i do scianki rozbiegu
+const TRACK = 1.45, EDGE = 0.12; // m w bok do scianki rozbiegu; tyle od bandy zatrzymuje sie srodek kuli
 const ICE = 0.45;        // na rozbiegu jest lod: tyle zostaje z tarcia ciala i kantow
 const RELEASE = { twist: 190, pull: 480, lag: 0.012, settle: 0.06 }; // Nm: skret albo szarpniecie w bok i zgiecie ponad trzpien, od ktorych puszcza wiazanie; s, przez ktore musi trwac, i s na ulozenie stawow po przejeciu ciala
 const GIVE = 0.05, SLIDE = 0.004; // rad i m: tyle najwyzej oddaje opor stawu albo ciala w jednym powtorzeniu, wiec nic nie wystrzeli
 const BRAKE = [6, 5];   // s: po tylu na sniegu zaczyna hamowac i tyle to narasta
 const PIVOT = { from: 0.7, grow: 0.8, rate: 2.4, gain: 16, most: 5.5, least: 4 }; // skoczek w slizgu obraca sie nogami w dol stoku: po ilu s, jak szybko sie za to bierze, rad/s, 1/s, rad/s2 (tyle da odepchniecie sie rekami od sniegu), od ilu m/s juz mu sie nie chce
+const SPIN = 250;        // rad/s, szybciej zadna czesc ciala sie nie kreci
 const LIMP = 1.5;        // s, po tylu miesnie slabna do 37%
 const AIR_DRAG = 0.008, PLATE = 0.1; // opor ciala i plaszczyzny narty
 
@@ -172,7 +173,7 @@ function muscle(s, j, tone) {
 }
 
 /** figure: { ski, legs, reach, torso } w radianach i metrach: katy do poziomu i odleglosc biodra od kostki. spin: rad/s, + to dzioby w gore. */
-export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0 }) {
+export function createRagdoll({ ruin = RUIN, hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0 }) {
   const { ski, legs, reach, torso } = figure, q = {}, d = 180 / Math.PI, z = (a) => qAxis(Zed, a * d);
   const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, SHIN, THIGH), thigh = legs + bow(1, THIGH, SHIN), lean = z(torso - Math.PI / 2);
   q.hips = q.chest = lean; q.head = qMul(z(Math.min(0, torso - Math.PI / 2 + 0.6)), [0, 0, 0, 1]);
@@ -198,8 +199,8 @@ export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, 
   // figura nie zaczyna pod sniegiem, bo pierwszy krok wystrzelilby ja w gore
   let deep = 0;
   for (const c of TOUCH) { turnBy(Q0, c.b, c.at[0], c.at[1], c.at[2], P1); const px = X0[c.b * 3] + P1[0], a = hill.floorSlope(px); deep = Math.max(deep, c.r / Math.cos(a) + hill.floor(px) - X0[c.b * 3 + 1] - P1[1]); }
-  if (deep < 1) for (let i = 0; i < B; i++) X0[i * 3 + 1] += deep;
-  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
+  if (deep < 1 || x > 5) for (let i = 0; i < B; i++) X0[i * 3 + 1] += deep; // przy samym progu gleboko znaczy: pod stolem, a nie pod sniegiem
+  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), wall: new Float64Array(TOUCH.length), ruin, breach: null, tree: null, over: false, limp: false, p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
   marks(r); return r;
 }
 function marks(r) { for (let i = 0; i < MARK_AT.length; i++) { const [b, x, y, z, end] = r.marks[i]; turnBy(r.Q, b, x, end < 0 ? y : y + r.flex[(PARTS[b] === 'ski_L' ? 0 : 2) + end] * (end ? 1 : 0.78), z, P1); for (let k = 0; k < 3; k++) r.p[i * 3 + k] = r.X[b * 3 + k] + P1[k]; } }
@@ -215,24 +216,25 @@ export function energyOf(r) {
 /** Jeden krok 240 Hz. wind: [x, y] predkosc powietrza. */
 export function stepRagdoll(r, hill, wind = [0, 0]) {
   const { X: P, Q, V, W, X1, Q1, V0, press, ground } = r, h = H; r.t += DT;
-  // snieg pod kazda kula: normalna stoku i punkt na nim; w czasie kroku stok sie nie zmienia
+  // snieg pod kazda kula: normalna stoku i punkt na nim; w czasie kroku stok sie nie zmienia. wall: dokad siega w bok; co przelecialo nad banda albo juz za nia lezy, tam zostaje
   for (let i = 0; i < TOUCH.length; i++) {
-    const c = TOUCH[i], o = r.spots[i]; turnBy(Q, c.b, o[0], o[1], o[2], P1); const x = P[c.b * 3] + P1[0], a = hill.floorSlope(x), g = i * 5; ground[g] = Math.sin(a); ground[g + 1] = Math.cos(a); ground[g + 2] = x; ground[g + 3] = hill.floor(x); ground[g + 4] = 0;
+    const c = TOUCH[i], o = r.spots[i]; turnBy(Q, c.b, o[0], o[1], o[2], P1); const x = P[c.b * 3] + P1[0], a = hill.floorSlope(x), g = i * 5; const half = halfWidth(hill, x); r.wall[i] = half - EDGE + (r.breach || r.over || P[c.b * 3 + 1] + P1[1] - hill.floor(x) > fenceAt(hill, x) || Math.abs(P[c.b * 3 + 2] + P1[2]) > half + 0.25 ? behindBoard(hill, x) : 0); ground[g] = Math.sin(a); ground[g + 1] = Math.cos(a); ground[g + 2] = x; ground[g + 3] = hill.floor(x); ground[g + 4] = 0;
     if (r.hole) { const z = P[c.b * 3 + 2] + P1[2]; ground[g + 3] -= bowl(r.hole, x, z) / ground[g + 1]; ground[g + 4] = sinking(r.hole, x, z); } // dno leja ucieka spod ciala, wiec uderzenie nie odbija
   }
   // powietrze: opor ciala, a narte lapie cala powierzchnia, wiec obraca skoczka, zanim spadnie
-  for (let b = 0; b < B; b++) {
-    const j = b * 3, x = V[j] - wind[0], y = V[j + 1] - wind[1], z = V[j + 2], k = Math.min(0.5, AIR_DRAG * Math.sqrt(x * x + y * y + z * z) * DT); V[j] -= x * k; V[j + 1] -= y * k; V[j + 2] -= z * k;
+  const wz = wind[2] ?? 0; for (let b = 0; b < B; b++) {
+    const j = b * 3, x = V[j] - wind[0], y = V[j + 1] - wind[1], z = V[j + 2] - wz, k = Math.min(0.5, AIR_DRAG * Math.sqrt(x * x + y * y + z * z) * DT); V[j] -= x * k; V[j + 1] -= y * k; V[j + 2] -= z * k;
     if (!isSki[b]) continue;
     turnBy(Q, b, 0, 1, 0, T); turnBy(Q, b, 1, 0, 0, P2);
-    const ahead = r.free[PARTS[b] === 'ski_L' ? 0 : 1] ? 0.22 * Math.sign((V[j] - wind[0]) * P2[0] + (V[j + 1] - wind[1]) * P2[1] + V[j + 2] * P2[2]) : 0; // wypieta narta jest niestateczna: parcie lapie ja z przodu i nia obraca
+    const ahead = r.free[PARTS[b] === 'ski_L' ? 0 : 1] ? 0.22 * Math.sign((V[j] - wind[0]) * P2[0] + (V[j + 1] - wind[1]) * P2[1] + (V[j + 2] - wz) * P2[2]) : 0; // wypieta narta jest niestateczna: parcie lapie ja z przodu i nia obraca
     for (const e of [-0.7, 0.8]) {
-      turnBy(Q, b, e, 0, 0, P1); const vn = (V[j] - wind[0] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * T[0] + (V[j + 1] - wind[1] + W[j + 2] * P1[0] - W[j] * P1[2]) * T[1] + (V[j + 2] + W[j] * P1[1] - W[j + 1] * P1[0]) * T[2];
+      turnBy(Q, b, e, 0, 0, P1); const vn = (V[j] - wind[0] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * T[0] + (V[j + 1] - wind[1] + W[j + 2] * P1[0] - W[j] * P1[2]) * T[1] + (V[j + 2] - wz + W[j] * P1[1] - W[j + 1] * P1[0]) * T[2];
       const f = clamp(PLATE * (1 + ahead * Math.sign(e)) * vn * Math.abs(vn) * DT, -0.6 * Math.abs(vn), 0.6 * Math.abs(vn)), fx = -T[0] * f, fy = -T[1] * f, fz = -T[2] * f; V[j] += fx * INV[b]; V[j + 1] += fy * INV[b]; V[j + 2] += fz * INV[b];
       inertia(Q, b, P1[1] * fz - P1[2] * fy, P1[2] * fx - P1[0] * fz, P1[0] * fy - P1[1] * fx, O); W[j] += O[0]; W[j + 1] += O[1]; W[j + 2] += O[2];
     }
   }
-  const tone = 0.06 + 0.94 * Math.exp(-r.t / LIMP), was = r.com, load = [0, 0, 0, 0, 0, 0]; let touched = false, hit = 0;
+  boards(r, hill);
+  const tone = r.limp ? 0.03 : 0.06 + 0.94 * Math.exp(-r.t / LIMP), was = r.com, load = [0, 0, 0, 0, 0, 0]; let touched = false, hit = 0;
   for (let n = 0; n < PARTS_OF_STEP; n++) {
     for (let i = 0; i < TOUCH.length; i++) { const c = TOUCH[i], j = c.b * 3, g = i * 5; const o = r.spots[i]; turnBy(Q, c.b, o[0], o[1], o[2], P1); V0[i] = (V[j] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * ground[g] + (V[j + 1] + W[j + 2] * P1[0] - W[j] * P1[2]) * ground[g + 1] + ground[g + 4]; press[i] = 0; }
     X1.set(P); Q1.set(Q);
@@ -253,6 +255,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
       const ax = -Q1[i], ay = -Q1[i + 1], az = -Q1[i + 2], aw = Q1[i + 3], bx = Q[i], by = Q[i + 1], bz = Q[i + 2], bw = Q[i + 3], two = (bw * aw - bx * ax - by * ay - bz * az < 0 ? -2 : 2) / h;
       W[j] = (bw * ax + bx * aw + by * az - bz * ay) * two; W[j + 1] = (bw * ay - bx * az + by * aw + bz * ax) * two; W[j + 2] = (bw * az + bx * ay - by * ax + bz * aw) * two;
       const l = Math.sqrt(V[j] ** 2 + V[j + 1] ** 2 + V[j + 2] ** 2); if (l > 120) for (let k = 0; k < 3; k++) V[j + k] *= 120 / l;
+      const turn = Math.sqrt(W[j] ** 2 + W[j + 1] ** 2 + W[j + 2] ** 2); if (turn > SPIN) for (let k = 0; k < 3; k++) W[j + k] *= SPIN / turn;
     }
     // stawy i miesnie tlumia ruch, a mocne uderzenie troche odbija
     for (const j of JOINTS) {
@@ -282,18 +285,18 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
     r.strain[j.ski] = Math.max(twist / RELEASE.twist, Math.abs(pull) / RELEASE.pull);
     if (touched && r.strain[j.ski] > 1) r.free[j.ski] = true;
   }
-  if (r.slam > WRECK.snap && r.t - r.slamT < 0.6) snapSkis(r, press);
-  if (r.bits) for (const o of r.bits) if (o) stepBit(o, { floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wind[2] ?? 0], wall: WALL });
-  if (touched && r.sliding > PIVOT.from && r.speed > PIVOT.least) pivot(r, hill);
+  if (r.ruin.breaks && r.slam > WRECK.snap && r.t - r.slamT < 0.6) snapSkis(r, press);
+  if (r.bits) for (const o of r.bits) if (o) stepBit(o, { floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wz], wall: halfWidth(hill, o.a.p[0]) - EDGE + (r.breach && Math.sign(o.a.p[2]) === r.breach.side ? 3 : 0) });
+  if (touched && !r.limp && r.sliding > PIVOT.from && r.speed > PIVOT.least) pivot(r, hill);
   bendSkis(r);
-  if (touched) r.sliding += DT; r.brake = SNOW.heels * clamp((r.sliding - BRAKE[0]) / BRAKE[1], 0, 1);
+  if (touched) r.sliding += DT; r.brake = r.limp ? 0 : SNOW.heels * clamp((r.sliding - BRAKE[0]) / BRAKE[1], 0, 1);
   r.com = centre(P); r.contact = touched; r.hit = hit; r.felt = Math.max(hit, (r.felt ?? 0) * FADING); // slad uderzenia, zeby nie zginelo miedzy klatkami obrazu
   r.vx = (r.com[0] - was[0]) / DT; r.vy = (r.com[1] - was[1]) / DT; r.vz = (r.com[2] - was[2]) / DT; r.speed = Math.hypot(r.vx, r.vy, r.vz);
   r.calm = touched && r.speed < 0.4 ? r.calm + DT : 0;
   marks(r);
 }
 /** Pierwsze zderzenie ze sniegiem z predkoscia vn (m/s w glab): od niej zalezy, co peknie. Lej powstaje pod cialem i ustepuje razem z nim. */
-export function slam(r, vn, hole) { r.slam = vn; r.slamT = r.t; r.hole = hole; r.felt = Math.max(r.felt ?? 0, vn); }
+export function slam(r, vn, hole) { r.slam = vn; r.limp ||= r.ruin.damage && vn > WRECK.limp; r.slamT = r.t; r.hole = hole; r.felt = Math.max(r.felt ?? 0, vn); }
 const CUT = { tip: 0.44, tail: -0.36 }; // m od buta: przed wiazaniem i za nim, tam gdzie narta jest najcienej podparta
 /** Narta, ktora uderzyla za mocno, peka przed wiazaniem, a przy jeszcze wiekszej sile takze za nim. But z plytka zostaje przy nodze, reszta leci osobno. */
 function snapSkis(r, press) {
@@ -309,6 +312,32 @@ function snapSkis(r, press) {
       r.bits[slot] = createBit({ at: [...r.X.subarray(i, i + 3)], q: [...r.Q.subarray(b * 4, b * 4 + 4)], v: [r.V[i], Math.max(0, r.V[i + 1]) + 1.2 * e, r.V[i + 2]], w: [0, 0, 0], from: [cut - CENTRE[b][0], 0, 0], to: [far - CENTRE[b][0], 0, 0], kick: [(tip ? 2.4 : -1.5) * e, (tip ? 4.2 : 3) * e, s * (1.6 + 1.1 * Math.sin(5 * r.X[0] + slot)) * e], roll: s * 9 * e });
     }
   }
+}
+/**
+ * Bandy: trzymaja, dopoki cialo nie uderzy za mocno. Wtedy pekaja, a cialo leci dalej, do drzew albo do sciany trybun. Kto przelatuje gora, ten bandy nie rusza.
+ * breach: { side, from, to, x, v, age }, tree: { side, x, z, v, age }: co i gdzie puscilo, dla obrazu.
+ */
+function boards(r, hill) {
+  const { X: P, V, com } = r; if (com[0] < 2) return;
+  const half = halfWidth(hill, com[0]), side = Math.sign(com[2]) || 1, high = com[1] - hill.floor(com[0]);
+  // w powietrzu wiatr z boku niesie najdalej za bandy, a nie nad las
+  if (high > 1.5) { const lim = Math.max(0.4, 1.6 * (half + 2.6 - Math.abs(com[2]))); for (let b = 0; b < B; b++) { const j = b * 3 + 2; if (V[j] * side > lim) V[j] += (side * lim - V[j]) * 12 * DT; } }
+  if (r.breach) r.breach.age += DT; if (r.tree) r.tree.age += DT;
+  const top = fenceAt(hill, com[0]), out = V[ID.hips * 3 + 2] * side, fast = Math.max(out, -V[ID.hips * 3 + 1]); let near = false, past = false;
+  for (let i = 0; i < TOUCH.length; i++) {
+    const c = TOUCH[i], j = c.b * 3; if (isSki[c.b] && r.free[PARTS[c.b] === 'ski_L' ? 0 : 1]) continue;
+    const o = r.spots[i]; turnBy(r.Q, c.b, o[0], o[1], o[2], P1); const x = P[j] + P1[0], z = (P[j + 2] + P1[2]) * side, w = halfWidth(hill, x), up = P[j + 1] + P1[1] - hill.floor(x); if (z < w - 0.3 || z > w + 0.7 || up > top) continue;
+    near = true; past ||= z > w + 0.2; if (r.breach && r.breach.side === side) { r.breach.from = Math.min(r.breach.from, x - 0.25); r.breach.to = Math.max(r.breach.to, x + 0.25); }
+  }
+  if (r.breach || r.over) {
+    if (near && r.breach) { const k = Math.exp(-2.4 * DT); for (let i = 0; i < V.length; i++) V[i] *= k; }
+    const lim = half - EDGE + behindBoard(hill, com[0]); if (!r.tree && r.ruin.damage && Math.abs(com[2]) > lim - 0.45 && high < 4) { r.tree = { side, x: com[0], z: side * (lim + 0.5), v: Math.max(0, out), age: 0 }; r.limp ||= out > WRECK.limp * 0.6; }
+  }
+  if (r.breach || !r.ruin.damage) return;
+  if (near && fast > WRECK.board) {
+    r.breach = { side, from: com[0] - 0.8, to: com[0] + 0.8, x: com[0], v: fast, speed: Math.abs(V[ID.hips * 3]), going: Math.sign(V[ID.hips * 3]) || 1, age: 0 }; r.limp ||= fast > WRECK.limp * 0.8; r.felt = Math.max(r.felt ?? 0, fast);
+    for (let b = 0; b < B; b++) { V[b * 3 + 2] *= 0.7; V[b * 3] *= 0.88; }
+  } else if (past || (Math.abs(com[2]) > half - 0.2 && high > top)) r.over = true;
 }
 /** Odepchniecia rekami w slizgu: cale cialo obraca sie wokol normalnej stoku, az nogi beda mniej wiecej z przodu, a potem jedzie, jak go niesie. */
 function pivot(r, hill) {
@@ -329,7 +358,7 @@ function contact(r, i) {
   const c = TOUCH[i], o = r.spots[i], { b } = c, sink = SLIDE + Math.max(0, -r.V0[i]) * H, { X: P, Q, X1, Q1, ground, press } = r, j = b * 3, g = i * 5, nx = ground[g], ny = ground[g + 1];
   turnBy(Q, b, o[0], o[1], o[2], P1);
   const x = P[j] + P1[0], y = P[j + 1] + P1[1], z = P[j + 2] + P1[2];
-  const icy = ground[g + 2] < 0, wall = icy ? TRACK : WALL, rub = icy ? ICE : 1; if (Math.abs(z) > wall) P[j + 2] += Math.sign(z) * wall - z;
+  const icy = ground[g + 2] < 0, wall = icy ? TRACK : r.wall[i], rub = icy ? ICE : r.breach && Math.abs(z) > wall - 4 ? 2 : 1; if (Math.abs(z) > wall) { const to = Math.sign(z); P[j + 2] -= to * Math.min(Math.abs(z) - wall, Math.max(0, (P[j + 2] - X1[j + 2]) * to)); } // banda zabiera ruch w bok, ale nikogo nie odrzuca // za banda lezy kopny snieg
   if (x > r.end) P[j] += r.end - x;
   const deep = c.r - ((x - ground[g + 2]) * nx + (y - ground[g + 3]) * ny);
   if (deep <= 0) return false;

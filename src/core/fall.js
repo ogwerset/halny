@@ -30,9 +30,9 @@ export function beginFall(s, cause) {
   s.fallDir = DIRECTION[cause] ?? (cause === 'trick' ? (s.trick.kind === 'back' ? 1 : -1) : s.balance < 0 ? -1 : 1);
   s.fallT = 0;
   s.fallSpin = s.spin;
-  const riding = s.phase === 'outrun', a = s.hill.floorSlope(s.x), side = s.pro ? s.side : 0;
+  const riding = s.phase === 'outrun', a = s.hill.floorSlope(s.x), { side } = s;
   s.doll = createRagdoll({
-    hill: s.hill, x: s.x, y: s.y, vx: riding ? s.v * Math.cos(a) : s.vx, vy: riding ? -s.v * Math.sin(a) : s.vy, figure: figureOf(s),
+    ruin: s.ruin, hill: s.hill, x: s.x, y: s.y, vx: riding ? s.v * Math.cos(a) : s.vx, vy: riding ? -s.v * Math.sin(a) : s.vy, figure: figureOf(s),
     spin: (riding ? 1.2 * s.spin + 1.6 * s.fallDir : s.spin) + (s.trick ? (s.trick.kind === 'back' ? 5 : s.trick.kind === 'front' ? -5 : 0) : 0),
     bank: s.barrel + side * PRO_TUNING.bank + 0.07 * Math.sin(5 * s.x), open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), vee: riding ? [0, 0] : [s.veeL, s.veeR], twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x), // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
   });
@@ -44,7 +44,7 @@ export function beginFall(s, cause) {
 export function stepFall(s, along, up) {
   const r = s.doll, { hill } = s, air = s.phase === 'flight', a = hill.floorSlope(s.x), { vx, vy } = r; // predkosc sprzed zderzenia
   s.fallT += DT;
-  if (s.stopped === false) stepRagdoll(r, hill, air ? [-along * Math.cos(a), along * Math.sin(a) + up] : [0, 0]);
+  if (s.stopped === false) stepRagdoll(r, hill, air ? [-along * Math.cos(a), along * Math.sin(a) + up, s.windSide] : [0, 0, 0]);
   const k = air ? Math.exp(-s.fallT / 0.25) : 0; // tor prowadza najpierw stopy, a po chwili srodek ciala
   if (air) { s.airTime += DT; s.x = r.com[0] - r.feet[0] * k; s.y = r.com[1] - r.feet[1] * k; s.vx = r.vx; s.vy = r.vy; } else { s.landedT += DT; s.slip *= Math.exp(-DT / 0.25); s.x = r.com[0] - s.slip; }
   if (air && r.contact && (s.fall !== 'early' || r.com[1] - hill.floor(Math.max(0, r.com[0])) < 1.2)) { // kto spada z progu, ten ociera sie jeszcze o krawedz stolu

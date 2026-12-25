@@ -21,17 +21,19 @@ const SHOTS = {
 };
 
 export const CAMERAS = [
-  { id: 'side', name: 'Z boku', stiff: 7, view(f, h) {
+  { id: 'side', name: 'Z boku', stiff: 7, view(f, h, anchors, head, tape, across) {
     if (f.phase === 'gate') return SHOTS.gate(f);
     // Jedzie rowno ze skoczkiem miedzy nim a lasem, prawie na jego wysokosci: widac kat ciala do nart i ile zostalo do sniegu.
     const air = f.phase === 'flight', low = air ? clamp(f.height, 0, 16) : 0, run = clamp((4 - f.x) / 10, 0, 1); // im wyzej nad zeskokiem, tym dalej i szerzej
     const z = lerp(10.5, 9, run) + low * 0.32, ahead = lerp(1.6, 1, run), x = f.x + ahead, up = lerp(1.5, 2.6, run) + low * 0.1;
-    const y = Math.max(f.y + up, groundHeight(h, x, z) + 1.5);
+    // wywrotka: kamera trzyma ten sam odstep od ciala, ktore leci w bok, a gdy leci na nia, stoi po drugiej stronie
+    const body = f.fall?.z ?? 0, Z = across ? Math.max(-z, body - z) : Math.min(z, body + z);
+    const y = Math.max(f.y + up, groundHeight(h, x, Z) + 1.5);
     // na wybiegu operator odchodzi i zbliza obiektywem: skoczek zostaje tej samej wielkosci, a trybuna za nim robi sie nieostra
     const long = f.phase === 'outrun' ? clamp((f.x - h.flatX) / 30, 0, 1) : 0, off = 1 + long * 0.42;
     // gdy staje, obiektyw dochodzi: cala sylwetka od kasku po narty, nad paskiem z wynikiem
     const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), X = x - near * (ahead - 0.45);
-    return { pos: V(X, y, z * off), look: V(X, f.y + 0.55 - low * 0.14 - run * 0.1 + near * 0.3, 0), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05 };
+    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - low * 0.14 - run * 0.1 + near * 0.3, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05 };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 9, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
@@ -40,7 +42,7 @@ export const CAMERAS = [
     return { pos: V(f.x - dx * (6.4 - air * 1.2), f.y - dy * (6.4 - air * 2.4) + 2.5 - air * 0.2, 0), look: V(f.x + dx * 7, f.y + dy * 7 + 0.6, 0), fov: 62 - air * 6 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + (f.boost || 0) * 9 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
-    const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), 0);
+    const i = 'from' in tv[0] ? tv.findLastIndex((c) => f.x >= c.from) : clamp(Math.floor((f.x / h.n) * tv.length), 0, tv.length - 1), pos = V(tv[i].x, tv[i].y, tv[i].z), close = !!tv[i].size, look = V(f.x + (close ? 0.45 : 1), f.y + (close && f.phase === 'inrun' ? 0.45 : 0.6), f.fall?.z ?? 0);
     const away = pos.distanceTo(look), fov = tv[i].size ? (360 / Math.PI) * Math.atan(tv[i].size / 2 / away) : clamp(760 / away, 9, 46);
     return { pos, look, fov, fixed: true, track: close, wide: close ? 3.3 : 0, lead: 0, lens: 0.07, iris: lerp(tv[i].iris, tv[i].edge ?? tv[i].iris, clamp((f.x + 34) / 28, 0, 1)), cut: `t${i}` };
   } },
@@ -51,23 +53,23 @@ export const CAMERAS = [
   } },
   { id: 'runout', name: 'Z zeskoku', stiff: 6, view(f, h, { outrun }) {
     // dlugi teleobiektyw trzyma skoczka duzego przez caly skok; im wyzej nad zeskokiem, tym wiecej stoku musi byc pod nim widac, zeby bylo wiadomo, kiedy ladowac
-    const pos = V(outrun.x, outrun.y + 5, 11), air = f.phase === 'flight' ? clamp(f.height, 0, 9) : 0, look = V(f.x, f.y + 0.75 - air * 0.12, 0), away = pos.distanceTo(look);
+    const pos = V(outrun.x, outrun.y + 5, 11), air = f.phase === 'flight' ? clamp(f.height, 0, 9) : 0, look = V(f.x, f.y + 0.75 - air * 0.12, f.fall?.z ?? 0), away = pos.distanceTo(look);
     return { pos, look, fov: clamp((360 / Math.PI) * Math.atan((4.3 + air * 0.34) / 2 / away), LONGEST, 40), fixed: true, track: true, wide: 3.7, lead: 0, lens: 0.12 };
   } },
-  { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head) {
+  { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, tape, across) {
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
     if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) return { pos: V(f.x - 7, f.y + 4.5, 6), look: V(f.x + 5, f.y - 2.6, 0), fov: 62, cut: 'high' };
     if (f.phase === 'gate') return SHOTS.gate(f);
     if (f.x > -26 && f.x < Math.min(h.n * 0.25, 46) && !f.fall) return SHOTS.bulge(f, h);
     const cut = f.x < -26 ? 'tower' : f.x > anchors.outrun.x - 40 || f.fall || f.x < h.n * 0.5 ? 'side' : f.phase === 'flight' && f.x < h.n * 0.72 ? 'tower' : 'runout';
-    const v = byId(cut).view(f, h, anchors, head);
+    const v = byId(cut).view(f, h, anchors, head, tape, across);
     return { ...v, cut: `${cut}${v.cut ?? ''}` };
   } },
 ];
 
 /** Realizacja powtorki w miejsce Rezysera: krawedz progu z bliska, najazd na twarz w locie, ladowanie znad samego sniegu. tape: { land } z createReplay(). */
-const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, { land }) {
-  const size = (m, away) => (360 / Math.PI) * Math.atan(m / 2 / away), by = (id, cut) => ({ ...byId(id).view(f, h, anchors, head), cut });
+const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, { land }, across) {
+  const size = (m, away) => (360 / Math.PI) * Math.atan(m / 2 / away), by = (id, cut) => ({ ...byId(id).view(f, h, anchors, head, null, across), cut });
   if (f.x < -26) return by('tower', `w${f.x < -60}`);
   if (f.x < 8 && !f.fall) { const pos = V(2.2, 1.55, 8.6), look = V(f.x + 0.35, f.y + 0.6, 0); return { pos, look, fov: size(3.1, pos.distanceTo(look)), fixed: true, track: true, wide: 2.9, lead: 0, lens: 0.07, cut: 'prog' }; }
   const near = land && f.x > land.x - Math.max(7, Math.hypot(f.vx, f.vy) * 0.5);
@@ -110,7 +112,7 @@ export function createCameraRig(aspect, zoom = {}) {
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.08, 4000);
   const look = V(0, 0, 0), last = V(0, 0, 0);
   const slow = V(0, 0, 0), aim = V(0, 0, 0), across = V(0, 0, 0);
-  let index = 0, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1, felt = 0, clock = 0, tape = null;
+  let index = 0, turned = false, lastCut = null, shake = 0, snap = true, cut = true, fell = false, near = 1, felt = 0, clock = 0, tape = null;
   return {
     camera,
     /** Prawda w klatce, w ktorej kamera przeskoczyla zamiast plynac. */
@@ -135,7 +137,7 @@ export function createCameraRig(aspect, zoom = {}) {
     update(dt, f, hill, anchors, head) {
       const hit = f.fall?.hit ?? 0; if (hit > 2.5 && hit > felt + 0.3) this.kick(Math.min(0.42, f.fall.hit * 0.035)); // kazde uderzenie ciala o snieg
       felt = hit;
-      const own = CAMERAS[index], c = tape && own.id === TAPE.id ? TAPE : own, down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = c.view(f, hill, anchors, head, tape);
+      const own = CAMERAS[index], c = tape && own.id === TAPE.id ? TAPE : own, down = f.fall && c.id === 'chase' ? 3 : c.stiff, seen = (turned = !!f.fall && (turned || f.fall.z > 4), c.view(f, hill, anchors, head, tape, turned));
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
       const v = zoomed(framed(seen, camera.aspect), f, hill, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }

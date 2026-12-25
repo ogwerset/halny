@@ -104,14 +104,14 @@ async function selection() {
   check('klik w tlo nie kasuje zaznaczenia', await now() === 'cup' && await lit() === 1);
   await page.click('[data-do=turn][data-v="1"]'); check('zmiana skoczni mysza nie zabiera zaznaczenia', await now() === 'cup'); await page.click('[data-do=turn][data-v="-1"]'); await page.waitForTimeout(400);
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
-  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'wind'); await press(g, 'ArrowUp', 'ArrowUp'); check('nad wlasnym wiatrem stoja sterowanie i tryb', await now() === 'physics');
+  await press(g, 'ArrowUp'); check('klawiatura idzie dalej z tego miejsca', await now() === 'ruin'); await press(g, 'ArrowUp', 'ArrowUp', 'ArrowUp'); check('nad wlasnym wiatrem stoja sterowanie i tryb', await now() === 'physics');
   await press(g, 'Enter', 'ArrowDown', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] [aria-current=true]`).textContent).join()); check('sterowanie i tryb przelaczaja sie w menu', mode.control === 'hard' && mode.physics === 'arcade' && says === 'Trudne,Arcade', says);
   await press(g, 'Enter', 'ArrowUp', 'Enter', 'ArrowUp', 'ArrowUp'); { const off = await saved(g); check('drugie wcisniecie przywraca proste sterowanie i symulacje', off.control === 'simple' && off.physics === 'normal' && await now() === 'comp'); }
   { const hill = () => page.textContent('#m-hill'), was = await hill(), part = (what, n) => page.click(`[data-do=${what}] [data-way]:nth-child(${n})`), seen = []; await press(g, 'ArrowDown', 'ArrowDown');
     await press(g, 'ArrowRight'); seen.push((await saved(g)).physics, await hill() === was); await press(g, 'ArrowLeft'); seen.push((await saved(g)).physics, await hill() === was); await part('control', 1); seen.push((await saved(g)).control); await part('control', 2); seen.push((await saved(g)).control); await part('control', 1); seen.push((await saved(g)).control);
     check('na pasie z wyborem strzalki zmieniaja wybor, nie skocznie, a klik wlacza dokladnie to, w co trafil', seen.join() === 'arcade,true,normal,true,simple,hard,simple', seen.join()); await page.focus('[data-do=wind]'); }
   await press(g, 'Enter', 'Escape'); check('powrot z edytora wiatru na to samo miejsce', await now() === 'wind');
-  await press(g, 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
+  await press(g, 'ArrowDown', 'ArrowDown', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'quality');
   const chosen = () => page.evaluate(() => document.querySelector('[data-do=quality] [data-v]').textContent), low = [];
   await press(g, 'ArrowRight'); low.push((await saved(g)).quality, await chosen()); await press(g, 'Enter'); low.push((await saved(g)).quality, await chosen()); await press(g, 'ArrowLeft'); low.push((await saved(g)).quality, await chosen());
   await page.mouse.click(700, 30); await page.waitForTimeout(30); check('jakosc obrazu z klawiatury, zapamietana', low.join() === 'low,Niska,medium,Średnia,low,Niska' && await now() === 'quality', low.join());
@@ -123,8 +123,22 @@ async function selection() {
     return all.filter((x) => !seen.has(x)).map((x) => x.id || x.dataset.do + (x.dataset.v ?? ''));
   });
   check('strzalki siegaja wszedzie w menu', (await reach()).join() === ''); await page.focus('[data-do=settings]'); await press(g, 'Enter'); let missed = await reach(); check('strzalki siegaja wszedzie w ustawieniach', !missed.length, missed.join());
+  await press(g, 'Escape'); await page.focus('[data-do=ruin]'); await press(g, 'Enter'); missed = await reach(); check('strzalki siegaja wszedzie w zniszczeniach', !missed.length, missed.join());
   await press(g, 'Escape'); await page.focus('[data-do=wind]'); await press(g, 'Enter'); await page.waitForTimeout(100); missed = await reach(); check('strzalki siegaja wszedzie w edytorze wiatru', !missed.length, missed.join());
   await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z kominami', !missed.length, missed.join());
+  errors.push(...g.errors); await g.close();
+}
+/** Zniszczenia: cztery przelaczniki z menu dzialaja w skoku, wiatr ponad limit wraca po wylaczeniu do tego, co bylo, a pauza daje ten sam ekran. */
+async function ruin() {
+  const g = await openGame({ save: { hill: 'przepasc' } }), { page } = g, now = async () => (await look(g)).focus, got = () => page.evaluate(() => { const j = __halny.jump, d = j.doll; return { mad: !!j.wind.mad, hole: !!j.hole, bits: !!d?.bits, breach: !!d?.breach, slam: j.slam }; });
+  const pick = (want) => `document.querySelector('[data-do=mad] [data-v]')?.dataset.v===${JSON.stringify(want)}`;
+  await page.focus('[data-do=ruin]'); await press(g, 'Enter'); check('zniszczenia otwieraja sie z menu', (await look(g)).sheet === 'Zniszczenia' && await now() === 'holes');
+  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft'); let s = await saved(g); check('wiatr ponad limit wlacza sie strzalka', await page.evaluate(pick('Orkan w plecy')) && s.wind.on && s.wind.wild.mad && s.calm.on === false, JSON.stringify(s.wind.wild));
+  await press(g, 'Escape'); check('powrot do menu na to samo miejsce', await now() === 'ruin'); await g.click('[data-do=train]'); await g.bot({}); await finish(g); let j = await got(); check('w skoku: lej, pekniete narty i wyrwa w bandzie', j.mad && j.hole && j.bits && j.breach, JSON.stringify(j));
+  await g.click('[data-do=menu]'); await page.focus('[data-do=ruin]'); await press(g, 'Enter', 'Enter', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter'); s = await saved(g); check('trzy przelaczniki wylaczaja sie z klawiatury', !s.holes && !s.breaks && !s.damage);
+  await press(g, 'Escape'); await g.click('[data-do=train]'); await g.bot({}); await finish(g); j = await got(); check('po wylaczeniu nic nie peka', j.mad && !j.hole && !j.bits && !j.breach && j.slam > 5, JSON.stringify(j));
+  await page.evaluate(() => { __B.on = false; }); await g.click('[data-do=next]'); await g.tick(5); await press(g, 'Escape'); await page.focus('[data-do=ruin]'); await press(g, 'Enter'); await page.focus('[data-do=mad]'); for (let i = 0; i < 8 && !(await page.evaluate(pick(''))); i++) await press(g, 'ArrowLeft');
+  s = await saved(g); check('z pauzy: wylaczony wiatr ponad limit oddaje zwykla pogode', !s.wind.on && !s.wind.wild.mad && s.calm === null); await press(g, 'Escape'); await g.tick(5); check('potem od razu nowy skok bez wichury', (await look(g)).phase === 'gate' && !(await got()).mad);
   errors.push(...g.errors); await g.close();
 }
 /** Nowe sterowanie z prawdziwych klawiszy i myszy: przysiad i puszczenie, dzwignia, ktora zostaje, boki w trudnym, a w arcade beczka i podmuch. */
@@ -155,7 +169,7 @@ async function modes() {
   }
   await Promise.all([plain(), hard(), arcade()]);
 }
-const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
+const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes, ruin }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
 if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); }
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

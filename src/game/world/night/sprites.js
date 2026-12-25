@@ -7,7 +7,7 @@ const SHELVES = 512, SHELF = 1.6; // przegrodki sortowania i ile m odleglosci ma
 
 const VERTEX = (masts, rows, cols) => /* glsl */`
   attribute vec4 spot, kind; // spot = x, y, z, obrot; kind = wiersz, skala, odbicie, jasnosc
-  uniform vec2 uSize[${rows}]; uniform vec4 uSeen; // xyz: na co patrzy kamera, w: ile m wolnego trzymac wokol
+  uniform vec2 uSize[${rows}]; uniform vec4 uFell, uGale; uniform float uClock; uniform vec4 uSeen; // xyz: na co patrzy kamera, w: ile m wolnego trzymac wokol
   varying vec4 vUv; varying vec3 vPos, vL, vR, vCL, vCR, vSide; varying float vTone, vMix;
   ${masts.glsl}
   // drzewo, ktore stanelo miedzy kamera a skoczkiem, znika z tego ujecia; w swiecie stoi dalej. Znika cale: wygaszane czesciowo zostawialo w kadrze strzepy galezi
@@ -27,7 +27,16 @@ const VERTEX = (masts, rows, cols) => /* glsl */`
     vec3 lift = vec3(0., -.015 * size.y, 0.);
     vec2 cell = vec2(0., ${rows - 1}. - kind.x) + clamp(vec2(position.x * kind.z + .5, position.y), .004, .996), grid = vec2(${cols}., ${rows}.);
     vUv = vec4((cell + vec2(col, 0.)) / grid, (cell + vec2(next, 0.)) / grid);
-    vec3 p = spot.xyz + side * position.x * size.x + vec3(0., position.y * size.y, 0.) + lift;
+    // wichura: korony gna sie z wiatrem i drgaja, a co slabsze drzewa przewraca z korzeniami. uGale: kierunek (x, z), ile sie gna, jaka czesc lezy; uFell: drzewa, w ktore uderzylo cialo (x, z, m, ile s temu)
+    vec3 up = vec3(0., 1., 0.), bent = vec3(0.);
+    if (uGale.z > 0. || uFell.w > 0.) {
+      float dice = fract(sin(dot(spot.xz, vec2(12.9898, 78.233))) * 43758.5453), gust = .72 + .28 * sin(uClock * 2.3 + spot.x * .11 + dice * 3.) * sin(uClock * 1.1 + spot.z * .07), h = position.y;
+      vec2 way = uGale.xy; float down = uGale.w > 0. ? 1.5 * pow(clamp((uGale.w - dice) * 9., 0., 1.), 1.7) : 0.;
+      if (uFell.w > 0. && distance(spot.xz, uFell.xy) < uFell.z) { float k = 1.45 * pow(clamp(uFell.w / (.9 + .5 * dice), 0., 1.), 1.8); if (k > down) { down = k; way = normalize(vec2(.55 + .4 * dice, sign(uFell.y))); } }
+      up = normalize(vec3(way.x * sin(down), cos(down), way.y * sin(down))); bent = vec3(uGale.x, -.35 * uGale.z, uGale.y) * uGale.z * gust * h * h * size.y * (1. - down / 1.6) + vec3(uGale.y, 0., -uGale.x) * uGale.z * .12 * sin(uClock * 7. + dice * 40.) * h * h * size.y;
+      vec3 across = cross(up, away); if (dot(across, across) > 1e-3) side = normalize(across);
+    }
+    vec3 p = spot.xyz + side * position.x * size.x + up * position.y * size.y + bent + lift;
     mastLight(p, vL, vCL, vR, vCR);
     vSide = side * kind.z; vTone = kind.w; vPos = p;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
@@ -62,7 +71,7 @@ export function sprites({ masts, spots, kinds, sizes, cols, color, normal, ambie
   const spot = new THREE.InstancedBufferAttribute(new Float32Array(spots), 4), kind = new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4);
   g.setAttribute('spot', spot); g.setAttribute('kind', kind);
   g.instanceCount = spots.length / 4;
-  const uniforms = { ...masts.uniforms, uSize: { value: sizes.map((s) => new THREE.Vector2(s.width, s.height)) }, uAmbient: { value: new THREE.Vector3(...ambient) }, uSeen: { value: new THREE.Vector4() }, tColor: color, tNormal: normal };
+  const uniforms = { ...masts.uniforms, uSize: { value: sizes.map((s) => new THREE.Vector2(s.width, s.height)) }, uAmbient: { value: new THREE.Vector3(...ambient) }, uSeen: { value: new THREE.Vector4() }, uFell: { value: new THREE.Vector4() }, uGale: { value: new THREE.Vector4() }, uClock: { value: 0 }, tColor: color, tNormal: normal };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX(masts, sizes.length, cols), fragmentShader: FRAGMENT, side: THREE.DoubleSide, uniforms, defines: {},
     // kanal alfa jest maska skoczka (post.js), wiec obrazy go nie ruszaja

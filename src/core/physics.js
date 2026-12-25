@@ -6,6 +6,7 @@ import { stepFlight } from './flight.js';
 import { stepInrun } from './inrun.js';
 import { stepOutrun } from './landing.js';
 import { ARCADE_TUNING, DT, TUNING, WILD_TUNING } from './tuning.js';
+import { RUIN } from './wreck.js';
 
 export { aero, takeoffQuality } from './aero.js';
 export { trick } from './arcade.js';
@@ -14,11 +15,12 @@ export { push } from './inrun.js';
 export { ARCADE_TUNING, BASE_ASSIST, DT, PRO_TUNING, TUNING, WILD_TUNING } from './tuning.js';
 
 /** pro: trudne sterowanie, arcade: fizyka arcade. Bez nich skok liczy sie dokladnie tak jak zawsze. */
-export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pro = false, arcade = false } = {}) {
+export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pro = false, arcade = false, ruin = RUIN } = {}) {
   const start = hill.inrunAt(hill.gateU(gate));
   return {
     hill, wind, gate, assist, clock: startTime,
     pro, arcade, soft: arcade ? ARCADE_TUNING : wind.wild ? WILD_TUNING : null, // soft: lagodniejsze zasady lotu i ladowania
+    ruin, // co wolno zniszczyc: RUIN w wreck.js
     steer: 0, side: 0, sideSpin: 0, loadT: null, aim: 0, // side: -1 lewo .. 1 prawo, aim: ster w chwili wybicia
     hop: 0, hopV: 0, flung: false, unfolding: 0, // jak wysoko nad rozbiegiem wisi po za wczesnym wybiciu (m, m/s)
     trick: null, tricks: [], turn: 0, barrel: 0, gusts: 0, gustT: 0, // arcade; turn i barrel: suma obrotow w radianach
