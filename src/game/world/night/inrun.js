@@ -44,7 +44,13 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
     // stropodachy lane w plytach co 2,5 m: spoina i lekko inny odcien kazdej
     head: `${NOISE}\n#ifdef USE_MAP\n#define PLATE vMapUv\n#else\n#define PLATE vWorld.xy\n#endif`,
     ...SKIN,
-    color: skin({ dirt: 0.42 }) + 'float plate = PLATE.x * 1.04; diffuseColor.rgb *= .9 + .2 * hash(vec2(floor(plate), 3.)); diffuseColor.rgb *= 1. - .55 * smoothstep(.012, .004, abs(fract(plate) - .5));',
+    color: `${skin({ dirt: 0.55 })}float plate = PLATE.x * 1.04; diffuseColor.rgb *= .9 + .2 * hash(vec2(floor(plate), 3.)); diffuseColor.rgb *= 1. - .55 * smoothstep(.012, .004, abs(fract(plate) - .5));
+    if (vSkin.x > ${(SHEET / 2).toFixed(1)}) { // slad szalunku: deski w poziomie, otwory po sciagach, jasne wykwity i mokre plamy
+      vec2 f = vec2(vSkin.x - ${SHEET.toFixed(1)}, vSkin.y); float thin = fwidth(f.y), deck = f.y / .16; diffuseColor.rgb *= .94 + .12 * hash(vec2(floor(deck), floor(f.x / 3.1 + hash(vec2(floor(deck), 1.)))));
+      diffuseColor.rgb *= 1. - .3 * smoothstep(.1, .02, min(fract(deck), 1. - fract(deck))) * smoothstep(.05, .01, thin);
+      vec2 tie = vec2(fract(f.x / 1.2) * 1.2 - .6, fract((f.y - .2) / .64) * .64 - .32); diffuseColor.rgb *= 1. - .6 * smoothstep(.026, .016, length(tie)) * smoothstep(.03, .008, thin);
+      float wet = noise(vec2(f.x * .7, f.y * .9 + 3.)) * .6 + noise(f * 2.9) * .4; diffuseColor.rgb *= 1. - .28 * smoothstep(.5, .72, wet); diffuseColor.rgb += .06 * smoothstep(.62, .8, noise(vec2(f.x * 3.7, f.y * .55 + 11.)));
+    }`,
     glow: glowAt('.75'),
   });
   const wood = lit(scanned(assets, 'deski', 1.6, jobs, { color: run.wall === 'wood' ? run.tint : '#c9b9a6', bare: true }), masts, { ...SKIN, head: NOISE, color: skin({ dirt: 0.3 }) }), paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), masts, { ...SKIN, head: NOISE, color: skin({ sheets: 2.5 }), glow: glowAt('.5'), front: true });

@@ -35,13 +35,13 @@ const OWN = {
   // zbocze wulkanu: najdluzszy rozbieg wmurowany w stok z ciemnego kamienia, schron zamiast wiezy
   'monte-ceniza': {
     lean: 0.95, back: 0.3, left: { off: 18, rise: -2, grow: -0.05, drop: 0.75, reach: 170 }, right: { rise: 9, grow: 0.42 }, crag: 6, cliff: [0.11, 0.075, 0.07],
-    run: { style: 'mur', wall: 'concrete', tint: '#6d5a52', left: 0.7, skirt: 2.6, steel: '#3c3431', print: '#d9c3a8' }, house: 'bunkier', judges: 'bunkier', stands: [10, 10],
+    run: { style: 'mur', wall: 'concrete', tint: '#8d7a70', left: 0.7, skirt: 2.6, steel: '#3c3431', print: '#d9c3a8' }, house: 'bunkier', judges: 'bunkier', stands: [10, 10],
     boards: { inks: [['#1d1716', '#e9a13b'], ['#c9501f', '#fff1e2'], ['#e9ddd0', '#5a1f14'], ['#5a1f14', '#f3dcc2']], planks: false },
   },
   // mamut w gorach: biale zebra i wielopietrowa glowica
   'wielki-orlik': {
     lean: 0.5, back: 0.5, left: { off: 6, span: 40, rise: 16, grow: 0.34 }, right: { rise: 6, grow: 0.24 }, crag: 9, cliff: [0.27, 0.27, 0.29],
-    run: { style: 'zebra', wall: 'paint', tint: '#e8ecef', left: 0.7, skirt: 1.5, steel: '#dfe4e8', print: '#0b5aa6' }, house: 'korona', judges: 'szklo', stands: [18, 18],
+    run: { style: 'zebra', wall: 'paint', tint: '#a3adb6', left: 0.7, skirt: 1.5, steel: '#aeb7bf', print: '#0b5aa6' }, house: 'korona', judges: 'szklo', stands: [18, 18],
     boards: { inks: [['#f2c530', '#1d2530'], ['#ffffff', '#0b5aa6'], ['#0b5aa6', '#ffffff'], ['#ffffff', '#c8321f'], ['#c8321f', '#ffffff']], planks: false },
   },
   // urwisko: z lewej skalna sciana, z prawej przepasc, rozbieg wisi na linach z jednego pylonu
@@ -59,7 +59,7 @@ const OWN = {
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {
     lean: -0.16, back: -0.5, left: { off: 14, rise: -3, grow: -0.12, drop: 0.9, reach: 210 }, right: { off: 22, rise: -3, grow: -0.12, drop: 0.9, reach: 230 }, bowl: 0, crag: 17, cliff: [0.25, 0.24, 0.29],
-    run: { style: 'pletwy', wall: 'paint', tint: '#f1f1f4', left: 0.7, skirt: 1.1, steel: '#f4f4f6', print: '#4a3fa8' }, house: 'dysk', judges: 'szklo', stands: [0, 6],
+    run: { style: 'pletwy', wall: 'paint', tint: '#c3c4cf', left: 0.7, skirt: 1.1, steel: '#d2d3dc', print: '#4a3fa8' }, house: 'dysk', judges: 'szklo', stands: [0, 6],
     boards: { inks: [['#f4f4f6', '#4a3fa8'], ['#4a3fa8', '#ffffff'], ['#f4f4f6', '#d6456b'], ['#1c1a33', '#f1c86a']], planks: false },
   },
 };
