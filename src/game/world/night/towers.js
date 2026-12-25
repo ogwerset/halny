@@ -158,7 +158,7 @@ export const JUDGES = {
     k.paint.ink('#b03a2e').box([9.2, 0.4, 6], x, y + 14.9, z).ink(SNOW).box([9, 0.2, 5.8], x, y + 15.2, z);
   },
   bunkier(k, { x, y, z }) {
-    for (let i = 0; i < 3; i++) { const f = y + i * 3.1; k.concrete.box([13 - i * 2.4, 1.7, 6 - i * 0.6], x + i * 0.8, f + 0.2, z - i * 0.4); k.window.box([12.6 - i * 2.4, 1.3, 5.7 - i * 0.6], x + i * 0.8, f + 1.7, z - i * 0.4); }
+    for (let i = 0; i < 3; i++) { const f = y + i * 3.1; k.concrete.box([13 - i * 2.4, 1.7, 6 - i * 0.6], x + i * 0.8, f + 0.2, z - i * 0.4); glazing(k, [12.6 - i * 2.4, 1.4, 5.7 - i * 0.6], x + i * 0.8, f + 1.7, z - i * 0.4, '#2a2422', 1.45); }
     k.concrete.box([8.6, 0.7, 5.4], x + 2, y + 9.1, z - 0.9); k.paint.ink(SNOW).box([8.4, 0.25, 5.2], x + 2, y + 9.55, z - 0.9);
   },
   szklo(k, { x, y, z }) {

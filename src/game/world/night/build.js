@@ -5,10 +5,11 @@ import { whenLoaded } from '../../pismo.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
-/** Zbiera bryly i oddaje jedna siatke. UV sa w metrach, wiec ta sama tekstura pasuje do kazdej wielkosci. ink: barwa na start; z nia kazda bryla ma wlasny kolor w wierzcholkach. */
-export function batch(ink = null) {
+/** Zbiera bryly i oddaje jedna siatke. UV sa w metrach, wiec ta sama tekstura pasuje do kazdej wielkosci. ink: barwa na start; z nia kazda bryla ma wlasny kolor w wierzcholkach. pane: to szyby, kazda pamieta swoja wysokosc (glass.js). */
+export function batch(ink = null, pane = false) {
   const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3(), color = ink && new THREE.Color(ink);
   const keep = (g) => { if (color) g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => color.toArray()).flat(), 3)); parts.push(g); };
+  const tall = (g, high) => pane && g.setAttribute('high', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(high), 1));
   const add = (g, x, y, z, turn) => keep(g.applyMatrix4(m.compose(at.set(x, y, z), turn, one)));
   return {
     /** Barwa nastepnych bryl. */
@@ -19,7 +20,7 @@ export function batch(ink = null) {
     box([sx, sy, sz], x, y, z, pitch = 0, yaw = 0, roll = 0) {
       const g = new THREE.BoxGeometry(sx, sy, sz), uv = g.attributes.uv, size = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
       for (let i = 0; i < 24; i++) uv.setXY(i, uv.getX(i) * size[i >> 2][0], uv.getY(i) * size[i >> 2][1]);
-      q.setFromAxisAngle(Z, pitch); if (roll) q.multiply(new THREE.Quaternion().setFromAxisAngle(X, roll)); if (yaw) q.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, yaw));
+      tall(g, sy); q.setFromAxisAngle(Z, pitch); if (roll) q.multiply(new THREE.Quaternion().setFromAxisAngle(X, roll)); if (yaw) q.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, yaw));
       add(g, x, y, z, q);
       return this;
     },
@@ -35,7 +36,7 @@ export function batch(ink = null) {
     drum(top, bottom, height, x, y, z, sides = 28) {
       const g = new THREE.CylinderGeometry(top, bottom, height, sides), uv = g.attributes.uv;
       for (let i = 0; i < (sides + 1) * 2; i++) uv.setXY(i, uv.getX(i) * bottom * 6.28, uv.getY(i) * height);
-      add(g, x, y, z, q.identity());
+      tall(g, height); add(g, x, y, z, q.identity());
       return this;
     },
     get empty() { return parts.length === 0; },

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp } from '../../../core/hill.js';
 import { disposeTree } from '../kit.js';
+import { createGlass } from './glass.js';
 import { band, batch, canvasTexture, fuse, scanned } from './build.js';
 import { FRONT, inFront, lit } from './lit.js';
 import { STAND } from './people.js';
@@ -41,7 +42,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   // --- bandy ---
   const board = lit(new THREE.MeshStandardMaterial({ map: print(hill.name.toUpperCase(), site.boards), roughness: 0.55, side: THREE.DoubleSide }), masts, front), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
   net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uFront;').replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')}) discard;`); };
-  const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch() }, poles = k.paint, boards = [], nets = [];
+  const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true) }, poles = k.paint, boards = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
     for (let x = 2.5; x <= hill.endX; x += 1.5) {
@@ -101,8 +102,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     for (const e of [-0.42, 0.42]) { const [x, z] = put(e * t.wide, -0.45), [X, Z] = put(e * t.wide, -3.2); poles.tube([x, t.y - 0.6, z], [x, top, z], 0.12, 8).tube([X, t.y - 0.6, Z], [x, top - 0.8, z], 0.08, 8).tube([X, t.y + 0.2, Z], [x, t.y + 2.4, z], 0.05, 6); } }
   // podest trenerow przy progu
   { const { x, y, z } = anchors.coach; k.wood.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const o of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + o], [x + e, y + 4.3, z + o], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
-  const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(...look.window), toneMapped: false });
-  object.add(k.wood.mesh(wood), k.window.mesh(pane), clad.mesh(tin)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
+  object.add(k.wood.mesh(wood), k.window.mesh(createGlass(look, 1.1)), clad.mesh(tin)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
 
   // --- rekawy wiatrowe: kazdy z czterech czlonow, wiec przy slabym wietrze zwisa, a przy mocnym sztywnieje ---
   const socks = [], sock = new THREE.Object3D(), cloth = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, vertexColors: true }), cones = [];
