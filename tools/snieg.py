@@ -62,12 +62,12 @@ for col in range(2):
     mid = 950 + col * 1900; x = 0.0; steps = []
     while x < 8600 - 90: steps.append(x); x += rng.uniform(115, 215)
     for s in steps:
-        c, half = mid + rng.normal(0, 70), rng.uniform(780, 930); tilt = rng.normal(0, 0.035); deep = rng.uniform(5, 17)
+        c, half = mid + rng.normal(0, 70), rng.uniform(780, 930); tilt = rng.normal(0, 0.028); deep = rng.uniform(5, 17)
         d = (xx - s - tilt * (zz - c) + 4300) % 8600 - 4300                      # mm od srodka narty w dol stoku
         z = np.abs((zz - c + 1900) % 3800 - 1900); end = 1 / (1 + np.exp((z - half) / 24))
         tread = 1 / (1 + np.exp((np.abs(d) - 46) / 9)); lip = np.exp(-((d - 74) / 26) ** 2); edge = np.exp(-((d + 60) / 15) ** 2)
         mm += end * deep * (-tread + 1.25 * lip * (0.6 + 0.6 * cloud(H, W, 3, 9)) + 0.35 * edge)
-mm = shift(mm, 5.5 * cloud(H, W, 50, 16) + 1.3 * cloud(H, W, 9, 5))             # nikt nie stawia nart idealnie rowno
+mm = shift(mm, 2.6 * cloud(H, W, 70, 90) + 0.9 * cloud(H, W, 7, 4))              # narta jest sztywna, wiec stopien jest prosty; krzywe sa tylko pokruszone brzegi
 mm *= np.clip(0.75 + 0.75 * cloud(H, W, 30, 26) + 0.35 * cloud(H, W, 8, 8), 0.12, 1.5)   # miejscami zatarte
 mm += 9 * cloud(H, W, 60, 60) + 3.5 * cloud(H, W, 14, 14) + 1.2 * cloud(H, W, 1.2, 1.2)
 mm += lumps(H, W, 1.8, 0.035, 8) + lumps(H, W, 3.4, 0.014, 15)

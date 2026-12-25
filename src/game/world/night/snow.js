@@ -37,7 +37,7 @@ const COLOR = /* glsl */`
   float duo = p.y / 3.8 + .27, pair = floor(duo), turn = mod(pair, 2.) * 2. - 1.; vec2 bit = vec2(1. / 8.6, turn / 3.8);
   vec3 tread = relief(textureGrad(tTread, vec2(p.x * bit.x + fract(sin(pair * 41.37) * 951.13), duo * turn), px * bit, py * bit)); tread.y *= turn;
   float trod = smoothstep(3., 12., p.x) * (1. - smoothstep(uHill.y - 26., uHill.y - 4., p.x)) * smoothstep(-.24, -.02, field + .5 * field2);
-  comb = mix(comb, tread * vec3(1.35, 1.3, 2.3), trod);
+  comb = mix(comb, tread * vec3(1.15, 1., 1.7), trod);
   // slady nart: gesto na srodku zeskoku i na wybiegu, wyzej prawie wcale
   float used = smoothstep(uHill.x * .5, uHill.x * .85, p.x) * exp(-p.y * p.y / 60.) * smoothstep(-.16, .10, field2 + field);
   vec3 ski = relief(texture2D(tTracks, p / 8.));
