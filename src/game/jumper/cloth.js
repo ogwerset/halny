@@ -6,8 +6,8 @@ import * as THREE from 'three';
 const CUT = /* glsl */`
   float raised(float y){ return y < .552 ? .028 * smoothstep(.152, .552, y) : y < .972 ? .028 + .009 * smoothstep(.552, .972, y) : .037 * (1. - smoothstep(.972, 1.493, y)); }
   vec3 onCut(vec3 p){
-    float arm = smoothstep(.07, .17, abs(p.z) + (p.y - 1.49) * .36) * step(.847, p.y), y = p.y - raised(p.y); y = p.y - raised(y); y = p.y - raised(y); y = mix(y + .015 * clamp((abs(p.z) - .05) / .13, 0., 1.) * smoothstep(1.29, 1.45, p.y), p.y + .015, arm);
-    return vec3(p.x, y, p.z + sign(p.z) * .013 * min(1., abs(p.z) / .185) * smoothstep(1.2, 1.4, y) * (1. - smoothstep(1.547, 1.597, y)));
+    float arm = smoothstep(.07, .17, abs(p.z) + (p.y - 1.49) * .36) * step(.847, p.y), y = p.y - raised(p.y); y = p.y - raised(y); y = p.y - raised(y); y = mix(y, p.y, arm);
+    return vec3(p.x, y, p.z + sign(p.z) * .004 * min(1., abs(p.z) / .194) * smoothstep(1.2, 1.4, y) * (1. - smoothstep(1.547, 1.597, y)));
   }
 `;
 const VERTEX = 'vRest = onCut(position);\n', PASS = /* glsl */`${CUT}varying vec3 vRest;

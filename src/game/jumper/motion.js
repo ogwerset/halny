@@ -54,7 +54,7 @@ function flying(f, out) {
     const k = smooth(f.landAge / LANDING.prep);
     mixPoses(out, POSES.siegniecie, k, out);
     // wykrok zaczyna sie jeszcze w powietrzu
-    if (f.landing === 'telemark') mixPoses(out, POSES.telemark, 0.42 * k * smooth(1 - f.ttg / 0.24), out);
+    if (f.landing === 'telemark') { const step = k * smooth((0.33 - f.ttg) / 0.26), { split } = out; mixPoses(out, POSES.telemark, 0.3 * step, out); out.split = mix(split, POSES.telemark.split, 0.6 * step); }
   }
   return f.air < 0.25 ? mix(60, 20, f.air / 0.25) : 20;
 }
