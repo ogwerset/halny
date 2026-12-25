@@ -9,6 +9,12 @@ const once = (key, make) => {
   return cache.get(key);
 };
 
+/** Plik zaszyty w stronie, bez fetch(): strona z wlasna polityka bezpieczenstwa potrafi go zablokowac nawet dla danych, ktore ma w sobie. */
+function unpack(path) {
+  const packed = window.__PLIKI?.[path]; if (!packed) return null;
+  const text = atob(packed.slice(packed.indexOf(',') + 1)), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes.buffer;
+}
 let gltf = null;
 async function gltfLoader() {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
@@ -17,12 +23,8 @@ async function gltfLoader() {
 
 /** -> { scene, animations }. Wynik jest wspolny: kto go zmienia, najpierw robi kopie. */
 export const loadModel = (path) => once(path, async () => {
-  const loader = await (gltf ??= gltfLoader()), packed = window.__PLIKI?.[path];
-  if (!packed) return loader.loadAsync(url(path));
-  // bez fetch(): strona z wlasna polityka bezpieczenstwa potrafi go zablokowac nawet dla danych, ktore ma w sobie
-  const text = atob(packed.slice(packed.indexOf(',') + 1)), bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-  return loader.parseAsync(bytes.buffer, '');
+  const loader = await (gltf ??= gltfLoader()), packed = unpack(path);
+  return packed ? loader.parseAsync(packed, '') : loader.loadAsync(url(path));
 });
 
 /** srgb: true dla kolorow, false dla normalnych i szorstkosci. repeat: ile razy powtorzyc w osi x i y. */
@@ -37,6 +39,7 @@ export function loadTexture(path, { srgb = true, repeat = null } = {}) {
 
 /** Surowe bajty; na dzwiek zamienia je modul audio, bo tylko on ma AudioContext. */
 export const loadSound = (path) => once(path, async () => {
+  const packed = unpack(path); if (packed) return packed;
   const r = await fetch(url(path));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.arrayBuffer();

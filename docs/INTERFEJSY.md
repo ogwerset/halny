@@ -49,7 +49,7 @@ src/game/
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
-  audio/    index.js
+  audio/    index.js  mix.js (co słychać w danej chwili i jak głośno)
   ui/       zegary: tv.js  tv.css  wind-arrow.js  (tabelę rysuje standings.js)
             interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  wind-view.js  result.js  standings.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
@@ -235,7 +235,7 @@ createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(fac
 
 ```js
 createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time, rate }), event(ev), setQuality(q), dispose() }   // ślad i pył tylko z tych gniazd tail, foot, tip, które dotykają śniegu
-createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, rate, camera }), event(ev), play(name) }
+createAudio()   -> { unlock(), ready, toggle(), update(dt, frame, { mode, excitement, rate, view, hill, crowd }), event(ev), play(name) }   // głośności liczy audio/mix.js (bez WebAudio, sprawdza je test), nagranie całego skoku robi tools/sluch.mjs
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
 
