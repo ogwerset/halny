@@ -45,7 +45,7 @@ const ITEM = 'button:not([data-quiet]),input,summary';
  * najechanie mysza je przenosi, klik w tlo go nie zdejmuje, a przyciski data-quiet (np. zmiana skoczni) go nie zabieraja.
  */
 export function createScreen(root) {
-  let onBack = null, onClose = null, keys = {}, acts = {}, held = null, mouse = '';
+  let onBack = null, onClose = null, keys = {}, acts = {}, held = null, mouse = '', down = null;
   const items = () => [...root.querySelectorAll(ITEM)].filter((x) => x.offsetParent && !x.disabled);
   const pick = (el) => { el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'nearest' }); };
   const chosen = () => (root.contains(document.activeElement) ? document.activeElement : null);
@@ -55,7 +55,12 @@ export function createScreen(root) {
 
   root.addEventListener('focusin', (e) => { held = e.target; });
   root.addEventListener('focusout', () => setTimeout(() => { if (items().length && document.hasFocus() && document.activeElement === document.body) restore(); }));
-  root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b.dataset.v, b, e.target.closest('[data-way]')?.dataset.way); });
+  // liczy sie to, na czym przycisk myszy (albo palec) zjechal w dol: zmiana zaznaczenia zwija opis wyzej, lista sie przesuwa i samo klikniecie trafialoby juz obok
+  root.addEventListener('pointerdown', (e) => { down = { el: e.target, x: e.clientX, y: e.clientY }; }, true); addEventListener('pointercancel', () => { down = null; });
+  addEventListener('click', (e) => {
+    const from = down; down = null; const still = from && e.detail && from.el.isConnected && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 12, el = still ? from.el : e.target;
+    const b = root.contains(el) && el.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b.dataset.v, b, el.closest('[data-way]')?.dataset.way);
+  });
   root.addEventListener('pointermove', (e) => {
     const at = `${e.clientX} ${e.clientY}`, moved = at !== mouse; mouse = at; // przewiniecie listy pod mysza to nie ruch mysza
     if (!moved || e.pointerType !== 'mouse' || e.buttons) return;

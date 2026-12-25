@@ -31,7 +31,7 @@ async function keyboard() {
   await press(g, 'Escape'); await g.tick(2); s = await look(g); check('Esc konczy powtorke', s.mode === 'result');
   await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter daje kolejny skok', s.mode === 'play');
   await page.evaluate(() => { __B.on = false; }); await press(g, 'Space'); await g.tick(30); await page.evaluate(() => dispatchEvent(new Event('blur'))); s = await look(g); check('utrata okna pauzuje', s.sheet === 'Pauza');
-  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); s = await look(g); check('menu z pauzy', s.mode === 'menu');
+  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); s = await look(g); check('menu z pauzy', s.mode === 'menu');
   errors.push(...g.errors); await g.close();
 }
 async function windEditor() {
@@ -128,6 +128,22 @@ async function selection() {
   await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z kominami', !missed.length, missed.join());
   errors.push(...g.errors); await g.close();
 }
+/** Konkurs od nowa pyta raz i dopiero drugie wcisniecie kasuje skoki; barwy z ustawien trafiaja na skoczka od razu, z klawiatury i mysza. */
+async function fresh() {
+  const g = await openGame({}), { page } = g, meet = () => page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).cup), rows = () => page.locator('tbody tr').count();
+  await g.click('[data-do=cup]'); await g.tick(2); await g.click('[data-do=next]'); await g.tick(5); await page.keyboard.down('Space'); await g.tick(60); await page.keyboard.up('Space'); await g.bot({}); await finish(g); await page.evaluate(() => { __B.on = false; });
+  for (let i = 0; i < 4 && ['result', 'table'].includes((await look(g)).mode); i++) { await g.click('[data-do=next]'); await g.tick(5); } const done = (await meet()).comp; check('w pucharze jest juz skok gracza', done.jumps.length === 1, (await look(g)).mode);
+  await press(g, 'Escape'); await page.focus('[data-do=again]'); await press(g, 'Enter'); check('pierwsze wcisniecie tylko pyta', (await look(g)).sheet === 'Pauza' && (await meet()).comp.jumps.length === 1, (await page.innerText('[data-do=again]')).split('\n')[0]);
+  await press(g, 'Enter'); await g.tick(2); const s = await look(g), clean = (await meet()).comp; check('drugie wraca do listy startowej, bez skokow i z nowym losowaniem', s.mode === 'table' && await rows() > 5 && !clean.jumps.length && clean.seed !== done.seed, s.mode);
+  errors.push(...g.errors); await g.close();
+  const h = await openGame({}), worn = () => h.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('halny-save-v1') ?? '{}'); return [s.suit, s.trim, s.helmet]; });
+  await h.click('[data-do=settings]'); const before = await worn(); await h.page.focus('[data-do=suit]'); await press(h, 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowRight'); const after = await worn();
+  check('strzalki zmieniaja kazda z trzech barw osobno', after.every((c, i) => c !== before[i]), after.join()); check('przy barwach widac skoczka', await h.page.evaluate(() => document.querySelector('#screen main').matches('.przymiarka')));
+  await h.page.waitForTimeout(500); let hits = 0; const spots = [['suit', 3], ['helmet', 6], ['trim', 11], ['suit', 8], ['trim', 1], ['helmet', 4]]; // przycisk wcisniety na 60 ms, jak palcem: lista nie moze sie w tym czasie przesunac
+  for (const [part, n] of spots) { const field = h.page.locator(`[data-do=${part}] .barwy i:nth-child(${n})`), want = await field.getAttribute('data-way'), old = await worn(), r = await field.boundingBox(), k = ['suit', 'trim', 'helmet'].indexOf(part); await h.page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { delay: 60 }); await h.page.waitForTimeout(30); const now = await worn(); const good = now.every((c, q) => c === (q === k ? want : old[q])); hits += good; if (!good) console.log('   ', part, n, want, old.join(), now.join()); }
+  check('klik w pole palety bierze dokladnie te barwe, takze zaraz po zmianie pasa', hits === spots.length, `${hits} z ${spots.length}`);
+  errors.push(...h.errors); await h.close();
+}
 /** Zniszczenia: cztery przelaczniki z menu dzialaja w skoku, wiatr ponad limit wraca po wylaczeniu do tego, co bylo, a pauza daje ten sam ekran. */
 async function ruin() {
   const g = await openGame({ save: { hill: 'przepasc' } }), { page } = g, now = async () => (await look(g)).focus, got = () => page.evaluate(() => { const j = __halny.jump, d = j.doll; return { mad: !!j.wind.mad, hole: !!j.hole, bits: !!d?.bits, breach: !!d?.breach, slam: j.slam }; });
@@ -154,7 +170,8 @@ async function modes() {
     await g.tick(4000, 'j.airTime>1'); await k.down('ArrowUp'); await g.tick(18); await k.up('ArrowUp'); await g.tick(1); const a = await jump(g); await g.tick(14); const b = await jump(g); check('↑ kladzie na narty, a puszczona oddaje pozycje', a.lean < b.lean - 0.04, `${a.lean.toFixed(2)} -> ${b.lean.toFixed(2)}`);
     await press(g, 'Space'); await g.tick(2); j = await jump(g); check('spacja wysoko w locie nie zaczyna ladowania', j.landing === null); await g.bot({ tau: null, land: 0 }); // do ziemi trzeba skoczka prowadzic
     await g.tick(4000, "j.phase==='flight'&&j.airTime>1&&(()=>{const a=j.hill.slope(Math.max(j.x,1)),c=-(j.vy+j.vx*Math.tan(a));return c>.2&&j.height/c<.6})()"); check('pasek ladowania widoczny', await g.page.isVisible('#h-timing')); await g.page.evaluate(() => { __B.on = false; }); await press(g, 'Space'); j = await jump(g); check('spacja przed ziemia to telemark', j.landing === 'telemark');
-    await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await k.down('Space'); await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(4000, 'j.fall||m!=="play"'); { const fall = await g.page.evaluate(() => __halny.jump.fall); check('bez steru skoczek nie doleci', ['tumble', 'stall'].includes(fall), fall ?? 'ustany'); }
+    { const falls = []; let far = 0; for (let i = 1; i <= 8; i++) { await g.page.evaluate((n) => { __halny.setSeed(n); __halny.act('restart'); }, i); await g.tick(3); await k.down('Space'); await g.tick(4000, edge(0.27)); await k.up('Space'); await g.tick(4000, 'j.fall||m!=="play"'); const r = await g.page.evaluate(() => [__halny.jump.fall, __halny.jump.x / __halny.jump.hill.K]); falls.push(r[0]); far = Math.max(far, r[1]); }
+      check('bez steru skoczek nie doleci: w osmiu wiatrach przewraca sie w powietrzu, a do K nie dolatuje nigdy', falls.filter((f) => ['tumble', 'stall'].includes(f)).length >= 7 && far < 1, `${falls.join()}, najdalej ${far.toFixed(2)} K`); await g.page.evaluate(() => __halny.setSeed(5)); }
     await g.page.evaluate(() => __halny.act('restart')); await g.tick(3); await g.page.mouse.move(600, 200); await g.page.mouse.down(); await g.tick(4000, edge(0.27)); await g.page.mouse.up(); await g.tick(30); j = await jump(g); await g.page.mouse.move(600, 150, { steps: 4 }); await g.tick(4); const m = await jump(g); check('mysz: przycisk to przysiad i wybicie, ruch to pochylenie', j.takeoff > 0.9 && m.lean < -0.3, `${j.takeoff.toFixed(2)}, ${m.lean.toFixed(2)}`);
     errors.push(...g.errors); await g.close();
   }
@@ -169,7 +186,7 @@ async function modes() {
   }
   await Promise.all([plain(), hard(), arcade()]);
 }
-const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes, ruin }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
-if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); }
+const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes, ruin, fresh }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
+if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); await Promise.all([ruin(), fresh()]); }
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

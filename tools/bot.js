@@ -29,7 +29,7 @@ window.__bot = ({ input = 'key', tau = 0.26, delay = 0.15, to = 0.15, hand = 2, 
     steer(air < 0.5 ? -1 : -press - off - 0.5 * w);
   };
   const loop = () => {
-    if (!bot.on) return;
+    if (!bot.on) { for (const code of [...held]) hold(code, false); return; } // wylaczony puszcza klawisze, inaczej skoczek lecialby dalej z wcisnieta strzalka
     requestAnimationFrame(loop);
     const j = window.__halny.jump;
     if (window.__halny.mode !== 'play' || !j) { if (held.size) steer(0); seen = []; return; }
