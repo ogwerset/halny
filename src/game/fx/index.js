@@ -99,7 +99,6 @@ export function createFx({ hill, look, rng, quality }) {
     }
     for (const [name, half] of Object.entries(PLOUGH)) {
       const i = INDEX[name], p = joint(fall, i), x = f.x + p[0], y = f.y + p[1], z = p[2], on = x > 0 && y - floor(x) < RADIUS[i] + TOUCH && !(f.hole && shapeOf(f.hole, x, z) > 0.02);
-      tracks.draw(name, on, x, z, half, half > 0.06 ? 0.34 : 0.42);
       if (!on || !old) continue;
       const q = joint(old, i), vx = (x - before.x - q[0]) / dt, vy = (y - before.y - q[1]) / dt, vz = (z - q[2]) / dt, v = Math.hypot(vx, vy, vz); if (v < 1.5 || v > 60) continue;
       // pyl zostaje za skoczkiem i jest rzadki: widac, co robi cialo

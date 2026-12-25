@@ -339,7 +339,7 @@ function yieldTo(r, i, y) {
 function mire(r, hill) {
   const { X: P, V } = r;
   for (let b = 0; b < B; b++) {
-    const j = b * 3; if (isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1]) continue; const under = Math.min(1, Math.max(0, hill.floor(P[j]) - P[j + 1] + 0.12) / MIRE.deep, bowl(r.hole, P[j], P[j + 2]) * 4); if (under <= 0) continue;
+    const j = b * 3; if (isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1]) continue; const under = Math.min(1, Math.max(0, hill.floor(P[j]) - P[j + 1] + 0.12) / MIRE.deep, bowl(r.hole, P[j], P[j + 2]) * 1.6); if (under <= 0) continue;
     const a = hill.floorSlope(P[j]), nx = Math.sin(a), ny = Math.cos(a), vn = V[j] * nx + V[j + 1] * ny, vt = V[j] * ny - V[j + 1] * nx, kt = Math.exp(-MIRE.drag * under * DT), kn = vn > 0 ? Math.exp(-MIRE.up * DT) : 1;
     V[j] = vt * kt * ny + vn * kn * nx; V[j + 1] = -vt * kt * nx + vn * kn * ny; V[j + 2] *= kt;
   }
