@@ -18,10 +18,10 @@ Stan na 25.12.2026, po nocy nad realizmem ([raport 30](raporty/30.md)). Mapa zaa
 Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 1. Wiatr działa na treningu (zrobione), V bez krzyżowania i migotania nart (zrobione).
-2. Za progiem: po normalnym wybiciu zawsze da się zejść do pozycji, przejście z najazdu do lotu idzie po kolei: nogi, narty, tułów, ręce (w toku).
-3. Za wczesna spacja kończy się upadkiem i zjazdem z progu, nie podskokiem.
-4. Lodospad: tekstury skoczni od nowa.
-5. Linie wiatru w powietrzu.
+2. Za progiem: po normalnym wybiciu zawsze da się zejść do pozycji, przejście z najazdu do lotu idzie po kolei: nogi, narty, tułów, ręce (zrobione).
+3. Za wczesna spacja kończy się upadkiem i zjazdem z progu, nie podskokiem (zrobione).
+4. Lodospad: tekstury skoczni od nowa (zrobione).
+5. Linie wiatru w powietrzu (zrobione, wyłącznik w Ustawieniach).
 6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek.
 7. Twarz skoczka.
 8. Płynność na komputerze.

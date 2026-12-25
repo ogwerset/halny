@@ -65,7 +65,7 @@ function tick(now) {
   if (mode === 'menu') flyover(camera, hill, time);
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
-  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, view: mode === 'menu' ? null : rig.current.id });
+  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, camera });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {

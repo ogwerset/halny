@@ -139,7 +139,7 @@ Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi
 
 `h` to wysokość nad zeskokiem. Brak `up` znaczy 0. `gateMean` to średnia bez chorej części, służy do wyboru belki. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`. `custom: true` ma wiatr z edytora, od niego zależą osobne rekordy i żółto-czarna etykieta.
 
-`windDuring(hill, wind, seed, time)` dokłada powolną zmianę w ciągu zawodów: `time` to sekundy od pierwszego skoku, na początku zmiana wynosi zero. `flow.windAt(x, wysokość)` oddaje `[wzdłuż stoku, w pionie]` w danym miejscu i z niego żyją rękawy i strzałka.
+`windDuring(hill, wind, seed, time)` dokłada powolną zmianę w ciągu zawodów: `time` to sekundy od pierwszego skoku, na początku zmiana wynosi zero. `flow.windAt(x, wysokość)` oddaje `[wzdłuż stoku, w pionie, w bok]` w danym miejscu i z niego żyją rękawy, strzałka i linie wiatru (`world/streams.js`). `world.update` dostaje też `streams` (czy gracz ma je włączone) i `rate` (tempo gry).
 
 Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie na stoku. Na płaskim nie ustoi nikt. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 

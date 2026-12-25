@@ -13,6 +13,7 @@ import { createNightArena } from './night/arena.js';
 import { createNightForest } from './night/forest.js';
 import { createNightPeople, placePeople } from './night/people.js';
 import { createNightScreen } from './night/screen.js';
+import { createStreams } from './streams.js';
 import { createNightMountains } from './night/mountains.js';
 import { FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
 
@@ -20,7 +21,7 @@ import { FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
  * Trzecia liczba to kolejnosc rysowania: najpierw to, co zaslania. Snieg pod lasem i niebo za gorami nie licza wtedy pikseli, ktorych nie widac.
  */
-const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3]];
+const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3], [createStreams, 'linie wiatru', 5]];
 const FIRST = -5; // skoczek
 function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = place; }); }
 
@@ -41,7 +42,7 @@ export function createWorld(hill, look, assets, quality = 'high') {
     /** Zielona linia na zeskoku: tyle metrow daje prowadzenie, a w treningu rekord. null ja gasi. */
     setLine(far) { for (const p of parts) p.setLine?.(far); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
-    /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie] } */
+    /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie, w bok], streams: czy pokazac linie wiatru, rate: tempo gry } */
     update(dt, state) {
       const { camera: { position: c }, frame: f, view } = state, deep = Math.abs(c.z), riding = deep > 5 && deep < 18 && Math.abs(c.x - f.x) < 6;
       FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy

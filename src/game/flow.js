@@ -278,7 +278,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   jumper.ready.then(() => world.wear(jumper.root)); // model wczytuje sie w tle, a swiatlo dostaje od swiata
   return {
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
-    windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0] : [hill.windBase * 2, 0]; },
+    windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0, w.side?.(t, x) ?? 0] : [hill.windBase * 2, 0, 0]; },
     get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
     get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; },
     /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */

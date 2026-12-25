@@ -10,6 +10,7 @@ const OPTIONS = {
   quality: ['Jakość obrazu', CHOICES.map(([v, label]) => [v, label, v === 'auto' ? 'Gra sama dobiera wygląd do karty graficznej' : SHARP])],
   physics: ['Tryb', [['normal', 'Symulacja', 'Jak na prawdziwej skoczni'], ['arcade', 'Arcade', 'Wyżej, salta zamiast upadków w locie i podmuch na spację']]],
   control: ['Sterowanie', [['simple', 'Proste', 'Wybicie i pochylenie'], ['hard', 'Trudne', 'Dochodzą boki, wybicie bez paska, a na krawędzi nic Cię nie cofnie']]],
+  streams: ['Linie wiatru', [[true, 'Włączone', 'Zielone pod narty, czerwone w plecy. Im mocniej wieje, tym dłuższe'], [false, 'Wyłączone', 'Zostaje sama strzałka i rękawy']]],
   rivals: RIVALS,
   hints: ['Wskazówki', [[true, 'Włączone', 'Klawisze i pasek wybicia na ekranie'], [false, 'Wyłączone', 'Sam skok i zegary']]],
 };
