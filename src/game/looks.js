@@ -30,8 +30,8 @@ const BASE = {
 const OWN = {
   // mglisty poranek w swierkach: swiatlo z kazdej strony, dalsze drzewa gina w bieli
   'mglawy-zleb': {
-    masts: false, sun: { dir: [0.42, 0.44, -0.79], color: [1.5, 1.38, 1.2] },
-    sky: { zenith: [0.62, 0.68, 0.74], horizon: [0.94, 0.93, 0.89], cloud: [0.8, 0.82, 0.84], cover: 0.5, glow: [0.5, 0.4, 0.26], glowDir: [0.42, 0.44, -0.79] },
+    masts: false, sun: { dir: [0.42, 0.44, 0.7], color: [1.5, 1.38, 1.2] },
+    sky: { zenith: [0.62, 0.68, 0.74], horizon: [0.94, 0.93, 0.89], cloud: [0.8, 0.82, 0.84], cover: 0.5, glow: [0.5, 0.4, 0.26], glowDir: [0.42, 0.44, 0.7] },
     open: 1, ambient: [1.5, 1.6, 1.7], around: { sky: [0.8, 0.84, 0.88], low: [0.9, 0.9, 0.88], snow: [0.8, 0.82, 0.84] },
     fog: { color: [0.84, 0.87, 0.9], density: 0.0058, sun: [0.55, 0.4, 0.22] }, haze: 0, exposure: 0.74, veil: 0, led: 0.25, window: [0.5, 0.36, 0.22],
     peaks: { high: 260, rough: 0.35, trees: 400, light: [0.8, 0.84, 0.88] }, town: 0, forest: { tone: 1.7 }, flakes: 420,
@@ -53,18 +53,18 @@ const OWN = {
     fog: { color: [0.135, 0.075, 0.095], density: 0.0011, sun: [0.3, 0.11, 0.05] }, haze: 0.000006, exposure: 0.49, veil: 0.75,
     peaks: { high: 720, rough: 0.62, trees: 220, light: [0.085, 0.062, 0.1] }, flakes: 160, forest: { dense: 0.45 },
   },
-  // wielki mamut w pelnym sloncu
+  // wielki mamut w pelnym sloncu. Slonce stoi za kamera z boku, jak na transmisjach: las i skoczek sa oswietlone od frontu
   'wielki-orlik': {
-    masts: false, sun: { dir: [0.18, 0.6, -0.78], color: [5.3, 4.95, 4.4] },
-    sky: { zenith: [0.115, 0.27, 0.62], horizon: [0.8, 1.02, 1.24], cloud: [1.5, 1.52, 1.55], cover: 0.35, glow: [0.7, 0.62, 0.5], glowDir: [0.18, 0.6, -0.78], disk: 1 },
+    masts: false, sun: { dir: [0.24, 0.6, 0.72], color: [5.3, 4.95, 4.4] },
+    sky: { zenith: [0.115, 0.27, 0.62], horizon: [0.8, 1.02, 1.24], cloud: [1.5, 1.52, 1.55], cover: 0.35, glow: [0.7, 0.62, 0.5], glowDir: [0.24, 0.6, 0.72], disk: 1 },
     open: 1, ambient: [0.95, 1.12, 1.36], around: { sky: [0.36, 0.48, 0.7], low: [0.74, 0.84, 0.95], snow: [1.25, 1.24, 1.24] },
     fog: { color: [0.55, 0.74, 0.98], density: 0.0011, sun: [0.3, 0.26, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0, window: [0.05, 0.07, 0.09],
-    peaks: { high: 1250, rough: 0.95, trees: 300, light: [0.46, 0.6, 0.8] }, town: 0, forest: { dense: 0.5, tone: 3 }, flakes: 0,
+    peaks: { high: 1250, rough: 0.95, trees: 300, light: [0.46, 0.6, 0.8] }, town: 0, forest: { dense: 0.5, tone: 2 }, flakes: 0,
   },
   // urwisko w ostatnim sloncu: dlugie cienie, zloto na szczytach, blekit w dolinie
   przepasc: {
-    masts: false, sun: { dir: [0.34, 0.46, -0.82], color: [5.6, 3.9, 2.45] },
-    sky: { zenith: [0.09, 0.15, 0.36], horizon: [0.98, 0.7, 0.52], cloud: [1.25, 0.7, 0.5], cover: 0.6, glow: [1.3, 0.72, 0.3], glowDir: [0.34, 0.46, -0.82], disk: 1 },
+    masts: false, sun: { dir: [0.34, 0.46, 0.76], color: [5.6, 3.9, 2.45] },
+    sky: { zenith: [0.09, 0.15, 0.36], horizon: [0.98, 0.7, 0.52], cloud: [1.25, 0.7, 0.5], cover: 0.6, glow: [1.3, 0.72, 0.3], glowDir: [0.34, 0.46, 0.76], disk: 1 },
     open: 1, ambient: [0.72, 0.78, 1.02], around: { sky: [0.32, 0.38, 0.56], low: [0.8, 0.66, 0.56], snow: [1, 0.92, 0.9] },
     fog: { color: [0.54, 0.54, 0.66], density: 0.0009, sun: [0.75, 0.42, 0.18] }, haze: 0, exposure: 0.56, veil: 0, led: 0.4, window: [0.9, 0.6, 0.32],
     peaks: { high: 1400, rough: 1, trees: 360, light: [0.3, 0.34, 0.52] }, town: 0, forest: { dense: 0.35, tone: 2.6 }, flakes: 40,

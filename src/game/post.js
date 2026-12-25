@@ -179,8 +179,8 @@ export function createPost(renderer) {
       camera.getWorldPosition(u.eye.value);
       if (rays && light) { light.uniforms.eye.value.copy(u.eye.value); light.uniforms.depth.value = main.depthTexture; draw(light, rays); u.beams.value = rays.texture; }
       u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
-      // teleobiektyw rozogniskowuje tlo, szeroki kat prawie wcale
-      u.focus.value = look.focus ?? 10; u.defocus.value = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 3) * size.y * 0.0011;
+      // Ostrosc trzyma skoczek. Krazek rozproszenia jak w prawdziwym obiektywie: srednica zrenicy podzielona przez wysokosc kadru przy skoczku, wiec teleobiektyw rozogniskowuje tlo, a szeroki kat prawie wcale
+      const { focus = 10, lens = 0 } = camera.userData; u.focus.value = focus; u.defocus.value = ((lens / 4) * size.y) / (Math.tan((camera.fov * Math.PI) / 360) * focus);
       draw(final, null);
     },
     dispose() { free(); final?.dispose(); light?.dispose(); down.dispose(); up.dispose(); back.dispose(); },
