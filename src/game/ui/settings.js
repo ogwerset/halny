@@ -25,8 +25,9 @@ const maker = (id) => id[0].toUpperCase() + id.slice(1);
 /** Sprzet stoi przy barwach: tez zmienia tylko to, co widac na skoczku. [napis pasa, modele, nazwa modelu] */
 const pick = (label, list, name = (m) => m.name) => [label, list.map((m, i) => [m.id, name(m), `${i + 1} z ${list.length}. Zmienia się tylko wygląd`])];
 const GEAR = { helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`) };
+const HEAD = { helmet: 'glowa', trim: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych pasach kamera podchodzi do kasku
 
-/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa albo sprzetem, wiec kamera pokazuje skoczka. */
+/** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): zaznaczony jest pas z barwa albo sprzetem, wiec kamera pokazuje skoczka, a 'glowa' i 'gogle': sam kask. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
   const all = { ...OPTIONS, ...GEAR }, draw = (id) => option(id, ...all[id], save[id], id in GEAR ? 'data-barwa' : '');
   /** Nastepna albo poprzednia wartosc. */
@@ -44,7 +45,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   const side = (way) => (el) => (el?.dataset.opt === undefined ? false : el.dataset.do in COLORS ? dye(el.dataset.do, null, way) : turn(el.dataset.do, way));
   /** Na telefonie w przymiarce widac same palety, a dotkniecie obok wraca do calej listy. */
   const leave = (e) => { const main = $('main', screen.root); if (e.target.closest('.pas') || !main.matches('.przymiarka')) return; main.classList.remove('przymiarka'); screen.pick($('[data-do=quality]', screen.root)); };
-  const watch = (e) => { const on = e.target.dataset?.barwa !== undefined; $('main', screen.root).classList.toggle('przymiarka', on); fitting(on); };
+  const watch = (e) => { const on = e.target.dataset?.barwa !== undefined; $('main', screen.root).classList.toggle('przymiarka', on); fitting(on && (HEAD[e.target.dataset.do] ?? on)); };
   screen.show(`<main class="strona gra ustawienia"><section class="pasy"><h2 class="tytul spon">Ustawienia</h2>${Object.keys(OPTIONS).map(draw).join('')}
     ${field('Asysta balansu', `<input type="range" id="assist" min="0" max="1" step="0.05" value="${save.assist}"><output for="assist"></output>`, 'Im więcej, tym słabiej rzuca wiatr')}
     ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}${Object.keys(GEAR).map(draw).join('')}

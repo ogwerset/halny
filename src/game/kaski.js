@@ -13,13 +13,13 @@ export const KASKI = [
   { id: 'pasy', name: 'Pasy', ground: 'G', layers: [['side', 'B', [[0, 0], [30, 0], [70, 0.3], [180, 0.42], [180, 0]]], ['strip', 'A', 0, 0.2], ['strip', 'B', 0.26, 0.35], ['side', 'A', [[72, 0.24], [180, 0.36], [180, 0.42], [70, 0.3]]]] },
   { id: 'skos', name: 'Skos', ground: 'A', finish: 'metal', ink: 'W', layers: [['side', 'W', [[52, 1], [12, 0.62], [40, 0.62], [78, 1]]], ['side', 'B', [[78, 1], [40, 0.62], [58, 0], [104, 0], [118, 0.55], [140, 1]]], ['side', 'W', [[104, 0], [111, 0], [126, 0.55], [150, 1], [140, 1], [118, 0.55]]]] },
   { id: 'plomien', name: 'Płomień', ground: 'K', ink: 'W', layers: [['flame', 'A', 1], ['flame', 'a', 0.62], ['flame', 'W', 0.24]] },
-  { id: 'szron', name: 'Szron', ground: 'W', layers: [['torn', 'K', 84, 15], ['torn', 'A', 93, 13], ['scales', 'E', 104]] },
-  { id: 'plaster', name: 'Plaster', ground: 'B', ink: 'W', layers: [['top', 'K', [[1.02, 0], [0.9, 0.62], [0.2, 0.98], [-1.05, 0.5], [-1.05, 0]], true], ['hexes', ['A', 'A', 'W', 'a', 'B', 'D']]] },
+  { id: 'szron', name: 'Szron', ground: 'W', layers: [['torn', 'K', 84, 15], ['torn', 'A', 93, 13], ['scales', 'D', 'a', 100]] },
+  { id: 'plaster', name: 'Plaster', ground: 'K', ink: 'W', layers: [['hexes', ['A', 'A', 'A', 'a', 'B', 'W']], ['strip', 'A', 0, 0.1]] },
   { id: 'moro', name: 'Moro', ground: 'a', finish: 'mat', ink: 'W', plate: 'K', layers: [['camo', ['A', 'D', 'K', 'W']]] },
   { id: 'szachownica', name: 'Szachownica', ground: 'A', ink: 'W', layers: [['checks', 'W', 'K'], ['strip', 'B', 0.4, 0.46], ['side', 'B', [[0, 0], [30, 0], [80, 0.2], [180, 0.26], [180, 0]]]] },
-  { id: 'gran', name: 'Grań', ground: ['a', 'A'], ink: 'W', layers: [['ridge', 'W', 0.6, 0.17, 1], ['ridge', 'b', 0.5, 0.13, 2], ['ridge', 'B', 0.4, 0.12, 3], ['ridge', 'E', 0.22, 0.08, 4]] },
+  { id: 'gran', name: 'Grań', ground: ['a', 'A'], ink: 'W', layers: [['ridge', 'b', 0.72, 0.17, 3, 'W'], ['ridge', 'B', 0.54, 0.12, 8], ['ridge', 'E', 0.25, 0.1, 5]] },
   { id: 'podhale', name: 'Podhale', ground: 'W', layers: [['folk', 'A', 'B']] },
-  { id: 'kraj', name: 'Barwy kraju', ground: 'W', layers: [['flag'], ['strip', 'B', 0, 0.05]] },
+  { id: 'kraj', name: 'Barwy kraju', ground: 'W', layers: [['flag']] },
   { id: 'karbon', name: 'Karbon', ground: 'K', finish: 'karbon', ink: 'W', layers: [['side', 'A', [[0, 0], [30, 0], [84, 0.33], [180, 0.4], [180, 0.36], [88, 0.27], [44, 0]]], ['strip', 'A', 0.3, 0.34]] },
   { id: 'lod', name: 'Lód', ground: ['A', 'W'], layers: [['shards', ['a', 'W', 'A', 'G']]] },
   { id: 'raster', name: 'Raster', ground: 'A', ink: 'W', layers: [['side', 'B', [[0, 0], [180, 0], [180, 0.3], [0, 0.3]]], ['dots', 'B']] },
@@ -64,27 +64,31 @@ const DRAW = {
     const p = []; for (let i = 0; i <= 74; i++) { const v = i / 74, bend = deg + 46 * (v - 0.45) ** 2 + 26 * v; p.push([bend + (i % 2 ? 1 : -1) * wild * (0.18 + 0.5 * rand(i + deg)), v]); }
     side([...p, [180, 1], [180, 0]], c[color]);
   },
-  /** Drobne luski na tylnej czesci. */
-  scales({ g, c, at, both }, color, from) {
-    both(() => { g.strokeStyle = c[color]; g.lineWidth = 2.2; for (let r = 0; r < 13; r++) for (let i = 0; i < 11; i++) { const deg = from + 14 + (i + (r % 2) * 0.5) * 7.2 + 22 * (r / 13) ** 2, v = 0.03 + r * 0.066; if (deg > 184 || rand(r * 13 + i) < 0.16) continue; const [x, y] = at(deg, v); g.beginPath(); g.arc(x, y, 9.5, 0.2, Math.PI - 0.2); g.stroke(); } });
+  /** Piora: zachodzace na siebie luski z jasnym brzegiem na tylnej czesci. */
+  scales({ g, c, at, both }, dark, edge, from) {
+    both(() => { for (let r = 14; r >= 0; r--) for (let i = 0; i < 13; i++) { const deg = from + 10 + (i + (r % 2) * 0.5) * 6.6 + 24 * (r / 14) ** 2, v = 0.02 + r * 0.063, n = rand(r * 13 + i); if (deg > 186 || n < 0.3) continue; const [x, y] = at(deg, v); g.globalAlpha = 0.25 + 0.5 * n; g.fillStyle = c[dark]; g.beginPath(); g.moveTo(x - 10, y + 6); g.quadraticCurveTo(x - 8, y - 12, x + 3, y - 15); g.quadraticCurveTo(x + 11, y - 6, x + 10, y + 6); g.fill(); g.strokeStyle = c[edge]; g.lineWidth = 1.4; g.stroke(); } g.globalAlpha = 1; });
   },
   /** Plaster miodu na bokach i z tylu, ku gorze rzednie. */
   hexes({ g, c, at, both }, colors) {
     both(() => { const s = 17; for (let r = 0; r < 24; r++) for (let q = 0; q < 34; q++) {
-      const x = (q + (r % 2) * 0.5) * s * 1.732, y = r * s * 1.5, [x0] = at(48, 0), v = y / 512, n = rand(r * 41 + q * 7); if (x < x0 - 30 || n < (v - 0.42) * 2.4) continue;
+      const x = (q + (r % 2) * 0.5) * s * 1.732, y = r * s * 1.5, [x0] = at(48, 0), v = y / 512, n = rand(r * 41 + q * 7); if (x < x0 - 30 || n < (v - 0.5) * 2.2 || (x - x0) * 0.004 + 0.75 - v < 0.12 * n) continue;
       g.fillStyle = c[colors[Math.floor(rand(r * 3 + q * 17 + 5) * colors.length)]]; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(x + Math.sin((k * Math.PI) / 3) * (s - 1.8), y + Math.cos((k * Math.PI) / 3) * (s - 1.8)); g.fill();
     } });
   },
-  /** Kanciaste plamy, u gory rozciagniete w obwodzie, zeby na czubku nie zbiegaly sie w kliny. */
-  camo({ c, top }, colors) {
-    colors.forEach((k, j) => { for (let i = 0; i < 15; i++) { const n = j * 40 + i, a = rand(n) * Math.PI, far_ = Math.sqrt(rand(n + 0.3)) * 1.62, x = Math.cos(a) * far_, y = Math.sin(a) * far_, p = [], size = 0.2 + 0.16 * rand(n + 0.7), turn = rand(n + 0.9) * 6; for (let e = 0; e < 9; e++) { const t = (e / 9) * 2 * Math.PI, r = size * (0.5 + 0.75 * rand(n * 9 + e)); p.push([x + Math.cos(t + turn) * r * 1.35, Math.max(0, y + Math.sin(t + turn) * r * 0.8)]); } top(p, c[k]); } });
+  /** Kanciaste plamy: na bokach w ukladzie teksturowym, a czubek osobno, z gory, zeby nie zbiegaly sie tam w kliny. */
+  camo({ c, top, side }, colors) {
+    const blob = (n, x, y, wide, tall) => Array.from({ length: 9 }, (_, e) => { const t = (e / 9) * 2 * Math.PI, r = 0.5 + 0.75 * rand(n * 9 + e); return [x + Math.cos(t + n) * r * wide, y + Math.sin(t + n) * r * tall]; });
+    for (let i = 0; i < 52; i++) { const n = i * 7 + 3; side(blob(n, 20 + 160 * rand(n), 0.84 * rand(n + 0.3), 15 + 9 * rand(n + 0.7), 0.075 + 0.05 * rand(n + 0.7)).map(([d, v]) => [Math.min(181, d), v]), c[colors[i % colors.length]]); }
+    for (let i = 0; i < 14; i++) { const n = i * 5 + 211, a = rand(n) * Math.PI, r = 0.62 * Math.sqrt(rand(n + 0.3)); top(blob(n, Math.cos(a) * r, Math.sin(a) * r, 0.24, 0.2).map(([x, y]) => [x, Math.max(0, y)]), c[colors[i % colors.length]]); }
   },
   /** Pas szachownicy przez srodek. */
   checks({ c, top }, one, two) { const s = 0.128; for (let i = 0; i < 22; i++) for (let j = 0; j < 3; j++) top([[1.24 - i * s, j * s], [1.24 - (i + 1) * s, j * s], [1.24 - (i + 1) * s, (j + 1) * s], [1.24 - i * s, (j + 1) * s]], c[(i + j) % 2 ? one : two]); },
-  /** Gorska gran dookola kasku, a na najdalszej snieg. */
-  ridge({ c, side }, color, high, wild, seed) {
-    const p = []; for (let i = 0; i <= 30; i++) { const deg = i * 6; p.push([deg, high + wild * ((i % 2 ? 0.35 : -0.45) * (0.4 + rand(i * 3 + seed)) + 0.8 * Math.sin(deg * 0.05 + seed * 2) * 0.6 + 0.5 * (rand(i + seed * 50) - 0.5))]); }
-    side([...p, [180, 0], [0, 0]], c[color]);
+  /** Gorska gran dookola kasku: kilka szczytow, a miedzy nimi drobne zalamania. snow: barwa sniegu na stokach od slonca. */
+  ridge({ c, side }, color, high, wild, seed, snow) {
+    const peaks = []; for (let deg = -10, i = 0; deg < 200; i++) { const up = i % 2 === 0; peaks.push([deg, high + (up ? 1 : -1) * wild * (0.3 + 0.7 * rand(i * 3 + seed))]); deg += 7 + 11 * rand(i + seed * 5); }
+    const p = peaks.flatMap(([d, v], i) => { const next = peaks[i + 1]; if (!next) return [[d, v]]; return [[d, v], ...[0.3, 0.6, 0.82].map((k, j) => [d + (next[0] - d) * k, v + (next[1] - v) * (k + (rand(i * 7 + j + seed) - 0.5) * 0.24)])]; });
+    side([...p, [200, -0.1], [-10, -0.1]], c[color]);
+    if (snow) for (let i = 0; i < peaks.length - 1; i += 2) { const [d, v] = peaks[i], [d1, v1] = peaks[i + 1], at = (k) => [d + (d1 - d) * k, v + (v1 - v) * k], drop = v - v1; side([[d, v], at(0.3), at(0.55), at(0.86), [d + (d1 - d) * 0.52, v - drop * 0.74], [d + (d1 - d) * 0.42, v - drop * 0.98], [d + (d1 - d) * 0.24, v - drop * 0.6], [d + (d1 - d) * 0.12, v - drop * 0.72], [d - 1.2, v - drop * 0.34]], c[snow]); }
   },
   /** Haft: pasy zygzakow, rombow i kropek nad karkiem i nad czolem, na boku rozeta. */
   folk({ g, c, at, both, side }, one, two) {
@@ -98,7 +102,7 @@ const DRAW = {
   },
   /** Flaga kraju na calych bokach, z falujacym brzegiem. */
   flag({ g, w, h, country, side }) {
-    g.save(); const edge = side([[64, -0.1], [70, 0.2], [58, 0.42], [72, 0.62], [86, 0.86], [180, 0.86], [180, -0.1]], null, true); g.clip(edge);
+    g.save(); const edge = side([[64, -0.1], [70, 0.2], [58, 0.42], [72, 0.62], [86, 0.88], [180, 0.88], [240, 0.88], [240, -0.1], [180, -0.1]], null, true); g.clip(edge);
     for (const x of [0.5 - 180 / 360, 0.5 + 56 / 360]) { g.save(); g.translate(0, h); g.scale(1, -1); drawFlag(g, country, x * w, h * 0.14, (124 / 360) * w, h * 0.9); g.restore(); } g.restore();
   },
   /** Odlamki lodu: trojkaty roznej jasnosci od czola do tylu. */

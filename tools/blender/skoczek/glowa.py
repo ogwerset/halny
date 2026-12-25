@@ -138,7 +138,7 @@ def goggles(helmet):
     parts = []
     # ramka: jeden pierscien o zaokraglonym przekroju, od szyby na zewnatrz, dalej w tyl do gabki przy twarzy
     t = np.linspace(0, 2 * np.pi, 80, endpoint=False); edge = lambda c: np.sign(c) * np.abs(c) ** (2 / ROUND)
-    rows = [(0, .0055), (.05, .0135), (.35, .0165), (.75, .0155), (.97, .0115), (1.0, .003), (.97, .0), (.86, -.016)]; ring = []
+    rows = [(0, .0055), (.05, .0135), (.35, .0165), (.75, .0155), (.97, .0115), (1.0, .003), (1.0, -.002), (.97, -.02)]; ring = []
     for out, lift in rows:
         a, b = edge(np.cos(t)) * (63.5 + 8.5 * out), edge(np.sin(t)) * (.80 + .27 * out); lo, hi = _limits(a); ring.append(_band(a, b, lo, hi, np.full_like(a, lift))[0])
     n = len(t); at = np.arange(len(rows) * n).reshape(len(rows), n); nx = np.roll(at, -1, 1)
