@@ -7,7 +7,7 @@ const VERTEX = /* glsl */`
     vec4 p = modelViewMatrix * vec4(position, 1.); vKind = kind;
     float px = kind.x * projectionMatrix[1][1] * uTall * .5 / max(-p.z, .05);
     // blisko kamery pyl gasnie, zamiast zaslaniac caly obraz; drobinki mniejsze od piksela bledna
-    vKind.y *= smoothstep(.25, 1.6, -p.z) * min(1., px / 1.3);
+    vKind.y *= smoothstep(.25, 1.6, -p.z) * min(1., px * px / 1.69);
     gl_PointSize = clamp(px, 1.3, uMost); gl_Position = projectionMatrix * p;
   }`;
 const FRAGMENT = /* glsl */`
@@ -19,7 +19,7 @@ const FRAGMENT = /* glsl */`
       float a = atan(q.y, q.x) + vKind.z * 6.283; r += .16 * sin(a * 3. + vKind.z * 40.) * r + .09 * sin(a * 7. - vKind.z * 23.) * r;
       float k = smoothstep(1., .1, r); k *= k; vec3 c = uColor * mix(.5, 1.06, smoothstep(.75, -.55, q.y + .22 * sin(a * 2. + vKind.z * 9.))); // klab ma cien od spodu, inaczej na bialym stoku go nie widac
     #else
-      float k = smoothstep(1., .35, r); vec3 c = uColor;
+      float k = smoothstep(1., SOFT, r); vec3 c = uColor;
     #endif
     gl_FragColor = vec4(c, k * vKind.y);
   }`;
@@ -32,7 +32,7 @@ export function createPoints({ count, color, puff = false, most = 180, sharp = f
   geometry.setAttribute('position', position); geometry.setAttribute('kind', kinds); geometry.setDrawRange(0, 0);
   const uniforms = { uColor: { value: new THREE.Vector3(...color) }, uTall: { value: 1 }, uMost: { value: most } };
   const material = new THREE.ShaderMaterial({
-    vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, defines: puff ? { PUFF: 1 } : {}, transparent: true, depthWrite: false,
+    vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, defines: puff ? { PUFF: 1 } : { SOFT: sharp ? '.0' : '.35' }, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: sharp ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor,
   });
   const object = new THREE.Points(geometry, material); object.frustumCulled = false; object.renderOrder = 6; object.visible = false;

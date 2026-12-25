@@ -48,7 +48,7 @@ export function createPowder({ color, rng }) {
     },
     /** Chmura krysztalow. Wiekszosc leci nisko, a pojedyncze wysoko, wiec chmura nie ma gornej krawedzi. */
     grain(n, [x, y, z], wide, [vx, vy, vz], throwing, up) {
-      for (let i = 0; i < n; i++) { const a = r(0, 6.283), out = throwing * Math.sqrt(rng.next()), high = rng.next(), k = r(0.5, 1.25); grains.add(x + r(-wide, wide), y + r(0, wide * 0.5), z + r(-wide, wide), vx * k + Math.cos(a) * out, vy * k + up * (0.12 + 0.88 * high * high), vz * k + Math.sin(a) * out, r(0.008, 0.024), 0, r(0.7, 2.1), r(0.55, 1), rng.next()); }
+      for (let i = 0; i < n; i++) { const a = r(0, 6.283), out = throwing * Math.sqrt(rng.next()), high = rng.next(), k = r(0.5, 1.25); grains.add(x + r(-wide, wide), y + r(0, wide * 0.5), z + r(-wide, wide), vx * k + Math.cos(a) * out, vy * k + up * (0.12 + 0.88 * high * high), vz * k + Math.sin(a) * out, 0.006 + 0.02 * rng.next() ** 4, 0, r(0.7, 2.1), r(0.4, 0.95), rng.next()); } // prawie sam pyl, wieksza grudka trafia sie rzadko
     },
     update(dt, wind, floor) { puffs.update(dt, wind, floor); chunks.update(dt, wind, floor); grains.update(dt, wind, floor); },
     clear() { puffs.clear(); chunks.clear(); grains.clear(); },
