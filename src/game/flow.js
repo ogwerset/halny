@@ -206,8 +206,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       settings: settled(() => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, menu, picture, (on) => { fitting = on; })),
     });
   }
-  /** Zniszczenia i wiatr ponad limit. then: dokad wraca Gotowe. */
-  const ruin = (then) => ui.ruin(save, { change: () => store(), back: then, wind: () => ui.wind(save, hill, store, { back: () => ruin(then), jump: train }) });
+  /** then: dokad wraca Gotowe. */
+  const ruin = (then) => ui.ruin(save, { change: () => store(), back: then });
   function pause() {
     paused = true;
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';

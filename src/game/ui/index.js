@@ -5,7 +5,7 @@ import { showSettings } from './settings.js';
 import { showRuin } from './ruin-menu.js';
 import { showWind } from './wind-editor.js';
 import { showReplayBar, showResult } from './result.js';
-import { showStandings } from './standings.js';
+import { boards } from './plansze.js';
 import { createHud } from './hud.js';
 import { createTv } from './tv.js';
 
@@ -21,7 +21,8 @@ export function createUi() {
     ruin: (...a) => showRuin(screen, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
-    standings: (...a) => { toastEl.classList.remove('on'); showStandings(screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby tabele
+    /** Plansza konkursu albo pucharu, which: nazwa z plansze.js. */
+    board: (which, ...a) => { toastEl.classList.remove('on'); boards[which](screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby plansze
     replayBar: (...a) => showReplayBar(screen, ...a),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */

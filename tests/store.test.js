@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, madName, read, recordKey, ruinOf, save, setMad } from '../src/game/store.js';
+import { load, read, recordKey, ruinOf, save } from '../src/game/store.js';
 import { shellOf } from '../src/game/kolory.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
-import { DEFAULT_WIND, MAD_LIMITS, MAD_PRESETS, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS, cleanWind, wildWind, windCode, windFromCode } from '../src/core/wind.js';
+import { hillById } from '../src/core/hills.js';
+import { DEFAULT_WIND, MAD_LIMITS, MAD_PRESETS, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS, cleanWind, createCustomWind, joined, readyWinds, strengthOf, wildWind, windCode, windFromCode, windName } from '../src/core/wind.js';
 
 test('stary zapis wczytuje sie bez strat i dostaje kominy i huragan wylaczone', () => {
   const old = { name: 'Adam', suit: '#112233', assist: 0.35, best: { 'krucza-gran': 131.5 }, cup: { round: 2, points: { player: 100 } }, wind: { on: true, base: 1.5, gust: 0.2, tempo: 0.6, profile: [0, 1, 0, 0, -1] } };
@@ -45,13 +46,27 @@ test('kod wiatru ponad limit niesie takze wiatr z boku, a zwykly kod dalej nie p
   for (const n of Object.keys(MAD_PRESETS)) { const wind = cleanWind(wildWind(n)), code = windCode(wind); assert.match(code, /^H2_/); assert.deepEqual(windFromCode(code), wind); assert.equal(windFromCode(code).wild.side, MAD_PRESETS[n].side); }
   assert.equal(windFromCode('H1_0_0_1_0_0_0_0_0_1_80_0').wild.along, WILD_LIMITS.along); assert.equal(windFromCode('H2_0_0_1_0_0_0_0_0_1_999_0_0').wild.along, MAD_LIMITS.along); assert.equal(windFromCode('H2_0_0_1_0_0_0_0_0_1_1_0'), null);
 });
-test('zniszczenia sa wlaczone od poczatku, a wiatr ponad limit po wylaczeniu oddaje wiatr, ktory byl przedtem', () => {
-  const s = read(JSON.stringify({ v: 3, wind: { on: true, ...WIND_PRESETS['W plecy'], wild: { on: false } } })), was = structuredClone(s.wind);
+test('zniszczenia sa wlaczone od poczatku i nie maja nic wspolnego z wiatrem', () => {
+  const s = read(JSON.stringify({ v: 3, wind: { on: true, ...WIND_PRESETS['W plecy'], wild: { on: false } } }));
   assert.deepEqual(ruinOf(s), { holes: true, breaks: true, damage: true }); assert.deepEqual(ruinOf(read(JSON.stringify({ ...s, breaks: false }))), { holes: true, breaks: false, damage: true });
-  assert.equal(madName(s), ''); setMad(s, 'Armagedon'); assert.equal(madName(s), 'Armagedon'); setMad(s, 'Kafar'); assert.equal(madName(s), 'Kafar');
-  const back = read(JSON.stringify(s)); assert.equal(madName(back), 'Kafar'); back.wind.wild.along = 88; assert.equal(madName(back), 'reczny');
-  setMad(back, ''); assert.equal(madName(back), ''); assert.deepEqual(back.wind, was); assert.equal(back.calm, null);
-  const plain = read(null); setMad(plain, 'Taran z boku'); setMad(plain, ''); assert.equal(plain.wind.on, false); assert.deepEqual(read(JSON.stringify(plain)), plain);
+  assert.ok(!('calm' in read(JSON.stringify({ ...s, calm: { on: true, base: 1 } }))), 'zapis z czasow, gdy ultra wlaczalo sie w zniszczeniach');
+});
+test('kazda sila wiatru ma swoje gotowe zestawy, a etykieta mowi zestaw albo sile', () => {
+  for (const [strength, sets] of [['zwykly', WIND_PRESETS], ['mocny', WILD_PRESETS], ['ultra', MAD_PRESETS]]) {
+    const ready = readyWinds(strength); assert.deepEqual(ready.map(([n]) => n), Object.keys(sets));
+    for (const [name, wind] of ready) { assert.equal(strengthOf(wind), strength); assert.equal(windName(wind), name); }
+  }
+  assert.equal(windName({ ...DEFAULT_WIND, base: 2.3 }), 'Zwykły'); assert.equal(windName({ ...wildWind('Winda'), gust: 2 }), 'Mocny'); assert.equal(windName({ ...wildWind('Kafar'), gust: 2 }), 'Ultra');
+});
+test('wiatr wzdluz stoku to jedna liczba: dawna para sila i huragan sklada sie w jedna, a skok wieje tak samo', () => {
+  const old = cleanWind({ base: 2, gust: 0, wild: { on: true, along: 12, up: 0, spots: [] } }), one = joined(old), hill = hillById('krucza-gran');
+  assert.equal(one.base, 0); assert.equal(one.wild.along, 14); assert.equal(createCustomWind(hill, old, 3).at(1, 60, 3), createCustomWind(hill, one, 3).at(1, 60, 3));
+  const plain = cleanWind({ base: 2 }); assert.deepEqual(joined(plain), plain, 'zwykly wiatr zostaje, jaki byl');
+});
+test('przy sile Mocny wiatr z boku tez wieje, przechyla i miesci sie w kodzie', () => {
+  const wind = cleanWind({ gust: 0, wild: { on: true, along: 0, up: 0, side: 99, spots: [] } }), code = windCode(wind); assert.equal(wind.wild.side, WILD_LIMITS.side);
+  assert.match(code, /^H3_/); assert.deepEqual(windFromCode(code), wind); const blows = createCustomWind(hillById('krucza-gran'), wind, 1); assert.ok(blows.side(0, 50, 3) > WILD_LIMITS.side * 0.5 && blows.tilt && !blows.mad);
+  assert.ok(!createCustomWind(hillById('krucza-gran'), wildWind('Winda'), 1).tilt);
 });
 test('aplikacja na Maca podaje i odbiera zapis sama, bez pamieci przegladarki', () => {
   const sent = []; globalThis.window = { __APLIKACJA: { zapis: '{"v":3,"name":"Adam","quality":"ultra"}' }, webkit: { messageHandlers: { zapis: { postMessage: (t) => sent.push(t) } } } };
