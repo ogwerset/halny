@@ -126,9 +126,9 @@ gv, gf, tone = twarz.two_tone(gv, gf, back, along); tone &= ~barwy.specks(gf, to
 for side_, s in (('L', 1), ('R', -1)):
     flip = lambda g: (g[0] * V(1, s, 1), g[1][:, ::s])
     o = common.obj(f'glove_{side_}', *flip((gv, gf)), mats['gloves']); paint(o, tone, ['black'])
-    # klucz ksztaltu: palce zawiniete na krawedz belki
+    # klucze ksztaltu: palce zawiniete na belke i dlon otwarta w locie
     finish(o, f'hand_{side_}'); o.shape_key_add(name='podstawa')
-    o.shape_key_add(name=f'chwyt_{side_}', from_mix=False).data.foreach_set('co', (warp((gv + hold) * V(1, s, 1)) + UP).ravel())
+    for i, k in enumerate(twarz.SHAPES): o.shape_key_add(name=f'{k}_{side_}', from_mix=False).data.foreach_set('co', (warp((gv + hold[:, 3 * i:3 * i + 3]) * V(1, s, 1)) + UP).ravel())
     boot = cut(shaped(f'boot_{side_}', flip(sprzet.boot()), 'boots', 2, 2600), sprzet.SOLE)
     def on_boot(v, side=side_):
         toe, high = 0 * v[:, 0], 1 - szkielet.cuff(v[:, 2])     # cholewka idzie z piszczela, zeby nie wychodzila z nogawki

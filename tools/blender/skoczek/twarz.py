@@ -116,12 +116,13 @@ def loose(t, a, h, links, curl=(24, 30, 36, 42), split=.12, knuckle=.098, close=
     return np.where(on, knuckle + np.sin(o) / k + (h - mid) * np.sin(o), t), a, np.where(on, mid - (1 - np.cos(o)) / k + (h - mid) * np.cos(o), h)
 
 
-HOLD = (88, 94, 98, 100)    # stopnie, o ile zginaja sie palce zawiniete na krawedz belki
+# ulozenia palcow poza zwyklym, rozluznionym: chwyt krawedzi belki i dlon otwarta w locie (curl: zgiecie w stopniach, close: jak mocno palce schodza sie razem)
+SHAPES = {'chwyt': {'curl': (88, 94, 98, 100), 'close': .85}, 'palce': {'curl': (9, 5, 7, 12), 'close': -.12, 'short': .98}}
 
 
 def glove(v, f, w, relax, target):
     """Lewa rekawica: dlon ze skanu, palce rozluznione i prawie razem, ocieplony material 5 mm, na grzbiecie grubszy.
-    -> wierzcholki (kolumny 3-5: przesuniecie do chwytu belki), trojkaty, pole barwy (dodatnie = wierzch)"""
+    -> wierzcholki (dalsze kolumny po trzy: przesuniecia do SHAPES), trojkaty, pole barwy (dodatnie = wierzch)"""
     from scipy.spatial import cKDTree
     v, f, _ = hand(v, f, w)
     d = unit(WRIST - ELBOW); x = unit(V(1, 0, 0) - d * d[0]); up = np.cross(-d, x)
@@ -132,11 +133,11 @@ def glove(v, f, w, relax, target):
         t, a, h = loose(*raw, links, **way); v = WRIST + np.outer(t, d) + np.outer(a, x) + np.outer(h, up)
         v = relax(v, links, np.full(len(v), .5), 5); n = normals(v, f)
         return v, n
-    v, n = sewn(); held, m = sewn(curl=HOLD, close=.85)
+    v, n = sewn(); more = [sewn(**way) for way in SHAPES.values()]
     t = t0; top = np.clip(n @ up, 0, 1); finger = np.clip((t - .085) / .03, 0, 1); palm = np.clip((t - .02) / .03, 0, 1)
     # poduszki na grzbiecie dloni i szwy miedzy nimi
     pads = np.clip(np.sin((t - .03) * 150), -.2, 1) * top * palm * (1 - finger); thick = (.0038 + .0016 * finger + .0016 * top * palm + .0009 * pads)[:, None]
-    v, held = (relax(p + q * thick, links, np.full(len(v), .35), 2) for p, q in ((v, n), (held, m))); full, move = v, held - v
+    v, *more = [relax(p + q * thick, links, np.full(len(v), .35), 2) for p, q in ((v, n), *more)]; full, move = v, np.concatenate([p - v for p in more], 1)
     o = common.obj('dlon', v, f); common.apply(o, 'DECIMATE', ratio=target / len(f)); v, f = common.arrays(o); common.bpy.data.objects.remove(o)
     links = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
     n = relax(normals(v, f), links, np.full(len(v), .6), 4)

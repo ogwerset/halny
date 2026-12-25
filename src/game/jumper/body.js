@@ -59,10 +59,10 @@ export function createBody(rig) {
   }
   const NAMES = ['upperarm', 'forearm', 'hand'], wrist = V(), reach = V(), elbow = V(), plane = V(), aimQ = new THREE.Quaternion(), twist = new THREE.Quaternion();
   const facing = (rest, y, z) => new THREE.Quaternion().setFromRotationMatrix(axes(y, z).multiply(rest));
-  const grasp = { L: 0, R: 0 }; // jak mocno zawiniete palce
+  let spread = 0; const grasp = { L: 0, R: 0 }; // jak mocno zawiniete palce
   /** Dlonie na belce. Bark idzie za cialem, nadgarstek zostaje na desce, a lokiec wypada miedzy nimi. */
   function hold(p) {
-    grasp.L = grasp.R = 0; if (!(p.holdL > 0.005 || p.holdR > 0.005) || p.slid > 1.2) return;
+    grasp.L = grasp.R = 0; spread = clamp(p.open ?? 0, 0, 1); if (!(p.holdL > 0.005 || p.holdR > 0.005) || p.slid > 1.2) return;
     const [bx, by] = seatAt(-p.phi * RAD), c = Math.cos(p.phi * RAD), s = Math.sin(p.phi * RAD), gone = p.slid ?? 0;
     for (const r of arms) NAMES.forEach((n, i) => r.free[i].copy(turns[`${n}_${r.side}`]));
     for (let pass = 0; pass < 2; pass++) {
@@ -120,7 +120,7 @@ export function createBody(rig) {
   }
   const flat = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
   return {
-    legs, com, hips, turns, grasp,
+    legs, com, hips, turns, grasp, get spread() { return spread; },
     /** Nieruchoma poza na plaskim, do podgladu modelu. */
     pose(p, phi = 0) { this.solve({ ...p, phi, ski: phi, dip: 0, grip: phi ? 0 : 1 }, flat); },
     /**
@@ -194,7 +194,7 @@ export function createBody(rig) {
     bent(side, hip, knee, ankle) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; l.angles.ankle = clamp(pole.negate().angleTo(a.set(1, 0, 0).applyQuaternion(turns[`foot_${side}`])) * DEG, 0, 120); },
     skiPlace(side, q, under) { const l = legs[side === 'L' ? 0 : 1]; l.q.ski.copy(q); l.under.copy(under); return V().copy(l.ski).applyQuaternion(q).add(under); },
     show(next, spots, bend) {
-      grasp.L = grasp.R = 0; Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
+      grasp.L = grasp.R = 0; spread = 0.7; Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
       curve(bend);
       rig.turn(turns); rig.write(places);
     },
