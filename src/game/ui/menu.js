@@ -1,5 +1,5 @@
 // Menu glowne i pauza. Skocznia stoi na calym ekranie: strzalki w bok zmieniaja ja, w gore i w dol wybieraja tryb. Pasy sa te same co w zegarach (tv.js).
-import { CUP_HILLS, HILLS } from '../../core/hills.js';
+import { BY_SIZE as HILLS, CUP_HILLS } from '../../core/hills.js';
 import { $, key, num, option, redraw, strip, sure } from './dom.js';
 import { modeOf, recordKey } from '../store.js';
 import { NAPIS } from './znak.js';

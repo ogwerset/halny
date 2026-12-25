@@ -80,6 +80,40 @@ export const RUNS = {
     for (const t of [0.3, 0.62]) { const u = max * t, [x, y] = at(u, -1, 0), h = high(u); for (const s of [-1, 1]) k.paint.tube([x - 5, floor(u) - 6, s * (3 + h * 0.05)], [x, y, s * W], 0.95, 12, 0.5).tube([x + 7, floor(u) - 6, s * (3 + h * 0.05)], [x, y, s * W], 0.7, 12, 0.4); k.paint.box([2, 1, 2 * W + 0.6], x, y, 0); }
     k.paint.ink('#8d7fe0'); for (let u = 0; u < max; u += 2) k.paint.tube(at(u, -0.95, W + 0.05), at(Math.min(max, u + 2), -0.95, W + 0.05), 0.09, 6);
   },
+  nasyp(k, { at, high, floor, W, max }) {
+    // rozbieg usypany na zboczu: boki trzyma palisada z okraglakow, dolem biegnie belka, a przy progu, gdzie stok ucieka, stoja nizsze kozly
+    for (let u = 0.6; u < max; u += 1.05) for (const z of [-W - 0.06, W + 0.06]) { const [x, y] = at(u, 0.1 + 0.12 * Math.abs(Math.sin(u * 7.1)), z); k.wood.tube([x, Math.min(floor(u), y - 1) - 0.5, z * 1.05], [x, y, z], 0.13, 6); }
+    for (let u = 0; u < max; u += 3) for (const z of [-W - 0.24, W + 0.24]) k.wood.tube(at(u, -0.28, z), at(Math.min(max, u + 3), -0.28, z), 0.1, 6);
+    for (let u = 0.8; u < 14; u += 2.6) { const h = high(u); if (h > 0.6) { const [x, y] = at(u, -0.8, 0); k.wood.box([0.22, 0.24, 2 * W + 0.8], x, y, 0).tube([x, floor(u), -W], [x, y, W], 0.08, 5).tube([x, floor(u), W], [x, y, -W], 0.08, 5); } }
+  },
+  luki(k, { at, high, floor, W, max }) {
+    // wiadukt z cegly jak pod kolejka hutnicza: filary co 9 m, miedzy nimi luki, nad nimi pelna sciana
+    const span = 9, pier = 1.7, n = Math.max(2, Math.round((max - 2) / span)), step = (max - 1) / n;
+    for (let i = 0; i < n; i++) {
+      const a = 0.4 + i * step, b = a + step, h = high(a), x0 = at(a, 0, 0)[0], x1 = at(b, 0, 0)[0], wide = x0 - x1, rise = Math.min(wide / 2 - pier / 2, Math.max(0.6, high((a + b) / 2) - 1.6));
+      k.concrete.box([pier, h + 2.4, 2 * W + 0.1], x0, floor(a) + h / 2 - 1.2, 0); if (h > 5) k.concrete.box([pier + 0.5, 0.35, 2 * W + 0.6], x0, at(a, -0.9, 0)[1] - rise - 0.6, 0);
+      const slices = 10, mid = (x0 + x1) / 2, r = wide / 2 - pier / 2;
+      for (let j = 0; j < slices; j++) { // pionowe plastry miedzy lukiem a pomostem
+        const x = mid - r + ((j + 0.5) / slices) * 2 * r, u = a + ((x0 - x) / wide) * step, top = at(u, -0.62, 0)[1], spring = at((a + b) / 2, -1.3, 0)[1] - rise, arch = spring + rise * Math.sqrt(Math.max(0, 1 - ((x - mid) / r) ** 2)); if (top > arch) k.concrete.box([(2 * r) / slices + 0.02, top - arch, 2 * W - 0.1], x, (top + arch) / 2, 0);
+      }
+    }
+  },
+  wstega(k, { hill, at, high, floor, W, max, steel }) {
+    // jedna gladka skrzynia, ktora gestnieje ku srodkowi, na dwoch rozwidlonych slupach; dolem biegnie czerwona linia
+    const deep = (u) => 0.9 + 1.5 * Math.sin(Math.PI * Math.min(1, u / max)); k.paint.ink(steel);
+    for (let u = 3; u < max; u += 1.5) { const [x, y] = at(u, -0.7 - deep(u) / 2, 0); k.paint.box([1.62, deep(u), 2 * W - 0.5], x, y, 0, -hill.inrunAt(u).angle); }
+    for (const t of [0.34, 0.74]) { const u = max * t, [x, y] = at(u, -0.8 - deep(u), 0), h = high(u) - deep(u); if (h < 3) continue; const fork = floor(u) + h * 0.42; k.concrete.box([2.2, h * 0.42 + 2, 2.6], x, floor(u) + h * 0.21 - 1, 0); for (const way of [-1, 1]) k.paint.ink(steel).tube([x, fork - 0.4, 0], [x + way * h * 0.16, y + way * h * -0.1, 0], 0.95, 10, 0.7); }
+    k.paint.ink('#d8321f'); for (let u = 1; u < max; u += 2) for (const z of [-W - 0.05, W + 0.05]) k.paint.tube(at(u, -0.62, z), at(Math.min(max, u + 2), -0.62, z), 0.075, 6);
+  },
+  klejonka(k, { at, high, floor, W, max, steel }) {
+    // drewno klejone: pary ukosnych podpor w ksztalcie V, dwa dzwigary i stalowe okucia
+    for (const z of [-W + 0.25, W - 0.25]) for (let u = 1; u < max; u += 3) k.wood.tube(at(u, -1.15, z), at(Math.min(max, u + 3), -1.15, z), 0.34, 4);
+    for (let u = 9; u < max - 3; u += 13) {
+      const h = high(u); if (h < 1.2) continue; const [x] = at(u, 0, 0), y = floor(u), side = W + h * 0.12;
+      for (const s of [-1, 1]) { for (const way of [-1, 1]) k.wood.tube([x, y - 1.4, s * side], at(Math.min(max, Math.max(1, u + way * Math.min(6.2, h * 0.55))), -1.4, s * (W - 0.3)), 0.36, 6, 0.26); k.paint.ink(steel).box([1, 0.7, 1], x, y + 0.1, s * side); }
+      if (h > 7) k.wood.tube([x, y + h * 0.45, -side * 0.8], [x, y + h * 0.45, side * 0.8], 0.2, 6);
+    }
+  },
 };
 
 /** Schody dwuspadowego dachu: dwie polacie i snieg na nich. */
@@ -144,6 +178,33 @@ export const HOUSES = {
     k.paint.ink('#f4f4f6').drum(1.9, 4.6, y - floor + 6, x, (y + floor) / 2 - 3.4, 0, 18).drum(6.4, 2.6, 1.7, x, y - 1, 0).drum(6.9, 6.4, 0.5, x, y + 0.1, 0);
     k.window.drum(6.1, 6.1, 2.3, x, y + 1.5, 0); k.paint.ink('#f4f4f6'); for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; k.paint.box([0.12, 2.35, 0.12], x + Math.cos(a) * 6.15, y + 1.5, Math.sin(a) * 6.15, 0, -a); }
     k.paint.ink('#8d7fe0').drum(7, 7, 0.22, x, y + 2.78, 0).ink('#f4f4f6').drum(4.4, 6.9, 1.1, x, y + 3.4, 0).ink(SNOW).drum(4, 4.4, 0.3, x, y + 4.1, 0).ink('#f4f4f6').tube([x, y + 4, 0], [x, y + 21, 0], 0.3, 8, 0.05);
+  },
+  budka(k, { x, y, floor }) {
+    // budka startera na zboczu, jak przy szkolnych skoczniach: deski, jedno okno, daszek ze sniegiem i maszt z flaga klubu
+    k.wood.box([4.6, y - floor + 0.4, 4.4], x, (y + floor) / 2 - 0.1, 0).box([3.4, 2.5, 3.2], x - 0.3, y + 1.35, 0); k.window.box([3.5, 1, 2.2], x - 0.3, y + 1.6, 0).box([1.6, 1, 3.3], x - 0.3, y + 1.6, 0);
+    k.paint.ink('#2f4a6b').box([4.3, 0.14, 4.1], x - 0.1, y + 2.85, 0, 0.14).ink(SNOW).box([4.2, 0.36, 4], x - 0.1, y + 3.1, 0, 0.14);
+    k.paint.ink('#c9ced2').tube([x - 2.6, floor, 2.4], [x - 2.6, y + 7.5, 2.4], 0.06, 6, 0.03).ink('#c4252b').box([1.5, 0.9, 0.03], x - 1.8, y + 6.9, 2.4);
+  },
+  baszta(k, { x, y, floor }) {
+    // ceglana wieza wyciagowa po hucie: pilastry w naroznikach, gzyms, stromy blaszany dach i kolo linowe na szczycie
+    k.concrete.box([5.8, y - floor + 3.4, 5.8], x, (y + 3.4 + floor) / 2, 0); for (const a of [-2.8, 2.8]) for (const b of [-2.8, 2.8]) k.concrete.box([0.9, y - floor + 8.6, 0.9], x + a, (y + floor) / 2 + 2.6, b);
+    for (let f = y - 6; f > floor + 3; f -= 5) k.window.box([1.2, 2, 5.9], x, f, 0).box([5.9, 2, 1.2], x, f, 0);
+    k.concrete.box([5.8, 1.2, 5.8], x, y + 6.6, 0).box([6.9, 0.5, 6.9], x, y + 7.2, 0); glazing(k, [5.5, 2.6, 5.5], x, y + 4.7, 0, '#22282d', 1.35);
+    for (const s of [-1, 1]) { k.paint.ink('#3c4a4c').box([7.2, 0.16, 5], x, y + 9.3, s * 1.75, 0, 0, s * 0.95).ink(SNOW).box([7, 0.2, 4], x, y + 9.35, s * 2.2, 0, 0, s * 0.95); k.concrete.box([0.3, 3.8, 3.4], x + s * 2.9, y + 8.9, 0); }
+    k.paint.ink('#2c3236'); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283, b = ((i + 1) / 14) * 6.283; k.paint.tube([x + Math.cos(a) * 1.5, y + 13 + Math.sin(a) * 1.5, 0], [x + Math.cos(b) * 1.5, y + 13 + Math.sin(b) * 1.5, 0], 0.1, 5); if (i % 2) k.paint.tube([x, y + 13, 0], [x + Math.cos(a) * 1.5, y + 13 + Math.sin(a) * 1.5, 0], 0.04, 4); } k.paint.tube([x - 1.2, y + 10.4, 0.5], [x, y + 13, 0.2], 0.1, 5).tube([x + 1.2, y + 10.4, 0.5], [x, y + 13, 0.2], 0.1, 5);
+  },
+  taras(k, { x, y, floor }) {
+    // punkt widokowy nad miastem: szyb windy, dwa przesuniete szklane pietra i taras z podswietlona krawedzia
+    k.concrete.box([4.4, y - floor + 12, 4], x - 2.6, (y + floor) / 2 + 5.6, 0);
+    [[8.6, 7, 0], [11.4, 9.6, -1.2]].forEach(([lx, lz, dx], i) => { const f = y - 0.3 + i * 3.7; k.paint.ink('#eceff1').box([lx, 0.5, lz], x + dx, f, 0); glazing(k, [lx - 0.5, 3.1, lz - 0.5], x + dx, f + 1.85, 0, '#30363c', 1.7); });
+    k.paint.ink('#eceff1').box([12.4, 0.5, 10.6], x - 1.2, y + 7.2, 0).ink('#d8321f').box([12.5, 0.14, 10.7], x - 1.2, y + 6.86, 0).ink(SNOW).box([7.4, 0.24, 10], x - 3.4, y + 7.56, 0).ink('#9aa3ab');
+    for (const z of [-5.1, 5.1]) k.paint.tube([x - 7, y + 8.5, z], [x + 4.7, y + 8.5, z], 0.045, 5); k.paint.tube([x + 4.7, y + 8.5, -5.1], [x + 4.7, y + 8.5, 5.1], 0.045, 5).tube([x - 2.6, y + 11, 0], [x - 2.6, y + 19, 0], 0.14, 6, 0.04);
+  },
+  latarnia(k, { x, y, floor }) {
+    // drewniana latarnia: kamienny cokol, izba za pionowymi lamelami i wysoki gontowy dach
+    k.concrete.box([6.6, y - floor, 6.6], x, (y + floor) / 2 - 0.3, 0); k.wood.box([7.4, 0.5, 7.4], x, y + 0.1, 0); k.window.box([6, 5.4, 6], x, y + 3, 0);
+    for (let i = 0; i <= 12; i++) for (const s of [-1, 1]) { const at = -3.3 + i * 0.55; if (i % 4 !== 2) k.wood.box([0.14, 5.8, 0.3], x + at, y + 3, s * 3.3).box([0.3, 5.8, 0.14], x + s * 3.3, y + 3, at); }
+    k.wood.box([7.2, 0.45, 7.2], x, y + 6.1, 0); k.paint.ink('#51402f').drum(0.25, 5.6, 5.2, x, y + 8.9, 0, 4).ink(SNOW).drum(0.2, 5.5, 5, x + 0.05, y + 9.15, 0, 4).ink('#d6b25a').tube([x, y + 11.4, 0], [x, y + 13.6, 0], 0.07, 5, 0.02);
   },
 };
 
