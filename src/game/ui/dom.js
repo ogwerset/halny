@@ -70,6 +70,7 @@ export function createScreen(root) {
   addEventListener('mousedown', (e) => { if (root.firstChild && !e.target.closest?.(`${ITEM},label,.perf`)) e.preventDefault(); });
   addEventListener('keydown', (e) => {
     if (!root.firstChild) return;
+    if (e.repeat && ['Space', 'Enter', 'NumpadEnter'].includes(e.code) && e.target.closest?.('button')) { e.preventDefault(); return; } // spacja trzymana, zeby przewinac rywali, nie moze przeskoczyc planszy, ktora wlasnie weszla
     // to samo nacisniecie nie moze trafic do input.js, bo otworzyloby od razu pauze
     if (e.code === 'Escape' && onBack) { e.preventDefault(); e.stopImmediatePropagation(); onBack(); return; }
     if (!chosen() && items().length) restore();
