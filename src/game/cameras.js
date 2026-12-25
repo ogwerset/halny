@@ -45,8 +45,9 @@ export const CAMERAS = [
     return { pos, look, fov, fixed: true, track: close, wide: close ? 3.3 : 0, lead: 0, lens: 0.07, iris: lerp(tv[i].iris, tv[i].edge ?? tv[i].iris, clamp((f.x + 34) / 28, 0, 1)), cut: `t${i}` };
   } },
   { id: 'visor', name: 'Oczami skoczka', stiff: 30, view(f, h, anchors, head) {
-    const [dx, dy] = dirOf(f);
-    return { pos: V(head.x + 0.22, head.y + 0.1, head.z), look: V(head.x + dx * 12, head.y + dy * 12 - (f.phase === 'flight' ? 1.4 : 0), 0), fov: 86 };
+    // w locie kamera siedzi z tylu na kasku, jak na nagraniach zawodnikow: po bokach widac dzioby rozlozonych nart
+    const [dx, dy] = dirOf(f), open = f.phase === 'flight' ? clamp(f.vOpen ?? 0, 0, 1) * (f.landing ? clamp(1 - (f.landAge ?? 0) / 0.22, 0, 1) : 1) : 0, back = 0.46 * open * open * (3 - 2 * open), low = clamp(1.3 - (f.height ?? 9) / 7, 0, 1) * clamp((f.x - 30) / 20, 0, 1);
+    return { pos: V(head.x + 0.22 - dx * back, head.y + 0.1 + back * (0.2 + 0.4 * low) - dy * back, head.z), look: V(head.x + dx * 12, head.y + dy * 12 - (f.phase === 'flight' ? 1.4 - 1.1 * low * open : 0), 0), fov: 86, near: 0.08 + back * (0.8 + 0.28 * low) }; // wlasny kolnierz zostaje przed plaszczyzna obrazu, a przy prostowaniu sie do ladowania pod kadrem
   } },
   { id: 'runout', name: 'Z zeskoku', stiff: 6, view(f, h, { outrun }) {
     // dlugi teleobiektyw trzyma skoczka duzego przez caly skok; im wyzej nad zeskokiem, tym wiecej stoku musi byc pod nim widac, zeby bylo wiadomo, kiedy ladowac
@@ -166,7 +167,7 @@ export function createCameraRig(aspect, zoom = {}) {
       camera.lookAt(aim);
       camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
       camera.userData.focus = Math.max(0.5, camera.position.distanceTo(across.set(f.x, f.y + 0.7, f.fall?.z ?? 0))); camera.userData.lens = v.lens ?? (c.id === 'visor' ? 0 : 0.012);
-      camera.near = v.fixed ? 1 : 0.08; // z daleka liczy sie dokladnosc glebi: nadruki leza 1 mm nad materialem
+      camera.near = v.fixed ? 1 : v.near ?? 0.08; // z daleka liczy sie dokladnosc glebi: nadruki leza 1 mm nad materialem
       camera.updateProjectionMatrix();
       snap = false;
     },

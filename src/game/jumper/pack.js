@@ -24,7 +24,7 @@ export function pack(model) {
   model.updateMatrixWorld(true);
   model.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    const hides = under(o, HEAD), key = `${o.skeleton.bones[0].uuid}|${o.material.name}|${hides}`;
+    const hides = o.material.name === 'skin' || under(o, HEAD), key = `${o.skeleton.bones[0].uuid}|${o.material.name}|${hides}`;
     if (!groups.has(key)) groups.set(key, { hides, meshes: [] });
     groups.get(key).meshes.push(o);
   });

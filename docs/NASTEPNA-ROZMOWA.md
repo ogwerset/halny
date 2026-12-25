@@ -24,7 +24,8 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Co sprawdzić w grze
 
-- **Narty:** lądowanie w powtórce na 0,1x, potem upadek w przód i w tył.
+- **Powtórka:** po dobrym skoku kliknij „Powtórka” i nic nie ruszaj, potem to samo po upadku.
+- **Narty:** lądowanie w powtórce na 0,1x, a na końcu zjazdu hamowanie bokiem.
 - **Lot:** pięć skoków pod rząd na Kruczej Grani, w tym jeden z przesadnym pochyleniem do przodu.
 - **Skoczek:** belka od przodu, lot z boku, wynik po skoku.
 - **Konkurs:** lista startowa, zielona linia, czołówka, zmiana belki. W pucharze żółty plastron lidera.
@@ -55,7 +56,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to „Zmierz płynność” w Ustawieniach na Macu Adama.
 - **Publikacje z PMC w paczce S3:** Adam odrzucił to pobranie. Nie ponawiaj, liczby do lotu są w ZRODLA.md i w `tests/flight.test.js`.
 - **Sterowanie sprawdzaj człowiekiem, nie botem:** gracze „klawiatura” w `tools/players.mjs` idą tą samą drogą co klawisz. Bot z `pilot.js` omija `hands.js` i nie zauważy zepsutego klawisza.
-- **Budżet na niskiej jakości:** na Kruczej Grani 70 ze 100 wywołań i 365 z 400 tys. trójkątów. Zapas jest w wywołaniach, w trójkątach prawie go nie ma.
+- **Budżet na niskiej jakości:** na Kruczej Grani 72 ze 100 wywołań i 356 z 400 tys. trójkątów. Zapas jest w wywołaniach, w trójkątach prawie go nie ma.
 - **Skoczek w Blenderze:** po zmianie proporcji w `cialo.py` trzeba poprawić `onCut` w `cloth.js` i `REST` w `ragdoll.js`. Pilnuje tego test. `tools/blisko.mjs` pokazuje sam kształt, a materiał dopiero `tools/zblizenie.mjs`.
 - **Fizyka lotu i przeliczniki:** po każdej zmianie w `aero.js` albo `tuning.js` policz `SHEET` od nowa przez `node tools/przeliczniki.mjs`.
 - **Klatki z nagrań:** `*.us.archive.org` jest zablokowany, więc `archive.org` pokazuje opis, ale nie oddaje filmu. Zostają miniatury z `i.ytimg.com`.
