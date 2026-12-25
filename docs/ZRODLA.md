@@ -35,7 +35,7 @@ Do zadania 25. Przeczytane w oryginale 23.12.2026.
 
 ## Przeliczniki za wiatr i belkę
 
-Do zadania 44. Przeczytane w oryginale 23.12.2026: regulamin, norma budowy skoczni i dwa arkusze wyników.
+Do zadania 44. Przeczytane w oryginale 23.12.2026: regulamin, norma budowy skoczni i dwa arkusze wyników. **W grze od 25.12.2026:** liczby każdej skoczni liczy tą samą procedurą `tools/przeliczniki.mjs`, a trzy skoki z arkuszy sprawdza `tests/scoring.test.js`.
 
 **Jak to działa**
 
@@ -69,6 +69,21 @@ Układ belek opisaliśmy z kadrów tych nagrań. Kadrów nie ma w repo i nic z n
 
 Tabeli wyników z epoki nie znaleźliśmy, jest zaprojektowana z tych samych elementów.
 
+Flagi sędziów (`src/game/ui/znak.js`) są narysowane w kodzie, nie wzięte z żadnego pliku.
+
+## Przepisy FIS w grze
+
+Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/252177/x/c67426c343/icr-ski-jumping-2024_e_clean.pdf). Światło startowe według wydania z 2023.
+
+| Artykuł | Co z niego wzięliśmy |
+|---|---|
+| 404.2.1 | tablice odległości wzdłuż zeskoku |
+| 411.5.2 | bandy po obu stronach zeskoku |
+| 415.4.1 | światło startowe: czerwone, żółte, zielone 10 s. Żółte trwa u nas od 2 s zamiast od 10 s, a zamiast dyskwalifikacji jest powtórzony start |
+| 417.1 | tory rozbiegu: rozstaw 30-33 cm, szerokość 13-13,5 cm |
+| 417.3, 417.4 | linia HS z gałązek, czerwona przy brzegach; po bokach pas niebieski przed K, czerwony od K do HS, zielony przed linią upadku; linia upadku |
+| 433.2 | punkty za metr |
+
 ## Licencje źródeł zasobów
 
 | Źródło | Licencja | Status |
@@ -90,12 +105,12 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 
 | Katalog | Skąd | Licencja |
 |---|---|---|
-| `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial). Ratrak i ślady nart własne, liczone w `tools/snieg.py` | CC0 i własna |
+| `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial). Ratrak, ślady nart i deptanie nartami w poprzek stoku własne, liczone w `tools/snieg.py` | CC0 i własna |
 | `skocznia` | Poly Haven: [concrete_wall_006](https://polyhaven.com/a/concrete_wall_006), [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02), [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | CC0 |
 | `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
 | `skoczek` | ciało, twarz i dłonie: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, autor Dan Ulrich. Kombinezon i sprzęt własne | CC0 i własna |
-| `src/game/ui/pismo` | [Fira Sans Condensed](https://www.npmjs.com/package/@fontsource/fira-sans-condensed) 5.3.1, Carrois i Edenspiekermann dla Mozilli | OFL 1.1 |
-| `src/game/ui/pismo` | [VT323](https://www.npmjs.com/package/@fontsource/vt323) 5.3.1, Peter Hull, tylko menu | OFL 1.1 |
+| `src/game/ui/pismo` | [Open Sans](https://www.npmjs.com/package/@fontsource-variable/open-sans) 5.3.1, Steve Matteson, cały interfejs i napisy w scenie | OFL 1.1 |
+| `src/game/ui/znak.js` | [Alfa Slab One](https://www.npmjs.com/package/@fontsource/alfa-slab-one) 5.3.1, JM Solé, pięć liter napisu HALNY zamienione na ścieżkę | OFL 1.1 |
 
 Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 
@@ -111,7 +126,18 @@ Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera ż
 - **Lot z boku:** [materiał o sprzęcie](https://www.youtube.com/watch?v=R5PhJOazMJQ)
 - **Starszy krój, Planica 2012:** [transmisja](https://www.youtube.com/watch?v=22SnEIJ3RpI)
 
-Wymiarów nart z przepisów FIS nie udało się przeczytać (strona zablokowana w środowisku pracy). Szerokość 11 cm to pomiar ze zdjęć, do potwierdzenia.
+Wymiary nart i miejsce buta pochodzą dziś z rysunków w [przepisach FIS o sprzęcie 2025/26](https://assets.fis-ski.com/f/252177/x/378627bb31/merged-specifications-for-cc_jp_nc_competiton-equipment_2025_26-marked-up.pdf).
+
+## Noc nad realizmem
+
+Obejrzane 24-25.12.2026 do [raportu 30](raporty/30.md). Same miniatury i klatki, kadrów nie ma w repo.
+
+- **Upadki:** [Morgenstern](https://www.youtube.com/watch?v=PPUfn6nHIos), [Tande, Planica](https://www.youtube.com/watch?v=c4Vytz7--0Y), [tam też](https://www.youtube.com/watch?v=V5x85DN2G1c), [i jeszcze raz](https://www.youtube.com/watch?v=Lk8HTYt1FNQ), [Freitag 2018](https://www.youtube.com/watch?v=RtmOKShZWwo), [zestawienie](https://www.youtube.com/watch?v=i7nTie2qsyo), [drugie](https://www.youtube.com/watch?v=Z2JggGzyeRI)
+- **Narty:** [zgięta narta z Predazzo](https://www.youtube.com/watch?v=UDyPFhn7ZyM), [narta z boku](https://www.youtube.com/watch?v=hp6JkoEoxCM)
+- **Długie loty i lądowania:** [Prevc, 250 m](https://www.youtube.com/watch?v=hXXq1dFgnoA), [Fannemel, 251,5 m](https://www.youtube.com/watch?v=cpNkZGXPgJo), [tam też](https://www.youtube.com/watch?v=smOZKQCv3uY), [253,5 m](https://www.youtube.com/watch?v=ypllfVmFrdg), [Nika Prevc](https://www.youtube.com/watch?v=97vaZ3pSkIw)
+- **Sylwetka i głębokie położenie, Domen Prevc:** [1](https://www.youtube.com/watch?v=6gcJoIOaYrM), [2](https://www.youtube.com/watch?v=S4vqPLcU7zU), [3](https://www.youtube.com/watch?v=omJpRHcNeVM), [opis stylu](https://www.sport1.de/news/wintersport/skispringen/2026/01/vierschanzentournee-er-hat-perfektioniert-was-eigentlich-als-unmoglich-gilt)
+- **Kombinezon i plastron:** [1](https://www.youtube.com/watch?v=iZP6X9xGALw), [2](https://www.youtube.com/watch?v=R0rxGUKBFZc), [3](https://www.youtube.com/watch?v=eIBKTluyxGs), [4](https://www.youtube.com/watch?v=fBpI8CbqLSc), [5](https://www.youtube.com/watch?v=e2Blzs75ckY)
+- **Pomiary lądowania i lotu:** [Yu 2023](https://www.nature.com/articles/s12938-023-01087-x), [Bessone 2018](https://www.mdpi.com/2504-3900/2/6/311), [Bessone 2019, PMC6603655](https://pmc.ncbi.nlm.nih.gov/articles/PMC6603655/), [przegląd z 2021](https://link.springer.com/article/10.1007/s42978-020-00096-9), Barnes, Tuplin i Walker 2022
 
 ## Ciało skoczka CC0
 

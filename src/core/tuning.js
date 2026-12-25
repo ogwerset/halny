@@ -19,7 +19,7 @@ export const TUNING = {
   goodSpin: 0.28, earlySpin: 1.5, earlyMost: 0.6, lateSpin: 0.3, lateDive: 9, noSpin: -0.35, // rad/s: obrot z progu: dobre wybicie lekko na narty, za wczesnie na plecy, za pozno na glowe
   // powietrze: pomiary w tunelu (Schmolzer i Mueller), docs/ZRODLA.md. Kat natarcia w stopniach, wynik w m2
   liftPolar: [-0.439, 0.0607, -7.19e-4], dragPolar: [-0.032, 0.01232, 2.283e-4], liftScale: 1.09, dragScale: 0.84,
-  dragBody: 0.32, flat: 0.65, bodyShut: 0.5, liftBody: 0.4, dragFlat: 0.12, dragMove: 0.035, // ile oporu dochodzi z kata ciala do pradu (m2) ile z tego oddaje cialo lezace plasko, ile nosnosci znika, gdy cialo stoi nad nartami, gdy V jeszcze nie jest rozlozone i gdy cialo sie rusza (na rad/s)
+  dragBody: 0.32, flat: 0.65, bodyShut: 0.5, liftBody: 0.4, dragFlat: 0.12, dragMove: 0.035, // opor (m2), ktory dochodzi, gdy cialo stoi do pradu; jaka jego czesc oddaje cialo polozone nizej niz wzorcowo; jaka liczy sie, dopoki V jest zlozone; ile nosnosci zabiera stojace cialo; opor dochodzacy przy zlozonym V (m2); koszt ruchu ciala (m2 na rad/s)
   // cialo: kat miedzy nogami a nartami, ktory ustawia gracz
   takeoffBody: 62 * RAD, bestBody: 16 * RAD, midBody: 22 * RAD, bodyFront: 14 * RAD, bodyBack: 24 * RAD, // na progu, wzorcowo, ster w srodku, ile w przod i ile w tyl
   yields: 0.2, // przy wyzszym kacie natarcia prad podnosi tulow i otwiera biodra, przy nizszym skoczek kladzie sie plasko: ulamek odchylenia od wzorcowego kata

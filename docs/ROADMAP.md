@@ -1,27 +1,23 @@
 # Mapa rozbudowy Halnego
 
-Stan na 24.12.2026. Mapa zaakceptowana przez Adama. Poprawki po testach Adama (27, 24, 25, 26 i dwa zadania spoza mapy, 28 i 29) są w grze i czekają na jego ocenę.
-
-> **Najbliższa praca, 25.12.2026:** nocna lista z kolejnością i warunkami odbioru jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md). Ma pierwszeństwo przed resztą tej mapy. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
+Stan na 25.12.2026, po nocy nad realizmem ([raport 30](raporty/30.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
-- **W grze, czekają na ocenę Adama:** [27](raporty/27.md) płynność, [24](raporty/24.md) poprawki, [25](raporty/25.md) lot i zderzenia, [28](raporty/28.md) sterowanie i tryby, [29](raporty/29.md) wygląd skoczka i wszystkich skoczni, [18](raporty/18.md) kibice i stadion.
-- **Poprawione po testach z 24.12 wieczorem, czekają na ocenę:** odklejki bez łamania ciała ([raport 26](raporty/26.md)), upadki na ludzkich stawach ([raport 25](raporty/25.md)), cały interfejs w stylu 2001/02 ([raport 21](raporty/21.md), [raport 24](raporty/24.md)).
-- **Zrobione przy okazji w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 22 (dźwięk), 50-52 (wygląd pozostałych skoczni). Przed startem każdego z nich sprawdź, co z promptu jeszcze zostało.
-- **Nie zaczęte:** 23, 41-44, 60-62.
-- **Do poprawy, pierwsze uwagi Adama z 24.12:** zegary są brzydkie, a telegazeta mało czytelna. Reszta uwag po testach na komputerze.
+- **W grze, czekają na ocenę Adama:** wszystko z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
+- **Zrobione przy okazji w całości albo w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 20 (kamery), 22 (dźwięk), 41 (linia, lista startowa, czołówka), 44 (przeliczniki), 50-52 (wygląd skoczni), 61 (menu i klawiatura).
+- **Wycofane:** odklejki z 26 i telegazeta z 24, na prośbę Adama.
+- **Nie zaczęte:** 42 (spiker), 43 (puchar w CI), 60, 62. Z 41 zostało podium, z 44 punkty pomiarowe wiatru i belka na życzenie trenera.
 
-**Diagnoza.** Wszystkie skocznie mają teraz jeden realistyczny obraz, a skoczek zachowuje się jak ciało. Najbardziej odstaje brak klimatu zawodów poza trybunami. Płynność na prawdziwym komputerze jest dalej niewiadomą.
+**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, brak spikera i to, że nikt nie zmierzył płynności na prawdziwym komputerze ani nie ocenił dźwięku na słuch.
 
-## Następny krok: ocena Adama, potem reszta Kruczej Grani
+## Następny krok: ocena Adama
 
-1. **Adam gra i ocenia,** [prompt na kolejną rozmowę](NASTEPNA-ROZMOWA.md). Do tego pomiar płynności z Ustawień. Z uwag i z tej mapy powstaje propozycja jednej kolejnej wersji, budowa dopiero po akceptacji.
-2. **Nowe pomysły po testach:** Adam zapowiedział, że wymyślimy lepsze rzeczy. Gra stanie na jego serwerze i nie musi być jednym plikiem, więc cięższe zasoby mogą się doczytywać.
-3. **Odklejki:** poprawki według uwag Adama do dziewięciu nowych póz.
-4. **Reszta Kruczej Grani:** resztki 14, 19, 20 i 22, odbiór w 23.
+1. **Adam gra i ocenia.** Do tego „Zmierz płynność” w Ustawieniach na Macu.
+2. **Poprawki z jego uwag,** mają pierwszeństwo przed mapą.
+3. **Potem do wyboru:** 42 spiker i trybuny znające stawkę, 41 podium, 60 słabsze laptopy.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 
@@ -35,8 +31,8 @@ Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.
 - **Wydanie:** strona pod linkiem. Jeden plik HTML po dwukliku przestaje być wymagany.
 - **Sprzęt odniesienia:** MacBook M1, 60 FPS w 1080p. Słabsze laptopy mają dostawać automatycznie niższą jakość, robi to zadanie 27.
 - **Skocznia wzorcowa:** Krucza Grań K122, wieczór pod reflektorami.
-- **Lot stabilny, ryzyko z wyboru gracza** (25 i 28): kto puści stery, ląduje bezpiecznie, ale blisko. Metry daje pochylenie coraz bliżej granicy, a za granicą się upada.
-- **Jeden silnik obrazu dla wszystkich skoczni** (29): wygląd to opis w `looks.js`, a nie osobna scena.
+- **Lot chwiejny, skoczka trzeba prowadzić** (28 i 30): kto puści stery, po chwili leci na głowę. Metry daje prowadzenie blisko granicy, a każdy wiatr chce innego.
+- **Jeden silnik obrazu dla wszystkich skoczni** (29): wygląd to opis w `looks.js` i `sites.js`, a nie osobna scena.
 
 ## Budżet wydajności
 
@@ -98,7 +94,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** płynne, gasnące drgania, zero wpływu na odległość
 - **Sprawdzenie:** `npm test`. Wykres ugięcia w czasie dla pełnego skoku na K122 (PNG w raporcie): dziób i tył, z zaznaczonym progiem i lądowaniem.
 
-**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - w grze, przerobione w 24 i 29: [raport](raporty/12.md)
+**[12. Model skoczka i nart](zadania/12-model-skoczka-i-nart.md)** - od nowa według wymiarów ze zdjęć, czeka na ocenę: [raport](raporty/30.md)
 
 - **Cel:** Zbudować model skoczka z ludzkimi proporcjami, prawdziwym kombinezonem i sprzętem, ze szkieletem gotowym do animacji.
 - **Pliki:** `tools/blender/skoczek.py`, `public/assets/skoczek/`
@@ -130,7 +126,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** zeskok najjaśniejszy, skoczek i cień czytelne, trzy poziomy jakości działają
 - **Sprawdzenie:** `npm run shots` na trzech poziomach jakości. Prośba do Adama o `?pomiar=1` na Macu i wpisanie wyniku do raportu. Bez tego wydajność oznacz jako niezmierzoną.
 
-**[20. Kamery](zadania/20-kamery.md)**
+**[20. Kamery](zadania/20-kamery.md)** - w grze, czeka na ocenę: [raport](raporty/30.md)
 
 - **Cel:** Dać kadry jak w transmisji i kamerę do grania, z której widać prędkość, wysokość i własny błąd.
 - **Pliki:** `src/game/cameras.js`, `tests/cameras.test.js`
@@ -138,7 +134,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** skoczek zawsze w kadrze i odpowiednio duży, brak cięć w kluczowych momentach
 - **Sprawdzenie:** `npm test`, plansza sześciu kamer w pięciu fazach na K65, K122 i K1000. Film całego skoku z reżysera.
 
-**[22. Dźwięk](zadania/22-dzwiek.md)**
+**[22. Dźwięk](zadania/22-dzwiek.md)** - w grze, nikt nie ocenił na słuch
 
 - **Cel:** Zbudować dźwięk, z którego bez obrazu da się poznać fazę skoku, prędkość i wynik.
 - **Pliki:** `src/game/audio/`, `public/assets/dzwiek/`
@@ -148,7 +144,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)** - zrobione, przerobione w 24, 25 i 29: [raport](raporty/kadr-wzorcowy.md)
+**[13. Ruch skoczka](zadania/13-ruch-skoczka.md)** - w grze, czeka na ocenę: [raport](raporty/30.md)
 
 - **Cel:** Ożywić model: belka, rozbieg, wybicie, przejście do V, stabilny lot, telemark i odjazd, z żywymi korektami i uginającymi się nartami.
 - **Pliki:** `src/game/jumper/`, `tests/jumper.test.js`
@@ -164,7 +160,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** 4–6 tys. kibiców reaguje falami na skok, w budżecie
 - **Sprawdzenie:** `npm run shots`, `npm run budget`. Film reakcji: rekord, krótki skok, upadek.
 
-**[19. Pył, ślady, oddech i śnieg w lampach](zadania/19-pyl-slady-oddech.md)**
+**[19. Pył, ślady, oddech i śnieg w lampach](zadania/19-pyl-slady-oddech.md)** - w grze: [raport](raporty/30.md)
 
 - **Cel:** Połączyć skoczka ze śniegiem: pył z torów, chmura przy lądowaniu, ślady nart, orka po upadku, oddech i płatki w świetle masztów.
 - **Pliki:** `src/game/fx/`, `public/assets/efekty/`
@@ -172,7 +168,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdy kontakt ze śniegiem zostawia widoczny skutek
 - **Sprawdzenie:** `npm run shots`, `npm run budget` przy lądowaniu i upadku. Film: lądowanie miękkie i twarde obok siebie.
 
-**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - w grze: [raport](raporty/21.md)
+**[21. HUD i oprawa TV](zadania/21-hud-i-oprawa-tv.md)** - nowa oprawa w całej grze: [raport](raporty/30.md)
 
 - **Cel:** Zrobić dwie warstwy: zegary w stylu transmisji z lat 2000-2005 i osobny interfejs gry, spójny z nimi, ale wyraźnie inny.
 - **Pliki:** `src/game/ui/hud.js`, `src/game/ui/tv.js`, `src/game/ui/hud.css`, `src/game/ui/result.js`, `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/standings.js`, `src/game/ui/wind-editor.css`, `src/game/style.css`
@@ -191,7 +187,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** 60 klatek w pomiarze Adama, bez widocznej różnicy w obrazie
 - **Sprawdzenie:** `npm test`, `npm run budget` na trzech poziomach jakości, `npm run shots` przed i po, pomiar Adama przed i po.
 
-**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - w grze, czeka na ocenę: [raport](raporty/24.md)
+**[24. Poprawki po testach Adama](zadania/24-poprawki-po-testach.md)** - w grze, telegazeta wycofana: [raport](raporty/24.md)
 
 - **Cel:** Naprawić osiem rzeczy, które Adam wytknął po graniu 23.12.2026, zanim dojdą wywrotki i ślady w śniegu.
 - **Uwagi:**
@@ -217,7 +213,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** kąty zgodne z pomiarami prawdziwych skoczków, wiatr dalej zgodny z arkuszami FIS
 - **Sprawdzenie:** `npm test`, `npm run balance`, `npm run risk`, `npm run cup` przed i po. Film lotu z boku i zza skoczka.
 
-**[26. Odklejka w chorym wietrze](zadania/26-odklejka-w-chorym-wietrze.md)** - w grze, dziewięć póz od nowa, czeka na ocenę: [raport](raporty/26.md)
+**[26. Odklejka w chorym wietrze](zadania/26-odklejka-w-chorym-wietrze.md)** - wycofane na prośbę Adama: [raport](raporty/26.md)
 
 - **Cel:** Dużo różnych, śmiesznych animacji przy chorym wietrze zamiast jednej sztywnej pozy.
 - **Uwaga Adama:** przy chorym wietrze ma być odklejka i więcej różnych animacji.
@@ -228,7 +224,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala C, po kolei
 
-**[14. Wygląd wywrotek](zadania/14-wyglad-wywrotek.md)**
+**[14. Wygląd wywrotek](zadania/14-wyglad-wywrotek.md)** - w grze: [raport](raporty/30.md)
 
 - **Cel:** Realistyczne upadki, różne w zależności od błędu: koziołkowanie, wypięte narty, sunięcie po śniegu, wstawanie albo leżenie.
 - **Pliki:** `src/game/jumper/tumble.js`, `tests/tumble.test.js`
@@ -286,7 +282,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** konkurs toczy się na ekranie i da się go szybko przewinąć
 - **Sprawdzenie:** `npm test`, `npm run cup` z pomijaniem i bez. Film: ostatnich pięć skoków finału.
 
-**[44. Przeliczniki za wiatr i belkę](zadania/44-przeliczniki-wiatru.md)**
+**[44. Przeliczniki za wiatr i belkę](zadania/44-przeliczniki-wiatru.md)** - w grze, bez punktów pomiarowych i belki trenera: [raport](raporty/30.md)
 
 - **Cel:** Liczyć punkty za wiatr i belkę tak, jak w oficjalnych konkursach.
 - **Pliki:** `src/core/scoring.js`, `src/core/physics.js`, `tests/scoring.test.js`
@@ -296,7 +292,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[41. Plansze TV i linia lidera](zadania/41-plansze-i-linia-lidera.md)**
+**[41. Plansze TV i linia lidera](zadania/41-plansze-i-linia-lidera.md)** - w grze, bez podium: [raport](raporty/30.md)
 
 - **Cel:** Dać konkursowi oprawę: lista startowa, linia do pobicia na zeskoku, tabele i podium.
 - **Pliki:** `src/game/ui/tv.js`, `src/game/ui/standings.js`, `src/game/ui/tv.css`, `src/game/world/tv-lines.js`, `src/game/world/podium.js`
@@ -326,7 +322,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala A
 
-**[50. Wygląd skoczni jako dane](zadania/50-wyglad-skoczni-jako-dane.md)**
+**[50. Wygląd skoczni jako dane](zadania/50-wyglad-skoczni-jako-dane.md)** - w grze, czeka na ocenę
 
 - **Cel:** Wydzielić z Kruczej Grani opis wyglądu, żeby każda kolejna skocznia była jednym plikiem danych, bez kopiowania kodu.
 - **Pliki:** `src/game/looks/index.js`, `src/game/looks/krucza-gran.js`, `src/game/themes.js`, `src/game/world/`, `docs/KIERUNEK.md`, `tests/looks.test.js`
@@ -336,7 +332,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 
 ### Fala B
 
-**[51. Cztery zwykłe skocznie](zadania/51-cztery-zwykle-skocznie.md)**
+**[51. Cztery zwykłe skocznie](zadania/51-cztery-zwykle-skocznie.md)** - w grze, czeka na ocenę
 
 - **Cel:** Doprowadzić Mgławy Żleb, Sørholm, Monte Ceniza i Wielki Orlik do jakości Kruczej Grani, każdą z własnym charakterem.
 - **Pliki:** `src/game/looks/mglawy-zleb.js`, `src/game/looks/sorholm.js`, `src/game/looks/monte-ceniza.js`, `src/game/looks/wielki-orlik.js`, `public/assets/mglawy-zleb/`, `public/assets/sorholm/`, `public/assets/monte-ceniza/`, `public/assets/wielki-orlik/`
@@ -344,7 +340,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** każdą skocznię da się poznać po jednym zrzucie
 - **Sprawdzenie:** `npm run shots` i `npm run budget` na czterech skoczniach. Plansza czterech panoram obok Kruczej Grani.
 
-**[52. Wygląd trzech gigantów](zadania/52-trzy-giganty-wyglad.md)**
+**[52. Wygląd trzech gigantów](zadania/52-trzy-giganty-wyglad.md)** - w grze, czeka na ocenę
 
 - **Cel:** Dać Przepaści, Lodospadowi i Końcowi Świata wygląd, który uzasadnia ich rozmiar: odklejony, ale fizycznie wiarygodny.
 - **Pliki:** `src/game/looks/przepasc.js`, `src/game/looks/lodospad.js`, `src/game/looks/koniec-swiata.js`, `public/assets/przepasc/`, `public/assets/lodospad/`, `public/assets/koniec-swiata/`
@@ -364,7 +360,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** pomiary z prawdziwego sprzętu zapisane, żadna skocznia nie odstaje
 - **Sprawdzenie:** Tabela pomiarów w `docs/POMIAR.md` z nazwą sprzętu i datą. `npm run budget` na wszystkich skoczniach i poziomach.
 
-**[61. Menu, klawiatura i czytelność](zadania/61-menu-klawiatura-czytelnosc.md)**
+**[61. Menu, klawiatura i czytelność](zadania/61-menu-klawiatura-czytelnosc.md)** - w większości w grze
 
 - **Cel:** Domknąć obsługę: zmiana klawiszy, dotyk, pierwszy skok prowadzony i wersja dla nierozróżniających barw. Wygląd robi 21.
 - **Pliki:** `src/game/ui/menu.js`, `src/game/ui/settings.js`, `src/game/ui/tutorial.js`, `src/game/ui/index.js`, `src/game/input.js`, `src/game/style.css`, `src/game/ui/wind-editor.css`, `index.html`, `tests/input.test.js`
@@ -414,7 +410,7 @@ Kierunek od Adama z 23.12.2026, świadomie „za wcześnie na razie”. **Żaden
 - **Druga seria i puchar w przeglądarce:** błąd tabeli w 01, pełny test w 43.
 - **Pełny lot na K1000 z klawiatury i myszy:** bot już przeleciał, człowiek w 32.
 - **Wydajność i telefon:** narzędzia w 02, K122 w 23, reszta w 60 i 61.
-- **Boczny wiatr i przechył:** świadomie poza mapą. Druga oś sterowania zmienia całą grę, więc wracamy do tego po odbiorze E1, jeśli Adamowi będzie tego brakowało.
+- **Boczny wiatr i przechył:** świadomie poza mapą. Druga oś jest tylko w trybie trudnym.
 
 ## Zasady pracy
 

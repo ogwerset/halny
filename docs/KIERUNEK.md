@@ -40,12 +40,13 @@ Wzorcem są prawdziwe zawody: nagrania, zdjęcia skoczni i publikacje. Nie wzoru
 - **Śnieg obok:** miękki, z nawianymi krawędziami przy bandach, drzewach i słupach. Nic nie może wyrastać z idealnie płaskiej powierzchni.
 - **Tory rozbiegu:** dwa rowki w lodzie z połyskiem lamp, szadź na brzegach, listwy boczne z materiałem i nadrukiem.
 - **Konstrukcja:** beton, stal, deski i siatka z realnymi grubościami. Belka z podkładką, schodki, barierki, światła startowe.
-- **Kombinezon:** gruba, matowa pianka z drobną fakturą. Szwy na barkach, biodrach i nogach. Fałdy przy kolanach i pachach, w locie materiał napięty i lekko wydęty na plecach, łopocze na rękawach i nogawkach.
+- **Kombinezon:** pianka z satynowym wierzchem, gładkie duże pola koloru. Szwy na barkach, biodrach i nogach, zamek z przodu. Kilka szerokich załamań przy kolanach, biodrach i łokciach, w locie materiał napięty i lekko wydęty na plecach.
+- **Plastron:** cienka siatka, leży na kombinezonie, nie odstaje.
 - **Kask, gogle, narty:** kask z satynowym połyskiem, gogle odbijają światła, narty z lakierem, rysami i numerem. Wszystkie nazwy sponsorów są zmyślone.
 
 ## Skoczek
 
-- **Budowa:** ok. 1,75 m, szczupły, długie nogi, prosty tułów, barki ok. 2,2 szerokości kasku. Narta ok. 2,5 m, czyli do 145% wzrostu.
+- **Budowa:** wymiary ze zdjęć zawodników, liczone w szerokościach kasku. Szczupły, długie nogi, wąskie łydki, ręce blisko ciała. Narta 2,40 m.
 - **Belka:** siedzi, dłonie na belce, poprawia gogle, patrzy w dół, oddech w zimnym powietrzu. Przed startem odepchnięcie rękami i zejście w tor.
 - **Rozbieg:** pozycja dojazdowa, tułów równolegle do torów, ręce wzdłuż ciała, kolana mocno zgięte. Drobne drgania od lodu, w łuku ciało lekko dociśnięte.
 - **Wybicie:** ok. 0,3 s, ruch z bioder i kolan, tułów idzie w przód, ręce zostają z tyłu. Bez skoku w miejscu i bez machania.
@@ -58,8 +59,9 @@ Wzorcem są prawdziwe zawody: nagrania, zdjęcia skoczni i publikacje. Nie wzoru
 - **Rozbieg:** sprężyste drżenie, w łuku dociśnięte środki.
 - **Wybicie:** nacisk dogina środek, dzioby unoszą się tuż po progu.
 - **Lot:** dzioby wygięte w górę od naporu powietrza, wolne falowanie. Przy utracie równowagi drżenie rośnie i staje się nerwowe. Gracz ma to widzieć wcześniej niż wskaźnik w HUD.
-- **Lądowanie:** tyły uderzają pierwsze, narta wygina się i oddaje, dwa lub trzy gasnące drgania.
-- **Skala:** w locie kilka centymetrów na dziobie, przy twardym lądowaniu kilkanaście. To wartości startowe do strojenia na nagraniach, bo pomiarów ugięcia w locie nie znaleźliśmy.
+- **Lądowanie:** tyły uderzają pierwsze, narta kładzie się do dzioba w kilka setnych sekundy, drganie gaśnie po jednym, dwóch wychyleniach.
+- **Skala:** w locie 6-15 cm na dziobie, według zdjęć z lotu. Pomiarów ugięcia nie znaleźliśmy.
+- **V:** każda narta ma swoje rozwarcie. Zmienia je wiatr, prędkość, jakość wybicia i podmuch.
 
 ### Wywrotki
 
@@ -87,8 +89,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 ## Zawody
 
 - **Kibice:** 4–6 tysięcy, w grupach, z przerwami, szalikami, flagami w zmyślonych barwach, trąbkami i dzwonkami. Ruch falami, nie wszyscy naraz.
-- **Obsługa:** przedskoczek w historii śladów, ludzie z dmuchawami przy zeskoku, trener na platformie z chorągiewką, sędziowie za oknem, kamerzyści.
-- **Trener:** opuszcza chorągiewkę, gdy wiatr się uspokaja. To wskazówka dla gracza, nie ozdoba.
+- **Obsługi przy skoczni nie ma** (decyzja Adama z 25.12.2026). Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie. O starcie mówi światło startowe.
 - **Bandy:** zmyślone marki. Prawdziwe logo tylko decyzją Adama.
 
 ## Kamery
@@ -114,14 +115,16 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
 - **Dolna belka TV:** nazwisko, klub, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
-- **Dwie epokowe warstwy (decyzje Adama z 24.12.2026):** cała gra wygląda jak telewizor z sezonu 2001/02.
-  - **Nad skokiem: grafika transmisji FIS 2001/02.** Belka zawodnika, wiatr, prędkość na progu, odległość, noty, tabela, a w tym samym stylu podpowiedzi, wskaźnik równowagi, karta po skoku, przyciski, powtórka, zoom i dotyk.
-  - **Strony otwierane z menu: telegazeta.** Menu główne, ustawienia, pauza i edytor wiatru. Nic z telegazety nie pojawia się w trakcie skoku.
-  - **Wspólne:** żółty to zawsze to jedno miejsce, w które trafi Enter. W zegary się nie klika, przyciski nigdy nie są doklejone do belki.
-- **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Fioletowy pas u góry, pod nim niebieskie szkło z gradientem, jasna kreska na górnej krawędzi, cień pod pismem, czerwony pas dla lidera i wiersza gracza. Belka od krawędzi do krawędzi, noty A-E w osobnych polach, wiatr na sylwetce skoczni. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Własny znak i skrót klubu, barwy klubu podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm. Zastępuje wcześniejsze „płasko, bez gradientów”. W grze: [raport 21](raporty/21.md).
+- **Jedna grafika w całej grze (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Te same pasy mają zegary, menu, ustawienia, pauza, tabele i edytor wiatru. Telegazeta odpadła jako nieczytelna.
+  - **Zaznaczenie:** jasnoniebieski pas z żółtą kropką to miejsce, w które trafi Enter. Kończy się równo z ciemnym pasem i ma ten sam kształt.
+  - **Znak gry:** napis HALNY, czerwony na białym, Alfa Slab One pochylony o 8 stopni. Bez symbolu.
+  - **Wiatr:** strzałka w prawym górnym rogu. Własny wiatr ma żółto-czarną etykietę.
+  - **Na zegarach także:** prędkość na wyjściu z progu, światło startowe, czołówka po skoku, zielona linia prowadzenia na śniegu.
+  - **Flagi:** prawdziwe mają tylko sędziowie. Kluby mają własne barwy.
+- **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Granatowe szkło z gradientem, pod nim jasnoniebieski pas, jasna kreska na górnej krawędzi, cień pod pismem. Belka od krawędzi do krawędzi, noty A-E w osobnych polach. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Skrót klubu i barwy podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm.
 - **Skóra „Skos”** (grafit i pomarańcz) już nie obowiązuje, Adam uznał ją za niespójną z resztą.
-- **Telegazeta:** siatka znaków, osiem kolorów, numery stron, żółty pas na zaznaczeniu. W menu skocznia dalej stoi na całym ekranie, ← → ją zmienia. [Raport 24](raporty/24.md). Bez nazwy i znaku prawdziwej stacji.
-- **Krój:** Fira Sans Condensed (OFL), bo pismo w epoce było humanistyczne.
+- **Menu:** skocznia stoi na całym ekranie, ← → ją zmienia.
+- **Krój:** Open Sans zwężony do 80% (OFL), w zegarach i na wszystkich napisach w scenie.
 
 ## Wyczucie
 

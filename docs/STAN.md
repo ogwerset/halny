@@ -1,14 +1,14 @@
-# Stan na 24.12.2026
+# Stan na 25.12.2026
 
 ## Co działa
 
-- **Fizyka** (`src/core/physics.js`, `aero.js`, `landing.js`): stały krok 240 Hz, deterministyczna. Osobny kąt ciała i nart, otwieranie V, wybicie rozłożone na 0,3 s, balans w locie i na odjeździe.
-- **Upadki** (`src/core/fall.js`, `ragdoll.js`): ciało to 15 brył z masą, stawy zginają się tylko w ludzkim zakresie, narty wypinają się od siły. Każda przyczyna ma wyjaśnienie po skoku. Progi ryzyka pilnują testy. [Raport](raporty/25.md).
+- **Fizyka** (`src/core/physics.js`, `aero.js`, `landing.js`): stały krok 240 Hz, deterministyczna. Osobny kąt ciała i nart, wybicie rozłożone na 0,3 s, balans w locie i na odjeździe. Pozycja ciała zmienia opór i nośność, V każdej narty reaguje na wiatr i wybicie, a kto przesadzi z pochyleniem, kładzie się głową pod narty. [Raport](raporty/30.md).
+- **Upadki** (`src/core/fall.js`, `ragdoll.js`): ciało to 15 brył z masą, stawy zginają się tylko w ludzkim zakresie. Narty wypinają się od siły i zsuwają dziobem w dół stoku. Na płaskim telemark puszcza. Każda przyczyna ma wyjaśnienie po skoku. Progi ryzyka pilnują testy. [Raport](raporty/25.md), [zmiany](raporty/30.md).
 - **Osiem fikcyjnych skoczni** (`src/core/hills.js`): pięć zwykłych (K65–K200) i trzy giganty (K320, K560, K1000). Na K1000 wzorcowy lot trwa ok. 38 s.
-- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno. Chory skok liczy się zręcznościowo (`WILD_TUNING`): rzuca tak samo daleko i wysoko, ale da się go ustać. Bierny i spóźniony skoczek dalej leży, a w docisku telemark puszcza i trzeba lądować na dwie nogi.
-- **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz. Puchar wraca w połowie konkursu.
-- **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę.
-- **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, i powtórka ze zwolnionym tempem, także dla lotów kilkaset metrów nad skocznią.
+- **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. W konkursie zmienia się powoli od skoku do skoku. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno. Chory skok liczy się zręcznościowo (`WILD_TUNING`): rzuca tak samo daleko i wysoko, ale da się go ustać. Bierny i spóźniony skoczek dalej leży, a w docisku telemark puszcza i trzeba lądować na dwie nogi.
+- **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz, da się ich pominąć. Jury zmienia belkę po za długich skokach i gdy zmieni się wiatr. W pucharze skacze się od końca klasyfikacji, lider ma żółty plastron. Puchar wraca w połowie konkursu.
+- **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę liczone procedurą FIS, osobne dla każdej skoczni (`tools/przeliczniki.mjs`).
+- **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, głębia ostrości, a oddalona kamera nie wyjeżdża za bandy. Powtórka ma pięć temp, pauzę i przewijanie w obie strony.
 - **Sterowanie** (`src/core/hands.js`, `src/game/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. [Raport](raporty/28.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): salta, beczki i podmuch pod narty. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
@@ -16,10 +16,9 @@
 - **Kibice** reagują na skok, do tego flagi, schody i telebim z odległością (`src/game/world/night/people.js`, `crowd.js`, `flags.js`, `screen.js`). [Raport](raporty/18.md).
 - **Śnieg reaguje:** pył, wyrzut przy lądowaniu, bruzdy i kurzawa przy upadku, oddech (`src/game/fx/`).
 - **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`). [Raport](raporty/27.md).
-- **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 i fałdami w stawach. Ruch liczony z fizyki skoku, uginające się narty, falujący materiał, rytuał na belce i reakcje po skoku. [Raport](raporty/12.md), [zmiany](raporty/29.md).
-- **Interfejs w jednym stylu z sezonu 2001/02:** nad skokiem oprawa transmisji FIS ([raport](raporty/21.md)), a menu, ustawienia, pauza i edytor wiatru to strony telegazety ([raport](raporty/24.md)). Komputer i telefon.
+- **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 dopasowanym do wymiarów ze zdjęć zawodników. Kombinezon z satyny z fałdami w stawach, plastron z cienkiej siatki. Ruch liczony z fizyki skoku, uginające się narty, rytuał na belce i reakcje po skoku. [Raport](raporty/12.md), [zmiany](raporty/30.md).
+- **Interfejs w jednej grafice:** oprawa w duchu transmisji FIS 2001/02 na każdym ekranie, od zegarów po menu, ustawienia i edytor wiatru. Prędkość na progu, światło startowe, czołówka, lista startowa, prawdziwe flagi sędziów. Komputer i telefon.
 - **Dźwięk** syntezowany w WebAudio: wiatr, łopot kombinezonu, narty, uderzenia ciała, trybuny.
-- **Odklejka w chorym wietrze:** dziewięć póz (`src/game/jumper/wild.js`), narysowanych od nowa od normalnej sylwetki w locie. [Raport](raporty/26.md).
 
 Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
 
@@ -36,13 +35,11 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 ## Znane braki
 
 - **Płynność na prawdziwej karcie: niezmierzona.** Obraz jest o 33-46% tańszy niż przed zmianami, ale rozstrzyga pomiar Adama w Ustawieniach.
-- **Zegary i telegazeta:** Adam po pierwszym spojrzeniu uznał zegary za brzydkie, a telegazetę za mało czytelną. Szczegóły po testach na komputerze.
-- **Odklejki** są narysowane od nowa, ale Adam ich jeszcze nie ocenił.
-- **Skoczek z bliska:** dłonie szczuplejsze niż w ocieplanych rękawicach, a materiał w locie ma jeden kształt, niezależny od siły wiatru.
-- Na telefonie w pionie karta po skoku zasłania większość skoczka.
-- Brak klimatu zawodów: komentarza, podium, sędziów i kamerzystów.
+- **Trybuny z bliska** to płaskie obrazki.
+- **Chory wiatr** o największej sile zawsze kończy się na płaskim, więc upadkiem.
+- Brak spikera i podium. Ludzi przy bandach Adam nie chce.
 - Tor lotu jest liczony w płaszczyźnie pionowej. Przechył na boki liczy tylko tryb trudny, bocznego wiatru nie ma.
-- Konkursu nie przerywa wiatr, jury tylko obniża belkę.
+- Wiatr w konkursie to średnia z lotu, a nie z punktów pomiarowych jak w Pucharze Świata.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
 - Nie sprawdzono działania na prawdziwym telefonie. Dźwięku nikt jeszcze nie ocenił na słuch.
 - **Na serwer idzie folder `dist`** z `npm run build`: strona, kod w `dist/kod`, zasoby w `dist/assets`, ścieżki względne. Wystarczy zwykły serwer plików. `npm run plik` składa to samo w jeden plik do podglądu pod linkiem, bo tamta strona blokuje pobieranie.

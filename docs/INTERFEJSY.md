@@ -23,8 +23,10 @@ src/core/
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
   ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia
   pro.js arcade.js   trudne sterowanie i figury
-  hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step(), chwianie bez steru
-  hill.js hills.js wind.js pilot.js scoring.js competition.js rng.js
+  hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step()
+  start.js        światło startowe: czerwone, żółte, zielone z odliczaniem
+  wind.js         wiatr naturalny i z edytora, zmiana w trakcie konkursu (windDuring)
+  hill.js hills.js pilot.js scoring.js competition.js rng.js
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
   contest.js      przebieg konkursu i pucharu na ekranie
@@ -35,20 +37,23 @@ src/game/
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
   quality.js koszty.js   automat jakości i ile kosztuje każda część obrazu
-  looks.js clubs.js      wygląd skoczni jako dane, barwy klubów
+  looks.js sites.js clubs.js   światło i niebo skoczni, jej teren i budowle, barwy klubów
+  pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
-            cloth.js (wygląd i ruch materiału)  moods.js (belka i reakcje po skoku)  wild.js (odklejki)
+            cloth.js (wygląd i ruch materiału)  moods.js (belka i reakcje po skoku)
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
-            snow, inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains
+            snow, inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
+            towers (rozbieg, domek, wieża sędziów), socks (rękawy wiatrowe), semaphore (światło startowe), build (wiele brył w jednym wywołaniu)
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
   audio/    index.js
   ui/       zegary: tv.js  tv.css  wind-arrow.js  (tabelę rysuje standings.js)
-            interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  result.js  standings.js  hud.js  hud.css
-            pismo/  Fira Sans Condensed (OFL)
+            interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  wind-view.js  result.js  standings.js  rivals.js  figury.js  hud.js  hud.css
+            znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
+            pismo/  Open Sans i Alfa Slab One (OFL)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera
 docs/raporty/NN.md       raport z każdego zadania
@@ -79,7 +84,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `body` | kąt między ciałem a nartami w radianach; poniżej zera tułów leży między nartami |
 | `deep` | jak głęboko tułów zszedł między narty, 0..1; w zwykłym locie 0 |
 | `vOpen` | ile minęło z rozkładania V, 0..1 |
-| `vL`, `vR` | połowa kąta V lewej i prawej narty w radianach |
+| `vL`, `vR` | połowa kąta V lewej i prawej narty w radianach, każda osobno |
 | `safe` | skok ustany: skoczek minął linię upadku |
 | `air`, `height`, `ttg` | czas lotu, wysokość nad zeskokiem, sekundy do kontaktu |
 | `distance` | odległość |
@@ -87,7 +92,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `landedT`, `impact` | czas od kontaktu i równoważna wysokość upadku w metrach |
 | `load` | nacisk na narty w wielokrotnościach ciężaru |
 | `wind`, `windUp` | wiatr wzdłuż stoku (plus pod narty) i w pionie (plus w górę) |
-| `ski` | `{ l: { tip, tail }, r: { tip, tail } }`, ugięcie końców w metrach, plus w górę |
+| `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |
 | `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok |
 | `u` | odległość do progu na rozbiegu |
 | `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |
@@ -130,9 +135,11 @@ Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi
 { mean, gateMean?, at(t, x, h) -> m/s wzdłuż stoku, up?(t, x, h) -> m/s w górę, wild?: boolean }
 ```
 
-`h` to wysokość nad zeskokiem. Brak `up` znaczy 0. `gateMean` to średnia bez chorej części, służy do wyboru belki. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`.
+`h` to wysokość nad zeskokiem. Brak `up` znaczy 0. `gateMean` to średnia bez chorej części, służy do wyboru belki. Naturalny wiatr i puchar nigdy nie mają `up` ani `wild`. `custom: true` ma wiatr z edytora, od niego zależą osobne rekordy i żółto-czarna etykieta.
 
-Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
+`windDuring(hill, wind, seed, time)` dokłada powolną zmianę w ciągu zawodów: `time` to sekundy od pierwszego skoku, na początku zmiana wynosi zero. `flow.windAt(x, wysokość)` oddaje `[wzdłuż stoku, w pionie]` w danym miejscu i z niego żyją rękawy i strzałka.
+
+Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie na stoku. Na płaskim nie ustoi nikt. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 
 ## Narty
 
@@ -145,6 +152,17 @@ stepSki(ski, jump, dt)   // wołane w tej samej pętli 240 Hz zaraz po step()
 
 Czyta stan skoku, nie zapisuje do niego. Parametry i jednostki są w `SKI`.
 
+- **Koniec narty** to tłumiona sprężyna z masą. Śnieg nie wpuszcza jej pod siebie i oddaje `bounce` prędkości.
+- **Podejście:** `skiAim(s, side)` mówi, do jakiego kąta kostka prowadzi nartę. `SKI.set` ma czasy i zapas pod tyłem, żeby tył dotknął pierwszy.
+- **Upadek:** `ragdoll.js`. Długości ciała i narty są w `REST` i muszą zgadzać się ze szkieletem modelu, pilnuje tego test. `SNOW.across` to tarcie narty w poprzek od tyłu do dzioba, dlatego sama ustawia się dziobem w dół stoku. `SNOW.settle`, `roll` i `yaw` uspokajają wypiętą deskę, `PIVOT` obraca skoczka nogami w dół.
+
+## Ciało w powietrzu
+
+- **`aero(attack, body, open, prep, { deep, spread })`** oddaje opór i nośność w m². `body` to kąt ciała do nart, `deep` głębokie położenie, `spread` rozwarcie V. Stałe w `tuning.js`: `dragBody` (opór ciała stojącego do prądu), `flat` (jaką część oddaje ciało położone niżej niż wzorcowo), `bodyShut` (jaka część liczy się przy złożonym V), `liftBody` (ile nośności zabiera stojące ciało), `dragMove` (koszt ruchu ciała) i `yields` (prąd sam otwiera biodra).
+- **Głębokie położenie:** `s.deep`. Zaczyna się dopiero, gdy ster przez `deepAfter` sekund ciągnie mocniej, niż trzeba do utrzymania równowagi, i trwa najwyżej `deepHold`. Nie działa na gigantach ani w arcade, a `pilot.js` z niego nie korzysta.
+- **V:** `s.veeL` i `s.veeR` to sprężyny prowadzone przez `TUNING.vee`: napór powietrza, wiatr, jakość wybicia, podmuch.
+- **Leżący w upadku:** `lying(body)` z `fall.js` mówi, od jakiego ułożenia zaczyna `ragdoll.js`.
+
 ## Skoczek
 
 ```js
@@ -152,10 +170,10 @@ createJumper(assets, look) -> {
   root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
-  setLook({ suit, trim, number, place }),   // barwy klubu, numer startowy, nazwa skoczni na plastronie
+  setLook({ suit, trim, number, place, yellow }),   // barwy klubu, numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
-  setHill(hill, sick),     // stok i rozmiar skoczni dla reakcji; sick: chory wiatr, czyli wolno pokazywać odklejki
+  setHill(hill),           // stok i rozmiar skoczni dla reakcji
   update(dt, frame), event(ev), snap(frame), dispose()
 }
 ```
@@ -166,9 +184,9 @@ Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza sp
 
 `hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Korzeniem łańcucha jest kość 3: jedna gałąź idzie do tyłu, druga do dziobu. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
 
-Kombinezon, plastron i naszywki mają sześć kluczy kształtu: `kolano_L`, `biodro_L`, `bark_L` i to samo z `_R`. Zero to lot, jedynka to dojazd (kolano, biodro) albo telemark (bark). Pozy, w których liczone są fałdy, wypisuje z gry `tools/pozy.mjs` do `tools/blender/skoczek/pozy.json`. **Po zmianie póz w `poses.js` trzeba puścić `pozy.mjs`, `faldy.py` i `skoczek.py`**, inaczej fałdy nie będą pasować.
+Kombinezon i plastron mają klucze kształtu `kolano`, `biodro`, `bark`, `kostka` i `reka`, każdy z `_L` i `_R`. Zero to lot, jedynka to dojazd (kolano, biodro, kostka), telemark (bark) albo ręka w górze (reka). Łokieć nie ma klucza: `folds.amount.lokiec_*` idzie do `cloth.js`, który rysuje załamania w cieniowaniu. Pozy, w których liczone są fałdy, wypisuje z gry `tools/pozy.mjs` do `tools/blender/skoczek/pozy.json`. **Po zmianie póz w `poses.js` trzeba puścić `pozy.mjs`, `faldy.py` i `skoczek.py`**, inaczej fałdy nie będą pasować.
 
-Skrypty w `tools/blender/skoczek/`: `czlowiek.py` ciało, `stroj.py` bryła kombinezonu, `faldy.py` układanie materiału (`--kroj` od nowej siatki, `--wygladz` samo wyrównanie), `ubranie.py` cięcie na kolory i naszywki, `normalne.py` kierunki powierzchni w fałdach.
+Skrypty w `tools/blender/skoczek/`: `czlowiek.py` skan ciała, `cialo.py` dopasowanie do wymiarów zawodnika (`warp`), `szkielet.py` kości i wagi, `krawiec.py` krój kombinezonu i plastronu, `stroj.py` bryła kombinezonu, `faldy.py` układanie materiału (`--kroj` od nowej siatki, `--wygladz` samo wyrównanie), `ubranie.py` cięcie na kolory i wykończenia, `sprzet.py` narty, buty i wiązania, `glowa.py` kask i gogle, `normalne.py` kierunki powierzchni w fałdach. `onCut` w `cloth.js` to odwrotność `warp`: zmiana jednego wymaga zmiany drugiego.
 
 Materiały: `suit`, `trim`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`, `bib` (plastron i naszywki), `black` (czarne wykończenia, golf, paski). Części do podmiany mają stałe nazwy: `suit`, `helmet`, `goggles`, `visor`, `strap`, `label` (napis na pasku gogli), `ski_L_*`, `ski_R_*`. Kolor wierzchołków to zacienienie zagłębień. Nadruki, fakturę i barwy klubu nakłada `dress(model, { number, place, suit, trim, env })` z `jumper/graphics.js`, a `env` to `skyLight(renderer)` z `render.js`.
 
@@ -190,7 +208,9 @@ createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?
 ctx = { hill, look, assets, anchors, ground, rng, quality, scene }
 ```
 
-- **Światło:** `ctx.masts` to jedno źródło dla śniegu, drzew, ludzi i skoczka, z masztów albo ze słońca. Materiał sceny powstaje przez `lit(material, masts)`. Skoczek przechodzi między skoczniami w tych samych materiałach, więc `lit()` podmienia światło także w gotowym programie.
+- **Miejsce:** `siteOf(hill)` z `sites.js` opisuje teren, budowlę rozbiegu, domek, wieżę i bandy. Budują to `ground.js`, `towers.js` i `arena.js`.
+- **Linie:** `marks(hill)` z `snow.js` to miejsca znaków na zeskoku według FIS. `world.setLine(odległość albo null)` rysuje zieloną linię.
+- **Światło:** `ctx.masts` to jedno źródło dla śniegu, drzew, ludzi i skoczka, z masztów albo ze słońca. Materiał sceny powstaje przez `lit(material, masts, opcje)`. Opcja `attrs` deklaruje dodatkowe atrybuty siatki, a `front: true` oznacza rzecz, która znika, gdy zasłania skoczka kamerze z boku (wspólna zmienna `FRONT`). `UNDER` to cień tuż pod skoczkiem. Skoczek przechodzi między skoczniami w tych samych materiałach, więc `lit()` podmienia światło także w gotowym programie.
 - `ctx.scene` jest po to, żeby światła i niebo mogły ustawić mgłę, tło i mapę otoczenia. Bryły część oddaje w `object`, sama ich do sceny nie dodaje.
 - `world/kit.js`: `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem.
 
@@ -201,27 +221,32 @@ ctx = { hill, look, assets, anchors, ground, rng, quality, scene }
 ## Kamery
 
 ```js
-CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, lag?, iris? } }
+CAMERAS[i] = { id, name, view(frame, hill, anchors, head) -> { pos, look, fov, cut?, fixed?, track?, lens?, iris? } }
 createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(factor | null), select(i), snap(), kick(v), event(ev), update(dt, frame, hill, anchors, head) }
 ```
 
-`view` jest czystą funkcją. `iris` to przysłona kamery (1 = zwykła jasność), czyta ją `post.js`. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
+`view` jest czystą funkcją. `iris` to przysłona kamery (1 = zwykła jasność), a `lens` średnica obiektywu w metrach. Z niej i z odległości do skoczka (`camera.userData.lens` i `focus`) `post.js` liczy głębię ostrości. `track` to operator, który trzyma skoczka w kadrze, nie jadąc za nim. Ujęcia wspólne dla kilku kamer są w `SHOTS`. Przy oddalaniu kamera cofa się tylko do band (`room`), resztę robi kąt obiektywu. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
 
 ## Efekty, dźwięk, UI
 
 ```js
-createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time, rate }), event(ev), setQuality(q), dispose() }
+createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time, rate }), event(ev), setQuality(q), dispose() }   // ślad i pył tylko z tych gniazd tail, foot, tip, które dotykają śniegu
 createAudio()   -> { unlock(), toggle(), update(dt, frame, { mode, excitement, rate, camera }), event(ev), play(name) }
 createUi()      -> { menu, settings, wind, pause, result, standings, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
 
-`rate` to tempo obrazu: 0 w pauzie, 0,3 w zwolnionej powtórce. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
+`rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony. `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
-Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany interfejsu gry (`.gra`), `ui/hud.css` nakładkę w trakcie skoku. Warstwy nie dzielą kolorów. Pomarańczowe jest zawsze jedno miejsce: to, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Jasnoniebieski pas z żółtą kropką to zawsze miejsce, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 
 `core/competition.js` trzyma zasady i wyniki, `game/contest.js` pokazuje je na ekranie. `flow.js` daje konkursowi `begin` (skok gracza) i `watch` (skok rywala, tryb `watch`). Każdy skok ma własne ziarno, więc oglądanie, pomijanie i wznowienie z zapisu dają ten sam wynik.
+
+- **`createCompetition(hill, player, seed, { wind, arcade, cup })`:** `cup` to punkty pucharu. Ustalają kolejność od końca klasyfikacji, a lider dostaje `entry.yellow`.
+- **Wiatr i belka:** `comp.day` to wiatr dnia (`null` przy wietrze z edytora), `weather(comp)` wiatr następnego skoku, `jury(comp, wynik)` przestawia belkę po trzech skokach z rzędu. Ostatnia zmiana jest w `comp.moved = { from, to, why: 'hs' | 'wind' }`.
+- **Przeliczniki:** `factors(hill)` z `scoring.js` oddaje `{ head, tail, gate }`, `windPoints(head, wiatr)` punkty. Liczby skoczni są w `SHEET`. Po zmianie fizyki lotu trzeba je policzyć od nowa: `node tools/przeliczniki.mjs`, pilnuje tego test.
+- **Na ekranie:** `startList()` pokazuje listę startową przed pierwszą serią, `top(entry)` czołówkę po skoku, a `news()` zmianę belki.
 
 Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flagą liczy skok jako `{ distance: 0, total: 0, quit: true }`.
 

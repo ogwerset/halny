@@ -2,7 +2,7 @@
 
 Oryginalna gra o skokach narciarskich w przeglądarce. Własna nazwa, kod, skocznie, zawodnicy, grafika i dźwięk.
 
-**Status: grywalny prototyp.** Mechanika działa i ma testy. Co już jest, a czego brakuje: [docs/STAN.md](docs/STAN.md).
+**Status: grywalna wersja jednoosobowa,** czeka na ocenę Adama. Mechanika działa i ma testy. Co już jest, a czego brakuje: [docs/STAN.md](docs/STAN.md).
 
 ## Uruchomienie
 
@@ -21,6 +21,11 @@ npm run shots -- --set upadki   # kadry gry do out/kadry, --set kadr to trzy kad
 npm run ruch                    # klatki ruchu skoczka
 npm run model -- --set pozy     # plansza nowego skoczka do out/model.png
 npm run podglad                 # nowy skoczek do obracania, jeden plik w out/skoczek.html
+npm run budget -- --hill sorholm # wywołania rysowania i trójkąty na trzech jakościach
+node tools/film.mjs --set przod # film ruchu w zwolnionym tempie
+node tools/ekrany.mjs tel upadek # kadry ekranów: pc, tel albo poz
+node tools/zblizenie.mjs         # skoczek z bliska, z materiałami z gry
+node tools/przeliczniki.mjs      # punkty za wiatr i belkę na każdej skoczni
 ```
 
 Model skoczka przebudowuje `python tools/blender/skoczek.py` (biblioteki: `tools/blender/requirements.txt`).

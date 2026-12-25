@@ -53,4 +53,17 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 24. **Skok ma wyglądać jak prawdziwy:** reakcja skoczka i nart, a zderzenia z ziemią realistyczne.
 25. **Najwyższa jakość nie może mulić,** a sterowanie ma mieć sens.
 
+## Po graniu w nocy z 24 na 25.12.2026
+
+26. **Realizm** to tekstury, ruch, detale i ujęcia, a nie dodawanie postaci. Ma wyglądać jak prawdziwe.
+27. **Symulator, ale dalej grywalny.** Punktem odniesienia dla czucia lotu jest DSJ, bez kopiowania.
+28. **Pozycja ciała zmienia tor lotu,** realistycznie.
+29. **Kto się za bardzo pochyli,** może położyć się głową poniżej nart. To możliwość z fizyki, a nie domyślna pozycja.
+30. **V zależy** od wiatru, wybicia i reszty.
+31. **Na płaskim nie da się wylądować telemarkiem.** Zastępuje punkt 12 tam, gdzie skok kończy się za stokiem.
+32. **Narty zostawiają ślad i podrywają śnieg.**
+33. **Skoczek według zdjęć prawdziwych zawodników:** proporcje, ręce, materiał, plastron.
+34. **Linie na zeskoku** jak w przepisach.
+35. **Oprawa:** zegary A, menu 1, edytor wiatru 1, napis HALNY. Szczegóły w [KIERUNEK.md](KIERUNEK.md#interfejs).
+
 Mapa: [ROADMAP.md](ROADMAP.md).
