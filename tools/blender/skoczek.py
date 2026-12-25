@@ -91,7 +91,10 @@ for s in (1, -1):
             (0, SHOULDER + arm * .15 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .13), (1, ELBOW + fore * .12 + V(0, .03, .02), V(.3, .9, .5), -fore, .05, .1),
             (2, V(.085, .118, .7), V(1, .25, 0), V(0, 0, 1), .085, .042), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
         wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
-rim = cloth.rim(.0045, .006)
+rim = cloth.rim(.0045, .006); rim = rim.keep(~((rim.at[:, 2] > 1.48) & (np.abs(rim.at[:, 1]) < .1))[rim.f].all(1))      # przy szyi brzeg chowa sie w stojce
+v, f, weight, moves = ubranie.collar(cloth); stand = common.obj('collar', v + UP, f, mats['trim']); stand.shape_key_add(name='podstawa')
+for k, d in moves.items(): stand.shape_key_add(name=k, from_mix=False).data.foreach_set('co', (v + d + UP).ravel())
+szkielet.assign(stand, weight); szkielet.attach(stand, rig); objects.append((stand, None))
 wear('suit_rim', rim, 'black')
 suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 2, 60), 0, side)
 seen = (krawiec.bib_edge(suit.cut) - np.where(suit.cut[:, 2] > 1.36, .003, .012))[suit.f].min(1) < 0         # pod plastronem kombinezonu nie widac
@@ -104,7 +107,9 @@ body, quads, weights, _ = czlowiek.body()
 near = cKDTree(body)
 skin_weights = lambda names: (lambda v: {n: weights[n][near.query(v)[1]] for n in names})
 v, f, _ = twarz.face(body, quads, weights)
-face = shaped('head', (v, f), 'skin', 0, 5600)
+face = shaped('head', (v, f), 'skin', 0, None); fine = face.vertex_groups.new(name='gesto')
+for i, k in enumerate(1 - twarz.detail(v)): fine.add([i], float(k), 'REPLACE')
+common.apply(face, 'DECIMATE', ratio=9600 / len(f), vertex_group='gesto', vertex_group_factor=8); face.vertex_groups.clear()
 finish(face, skin_weights(('neck', 'head', 'chest')), twarz.complexion)
 rigid('gaiter', twarz.gaiter(body, quads), 'black', skin_weights(('neck', 'head', 'chest')))
 shell = shaped('helmet', glowa.helmet(), 'helmet', 6, 5200)
@@ -116,9 +121,9 @@ round_ = np.where((np.ptp(round_, axis=1) > .5)[:, None] & (round_ < .5), round_
 common.set_uv(shell, np.where(np.repeat(inner, 3)[:, None], .01, np.stack([round_.reshape(-1), high], -1)), per_corner=True)
 finish(shell, 'head')
 lens, (frame, strap) = glowa.goggles(solid)
-rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'boots', 'head'); rigid('strap', strap, 'black', 'head')
+rigid('visor', lens, 'visor', 'head'); rigid('goggles', frame, 'black', 'head'); rigid('strap', strap, 'black', 'head')
 tag, uv = glowa.labels(solid); o = common.obj('label', *tag, mats['helmet']); common.set_uv(o, uv, per_corner=True); finish(o, 'head')
-rigid('chinstrap', glowa.chinstrap(twarz.tree(*twarz.face(body, quads, weights)[:2])), 'black', 'head')
+rigid('chinstrap', glowa.chinstrap(twarz.tree(body, twarz.tri(quads))), 'black', skin_weights(('neck', 'head', 'chest')))      # idzie za skora, gdy glowa sie obraca
 
 # --- rece, nogi, narty
 gv, gf, back, along = twarz.glove(body, quads, weights, czlowiek.relax, 3000)
@@ -152,7 +157,7 @@ for o, _ in objects:
     if o.name in ('visor',): continue
     v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
 whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
-LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8}
+LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8, 'collar': .8}
 for o, tint in objects:
     if o.name.startswith('rod'): common.set_color(o, np.full(len(common.arrays(o)[0]), .4))      # metal
     amount = LIGHT.get(o.name.split('_')[0])

@@ -24,24 +24,33 @@ def face(v, f, w):
     """Twarz od brwi w dol, szczeka i szyja. Reszta glowy siedzi w kasku i nie powstaje."""
     x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
     neck = w['neck'] + w['head'] > .3
-    return pick(v, f, neck & (z > gaiter_top(.5 + .5 * np.cos(np.arctan2(y, x + .02))) - .012) & (z < 1.69) & (x > -.05) & (y < .079) & ~((y > .066) & (x < .03) & (z > 1.6)))
+    return pick(v, f, neck & (z > gaiter_top(.5 + .5 * np.cos(np.arctan2(y, x + .02))) - .024) & (z < FACE_TOP) & (x > -.05) & (y < .079) & ~((y > .066) & (x < .03) & (z > 1.6)))
 
 
+FACE_TOP = 1.652       # wyzej sa gogle, wiec oczu i czola nie ma
 LIPS = .108, 1.577     # x i z ust po dopasowaniu glowy
 
 
+def seam(y):
+    """Wysokosc szpary ust na danej szerokosci (m od osi)."""
+    return LIPS[1] + .0004 - .9 * np.abs(y) ** 1.9
+
+
+def detail(v):
+    """Gdzie siatka ma zostac gesta: usta, nos i bruzdy przy nich. 1 = ruszac najmniej."""
+    x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
+    near = lambda d, lo, hi: np.clip((hi - d) / (hi - lo), 0, 1)
+    return near(y, .03, .05) * near(np.abs(z - 1.588), .046, .06) * np.clip((x - .055) / .02, 0, 1)
+
+
 def complexion(p, seed=3):
-    """Kolor skory jako mnoznik rgb: usta, zarost, czerwone od mrozu policzki i nos."""
+    """Kolor skory jako mnoznik rgb: czerwone od mrozu policzki i nos, cienie w bruzdach. Usta i zarost rysuje shader (cloth.js), bo tam sa ostre."""
     x, y, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
-    grain = np.random.default_rng(seed).random(len(p))
     spot = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2))
-    out = np.ones((len(p), 3)) * (.95 + .05 * grain[:, None])
-    beard = np.clip((1.605 - z) / .012, 0, 1) * np.clip((x + .005) / .03, 0, 1) * np.clip((z - 1.525) / .012, 0, 1)
-    beard = np.maximum(beard, .8 * spot((LIPS[0], 0, LIPS[1] + .013), (.03, .03, .007))) * (1 - .85 * spot((LIPS[0], 0, LIPS[1]), (.03, .026, .008)))
-    out *= 1 - (beard * (.45 + .55 * grain))[:, None] * V(.3, .25, .19)
-    out *= 1 - spot((LIPS[0], 0, LIPS[1]), (.03, .0235, .0072))[:, None] ** .7 * V(.13, .38, .34)
+    out = np.ones((len(p), 3))
     out *= 1 - spot((LIPS[0] - .02, .04, LIPS[1] + .035), (.035, .022, .022))[:, None] * V(.0, .17, .15)
     out *= 1 - spot((LIPS[0] + .012, 0, LIPS[1] + .032), (.02, .014, .014))[:, None] * V(.0, .15, .13)
+    out *= 1 - spot((LIPS[0] - .002, .0105, LIPS[1] + .0275), (.014, .0046, .0036))[:, None] * V(.55, .68, .7)      # wnetrze nozdrzy
     return out
 
 

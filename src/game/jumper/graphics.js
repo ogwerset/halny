@@ -117,7 +117,7 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
       const map = bibTexture({ number: look.number ?? number, place: look.place ?? place, yellow: look.yellow, country, sponsors: sponsorsOf(id) });
       for (const m of mats.bib) m.map = map;
     }
-    const kind = id === 'player' ? 0 : Number(id.slice(1)) % SKIS.length;
+    cloth.face(id === 'player' ? -1 : Number(id.slice(1)), country); const kind = id === 'player' ? 0 : Number(id.slice(1)) % SKIS.length;
     if (kind !== skis && mats.ski_base && mats.ski_top) {
       pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = kind; pairs[kind] ??= [skiBaseTexture(SKIS[kind]), skiTopTexture(SKIS[kind])];
       for (const m of mats.ski_base) m.map = pairs[kind][0]; for (const m of mats.ski_top) m.map = pairs[kind][1];

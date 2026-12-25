@@ -22,11 +22,12 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 3. Za wczesna spacja kończy się upadkiem i zjazdem z progu, nie podskokiem (zrobione).
 4. Lodospad: tekstury skoczni od nowa (zrobione).
 5. Linie wiatru w powietrzu (zrobione, wyłącznik w Ustawieniach).
-6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek.
+6. Flagi krajów, nazwiska i sponsorzy jak ze stawki, bez prawdziwych marek (zrobione).
 7. Twarz skoczka.
 8. Płynność na komputerze.
 9. Aplikacja na Maca (Xcode) z jakością Ultra.
-10. Dźwięk: poprawić pod nagrania i pomiary, odsłuch po stronie Adama.
+10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, czeka na odsłuch Adama).
+11. Kładzenie się na narty we wszystkich trybach (zrobione).
 
 **Dopisane na później (Adam):**
 

@@ -3,6 +3,7 @@ Ciecie (barwy.split) miesza cale wiersze, wiec faldy i wagi zostaja dokladne tak
 import os
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 import krawiec
 import stroj
@@ -184,3 +185,26 @@ def patch(c, slot, center, out, up, w, h):
     c = c.keep((np.abs(a) < w / 2) & (np.abs(b) < h / 2) & (np.abs((m - center) @ out) < .07) & (n[c.f].mean(1) @ out > .2))
     a, b = at(c.cut)
     return c, np.stack([(slot + (a / w + .5).clip(.02, .98)) / 4, (b / h + .5).clip(.03, .97) * .24], -1)[c.f].reshape(-1, 2)
+
+
+def collar(c, n=72):
+    """Stojka kombinezonu: rowny, miekki walek na poszarpanej krawedzi przy szyi. -> wierzcholki (ulozone), siatka, wagi, przesuniecia kluczy"""
+    rim = c.rim(.0045, .006); k = len(rim.t) // 4; p = rim.at[:k]; p = p[(p[:, 2] > 1.48) & (np.abs(p[:, 1]) < .1)]; mid = V(-.022, 0, 0)
+    turn = lambda q: np.arctan2(q[:, 1], q[:, 0] - mid[0])
+    # kontur wygladzony do trzech pierwszych harmonicznych, rowno po obu stronach
+    base = lambda a: np.stack([np.ones_like(a), np.cos(a), np.cos(2 * a), np.cos(3 * a)], 1)
+    a = turn(p); fit = lambda y: np.linalg.lstsq(base(a), y, rcond=None)[0]; r, z = fit(np.hypot(p[:, 0] - mid[0], p[:, 1])), fit(p[:, 2])
+    b = np.linspace(-np.pi, np.pi, n, endpoint=False); edge = np.stack([mid[0] + base(b) @ r * np.cos(b), base(b) @ r * np.sin(b), base(b) @ z], 1); cloth = tree(c.at, c.f)
+    lay = []          # (w dol po materiale, na zewnatrz) w metrach: od spodu na wierzchu, przez zaokraglony brzeg, do srodka
+    for down, out in ((.0200, .0010), (.0198, .0032), (.0175, .0048), (.011, .0046), (.005, .004), (-.002, .0032), (-.0065, .0024), (-.0082, .0004), (-.0072, -.0018), (-.002, -.003), (.008, -.0034)):
+        row = []
+        for q, t in zip(edge, b):
+            way = np.array([np.cos(t) * .62, np.sin(t) * .62, -.78]); at = q + way * max(down, 0.0)
+            near, face, _, _ = cloth.find_nearest(at); face = np.array(face); flat = V(np.cos(t), np.sin(t), .35); face = face if face @ flat > .3 else flat; face = unit(face * .5 + unit(flat) * .5)
+            row.append((np.array(near) if down > .003 else at) - V(0, 0, 1) * min(down, 0.0) + face * out)
+        lay.append(row)
+    v = np.array(lay); links = np.arange(n)
+    for _ in range(4): v = .5 * v + .25 * (np.roll(v, 1, 1) + np.roll(v, -1, 1))
+    m = len(v); at = np.arange(m * n).reshape(m, n); nx = np.roll(at, -1, 1); f = np.concatenate([np.stack([at[:-1], nx[:-1], nx[1:]], -1).reshape(-1, 3), np.stack([at[:-1], nx[1:], at[1:]], -1).reshape(-1, 3)])
+    v = v.reshape(-1, 3); near = cKDTree(c.at).query(v)[1]
+    return v, f, {name: w[near] for name, w in c.weights.items()}, {name: d[near] for name, d in c.moves.items()}

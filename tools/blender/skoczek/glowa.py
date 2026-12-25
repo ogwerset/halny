@@ -62,11 +62,14 @@ def onto(solid, start, way, reach=.3):
 
 def chinstrap(skin):
     """Czarny pasek od nausznika pod broda, lezy na skorze. skin: BVHTree twarzy"""
-    a, w = np.meshgrid(np.radians(np.linspace(-68, 68, 41)), np.linspace(-.008, .008, 4), indexing='ij')
+    a, w = np.meshgrid(np.radians(np.linspace(-76, 76, 45)), np.linspace(-.011, .011, 5), indexing='ij')
     down = unit(V(.62, 0, -1)); ahead = np.cross(V(0, 1, 0), down)
     way = np.cos(a)[..., None] * down + np.sin(a)[..., None] * V(0, 1, 0)
     p, n = onto(skin, V(.012, 0, 1.604) + w[..., None] * -ahead, way, .14)
-    return _shell(p + n * .0035, n, .003)
+    for _ in range(12):      # pasek jest napiety, wiec nie wchodzi w kazde zaglebienie skory
+        q = p.copy(); q[1:-1] = .5 * p[1:-1] + .25 * (p[:-2] + p[2:]); n[1:-1] = .5 * n[1:-1] + .25 * (n[:-2] + n[2:]); p = q
+    n = n / np.linalg.norm(n, axis=-1, keepdims=True); p = p + n * .0015
+    return _shell(p + n * (.0045 - .0022 * (w / .011) ** 2)[..., None], n, .0045)      # miekka podkladka: posrodku grubsza
 
 
 def _shell(points, normals, thick):
@@ -123,11 +126,11 @@ def goggles(helmet):
     low, high = _limits(phi)
     lens = _shell(*_band(phi * .97, v, low - .004, high - .004, np.full_like(phi, .0095)), .004)
     rim = []
-    for part in ((-1.0, -.8), (.8, 1.0)):
+    for part in ((-1.0, -.86), (.86, 1.0)):
         q, w = np.meshgrid(np.linspace(-70, 70, 41), np.linspace(*part, 4), indexing='ij')
         lo, hi = _limits(q)
         rim.append(_shell(*_band(q, w, lo, hi, np.full_like(q, .0125)), .017))
-    for part in ((-72, -66), (66, 72)):
+    for part in ((-72, -67.5), (67.5, 72)):
         q, w = np.meshgrid(np.linspace(*part, 4), np.linspace(-1, 1, 9), indexing='ij')
         lo, hi = _limits(q)
         rim.append(_shell(*_band(q, w, lo, hi, np.full_like(q, .0125)), .017))

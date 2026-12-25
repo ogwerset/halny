@@ -125,18 +125,45 @@ const BIB = {
   `,
   normal: 'normal = dent(normal, cloth + flap(rest) * .8 + .0012 * smoothstep(.0095, .0075, hem));\n', glow: FUZZ, rough: 'roughnessFactor = .74;\n',
 };
-// skora: zaczerwieniona od mrozu na nosie i policzkach, cien zarostu, pory; polysk tylko na czole i nosie
+// skora: usta z ostrym konturem i pionowymi zmarszczkami, zarost z pojedynczych wloskow, zaczerwieniony od mrozu nos i policzki, pory. uFace: ile zarostu, odcien skory
 const SKIN = {
-  head: TOOLS,
-  color: /* glsl */`
-    vec3 rest = vRest; { vec3 c = diffuseColor.rgb; float z = abs(rest.z), cold = bell(rest.y - 1.665, .024) * smoothstep(.05, .1, rest.x) * (.45 + .55 * bell(z, .02) + .35 * bell(z - .045, .018));
-      float beard = smoothstep(1.652, 1.625, rest.y + z * .12 - (1. - bell(z, .03)) * .012) * smoothstep(1.53, 1.575, rest.y) * smoothstep(-.02, .05, rest.x);
-      c = mix(c, c * vec3(1.12, .62, .56), cold * .75); c = mix(c, c * vec3(.62, .62, .66), beard * (.38 + .5 * noise3(rest * 900.) * seen(.002)));
-      c *= .94 + .1 * noise3(rest * 160.) + .06 * noise3(rest * 700.); diffuseColor.rgb = c; }
+  head: `${TOOLS}
+    uniform vec2 uFace;
+    /** x: czerwien wargowa 0..1, y: ile m nad szpara ust (minus: dolna warga), z: polowa szerokosci ust jako ulamek. Szpara: twarz.py seam(). */
+    vec3 lips(vec3 p){
+      float s = abs(p.z), t = min(s / .0268, 1.), h = p.y - (1.6229 - .9 * pow(s, 1.9));
+      float top = .0072 * (1. - pow(t, 2.4)) + .0011 * bell(s - .0058, .0034) - .0007 * bell(s, .0024), low = .0088 * pow(1. - pow(t, 2.2), .85), edge = h > 0. ? top - h : low + h, soft = max(.0005, fwidth(edge));
+      return vec3(smoothstep(-soft, soft, edge + (noise3(p * 1100.) - .5) * .0007) * step(s, .0268) * smoothstep(.08, .088, p.x), h, t);
+    }
+    /** Ile zarostu rosnie w tym miejscu: szczeka, broda i nad gorna warga. */
+    float beard(vec3 p, vec3 lip){
+      float s = abs(p.z), jaw = smoothstep(1.646, 1.622, p.y + s * .1 - smoothstep(.034, .06, s) * .024) * smoothstep(1.54, 1.575, p.y), over = bell(p.y - 1.6345, .0062) * smoothstep(.032, .024, s) * (1. - .55 * bell(s, .0035));
+      float bare = bell(s - .017, .008) * bell(p.y - 1.608, .006) * .7; // pod kacikami dolnej wargi wloskow prawie nie ma
+      return max(jaw * (1. - .8 * bell(s, .03) * smoothstep(1.614, 1.628, p.y)), over) * (1. - lip.x) * (1. - bare) * smoothstep(-.03, .03, p.x);
+    }
   `,
-  normal: 'normal = dent(normal, (noise3(rest * 900.) * .00016 + noise3(rest * 380.) * .00012) * seen(.0022));\n',
-  rough: 'roughnessFactor = .5 + .12 * noise3(vRest * 300.);\n',
-  glow: '{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb += rim * rim * vec3(.10, .035, .025); }\n',
+  color: /* glsl */`
+    vec3 rest = vRest, lip = lips(rest); float hair = beard(rest, lip) * uFace.x;
+    { vec3 c = diffuseColor.rgb * mix(vec3(1.03, 1.06, 1.13), vec3(.86, .76, .68), uFace.y); float z = abs(rest.z);
+      float cold = bell(rest.y - 1.662, .02) * smoothstep(.05, .1, rest.x) * (.5 * bell(z, .017) + .42 * bell(z - .044, .02)), blood = noise3(rest * 62.) * .6 + noise3(rest * 150.) * .4;
+      c *= mix(vec3(1.), vec3(1.04, .72, .68), clamp(cold * (.7 + .5 * blood), 0., 1.));
+      c *= mix(vec3(1.03, 1.0, .97), vec3(.99, .91, .88), blood); // plamki: skora nigdzie nie ma rownej barwy
+      // zarost: z daleka chlodny cien, z bliska pojedyncze wloski rosnace w dol
+      float near = seen(.0011), dots = smoothstep(.6, .78, noise3(vec3(rest.x, rest.y * .55, rest.z) * 1500.)), patchy = .55 + .9 * noise3(rest * 95.);
+      c = mix(c, c * vec3(.60, .60, .64), clamp(hair * patchy * mix(.52, .2 + 1.1 * dots, near), 0., 1.));
+      // usta: gorna warga ciemniejsza, zmarszczki pionowe, spierzchniete jasniejsze miejsca
+      float line = noise3(vec3(rest.z * 950., rest.y * 130., 3.)), dry = smoothstep(.55, .8, noise3(rest * vec3(200., 420., 200.)));
+      vec3 red = c * mix(vec3(.80, .52, .56), vec3(.68, .43, .47), smoothstep(-.001, .001, lip.y)) * (.84 + .26 * mix(.5, line, seen(.0014))); red = mix(red, c * vec3(.92, .70, .72), dry * .35);
+      c = mix(c, red, lip.x * .92);
+      c *= 1. - .72 * bell(lip.y + .0002, .00075) * smoothstep(1., .93, lip.z) * smoothstep(.07, .08, rest.x) - .3 * bell(length(vec2(z - .0275, rest.y - 1.622)), .0032) * smoothstep(.07, .08, rest.x); // szpara i kaciki
+      c *= .95 + .1 * mix(.5, noise3(rest * 700.), seen(.0016)); diffuseColor.rgb = c; }
+  `,
+  normal: `{ float pores = (noise3(rest * 1150.) * .00009 + noise3(rest * 520.) * .00012 + noise3(rest * 190.) * .00016) * (1. - lip.x), lines = noise3(vec3(rest.z * 950., rest.y * 130., 3.)) * .00022 * lip.x;
+    normal = dent(normal, (pores + lines + smoothstep(.5, .8, noise3(vec3(rest.x, rest.y * .55, rest.z) * 1500.)) * .00006 * hair) * seen(.0018)); }\n`,
+  // tluste czolo, nos i broda swieca sie mocniej niz policzki; usta najmocniej
+  rough: 'roughnessFactor = mix(.56 - .13 * bell(vRest.z, .016) + .1 * noise3(vRest * 300.) + .1 * hair, .4, lip.x);\n',
+  // cienka skora przepuszcza swiatlo: na krawedzi cienia robi sie czerwona, a pod swiatlo jasnieje
+  glow: '{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.16, .92, .86), rim * .8) + rim * rim * vec3(.07, .026, .02); }\n',
 };
 const GLOVES = {
   head: TOOLS, color: 'vec3 rest = vRest; float grain = noise3(rest * 420.) * .5 + noise3(rest * 170.) * .5; diffuseColor.rgb *= .8 + .26 * grain;\n',
@@ -148,9 +175,9 @@ const BOOTS = {
 };
 // lustrzana szyba: odbija snieg u dolu, ciemny pas lasu na wysokosci oczu i niebo nad nim, a barwa plynie z katem patrzenia od zlota po fiolet
 const VISOR = {
-  head: TOOLS, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
+  head: `${TOOLS} uniform vec3 uLens, uLensEdge;`, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
     float trees = .1 + .13 * noise3(vec3(round * 9., 1., 1.)) + .07 * noise3(vec3(round * 41., 2., 1.)), wood = smoothstep(trees, trees - .03, way.y) * smoothstep(-.1, -.05, way.y), sky = smoothstep(.0, .7, way.y);
-    vec3 tint = mix(vec3(.66, .27, .06), vec3(.42, .08, .20), smoothstep(.12, .75, rim)); tint = mix(tint, vec3(.2, .16, .42), smoothstep(.6, .95, rim));
+    vec3 tint = mix(uLens, uLensEdge, smoothstep(.12, .75, rim)); tint = mix(tint, vec3(.2, .16, .42), smoothstep(.6, .95, rim));
     diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood); }\n`,
 };
 // lakier: drobne rysy i luska na polysku
@@ -166,12 +193,19 @@ const SKI = {
 };
 const WEAR = { suit: SUIT(true), trim: SUIT(false), bib: BIB, skin: SKIN, gloves: GLOVES, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
+// powloki szyb: [na wprost, na krawedzi] - pomaranczowa, niebieska, zielona, czerwona, srebrna
+const LENSES = [[[0.66, 0.27, 0.06], [0.42, 0.08, 0.2]], [[0.06, 0.2, 0.5], [0.2, 0.08, 0.42]], [[0.2, 0.42, 0.08], [0.5, 0.36, 0.05]], [[0.6, 0.09, 0.05], [0.5, 0.26, 0.05]], [[0.34, 0.37, 0.42], [0.14, 0.17, 0.26]]];
 const LOOSE = new Set(['suit', 'trim', 'bib']); // co trzepocze
 
 /** -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth() {
-  const uniforms = { uBend: { value: new THREE.Vector4() }, uArm: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector2() } };
+  const uniforms = { uBend: { value: new THREE.Vector4() }, uArm: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
   return {
+    /** Zarost, odcien skory i szyba gogli: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
+    face(n, country) {
+      const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); }, [near, edge] = LENSES[n < 0 ? 0 : Math.floor(part(3.7) * LENSES.length)];
+      uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2)); uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge);
+    },
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, pass: PASS, vertex: VERTEX, shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
     /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci wzgledem wiatru: pod narty (plus) kombinezon trzepocze mocniej, z tylu slabiej. */
     blow(f) { uniforms.uAir.value.set(Math.min(1.9, (Math.hypot(f.vx + f.wind, f.vy - f.windUp) / 27) ** 2) * (f.phase === 'flight' ? 1 : f.phase === 'inrun' ? 0.6 : 0.5), f.t % 60); },
