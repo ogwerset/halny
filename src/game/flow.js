@@ -132,7 +132,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, own, wild, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
+      ui.result(r, { note, next, own, wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
     };
     lastResult(!!contest);
   }

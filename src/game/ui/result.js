@@ -25,7 +25,7 @@ const FALLS = {
 const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejny' : 'chwiejny'); // punkty stylu stracone w locie
 
 export const showResult = (screen, r, info, on) => {
-  const [head, why] = r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''];
+  const [head, advice] = r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''], why = info.mad && r.fall && ['tumble', 'stall', 'side', 'impact', 'balance'].includes(r.fall) ? 'Przy takim wietrze nie utrzyma się nikt. O to tu chodzi.' : advice; // rada na wiatr ponad skale bylaby kpina
   // po upadku liczy sie jedno zdanie: co poszlo nie tak. Po dobrym skoku wystarczy jeden wiersz nad przyciskami
   const rows = [...(r.fall ? [] : [['Wybicie', takeoff(r)]]), ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
   screen.show(`<section class="card gra ${r.fall ? 'upadek' : 'skrot'}">${head ? `<h2>${head}</h2>` : ''}<div class="srodek">${why ? `<p>${why}</p>` : ''}${info.own ? '<p class="stan">Własny wiatr, osobny rekord</p>' : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}</div></section>

@@ -29,8 +29,8 @@ export function pose(values) {
 export const POSES = {
   stoi: pose({ hipY: 0.97, out: 36, fore: 0, bend: 0, torso: 90 }),
   belka: pose({ hipX: -0.5, hipY: 0.36, torso: 102, bend: -19, roll: 2, twist: 4, head: 95, arm: 17, fore: 29, out: 21, pron: 75, hold: 1, stance: 0.155, knees: 15, com: -0.3 }),
-  dojazd: pose({ hipX: -0.2, hipY: 0.572, torso: 14, bend: -16, head: 60, arm: 1, fore: 4, out: 3, stance: 0.155, knees: 2, com: 0.07 }),
-  wysoko: pose({ hipX: -0.17, hipY: 0.66, torso: 32, bend: -16, head: 70, arm: 1, fore: 7, out: 6, stance: 0.155, knees: 2, com: 0.07 }), // rozbieg bez glebokiego przysiadu
+  dojazd: pose({ hipX: -0.2, hipY: 0.572, torso: 14, bend: -16, head: 60, arm: 9, fore: 4, out: 5, stance: 0.155, knees: 2, com: 0.07 }),
+  wysoko: pose({ hipX: -0.17, hipY: 0.66, torso: 32, bend: -16, head: 70, arm: 9, fore: 7, out: 7, stance: 0.155, knees: 2, com: 0.07 }), // rozbieg bez glebokiego przysiadu
   wybicie: pose({ stance: 0.155, hipX: 0.17, hipY: 0.93, torso: 46, bend: -2, head: 68, arm: 4, fore: 6, out: 9, com: 0.2, open: 0.5 }),
   // pelna pozycja lotu; reszte robi flightPose() z kata ciala z fizyki
   lot: pose({ torso: 13, bend: -8, head: 46, neck: -9, arm: -1, fore: 7, out: 11, stance: 0.25, v: 16, edge: 13, knees: 2, open: 1 }),
