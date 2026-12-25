@@ -18,7 +18,7 @@ export const NOISE = /* glsl */`
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat; uniform vec4 uCliff; uniform float uVeil, uWoods;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat; uniform vec4 uCliff; uniform float uVeil, uWoods;
   vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
@@ -64,13 +64,21 @@ const COLOR = /* glsl */`
   // na stromiznie snieg sie nie trzyma: skala w warstwach albo lod splywajacy w dol
   float steepness = smoothstep(.86, .56, vWorldN.y);
   if (steepness > 0. && out_ > 1.) {
-    // te same obrazki rzucone na sciane z boku, w trzech skalach, zeby z bliska i z daleka bylo na czym oprzec wzrok
-    vec2 q = vec2(vWorld.x + vWorld.z * .3, vWorld.y);
-    float huge = texture2D(tField, q / vec2(130., 90.)).r - .62, layer = texture2D(tField, q / vec2(64., 13.)).r - .62, chip = texture2D(tField, q.yx / 11.).r - .62, streak = texture2D(tField, q / vec2(9., 95.)).r - .62;
-    float bare = smoothstep(.32, .62, steepness + 1.5 * huge + 1.1 * layer) * smoothstep(1., 4., out_);
-    vec3 wall = uCliff.rgb * clamp(1. + mix(3.2 * layer + 2. * chip + 1.6 * huge, 3.4 * streak + 1.5 * chip + 1.2 * huge, uCliff.w), .28, 2.2);
-    wall = mix(wall, vec3(.93, .96, .99), smoothstep(.05, .13, mix(layer + .5 * chip, streak + .4 * huge, uCliff.w)) * .8);
-    snowColor = mix(snowColor, wall, bare); gSlope = mix(gSlope, vec2(layer + chip, streak + chip) * 6., bare); gRough = mix(gRough, mix(.9, .3, uCliff.w), bare);
+    // sciana rzucona z boku: skala ze skanu, z bliska kafel 12 m, z daleka ten sam cztery razy wiekszy, a plamy z pola chowaja powtorzenia; na kazdej polce lezy snieg
+    vec2 q = vec2(vWorld.x + vWorld.z * .3, vWorld.y); float into = sign(vWorldN.z + 1e-4);
+    float huge = texture2D(tField, q / vec2(130., 90.)).r - .62, layer = texture2D(tField, q / vec2(64., 13.)).r - .62, patch_ = texture2D(tField, q.yx / 37.).r - .62;
+    vec3 near_ = texture2D(tCliff, q / 12.4 + vec2(0., .13 * huge)).rgb, wide_ = texture2D(tCliff, q / 51. + .37).rgb;
+    vec2 cut = (near_.xy - .5) * vec2(-2.5, 2.5) + (wide_.xy - .5) * vec2(-2.2, 2.2); float bare = smoothstep(.32, .62, steepness + 1.5 * huge + 1.1 * layer) * smoothstep(1., 4., out_), rough_ = .9;
+    vec3 wall = uCliff.rgb * clamp(.18 + 1.15 * near_.b + .7 * (wide_.b - .5) + 1.4 * layer + 1.1 * huge, .16, 2.2);
+    wall = mix(wall, vec3(.93, .96, .99), smoothstep(.18, .5, .5 * cut.y + 2.2 * layer + 1.2 * patch_) * .9);
+    if (uCliff.w > .5) { // zamarzniete strugi: splywaja pasami, w dol coraz szersze, w szczelinach blekit, wypukle kolumny jasne, na progach szron
+      vec3 a = texture2D(tFall, q / 12. + .1 * huge).rgb, b = texture2D(tFall, q / 43. + .37).rgb; float body = clamp(.1 + .46 * a.b + .36 * b.b + .9 * huge + .5 * patch_, 0., 1.);
+      float run_ = texture2D(tField, vec2(q.x / 210. + .03 * huge, 0.31 + q.y / 2400.)).r - .60 + .35 * (texture2D(tField, vec2(q.x / 61., .77 + q.y / 1500.)).r - .62) + .09 * (a.b - .5) + .06 * (b.b - .5), ice = smoothstep(-.035, .02, run_);
+      vec3 blue = mix(vec3(.05, .15, .22), vec3(.50, .69, .77), smoothstep(.2, .7, body)); blue = mix(blue, vec3(.87, .92, .96), smoothstep(.5, .82, .5 * a.b + .35 * b.b + 1.2 * layer + .1) * .92);
+      wall = mix(wall, blue, ice); cut = mix(cut, (a.xy - .5) * 3. + (b.xy - .5) * 1.8, ice); rough_ = mix(.9, mix(.2, .75, smoothstep(.45, .8, body)), ice); bare = max(bare, ice * smoothstep(.25, .55, steepness) * smoothstep(1., 4., out_));
+    }
+    cut.y *= into; gRough = mix(gRough, rough_, bare);
+    snowColor = mix(snowColor, wall, bare); gSlope = mix(gSlope, cut, bare);
   }
   // znaki wedlug przepisow FIS (ICR 417.3): czerwony barwnik na HS po 5 m od brzegu, a wzdluz band pasy: niebieski do K, czerwony od K do HS, zielony przed linia upadku
   float side_ = gHalf - abs(p.y), wet = clamp(.72 + 1.5 * comb.z + 1.1 * grain.x + .9 * field2, .12, 1.), rag = .05 * grain.y + .10 * field2; // farba z opryskiwacza: poszarpany brzeg, przeswity
@@ -130,10 +138,12 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade }) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = sharp; return t; });
+  const wall = (name) => later(assets.loadTexture(`skocznia/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = 4; return t; }), [128, 128, 128], jobs);
   const beat = { value: -1 }, material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
     uniforms: {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
+      tCliff: wall('skala'), tFall: siteOf(hill).ice ? wall('naciek') : { value: null },
       ...shade.uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat,
     },

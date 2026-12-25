@@ -7,6 +7,7 @@ import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse 
 import { lit, UNDER, UNDER_HEAD, UNDER_TURN } from './lit.js';
 import { logo, text } from '../../pismo.js';
 import { NOISE } from './snow.js';
+import { createGlacier } from './glacier.js';
 import { createSemaphore } from './semaphore.js';
 import { HOUSES, RUNS } from './towers.js';
 import { siteOf } from '../../sites.js';
@@ -70,18 +71,18 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   const a = TRACK.at, h = TRACK.half, top = 0.03, mound = [[-HALF, 0.16], [-HALF + 0.12, 0.1], [-HALF + 0.4, 0.055], [-0.9, 0.035], [-0.42, top], [-a - h - 0.035, top], [-a - h, top - 0.006]];
   object.add(fuse([extrude(line, mound, snow), extrude(line, [...mound].reverse().map(([z, y]) => [-z, y]), snow), extrude(line, [[-a + h, top - 0.006], [-a + h + 0.02, top], [a - h - 0.02, top], [a - h, top - 0.006]], snow)]));
   // rowki: szaroniebieski lod z polyskiem, dno ponizej sniegu; szron w cetkach i podluzne rysy od nart
-  const ice = lit(new THREE.MeshStandardMaterial({ color: run.wall === 'ice' ? new THREE.Color(0.42, 0.62, 0.74) : new THREE.Color(0.36, 0.5, 0.62), roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
+  const ice = lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.36, 0.5, 0.62), roughness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.6 }), masts, {
     uniforms: { uUnder: UNDER, uUnderTurn: UNDER_TURN }, head: `${NOISE}\n${UNDER_HEAD}`, color: 'float rime = smoothstep(.52, .95, noise(vec2(vWorld.x * 3.1, vWorld.z * 22.))) * .55 + .3 * noise(vec2(vWorld.x * .6, vWorld.z * 150.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, .98), rime * .6) * under(vWorld);', rough: 'roughnessFactor = .1 + .35 * rime;', glow: glowAt(LED.up.toFixed(2)), soft: true,
   });
   const groove = (z) => extrude(line, [[z - h, top - 0.006], [z - h + 0.012, 0.002], [z + h - 0.012, 0.002], [z + h, top - 0.006]], ice);
-  const ices = batch().put(groove(-a), groove(a));
+  const grooves = fuse([groove(-a), groove(a)]); object.add(grooves);
 
   // wszystko, co stoi, trafia do kilku zbiorow wedlug materialu; paint ma barwe w wierzcholkach
-  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: ices, window: batch(null, true) }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
+  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: batch(), window: batch(null, true) }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
   const at = (u, up, z) => { const p = hill.inrunAt(u); return [p.x + Math.sin(p.angle) * up, p.y + Math.cos(p.angle) * up, z]; }, tilt = (u) => hill.inrunAt(u).angle, max = hill.maxU;
   // scianki: lewa wyzsza, prawa niska, zeby z boku bylo widac narty. Na nich oblodzony wierzch
   // jedna plaszczyzna scianki; down: czy profil idzie od gory
-  const face = (z, from, to) => { const o = extrude(line, [[z, from], [z, to]], snow), uv = o.geometry.attributes.uv, high = Math.abs(to - from); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + SHEET, from > to ? uv.getY(i) : high - uv.getY(i)); return o; };
+  const face = (z, from, to) => { const o = extrude(line, [[z, from], [z, to]], snow), uv = o.geometry.attributes.uv, high = Math.abs(to - from); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + (run.wall === 'ice' ? 0 : SHEET), from > to ? uv.getY(i) : high - uv.getY(i)); return o; };
   tint(); wall.put(face(-W - T, -run.skirt, run.left), extrude(line, [[-W - T, run.left], [-W, run.left]], snow), face(-W, run.left, 0), face(W, 0, run.right), extrude(line, [[W, run.right], [W + T, run.right]], snow), face(W + T, run.right, -run.skirt));
   k.paint.ink('#eef2f6'); for (const [s, up] of [[-1, run.left], [1, run.right]]) { const p = [[-W - T - 0.02, up], [-W - T - 0.01, up + 0.045], [-W, up + 0.05], [-W + 0.03, up]]; k.paint.put(extrude(line, s < 0 ? p : [...p].reverse().map(([z, y]) => [-z, y]), snow)); }
   k.paint.ink('#15181c').put(extrude(line, [[W + T, -run.skirt], [-W - T, -run.skirt]], snow));
@@ -119,13 +120,13 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   // czolo progu i domek
   const t = hill.tableHeight, crown = hill.inrunAt(max), bx = crown.x - 4.4; (run.wall === 'paint' ? k.paint.ink(run.tint) : wall).box([1.2, t + 1.4, 2 * (W + T)], -0.62, -t / 2 - 0.75, 0);
   { // z przodu te same arkusze co na bokach, a na krawedzi ubity snieg
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(2 * (W + T), t + 1.4).rotateY(Math.PI / 2).translate(-0.012, -t / 2 - 0.75, 0), snow), { uv, position } = o.geometry.attributes; for (let i = 0; i < uv.count; i++) uv.setXY(i, SHEET + 3.1 - position.getZ(i), -0.05 - position.getY(i));
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2 * (W + T), t + 1.4).rotateY(Math.PI / 2).translate(-0.012, -t / 2 - 0.75, 0), snow), { uv, position } = o.geometry.attributes; for (let i = 0; i < uv.count; i++) uv.setXY(i, (run.wall === 'ice' ? 0 : SHEET) + 3.1 - position.getZ(i), -0.05 - position.getY(i));
     tint(); wall.put(o); k.paint.ink('#eef2f6').box([0.2, 0.09, 2 * (W + T)], -0.09, -0.022, 0).ink('#15181c').box([0.05, 0.05, 2 * (W + T) + 0.02], -0.005, -0.11, 0);
   }
   HOUSES[site.house](k, { x: bx, y: crown.y, floor: ground.groundHeight(hill, bx, 0) - 2 });
 
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });
-  for (const [set, material] of [[k.concrete, concrete], [k.wood, wood], [k.paint, paint], [k.ice, ice], [k.window, createGlass(look, 1.4)], [lamps, lamp]]) if (!set.empty) object.add(set.mesh(material));
+  for (const [set, material] of [[k.concrete, concrete], [k.wood, wood], [k.paint, paint], ...(k.ice.empty ? [] : [[k.ice, createGlacier({ assets, masts, jobs, glow: glowAt('.75') })]]), [k.window, createGlass(look, 1.4)], [lamps, lamp]]) if (!set.empty) object.add(set.mesh(material));
 
   // belka startowa: jedyna ruchoma czesc
   const start = createStartBar({ hill, half: W, left: run.left, right: run.right, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });

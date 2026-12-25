@@ -1,5 +1,7 @@
 // Budowle skoczni: na czym stoi rozbieg, domek na gorze, wieza sedziowska. Kazdy typ to jedna funkcja, a ktory dostaje skocznia, mowi sites.js.
 // k: zbiory bryl wedlug materialu { concrete, wood, paint, ice, window }; paint ma wlasna barwe kazdej bryly (ink).
+import { icefall, ring } from './glacier.js';
+
 const DARK = '#1b1f24', SNOW = '#eef2f6', STEEL = '#5c6670';
 
 /** Kratownica miedzy dwoma pasami: slupki i krzyzujace sie zastrzaly. a(t), b(t): punkty gornego i dolnego pasa dla t od 0 do 1. */
@@ -63,10 +65,12 @@ export const RUNS = {
     k.paint.ink('#7d868d'); for (let u = 6; u < max; u += 5) { const [bx, by] = at(u, -1, 0); k.paint.box([0.35, 0.6, 2 * W + 0.3], bx, by, 0); }
     for (const u of [9, 20]) if (high(u) > 1) { const [bx] = at(u, 0, 0); k.concrete.box([1, high(u) + 1, 2.4], bx, floor(u) + high(u) / 2 - 0.5, 0); }
   },
-  lod(k, { at, W, max, steel }) {
-    // bryly lodu wzdluz lewej scianki, kazda inna; po prawej niskie, zeby kamera widziala narty
-    for (let u = 0.8, i = 0; u < max; u += 1.9, i++) { const v = (Math.sin(i * 12.9898) * 43758.5453) % 1, w = Math.abs(v), [x, y, a] = at(u, 0.3 + w * 0.5, 0); k.ice.box([1.7, 1.5 + w * 1.3, 0.9 + w * 0.6], x, y, -W - 0.75 - w * 0.3, -a * (0.75 + 0.4 * w), v * 0.5); if (i % 2) { const [X, Y] = at(u, -0.7, 0); k.ice.box([2.2, 1.6, 0.8 + w], X, Y, W + 0.45, -a, v * 0.4); } }
-    k.paint.ink(steel); for (let u = 4; u < max; u += 8) { const [x, y] = at(u, -0.9, 0); k.paint.box([0.3, 0.3, 2 * W + 1.4], x, y, -0.3); }
+  lod(k, { at, W, max }) {
+    // rozbieg wyciety w lodospadzie: ze scianek zwisaja kolumny i sople, a po lewej, za schodami, stoi zamarzniety prog ze sniegiem na wierzchu
+    const edge = (up, z, way, from = 0, to = max) => { const out = [], n = Math.ceil((to - from) / 0.3); for (let i = 0; i <= n; i++) { const [x, y] = at(from + ((to - from) * i) / n, up, 0); out.push([x, y, z, 0, way, -x]); } return out; };
+    k.ice.put(icefall(edge(0.12, W + 0.01, 1), { long: () => 3.1, deep: 0.42 }), icefall(edge(-0.75, -W - 0.02, -1), { long: () => 2.4, deep: 0.4, seed: 30 }));
+    k.ice.put(icefall(edge(0.9, -W - 3.1, 1, 6), { long: (s) => 2.2 + Math.sin(s * 0.13), deep: 0.8, seed: 60 }));
+    k.paint.ink(SNOW); for (const way of [1, -1]) k.paint.put(icefall(edge(0.95, -W - 3.1, way, 6), { long: () => 0.5, deep: 0.95, rows: 5, seed: 60 }));
   },
   pletwy(k, { at, high, floor, W, max, steel }) {
     k.paint.ink(steel);
@@ -130,9 +134,11 @@ export const HOUSES = {
     k.paint.tube([x - 3.4, y - 40, -1], [x - 3.4, y, -1], 0.12, 6).tube([x - 3.4, y - 40, 1], [x - 3.4, y, 1], 0.12, 6); k.window.box([1.6, 2.4, 1.8], x - 3.4, y - 17, 0);
   },
   lodowa(k, { x, y, floor }) {
-    k.ice.box([8, y - floor + 1, 8.4], x - 0.6, (y + floor) / 2 - 0.6, 0); k.window.box([5, 2.5, 5.2], x, y + 1.3, 0);
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283, v = Math.abs((Math.sin(i * 7.77) * 43758.5) % 1); if (Math.cos(a) > 0.8) continue; k.ice.box([1.7, 3.4 + v * 2.4, 1.5], x + Math.cos(a) * 3.5, y + 1.3 + v * 0.6, Math.sin(a) * 3.7, Math.cos(a) * 0.22, -a, 0.1 * v); }
-    k.ice.box([7, 0.7, 7.2], x - 0.2, y + 3.4, 0, 0.05, 0.1).box([4.6, 1, 4.8], x - 0.6, y + 4.2, 0.2, -0.06, 0.5); k.paint.ink(SNOW).box([4.2, 0.3, 4.4], x - 0.6, y + 4.8, 0.2, -0.06, 0.5);
+    // kolumna zamarznietej wody, w niej przeszklona izba pod lodowym okapem
+    const X = x - 0.4; k.ice.drum(4.1, 4.5, y - floor + 0.6, X, (y + floor) / 2 - 0.4, 0, 30).put(ring(X, y - 0.1, 0, 4.1, 4.2, { long: () => y - floor + 2, deep: 0.9, rows: 14 }), ring(X, y - 0.05, 0, 4.2, 4.3, { long: () => 1.9, deep: 0.6, seed: 17 }));
+    k.window.box([5, 2.5, 5.2], x, y + 1.3, 0);
+    for (let i = 0; i < 9; i++) { const a = 0.75 + (i / 8) * 4.78, r = 0.2 + 0.16 * Math.abs(Math.sin(i * 7.77)), at = [X + Math.cos(a) * 3.7, 0, Math.sin(a) * 3.8]; k.ice.tube([at[0], y - 0.2, at[2]], [at[0], y + 1.5, at[2]], r * 1.5, 9, r).tube([at[0], y + 1.5, at[2]], [at[0], y + 3.2, at[2]], r, 9, r * 1.7); }
+    k.ice.drum(4.1, 4.4, 0.5, X, y + 3.1, 0, 30).put(ring(X, y + 3.3, 0, 4.3, 4.4, { long: () => 1.5, deep: 0.35, seed: 41 })); k.paint.ink(SNOW).drum(2.2, 4.3, 0.75, X, y + 3.7, 0, 30).drum(0.4, 2.2, 0.3, X, y + 4.2, 0, 30);
   },
   dysk(k, { x, y, floor }) {
     k.paint.ink('#f4f4f6').drum(1.9, 4.6, y - floor + 6, x, (y + floor) / 2 - 3.4, 0, 18).drum(6.4, 2.6, 1.7, x, y - 1, 0).drum(6.9, 6.4, 0.5, x, y + 0.1, 0);

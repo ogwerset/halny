@@ -52,7 +52,7 @@ const OWN = {
   },
   // zleb zamarznietego wodospadu: lodowa sciana tuz za bandami, rozbieg wyciety w lodzie
   lodospad: {
-    lean: 0.95, back: 0.6, left: { off: 7, span: 17, rise: 46, grow: 0.5 }, right: { off: 34, span: 40, rise: 40, grow: 0.5 }, bumps: 1.3, crag: 9, cliff: [0.36, 0.62, 0.76], ice: 1,
+    lean: 0.95, back: 0.6, left: { off: 7, span: 17, rise: 46, grow: 0.5 }, right: { off: 34, span: 40, rise: 40, grow: 0.5 }, bumps: 1.3, crag: 9, cliff: [0.17, 0.18, 0.205], ice: 1,
     run: { style: 'lod', wall: 'ice', tint: '#bfe6f5', left: 1.05, skirt: 2, steel: '#7fa9bb', print: null }, house: 'lodowa', judges: 'polka', stands: [0, 8],
     boards: { inks: [['#0d3b4f', '#c9f3ff'], ['#d9f4fb', '#0d3b4f'], ['#13707e', '#eafcff'], ['#d9f4fb', '#13707e']], planks: false },
   },

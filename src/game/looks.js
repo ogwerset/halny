@@ -71,9 +71,9 @@ const OWN = {
   },
   // sciana zorzy: ksiezyc, wielka zorza, zadnych lamp
   lodospad: {
-    masts: false, sun: { dir: [0.1, 0.66, -0.74], color: [3.5, 3.75, 4.15] },
+    masts: false, sun: { dir: [0.1, 0.66, -0.74], color: [4.5, 4.8, 5.25] },
     sky: { zenith: [0.008, 0.02, 0.05], horizon: [0.05, 0.13, 0.16], cloud: [0.06, 0.12, 0.15], cover: 0.1, glow: [0.05, 0.1, 0.1], stars: 1, aurora: 2.2 },
-    open: 1, ambient: [0.42, 0.58, 0.72], around: { sky: [0.1, 0.2, 0.25], low: [0.18, 0.28, 0.34], snow: [0.86, 0.93, 1.02] },
+    open: 1, ambient: [0.5, 0.66, 0.8], around: { sky: [0.1, 0.2, 0.25], low: [0.18, 0.28, 0.34], snow: [0.86, 0.93, 1.02] },
     fog: { color: [0.06, 0.115, 0.16], density: 0.0005 }, haze: 0, exposure: 0.56, veil: 0.06, led: 1,
     peaks: { high: 1100, rough: 1, trees: 420, light: [0.13, 0.19, 0.26] }, town: 0, forest: { dense: 0.3, tone: 3 }, flakes: 80,
   },

@@ -24,5 +24,22 @@
     "pochodzenie": "https://polyhaven.com/a/wood_planks_grey",
     "licencja": "CC0 1.0",
     "narzedzie": "tools/tekstury.py"
+  },
+  {
+    "pliki": [
+      "skala.webp"
+    ],
+    "pochodzenie": "https://polyhaven.com/a/marble_cliff_04",
+    "licencja": "CC0 1.0",
+    "narzedzie": "tools/lod.py"
+  },
+  {
+    "pliki": [
+      "naciek.webp",
+      "tafla.webp"
+    ],
+    "pochodzenie": "wlasne, policzone od zera",
+    "licencja": "wlasna",
+    "narzedzie": "tools/lod.py"
   }
 ]
