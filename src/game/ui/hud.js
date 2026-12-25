@@ -16,13 +16,14 @@ const SLAM = 8; // m/s wiatru z gory, od ktorego telemark przestaje trzymac
 const FAR = 0.96; // od tylu HS zeskok jest juz plaski i telemark puszcza
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const TRICK_NOTE = 0.9;
+const BUTTONS = 2.6; // s do ziemi, od ktorych na telefonie stoja przyciski ladowania. Raz pokazane zostaja, bo podmuch potrafi odsunac ziemie
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
 
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
 export function createHud(root) {
-  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, shown = null;
+  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, shown = null, near = false;
   const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
   /** Na belce: w konkursie rusza sie dopiero na zielonym. */
@@ -83,7 +84,7 @@ export function createHud(root) {
       if (root.hidden) return;
       noteLeft -= dt; grip = holding;
       say(paused ? '' : hint(f, light));
-      const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching);
+      const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching); near = flight && (near || arcade || f.ttg < BUTTONS); root.classList.toggle('wysoko', !near);
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu
       timing.hidden = watching || pro || !hints || !bar || !!f.fall || left > bar.span;

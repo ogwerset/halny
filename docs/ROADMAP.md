@@ -38,7 +38,7 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 **Dopisane na później (Adam):**
 
-- **Czystszy interfejs:** zrobiony 25.12, czeka na ocenę Adama. Otwarte: przyciski lądowania na telefonie stoją przez cały lot.
+- **Czystszy interfejs:** zrobiony 25.12, czeka na ocenę Adama.
 
 ## Następny krok: ocena Adama
 

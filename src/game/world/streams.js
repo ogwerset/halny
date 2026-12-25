@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
 
-export const STREAM = { lines: 130, steps: 26, life: [1.6, 2.8], start: 0.12, full: 1.8, near: 12, ahead: 74, wide: 15, high: [0.9, 13], live: 24 }; // start, full: przy ilu m/s linie widac ledwo i calkiem; live: w tylu miejscach nad stokiem mierzymy wiatr co klatke
+export const STREAM = { lines: 130, steps: 26, life: [1.6, 2.8], start: 0.12, full: 2.8, near: 12, ahead: 74, wide: 15, high: [0.9, 13], live: 24 }; // start, full: przy ilu m/s linie widac ledwo i calkiem; live: w tylu miejscach nad stokiem mierzymy wiatr co klatke
 const POINTS = STREAM.steps + 1;
 
 /**
@@ -37,13 +37,13 @@ const VERTEX = /* glsl */`
     lit_ *= smoothstep(${(STREAM.start * 0.5).toFixed(2)}, ${(STREAM.start * 2.5).toFixed(2)}, size) * smoothstep(-.12, .12, wind.x * sign(kind.z) + .1 * step(abs(kind.z), .35));
     float far = -v.z, px = far * 2. / (projectionMatrix[1][1] * tall), wide = max(.03 * (.6 + force), px * mix(1.1, 1.7, force)) * mix(.3, 1., lit_);
     v.xy += across * kind.x * wide; gl_Position = projectionMatrix * v; vSide = kind.x;
-    vLine = vec4(tint, force, lit_ * show * smoothstep(3., 9., far) * smoothstep(170., 90., far), 0.);
+    vLine = vec4(tint, force, lit_ * show * smoothstep(3., 9., far) * smoothstep(170., 90., far) * mix(.22, 1., smoothstep(.72, 1.02, far / max(1., -(viewMatrix * vec4(body, 1.)).z))), 0.); // przed skoczkiem linie sa ledwo widoczne, zeby go nie zaslanialy
   }`;
 const FRAGMENT = /* glsl */`
   varying vec4 vLine; varying float vSide; uniform float bright;
   void main(){
     float t = clamp(vLine.x * 1.3, -1., 1.); vec3 c = t > 0. ? mix(vec3(.86, .93, 1.), vec3(.10, .86, .50), t) : mix(vec3(.86, .93, 1.), vec3(1., .22, .16), -t);
-    float a = sqrt(max(0., vLine.z) * mix(.4, .95, vLine.y)) * (1. - vSide * vSide * .7) * smoothstep(0., .06, vLine.z); if (a < .004) discard;
+    float a = sqrt(max(0., vLine.z) * mix(.1, .95, vLine.y)) * (1. - vSide * vSide * .7) * smoothstep(0., .06, vLine.z); if (a < .004) discard;
     gl_FragColor = vec4(c * bright, a);
   }`;
 
