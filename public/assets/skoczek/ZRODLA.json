@@ -19,5 +19,16 @@
     "pochodzenie": "własne, zbudowane skryptem",
     "licencja": "własna",
     "narzedzie": "tools/blender/skoczek.py"
+  },
+  {
+    "pliki": [
+      "faldy-lot.webp",
+      "faldy-dojazd.webp",
+      "faldy-telemark.webp"
+    ],
+    "czesc": "zagniecenia kombinezonu w trzech pozach",
+    "pochodzenie": "własne, z symulacji tkaniny",
+    "licencja": "własna",
+    "narzedzie": "tools/blender/skoczek/faldy.py"
   }
 ]

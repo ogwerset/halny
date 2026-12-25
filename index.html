@@ -6,12 +6,13 @@
 <meta name="description" content="Halny: skoki narciarskie w przeglądarce. Wiatr, balans i odwaga.">
 <title>Halny: skoki narciarskie</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23fff'/><path transform='translate(1.8 4.4) scale(.232)' fill='%23cf1229' d='M116.5 21.1H110.1L101.9 78.9H108.4L105.4 100H56.8L59.8 78.9H65.9L68.9 57.7H50.9L47.9 78.9H54.1L51.2 100H2.6L5.5 78.9H12L20.1 21.1H13.7L16.6 0H65.2L62.2 21.1H56.1L53.3 40.6H71.3L74.1 21.1H67.9L70.9 0H119.5Z'/></svg>">
+<style>html{background:#06070d}#start{position:fixed;inset:0;display:grid;place-items:center}#start svg{width:88px;height:88px;padding:18px;border-radius:14px;background:#fff}</style>
 </head>
 <body>
 <canvas id="stage" aria-label="Widok skoczni"></canvas>
 <div id="tv" hidden></div>
 <div id="hud" hidden></div>
-<main id="screen"></main>
+<main id="screen"><div id="start"><svg viewBox="0 0 32 32" aria-label="Halny wczytuje się"><path fill="#cf1229" transform="translate(1.8 4.4) scale(.232)" d="M116.5 21.1H110.1L101.9 78.9H108.4L105.4 100H56.8L59.8 78.9H65.9L68.9 57.7H50.9L47.9 78.9H54.1L51.2 100H2.6L5.5 78.9H12L20.1 21.1H13.7L16.6 0H65.2L62.2 21.1H56.1L53.3 40.6H71.3L74.1 21.1H67.9L70.9 0H119.5Z"/></svg></div></main>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/game/main.js"></script>
 </body>

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { loadTexture } from '../src/game/assets.js';
 import { createRender, skyLight } from '../src/game/render.js';
 import { createBody } from '../src/game/jumper/body.js';
 import { POSES } from '../src/game/jumper/poses.js';
@@ -24,7 +25,8 @@ window.__model = {
   async load(url, clay = false) {
     if (model) scene.remove(model);
     ({ scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
-    dress(model, { number: 47 });
+    const sheets = await Promise.all(['lot', 'dojazd', 'telemark'].map(async (n) => [n, await loadTexture(`skoczek/faldy-${n}.webp`, { srgb: false })]));
+    dress(model, { number: 47 }, Object.fromEntries(sheets));
     if (clay) { const m = new THREE.MeshStandardMaterial({ color: '#a9adb3', roughness: 0.75 }); model.traverse((o) => { if (o.isMesh) o.material = m; }); }
     const rig = createRig(model); body = createBody(rig); folds = createFolds(model, rig, body); body.pose(POSES.stoi); folds.update(); scene.add(model);
     return model;

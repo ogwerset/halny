@@ -36,9 +36,9 @@ def obj(name, verts, faces, mat=None, smooth=True):
     return o
 
 
-def set_uv(o, values, per_corner=False):
+def set_uv(o, values, per_corner=False, name='uv'):
     """values: uv na wierzcholek albo na rog sciany."""
-    layer = o.data.uv_layers.new(name='uv')
+    layer = o.data.uv_layers.new(name=name)
     if not per_corner:
         at = np.empty(len(o.data.loops), dtype=np.int64); o.data.loops.foreach_get('vertex_index', at)
         values = values[at]

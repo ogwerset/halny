@@ -1,6 +1,8 @@
 """Faldy kombinezonu z symulacji tkaniny, zamiast rysowanych. Kombinezon lezy na ciele z czlowiek.py, cialo przechodzi do pozy z gry
 (pozy.json z tools/pozy.mjs), a wynik wraca do pozy z pliku jako poprawki do zwyklego uginania koscmi.
-python tools/blender/skoczek/faldy.py  -> stroj.npz (uzywa go skoczek.py). Trwa kilka minut, wiec wynik lezy w repo."""
+Kolejno: kroj w dwoch gestosciach (5 mm do symulacji, 11 mm do gry), gladkie ulozenie w kazdej pozie (settle), silnik tkanin (tkanina.py), a potem
+duze faldy ida w ksztalt siatki gry, a drobne w mapy (wypal.py).
+python tools/blender/skoczek/faldy.py [--kroj]  -> stroj.npz i public/assets/skoczek/faldy-*.webp. Trwa ok. 7 minut, wiec wynik lezy w repo."""
 import json
 import os
 import subprocess
@@ -90,13 +92,16 @@ def quads(o):
     return f
 
 
-def cut_out():
+FINE, GAME = 66000, 16500        # ile czworokatow ma kroj do symulacji i siatka gry
+
+
+def cut_out(faces):
     """Kroj: otwarta powierzchnia z rownych czworokatow. -> wierzcholki, sciany, wagi kosci"""
     v, f, w, _ = czlowiek.body()
     a, b = stroj.shell(v, f)
     common.reset(); o = common.obj('stroj', a, b); common.apply(o, 'SMOOTH', iterations=8, factor=.5)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
-    bpy.ops.object.quadriflow_remesh(mode='FACES', target_faces=16500, use_mesh_symmetry=False, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=1)
+    bpy.ops.object.quadriflow_remesh(mode='FACES', target_faces=faces, use_mesh_symmetry=False, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=1)
     a, b = common.arrays(o)[0], quads(o)
     # zaslepki na nadgarstkach, szyi i dole nogawek znikaja, zostaja dziury na rece, glowe i buty
     lid = stroj.lids(a)[b].max(1) > stroj.SPARE - .003
@@ -155,9 +160,9 @@ def puff(a):
     return legs + .5 * sleeve * step(-x, -.02, .03)
 
 
-def settle(name, rounds=700):
+def settle(name, rounds=400):
     """Kombinezon zaczyna ugiety samymi koscmi, ale pamieta wymiary z kroju: za krotkie miejsca sie rozciagaja, a nadmiar w zgieciach sklada sie w faldy.
-    Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> wierzcholki po ulozeniu sie"""
+    Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> gladkie ulozenie, od ktorego zaczyna silnik tkanin"""
     d = np.load(TEMP); f, a, b = d['f'], d['a'], d['b']; n = len(a); v, made = warp(d['v']), warp(a)        # a: miejsce na kroju, made: uszyty stroj na gotowej postaci
     ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; near = cKDTree(made).query(v)[1]; wb = {k: x[near] for k, x in ws.items()}
     pose = bones(name); goal = bend(made, ws, pose); body = .5 * bend_full(v, wb, pose) + .5 * bend(v, wb, pose); out = normals(body, f)
@@ -198,7 +203,7 @@ KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15, 'gora': .0}        # ile zosta
 
 
 def foam(name, x, a, links, rim, body, out, under, room):
-    """Pianka ma kilka milimetrow grubosci i nie sklada sie w drobne zagniecenia: znikaja fale krotsze niz okolo 15 cm, a obwod nogawki i rekawa zostaje."""
+    """Tylko sylwetka: znikaja fale krotsze niz okolo 15 cm, a obwod nogawki i rekawa zostaje. Zagniecenia doklada silnik tkanin."""
     py, pz = np.abs(a[:, 1]), a[:, 2]; n = len(x)
     # dol nogawki wygladza sie razem z reszta, ale jego brzeg tylko wzdluz samego siebie, wiec tasma nie zabkuje i nie ucieka w gore
     edge = np.zeros(n, bool); edge[rim] = True; edge &= pz < .3; along = rim[edge[rim].all(1)]
@@ -208,7 +213,7 @@ def foam(name, x, a, links, rim, body, out, under, room):
     fold = leg * np.maximum(np.exp(-((pz - .51) / .05) ** 2) * step(-a[:, 0], -.01, .03), np.exp(-((pz - .87) / .05) ** 2) * step(a[:, 0], .0, .04))
     free = np.where(pz < .3, 1, np.clip(-stroj.lids(a) / .02, 0, 1)); y = x.copy()
     side = np.where(a[:, 1:2] > 0, 1.0, -1.0) * np.array([0, 1, 0]) + np.array([1, 0, 1]); free = (free * (1 - .75 * np.exp(-(np.linalg.norm(a * side - cialo.ELBOW, axis=1) / .075) ** 2)))[:, None]        # lokiec zostaje kanciasty
-    for r in range(260):
+    for r in range(900):
         near = np.stack([np.bincount(dst, y[src, i], n) for i in range(3)], 1) / count
         y = y + (near - y) * free * (.5 if r % 2 == 0 else -.514)
     y += (x - y) * (KEEP[name] * fold)[:, None]
@@ -263,21 +268,42 @@ def split_up(a, lot, crouch, spread, high):
     return out
 
 
-TEMP = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'halny-stroj.npz')
+def calm(x, links, rounds):
+    """Znikaja fale krotsze niz kilka oczek siatki, a obwod zostaje."""
+    i, j = links.T; n = len(x); count = np.maximum(np.bincount(i, minlength=n) + np.bincount(j, minlength=n), 1)[:, None]
+    for r in range(rounds): x = x + (np.stack([np.bincount(i, x[j, c], n) + np.bincount(j, x[i, c], n) for c in range(3)], 1) / count - x) * (.5 if r % 2 == 0 else -.53)
+    return x
+
+
+TEMP, MESH = (os.path.join(os.environ.get('TMPDIR', '/tmp'), f'halny-{n}.npz') for n in ('stroj', 'siatka'))
 OUT = os.path.join(HERE, 'stroj.npz')
+MAPS = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'skoczek')
+
+
+def together(jobs):
+    """Kilka krokow naraz, kazdy w swoim procesie."""
+    run = [subprocess.Popen([sys.executable, *j], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for j in jobs]
+    if any([p.wait() for p in run]): sys.exit('ukladanie materialu padlo')
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--poza':
-        np.save(f'{TEMP}.{sys.argv[2]}.npy', settle(sys.argv[2])); sys.exit()
-    if '--kroj' in sys.argv or not os.path.exists(TEMP):
-        v, f, wb, a, b, ws = cut_out()
-        np.savez(TEMP, v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()})
-    jobs = [subprocess.Popen([sys.executable, __file__, '--poza', n], stdout=subprocess.DEVNULL, env={**os.environ, 'OMP_NUM_THREADS': '1'}) for n in POSES]
-    if any([j.wait() for j in jobs]): sys.exit('ukladanie materialu padlo')
-    d = np.load(TEMP); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}
-    links, all_ = threads(b, len(a))[0], np.full(len(a), .5)
-    laid = {n: np.load(f'{TEMP}.{n}.npy') for n in POSES}
-    done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, all_, 3) for n in POSES}
-    parts = split_up(a, *[done[n] for n in POSES])
-    np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
-    for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(bend(warp(a) + done[n], ws, bones(n)) - laid[n], axis=1).mean()) * 1000, 2))
-    print(os.path.getsize(OUT) // 1000, 'kB')
+        np.save(f'{TEMP}.{sys.argv[2]}.gladko.npy', settle(sys.argv[2])); sys.exit()
+    if len(sys.argv) > 2 and sys.argv[1] == '--gestosc':
+        v, f, wb, a, b, ws = cut_out(int(sys.argv[2]))
+        np.savez(sys.argv[3], v=v, f=f, a=a, b=b, **{f'wb_{k}': x for k, x in wb.items()}, **{f'ws_{k}': x for k, x in ws.items()}); sys.exit()
+    import wypal
+    if '--mapy' not in sys.argv:
+        if '--kroj' in sys.argv or not (os.path.exists(TEMP) and os.path.exists(MESH)): together([[__file__, '--gestosc', str(FINE), TEMP], [__file__, '--gestosc', str(GAME), MESH]])
+        together([[__file__, '--poza', n] for n in POSES]); together([[os.path.join(HERE, 'tkanina.py'), n] for n in POSES])
+    big, d = np.load(TEMP), np.load(MESH); a, b = d['a'], d['b']; ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; links = threads(b, len(a))[0]
+    fine, faces = threads(big['b'], len(big['a']))[0], stroj.tri(big['b']); hit, w = wypal.place(a, big['a'], faces); w = np.clip(w, 0, 1); w /= w.sum(1, keepdims=True)
+    dense = {n: tidy(n, np.load(f'{TEMP}.{n}.npy').astype(float), big['a'], fine) for n in POSES}
+    laid = {n: calm(np.einsum('nk,nkc->nc', w, dense[n][faces[hit]]), links, 8) for n in POSES}
+    done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, np.full(len(a), .5), 2) for n in POSES}
+    parts = split_up(a, *[done[n] for n in POSES]); uv, part = wypal.unwrap(a, b)
+    np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), uv=uv.round(5), plat=part.astype(np.int8), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
+    low = {n: bend(warp(a) + done[n], ws, bones(n)) for n in POSES}
+    for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(low[n] - laid[n], axis=1).mean()) * 1000, 2))
+    print(os.path.getsize(OUT) // 1000, 'kB'); tris, corner, _ = wypal.corners(b, uv)
+    wypal.bake(a, tris, corner, low, big['a'], faces, {n: dense[n] for n in wypal.MAPS}, os.path.abspath(MAPS))

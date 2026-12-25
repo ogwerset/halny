@@ -28,7 +28,7 @@ const GIRDLE = { lift: 32, reach: 15 };
  * Rzeczy, ktorych dotykaja dlonie, dla prawej reki (lewa to odbicie). at: nadgarstek (m), way: dokad wskazuja palce, back: w ktora strone patrzy grzbiet dloni, elbow: kierunek lokcia, arc: o ile w polowie drogi nadgarstek odchodzi od prostej.
  * Belka jest w osiach skoczni, liczona od srodka deski, a reszta w osiach swojej kosci (on), w pozie stojacej.
  */
-const HOLD = { at: V(0.048, 0.09, 0.385), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.35, 0.75, 0.6) };
+const HOLD = { at: V(0.048, 0.09, 0.335), way: V(0.629, -0.766, 0.134), back: V(0.749, 0.643, 0.159), elbow: V(-0.85, 0.2, 0.5), uneven: 0.03 }; // uneven: lewa dlon lezy o tyle m dalej, bo nikt nie siada jak pod linijke
 const EYES = { on: 'head', at: V(0.135, 1.555, 0.165), way: V(-0.15, 0.85, -0.45), back: V(0.75, 0.1, 0.6), elbow: V(0.15, -0.8, 0.55), nudge: V(0, 1, 0), arc: V(0.13, 0, 0.07) };
 const CAP = { on: 'head', at: V(0.04, 1.86, 0.17), way: V(-0.1, 0.3, -0.93), back: V(0, 0.93, 0.35), elbow: V(0.1, 0.2, 1), nudge: V(0, 0.9, 0.4), arc: V(0.2, 0, 0.2) };
 const WAIST = { on: 'hips', at: V(-0.02, 1.035, 0.235), way: V(0.74, -0.38, -0.42), back: V(0.3, 0.5, 0.8), elbow: V(-0.45, -0.1, 1), arc: V(0.06, 0, 0.1) };
@@ -86,9 +86,9 @@ export function createBody(rig) {
         for (const [spot, want, curl] of [[HOLD, holds ? p[`hold${r.side}`] : 0, 1], [EYES, p[`eyes${r.side}`], 0.45], [CAP, r.side === 'R' ? p.cap : 0, 0], [WAIST, p[`waist${r.side}`], 0.3]]) {
           if (!(want > 0.005)) continue;
           mine(spot.at, r, to); mine(spot.way, r, way); mine(spot.back, r, back); mine(spot.elbow, r, pole);
-          if (spot === HOLD) to.add(a.set(bx - gone * c, by - gone * s, 0));
+          if (spot === HOLD) to.add(a.set(bx - gone * c, by - gone * s, r.side === 'L' ? HOLD.uneven * r.s : 0));
           else { if (spot.nudge) to.addScaledVector(mine(spot.nudge, r, a), p.fidget); rig.from(spot.on, to, to).add(hips); way.applyQuaternion(turns[spot.on]); back.applyQuaternion(turns[spot.on]); pole.applyQuaternion(turns.chest); }
-          const k = clamp(want, 0, 1), blend = k * k * (3 - 2 * k), arc = 4 * blend * (1 - blend), far = clamp(1 - (reach.subVectors(to, from).length() - la - lb) / 0.32, 0, 1), touches = far * far * (3 - 2 * far);
+          const k = clamp(want, 0, 1), blend = k * k * (3 - 2 * k), arc = 4 * blend * (1 - blend), far = clamp(1 - (reach.subVectors(to, from).length() - la - lb) / 0.4, 0, 1), touches = far * far * (3 - 2 * far);
           wrist.lerp(to, blend); bow.lerp(pole.normalize(), blend); palm.slerp(facing(r.rest.hand, way, back), blend); most = Math.max(most, blend); sum += blend; near += touches * blend; grasp[r.side] += (curl * touches - grasp[r.side]) * blend;
           if (spot.arc) wrist.addScaledVector(mine(spot.arc, r, a), arc);
         }

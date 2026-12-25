@@ -29,10 +29,3 @@ def bib_edge(p):
     return np.minimum(np.minimum(z - HEM, arm), neck)
 
 
-def wrap(v, f, scale=.12):
-    """UV dla faktury materialu: rzut na te os, na ktora patrzy trojkat. Na rog trojkata, w jednostkach plytki."""
-    p = v[f]
-    n = np.abs(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]))
-    axis = np.argmax(n * V(1, 1, .6), 1)
-    pick = np.array([(1, 2), (0, 2), (0, 1)])[axis]
-    return np.stack([np.take_along_axis(p, pick[:, None, i:i + 1].repeat(3, 1), 2)[..., 0] for i in (0, 1)], -1).reshape(-1, 2) / scale

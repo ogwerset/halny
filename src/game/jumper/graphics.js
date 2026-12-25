@@ -90,11 +90,11 @@ export const helmetTexture = ({ base = '#e9ebee', color = '#b92d1c', top = '#d95
 });
 
 /**
- * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy kraju i odbicia nieba. env: skyLight() z render.js, reflect: ich sila.
+ * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy kraju i odbicia nieba. env: skyLight() z render.js, reflect: ich sila. sheets: mapy zagniecen.
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
-export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}, sheets) {
+  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -104,7 +104,7 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
     same.push(m);
     if (maps[m.name]) { m.map = maps[m.name]; m.color.set('#fff'); }
     m.userData.cloth = cloth.of(m.name);
-    if (m.name === 'suit' || m.name === 'trim') m.metalness = 0.16; // satyna: polysk bierze troche barwy tkaniny
+    if (m.name === 'suit' || m.name === 'trim') m.metalness = 0.04; // polysk bierze troche barwy tkaniny
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });

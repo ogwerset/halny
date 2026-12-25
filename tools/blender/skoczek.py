@@ -20,6 +20,7 @@ import sprzet
 import szkielet
 import twarz
 import ubranie
+import wypal
 from cialo import ELBOW, SHOULDER, WRIST, warp
 from sdf import V, unit
 
@@ -40,11 +41,20 @@ def paint(o, side, names):
     o.data.polygons.foreach_set('material_index', np.asarray(side).astype(np.int32))
 
 
+sheet = np.load(os.path.join(ROOT, 'tools', 'blender', 'skoczek', 'stroj.npz')); tris, corner, quad = wypal.corners(sheet['f'].astype(int), sheet['uv'])
+
+
+def on_sheet(c):
+    """Miejsce na mapach zagniecen dla kazdego rogu."""
+    return wypal.uv_at(c.cut[c.f].reshape(-1, 3), np.repeat(wypal.chart(c.mid), 3), sheet['v'].astype(float), tris, corner, sheet['plat'][quad])
+
+
 def wear(name, c, mat, uv=None, side=None, more=()):
     """Czesc z materialu: siatka, faldy w stawach jako klucze ksztaltu, wagi kosci."""
     o = common.obj(name, c.at + UP, c.f, mats[mat])
     if side is not None: paint(o, side, more)
     if uv is not None: common.set_uv(o, uv, per_corner=True)
+    if mat == 'bib': common.set_uv(o, on_sheet(c), per_corner=True, name='zagniecenia')       # plastron i naszywki marszcza sie razem z kombinezonem pod nimi
     o.shape_key_add(name='podstawa')
     for k, d in c.moves.items():
         o.shape_key_add(name=k, from_mix=False).data.foreach_set('co', (c.at + d + UP).ravel())
@@ -100,7 +110,7 @@ suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 2
 seen = (krawiec.bib_edge(suit.cut) - np.where(suit.cut[:, 2] > 1.36, .003, .012))[suit.f].min(1) < 0         # pod plastronem kombinezonu nie widac
 dark = suit.dark; suit.f, side = suit.f[seen], side[seen]
 used, at = np.unique(suit.f, return_inverse=True); suit = suit.copy(suit.t[used], at.reshape(-1, 3)); suit.dark = dark[used]
-wear('suit', suit, 'suit', np.where(np.repeat(side == 2, 3)[:, None], .01, krawiec.wrap(suit.cut, suit.f)), side, ['trim', 'black'])
+wear('suit', suit, 'suit', on_sheet(suit), side, ['trim', 'black'])
 
 # --- glowa
 body, quads, weights, _ = czlowiek.body()

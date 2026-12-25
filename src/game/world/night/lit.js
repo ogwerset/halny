@@ -54,7 +54,7 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
 
 /**
  * Przerabia material na nocny. options:
- * uniforms, head (deklaracje i funkcje), color / normal / rough (kod po odpowiednim kroku), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
+ * uniforms, head (deklaracje i funkcje), color / normal / rough / gloss (kod po odpowiednim kroku; gloss: sila odbicia), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
  * attrs: atrybuty siatki (deklaracja), widoczne tylko w wierzcholkach.
  * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
@@ -63,9 +63,9 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  * matte: snieg, kora, sukno. Odbicie nieba jest tak rozmyte, ze wystarcza jedno czytanie otoczenia zamiast dwoch.
  */
-export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', mask = false, front = false, soft = false, matte = false } = {}) {
+export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', gloss = '', mask = false, front = false, soft = false, matte = false } = {}) {
   if (front) { uniforms = { ...uniforms, uFront: FRONT }; head = `uniform vec4 uFront;\n${head}`; color = `if (${inFront('vWorld')}) discard;\n${color}`; }
-  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}`;
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${gloss}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}`;
   material.needsUpdate = true;
   // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie
   const now = live.get(material); if (now) Object.assign(now, masts.uniforms, uniforms);
@@ -90,6 +90,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${gloss}`)
       .replace('#include <lights_fragment_begin>', (mask && !masts.sun ? LIGHTS.replace(END, `${VALLEY}${END}`) : LIGHTS).replace(/#ifdef MAST_SHADE[\s\S]*?#endif/, shade).replace('mastLight(vWorld, dL, cL, dR, cR);', soft ? 'dL = vdL; cL = vcL; dR = vdR; cR = vcR;' : '$&'))
       // odbite od sniegu swiatlo jest w nocy tylko tam, gdzie dochodza maszty; w dzien (uOpen 1) wszedzie
       .replace('#include <lights_fragment_maps>', `${matte ? '{ vec3 all = getIBLIrradiance(geometryNormal); irradiance += all; radiance += all * RECIPROCAL_PI; }' : '#include <lights_fragment_maps>'}

@@ -16,12 +16,13 @@ final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         let opis = WKWebViewConfiguration()
         opis.setURLSchemeHandler(Pliki(katalog: Pliki.gra), forURLScheme: Pliki.schemat)
         opis.mediaTypesRequiringUserActionForPlayback = []
-        opis.suppressesIncrementalRendering = true
+        opis.suppressesIncrementalRendering = false
         opis.userContentController.add(self, name: Zapis.kanal)
 
         widok = Widok(frame: .zero, configuration: opis)
         widok.navigationDelegate = self
         widok.underPageBackgroundColor = .black
+        widok.setValue(false, forKey: "drawsBackground") // inaczej WebKit do pierwszej klatki swieci biala kartka
         widok.allowsMagnification = false
         #if DEBUG
         if #available(macOS 13.3, *) { widok.isInspectable = true }
