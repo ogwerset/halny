@@ -18,7 +18,7 @@ export const SKI = {
   shake: 0.034,    // m, dochodzi przy utracie rownowagi
   gust: 0.004,    // m na kazdy m/s podmuchu ponad srednia
   // przed ziemia kostki opuszczaja dzioby prawie do kata zeskoku; tyly zostaja o tyle nizej, wiec dotykaja pierwsze
-  set: { from: 0.5, hand: 0.28, tails: { l: 6 * RAD, r: 7.2 * RAD } }, // s do ziemi i s od wcisniecia ladowania, rad
+  set: { from: 0.5, done: 0.13, hand: 0.2, lag: 0.09, clear: 0.05, tails: { l: 6 * RAD, r: 7.2 * RAD } }, // s do ziemi: poczatek i koniec ruchu; s od wcisniecia ladowania; s spoznienia kostki; m zapasu pod tylem; rad
   ankle: 22, flat: 75, // 1/s: jak szybko idzie za kostka w powietrzu i jak szybko ciezar kladzie ja na sniegu
   reach: { tip: 1.42, tail: 0.817 }, share: { tip: 0.78, tail: 1 }, // m od buta do punktu, ktory dotyka sniegu, i ile z ugiecia konca ma ten punkt
   give: { tip: 0.12, tail: 0.045 }, // m: tyle konca wygnie sie najwyzej, zanim snieg obroci cala narte
@@ -40,8 +40,11 @@ const toGround = (s, slope) => { const closing = -(s.vy + s.vx * Math.tan(slope)
 /** Kat, do ktorego skoczek prowadzi narte: w locie ten z fizyki, przed ziemia prawie rownolegly do zeskoku. */
 export function skiAim(s, side = 'r') {
   const angle = steered(s); if (s.phase !== 'flight' || !s.landing || s.fall) return angle;
-  const slope = s.hill.floorSlope(s.x), k = smooth(1 - toGround(s, slope) / SKI.set.from) * smooth(s.landT / SKI.set.hand);
-  return angle + (SKI.set.tails[side] - slope - angle) * k;
+  const slope = s.hill.floorSlope(s.x), t = toGround(s, slope), hand = smooth(s.landT / SKI.set.hand), end = SKI.set.tails[side] - slope;
+  const calm = angle + (end - angle) * smooth((SKI.set.from - t) / (SKI.set.from - SKI.set.done)) * hand;
+  // tyl ma byc nad sniegiem az do ostatniej chwili: im nizej but, tym bardziej plasko stoi narta. Kostka spoznia sie o lag, wiec liczy sie wysokosc za te chwile
+  const low = s.height * Math.cos(slope) * Math.max(0, 1 - SKI.set.lag / t) - SKI.set.clear, most = Math.max(end, Math.asin(clamp(low / SKI.reach.tail, 0, 1)) - slope);
+  return Math.min(calm, angle + (Math.min(angle, most) - angle) * hand);
 }
 
 /** Ugiecie, ktore trzyma dany koniec w tej chwili: napor powietrza, drzenie, nacisk. off: o ile narta stoi inaczej niz uklad w fizyce. */

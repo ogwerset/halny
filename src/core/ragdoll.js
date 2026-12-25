@@ -85,6 +85,7 @@ export const SNOW = {
   cloth: 0.42,   // tarcie kombinezonu o snieg, zmierzone 0,19-0,48
   dig: 0.32,     // dochodzi, gdy w snieg wchodza stopy, kolana, lokcie i rece
   along: 0.06, across: 0.75, // narta wzdluz i w poprzek
+  settle: 14,    // 1/s, jak szybko snieg uspokaja odpieta narte
   bounce: 0.18, soft: 1.2,   // odbicie i predkosc, od ktorej w ogole sie odbija
   flat: 0.12,    // puch na wybiegu hamuje mocniej
   heels: 0.75,   // tyle dokladaja piety i rece, gdy skoczek po dlugim zjezdzie zaczyna hamowac
@@ -205,7 +206,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
     const j = b * 3, x = V[j] - wind[0], y = V[j + 1] - wind[1], z = V[j + 2], k = Math.min(0.5, AIR_DRAG * Math.sqrt(x * x + y * y + z * z) * DT); V[j] -= x * k; V[j + 1] -= y * k; V[j + 2] -= z * k;
     if (!isSki[b]) continue;
     turnBy(Q, b, 0, 1, 0, T); turnBy(Q, b, 1, 0, 0, P2);
-    const ahead = r.free[PARTS[b] === 'ski_L' ? 0 : 1] ? 0.36 * Math.sign((V[j] - wind[0]) * P2[0] + (V[j + 1] - wind[1]) * P2[1] + V[j + 2] * P2[2]) : 0; // wypieta narta jest niestateczna: parcie lapie ja z przodu i nia obraca
+    const ahead = r.free[PARTS[b] === 'ski_L' ? 0 : 1] ? 0.22 * Math.sign((V[j] - wind[0]) * P2[0] + (V[j + 1] - wind[1]) * P2[1] + V[j + 2] * P2[2]) : 0; // wypieta narta jest niestateczna: parcie lapie ja z przodu i nia obraca
     for (const e of [-0.7, 0.8]) {
       turnBy(Q, b, e, 0, 0, P1); const vn = (V[j] - wind[0] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * T[0] + (V[j + 1] - wind[1] + W[j + 2] * P1[0] - W[j] * P1[2]) * T[1] + (V[j + 2] + W[j] * P1[1] - W[j + 1] * P1[0]) * T[2];
       const f = clamp(PLATE * (1 + ahead * Math.sign(e)) * vn * Math.abs(vn) * DT, -0.6 * Math.abs(vn), 0.6 * Math.abs(vn)), fx = -T[0] * f, fy = -T[1] * f, fz = -T[2] * f; V[j] += fx * INV[b]; V[j + 1] += fy * INV[b]; V[j + 2] += fz * INV[b];
@@ -239,6 +240,12 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
       const a = j.a * 3, b = j.b * 3; let x = W[b] - W[a], y = W[b + 1] - W[a + 1], z = W[b + 2] - W[a + 2]; const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-6) continue; x /= l; y /= l; z /= l;
       inertia(Q, j.a, x, y, z, O); const ax = O[0], ay = O[1], az = O[2]; inertia(Q, j.b, x, y, z, O); const w = ax * x + ay * y + az * z + O[0] * x + O[1] * y + O[2] * z, k = (l / w) * Math.min(1, j.calm * (0.35 + 0.65 * tone) * h * w);
       W[a] += ax * k; W[a + 1] += ay * k; W[a + 2] += az * k; W[b] -= O[0] * k; W[b + 1] -= O[1] * k; W[b + 2] -= O[2] * k;
+    }
+    // odpieta deska nie ma na sobie czlowieka: snieg gasi jej podskok i koziolkowanie, zostaje slizg i obrot na plasko
+    for (const j of JOINTS) if (j.ski !== undefined && r.free[j.ski]) {
+      let on = -1; for (let i = 0; i < TOUCH.length; i++) if (press[i] && TOUCH[i].b === j.b) on = i; if (on < 0) continue;
+      const b = j.b * 3, g = on * 5, nx = ground[g], ny = ground[g + 1], keep = Math.exp(-SNOW.settle * h), up = Math.max(0, V[b] * nx + V[b + 1] * ny) * (1 - keep), yaw = (W[b] * nx + W[b + 1] * ny) * (1 - keep);
+      V[b] -= up * nx; V[b + 1] -= up * ny; W[b] = W[b] * keep + yaw * nx; W[b + 1] = W[b + 1] * keep + yaw * ny; W[b + 2] *= keep;
     }
     for (let i = 0; i < TOUCH.length; i++) {
       if (!press[i] || V0[i] > -SNOW.soft || TOUCH[i].ski) continue; // narta odbija sie sama, bo jest sprezysta

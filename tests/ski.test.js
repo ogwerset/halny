@@ -92,3 +92,41 @@ test('na kazdej skoczni i w chorym wietrze ugiecie jest skonczone i w granicach'
   }
   run(still({ vx: 70, vy: -5, balance: 1, windNow: 30, windUp: 30 }), 5, createSki(), (k, s) => check(s, k));
 });
+
+/** Skok ze spokojnym ladowaniem na kilku skoczniach: { hill, type, rows } z jednym wierszem na krok od 1 s przed ziemia do 1,5 s po. */
+const LANDINGS = ['mglawy-zleb', 'krucza-gran', 'wielki-orlik'].flatMap((id) => ['telemark', 'parallel'].map((type) => {
+  const hill = hillById(id), rows = [];
+  const s = fly({ hill, type, watch(s, ski) {
+    if (s.phase === 'gate' || s.phase === 'inrun' || s.done) return;
+    const slope = hill.floorSlope(s.x), low = s.phase === 'flight' ? s.height * Math.cos(slope) : 0, row = { t: s.t, phase: s.phase, air: s.airTime, landed: s.landedT, slope };
+    for (const side of ['l', 'r']) { // wysokosc koncow narty nad sniegiem, prostopadle do stoku
+      const { turn, tip, tail } = ski[side]; row[side] = { turn, flex: { tip, tail }, tip: low + SKI.reach.tip * Math.sin(turn + slope) + SKI.share.tip * tip, tail: low - SKI.reach.tail * Math.sin(turn + slope) + SKI.share.tail * tail };
+    }
+    rows.push(row);
+  } });
+  return { name: `${id}, ${type}`, s, rows };
+}));
+test('podejscie i ladowanie: kat narty idzie plynnie, bez skoku w zadnym kroku', () => {
+  for (const { name, s, rows } of LANDINGS) {
+    assert.equal(s.fall, null, name); let most = 0;
+    for (let i = 1; i < rows.length; i++) for (const side of ['l', 'r']) if (rows[i].air > 1.5) most = Math.max(most, Math.abs(rows[i][side].turn - rows[i - 1][side].turn) * 180 / Math.PI);
+    assert.ok(most < 1.6, `${name}: ${most.toFixed(2)} stopnia w 1/240 s`);
+  }
+});
+test('ladowanie: tyl dotyka pierwszy, a cala narta lezy najpozniej po 0,12 s', () => {
+  for (const { name, rows } of LANDINGS) for (const side of ['l', 'r']) {
+    const tail = rows.find((r) => r.air > 1.5 && r[side].tail < 0.02), tip = rows.find((r) => r.air > 1.5 && r[side].tip < 0.03);
+    assert.ok(tail && tip && tail.t < tip.t, `${name} ${side}: tyl ${tail?.t} dziob ${tip?.t}`);
+    assert.ok(tip.t - tail.t < 0.2, `${name} ${side}: od tylu do dziobu ${(tip.t - tail.t).toFixed(3)} s`);
+    const down = rows.filter((r) => r.phase === 'outrun' && r.landed > 0.12 && r.landed < 1); for (const r of down) assert.ok(Math.abs(r[side].turn + r.slope) < 0.03, `${name}: narta stoi pod katem ${((r[side].turn + r.slope) * 57.3).toFixed(1)} po ${r.landed.toFixed(2)} s`);
+  }
+});
+test('ladowanie: zaden koniec narty nie wchodzi pod snieg, a drganie gasnie po jednym, dwoch wychyleniach', () => {
+  for (const { name, rows } of LANDINGS) for (const side of ['l', 'r']) for (const part of ['tip', 'tail']) {
+    const low = Math.min(...rows.filter((r) => r.air > 1.5).map((r) => r[side][part])); assert.ok(low > -0.015, `${name}: ${part} ${(low * 100).toFixed(1)} cm pod sniegiem`);
+    const after = rows.filter((r) => r.phase === 'outrun' && r.landed < 1.2), swings = []; let up = 0;
+    for (const r of after) { const v = r[side].flex[part]; if (v > 0.02) up = Math.max(up, v); else if (up) { swings.push(up); up = 0; } }
+    assert.ok(swings.length <= 3 && !up, `${name}: ${part} wychyla sie ${swings.length} razy`);
+    const late = after.filter((r) => r.landed > 0.8).map((r) => r[side].flex[part]); assert.ok(Math.max(...late) < 0.03, `${name}: ${part} po 0,8 s jeszcze ${Math.max(...late)}`);
+  }
+});

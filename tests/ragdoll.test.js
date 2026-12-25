@@ -72,6 +72,19 @@ test('narty trzymaja sie butow w powietrzu, a wypinaja przy mocnym uderzeniu', (
   const free = [1, 2, 3, 4, 5, 6].map((i) => crash(K122, KINDS['przez dzioby'], i).doll.free.filter(Boolean).length);
   assert.ok(free.filter((n) => n > 0).length >= 4, free.join(' '));
 });
+test('kazda narta wypina sie osobno, a wypieta zsuwa sie po stoku, zamiast fruwac', () => {
+  let apart = 0, falls = 0;
+  for (const player of Object.values(KINDS)) for (const seed of [1, 2, 3, 4]) {
+    const freed = [null, null], from = [0, 0], high = [0, 0]; let quiet = 0;
+    crash(K122, player, seed, ({ doll: d, hill, landedT }) => { for (const k of [0, 1]) if (d.free[k]) {
+      const b = PARTS.indexOf(k ? 'ski_R' : 'ski_L') * 3, up = d.X[b + 1] - hill.floor(d.X[b]); if (freed[k] === null) { freed[k] = landedT; from[k] = up; } high[k] = Math.max(high[k], up - from[k]);
+      if (landedT - freed[k] > 1.5) quiet = Math.max(quiet, up);
+    } });
+    falls++; if (freed[0] === null || freed[1] === null || Math.abs(freed[0] - freed[1]) > 0.004) apart++;
+    assert.ok(Math.max(...high) < 1.6, `narta podskoczyla o ${Math.max(...high).toFixed(1)} m`); assert.ok(quiet < 0.9, `po 1,5 s jeszcze ${quiet.toFixed(1)} m nad sniegiem`);
+  }
+  assert.ok(apart >= falls / 2, `osobno ${apart} z ${falls}`);
+});
 test('upadek z nieba miesci sie w czasie jednej klatki obrazu', () => {
   const s = playJump(K122, createWind(K122, 1), { gate: chooseGate(K122, 0), hold: -1 }), from = performance.now(); let n = 0;
   while (!s.done && n < 2400) { step(s, 0); n++; }
