@@ -88,7 +88,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 
 ## Zawody
 
-- **Kibice:** 4–6 tysięcy, w grupach, z przerwami, szalikami, flagami w zmyślonych barwach, trąbkami i dzwonkami. Ruch falami, nie wszyscy naraz.
+- **Kibice:** 4–6 tysięcy, w grupach, z przerwami, szalikami, flagami państw, trąbkami i dzwonkami. Ruch falami, nie wszyscy naraz.
 - **Obsługi przy skoczni nie ma** (decyzja Adama z 25.12.2026). Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie. O starcie mówi światło startowe.
 - **Bandy:** zmyślone marki. Prawdziwe logo tylko decyzją Adama.
 
@@ -113,7 +113,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 ## Interfejs
 
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
-- **Dolna belka TV:** nazwisko, klub, numer, seria, miejsce. Wysuwa się na belce i po skoku.
+- **Dolna belka TV:** nazwisko, kraj z flagą, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
 - **Jedna grafika w całej grze (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Te same pasy mają zegary, menu, ustawienia, pauza, tabele i edytor wiatru. Telegazeta odpadła jako nieczytelna.
   - **Zaznaczenie:** jasnoniebieski pas z żółtą kropką to miejsce, w które trafi Enter. Kończy się równo z ciemnym pasem i ma ten sam kształt.

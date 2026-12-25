@@ -113,6 +113,7 @@ Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem,
 | `dzwiek` | trybuny: [Ohhh ahhh](https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg) (starlite) i [Slow starting applause](https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg) (stephan), oba z pdsounds.org przez Wikimedia Commons. Reszta (gwar, dzwonki, trąbki, narty, śnieg, powietrze) policzona od zera w `tools/dzwiek.py` | domena publiczna, reszta własna |
 | `src/game/ui/pismo` | [Open Sans](https://www.npmjs.com/package/@fontsource-variable/open-sans) 5.3.1, Steve Matteson, cały interfejs i napisy w scenie | OFL 1.1 |
 | `src/game/ui/znak.js` | [Alfa Slab One](https://www.npmjs.com/package/@fontsource/alfa-slab-one) 5.3.1, JM Solé, pięć liter napisu HALNY zamienione na ścieżkę | OFL 1.1 |
+| `src/game/marki.js` | Litery w logotypach zmyślonych sponsorów, zamienione na ścieżki przez `tools/marki.py`: Archivo Black, Zilla Slab, Comfortaa, Kanit, Oleo Script, Montserrat, Barlow Condensed, Racing Sans One, Exo 2 (paczki [@fontsource](https://www.npmjs.com/org/fontsource)). Znaki obok liter są własne | OFL 1.1 |
 
 Publiczność, bandy, plastron, tablice i narty są rysowane w kodzie. Wszystkie napisy na nich są zmyślone.
 

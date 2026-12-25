@@ -4,7 +4,7 @@ import { createCustomWind } from '../core/wind.js';
 import { flyOut } from '../core/pilot.js';
 import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, FINALISTS } from '../core/competition.js';
 import { factors } from '../core/scoring.js';
-import { CLUBS } from './clubs.js';
+import { COUNTRIES } from './countries.js';
 import { modeOf } from './store.js';
 import { num } from './ui/dom.js';
 
@@ -55,7 +55,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   /** Czolowka po skoku entry, licza sie tylko ci, ktorzy maja tyle samo skokow; kto jest dalej niz trzeci, dostaje wlasny wiersz. */
   function top(entry) {
-    const all = ranking(comp).filter((e) => e.jumps.length === entry.jumps.length).map((e) => ({ place: placeOf(comp, e), name: e.name, club: e.club, total: e.total, now: e === entry }));
+    const all = ranking(comp).filter((e) => e.jumps.length === entry.jumps.length).map((e) => ({ place: placeOf(comp, e), name: e.name, country: e.country, total: e.total, now: e === entry }));
     return all.length > 1 ? all.filter((e, i) => i < 3 || e.now).slice(0, 4) : null;
   }
   /** Co zegary pisza na belce przed skokiem. */
@@ -65,7 +65,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.tv.jumper(entry, { ...clocks(), short: !full });
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
-    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, yellow: entry.yellow, full, falls: !!flyOut(rivalPilot(comp)).fall, goal: distanceToLead(comp) });
+    watch(rivalPilot(comp), { gate: comp.gate, look: { ...COUNTRIES[entry.country], country: entry.country, id: entry.id }, bib: entry.bib, yellow: entry.yellow, full, falls: !!flyOut(rivalPilot(comp)).fall, goal: distanceToLead(comp) });
     news();
   }
   /** Rywal wyladowal i juz widac, czy ustal: zapisz i pokaz wynik, po chwili nastepny. */

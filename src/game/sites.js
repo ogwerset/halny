@@ -15,20 +15,20 @@ const BASE = {
   /** Rzedy trybun po lewej i po prawej, cover: dach nad lewa */
   stands: [14, 14], cover: false,
   /** Barwy band: [tlo, napis] na zmiane; planks: zwykly plot z desek miedzy nadrukami */
-  boards: { inks: [['#e9ecee', '#14304c'], ['#12331f', '#e6ebe4'], ['#e9ecee', '#a3231b'], ['#14304c', '#eef1f3'], ['#e9ecee', '#c25a1c'], ['#12331f', '#e6ebe4'], ['#e9ecee', '#1c5a38'], ['#a3231b', '#f2efe9']], planks: false },
+  boards: { inks: [['#e9ecee', '#14304c'], ['#12331f', '#e6ebe4'], ['#e9ecee', '#a3231b'], ['#14304c', '#eef1f3'], ['#e9ecee', '#c25a1c'], ['#12331f', '#e6ebe4'], ['#e9ecee', '#1c5a38'], ['#a3231b', '#f2efe9']], planks: false, brands: ['termavik', 'helvard', 'nordrak', 'helvard'] },
 };
 
 const OWN = {
   // mala, stara skocznia w lesie: rozbieg z desek polozony na stoku, chata z bali, plot zamiast band
   'mglawy-zleb': {
     lean: 0.95, back: 0.22, run: { style: 'kozly', wall: 'wood', tint: '#b8a083', skirt: 0.55, steel: '#6d5a45', print: null }, house: 'chata', judges: 'chata', stands: [0, 5],
-    boards: { inks: [['#7a5c3e', '#f3ead9'], ['#e8e2d4', '#4a3421'], ['#2f5a3a', '#f0ead8'], ['#e8e2d4', '#8c2f22']], planks: true },
+    boards: { inks: [['#7a5c3e', '#f3ead9'], ['#e8e2d4', '#4a3421'], ['#2f5a3a', '#f0ead8'], ['#e8e2d4', '#8c2f22']], planks: true, brands: ['dachovar', 'bankvara', 'kvikla', 'dachovar'] },
   },
   // czerwona wieza z kratownic nad zamarznieta zatoka: z lewej stok spada prosto do wody
   sorholm: {
     lean: 0.1, back: -0.12, left: { off: 24, rise: 2, grow: 0, drop: 1, reach: 80 }, right: { rise: 7, grow: 0.3 }, bowl: 0, crag: 3, water: -7, valley: -24, cliff: [0.13, 0.14, 0.16],
     run: { style: 'krata', wall: 'paint', tint: '#a9342a', skirt: 0.5, steel: '#b03a2e', print: '#f4efe9' }, house: 'kabina', judges: 'stal', stands: [6, 12],
-    boards: { inks: [['#0f2a47', '#eef4f7'], ['#eef4f7', '#0f2a47'], ['#a9342a', '#fff4ec'], ['#eef4f7', '#a9342a']], planks: false },
+    boards: { inks: [['#0f2a47', '#eef4f7'], ['#eef4f7', '#0f2a47'], ['#a9342a', '#fff4ec'], ['#eef4f7', '#a9342a']], planks: false, brands: ['nordrak', 'enelvo', 'termavik', 'helvard'] },
   },
   // duzy stadion: betonowa wieza na slupach i kryta trybuna
   'krucza-gran': { cover: true },
@@ -36,31 +36,31 @@ const OWN = {
   'monte-ceniza': {
     lean: 0.95, back: 0.3, left: { off: 18, rise: -2, grow: -0.05, drop: 0.75, reach: 170 }, right: { rise: 9, grow: 0.42 }, crag: 6, cliff: [0.11, 0.075, 0.07],
     run: { style: 'mur', wall: 'concrete', tint: '#8d7a70', left: 0.7, skirt: 2.6, steel: '#3c3431', print: '#d9c3a8' }, house: 'bunkier', judges: 'bunkier', stands: [10, 10],
-    boards: { inks: [['#1d1716', '#e9a13b'], ['#c9501f', '#fff1e2'], ['#e9ddd0', '#5a1f14'], ['#5a1f14', '#f3dcc2']], planks: false },
+    boards: { inks: [['#1d1716', '#e9a13b'], ['#c9501f', '#fff1e2'], ['#e9ddd0', '#5a1f14'], ['#5a1f14', '#f3dcc2']], planks: false, brands: ['bankvara', 'termavik', 'dachovar', 'dachovar'] },
   },
   // mamut w gorach: biale zebra i wielopietrowa glowica
   'wielki-orlik': {
     lean: 0.5, back: 0.5, left: { off: 6, span: 40, rise: 16, grow: 0.34 }, right: { rise: 6, grow: 0.24 }, crag: 9, cliff: [0.27, 0.27, 0.29],
     run: { style: 'zebra', wall: 'paint', tint: '#a3adb6', left: 0.7, skirt: 1.5, steel: '#aeb7bf', print: '#0b5aa6' }, house: 'korona', judges: 'szklo', stands: [18, 18],
-    boards: { inks: [['#f2c530', '#1d2530'], ['#ffffff', '#0b5aa6'], ['#0b5aa6', '#ffffff'], ['#ffffff', '#c8321f'], ['#c8321f', '#ffffff']], planks: false },
+    boards: { inks: [['#f2c530', '#1d2530'], ['#ffffff', '#0b5aa6'], ['#0b5aa6', '#ffffff'], ['#ffffff', '#c8321f'], ['#c8321f', '#ffffff']], planks: false, brands: ['kvikla', 'nordrak', 'termavik', 'kvikla'] },
   },
   // urwisko: z lewej skalna sciana, z prawej przepasc, rozbieg wisi na linach z jednego pylonu
   przepasc: {
     lean: 0.24, back: 0.7, left: { off: 9, span: 26, rise: 58, grow: 0.7 }, right: { off: 20, rise: 0, grow: 0, drop: 0.85, reach: 130 }, bumps: 1.6, crag: 15, cliff: [0.29, 0.235, 0.2],
     run: { style: 'liny', wall: 'paint', tint: '#c9ced2', skirt: 0.95, steel: '#e2702a', print: '#d9621c' }, house: 'gondola', judges: 'polka', stands: [0, 10],
-    boards: { inks: [['#e2702a', '#ffffff'], ['#23272d', '#f2f4f6'], ['#f2f4f6', '#23272d'], ['#23272d', '#e2702a']], planks: false },
+    boards: { inks: [['#e2702a', '#ffffff'], ['#23272d', '#f2f4f6'], ['#f2f4f6', '#23272d'], ['#23272d', '#e2702a']], planks: false, brands: ['dachovar', 'enelvo', 'nordrak', 'dachovar'] },
   },
   // zleb zamarznietego wodospadu: lodowa sciana tuz za bandami, rozbieg wyciety w lodzie
   lodospad: {
     lean: 0.95, back: 0.6, left: { off: 7, span: 17, rise: 46, grow: 0.5 }, right: { off: 34, span: 40, rise: 40, grow: 0.5 }, bumps: 1.3, crag: 9, cliff: [0.17, 0.18, 0.205], ice: 1,
     run: { style: 'lod', wall: 'ice', tint: '#bfe6f5', left: 1.05, skirt: 2, steel: '#7fa9bb', print: null }, house: 'lodowa', judges: 'polka', stands: [0, 8],
-    boards: { inks: [['#0d3b4f', '#c9f3ff'], ['#d9f4fb', '#0d3b4f'], ['#13707e', '#eafcff'], ['#d9f4fb', '#13707e']], planks: false },
+    boards: { inks: [['#0d3b4f', '#c9f3ff'], ['#d9f4fb', '#0d3b4f'], ['#13707e', '#eafcff'], ['#d9f4fb', '#13707e']], planks: false, brands: ['helvard', 'enelvo', 'kvikla', 'helvard'] },
   },
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {
     lean: -0.16, back: -0.5, left: { off: 14, rise: -3, grow: -0.12, drop: 0.9, reach: 210 }, right: { off: 22, rise: -3, grow: -0.12, drop: 0.9, reach: 230 }, bowl: 0, crag: 17, cliff: [0.25, 0.24, 0.29],
     run: { style: 'pletwy', wall: 'paint', tint: '#c3c4cf', left: 0.7, skirt: 1.1, steel: '#d2d3dc', print: '#4a3fa8' }, house: 'dysk', judges: 'szklo', stands: [0, 6],
-    boards: { inks: [['#f4f4f6', '#4a3fa8'], ['#4a3fa8', '#ffffff'], ['#f4f4f6', '#d6456b'], ['#1c1a33', '#f1c86a']], planks: false },
+    boards: { inks: [['#f4f4f6', '#4a3fa8'], ['#4a3fa8', '#ffffff'], ['#f4f4f6', '#d6456b'], ['#1c1a33', '#f1c86a']], planks: false, brands: ['termavik', 'bankvara', 'enelvo', 'helvard'] },
   },
 };
 

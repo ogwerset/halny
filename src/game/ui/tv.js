@@ -1,8 +1,8 @@
 // Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
-import { CLUBS } from '../clubs.js';
+import { flaga } from '../flagi.js';
 import { $, esc, num, signed } from './dom.js';
 import { createWindArrow } from './wind-arrow.js';
-import { flaga, judgesOf, LOGO } from './znak.js';
+import { judgesOf, LOGO } from './znak.js';
 
 const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc, zanim w dlugim locie zmieni sie w odleglosc na zywo. W zwyklym skoku stoi do ladowania
 const STEPS = [0, 0.5, 1.5]; // s od konca skoku: odleglosc, noty, miejsce
@@ -10,8 +10,8 @@ const JUDGES = 'ABCDE';
 const READ = 0.25; // s miedzy odczytami liczby, zeby cyfry nie migotaly
 const UPDRAFT = 0.5; // m/s wiatru w pionie, od ktorego go pokazujemy
 
-/** Skrot i barwy klubu obok siebie. */
-export const club = (name) => { const c = CLUBS[name]; return `<span class="klub"><b>${name.slice(0, 3).toUpperCase()}</b><i style="--g:${c.suit};--d:${c.trim}"></i></span>`; };
+/** Skrot kraju i flaga obok siebie, jak w transmisji. */
+export const nation = (code) => `<span class="kraj"><b>${code}</b>${flaga(code)}</span>`;
 
 const LIGHTS = { red: 'czerwone', yellow: 'żółte', green: 'zielone' };
 
@@ -36,7 +36,7 @@ export function createTv(root) {
   /** Imie osobno, bo na waskim ekranie zostaje samo nazwisko. */
   const surname = (name) => { const at = name.indexOf(' ') + 1; return at ? `<span class="imie">${esc(name.slice(0, at))}</span>${esc(name.slice(at))}` : esc(name); };
   /** Trzech najlepszych po tym skoku i ten, kto wlasnie skoczyl, jesli jest dalej. */
-  const table = (rows) => { $('.czolowka', root).innerHTML = rows.map((e) => `<li class="${e.now ? 'teraz' : ''}"><b class="ktory">${e.place}</b><span class="nazwisko">${surname(e.name)}</span>${club(e.club)}<b class="ile">${num(e.total)}</b></li>`).join(''); };
+  const table = (rows) => { $('.czolowka', root).innerHTML = rows.map((e) => `<li class="${e.now ? 'teraz' : ''}"><b class="ktory">${e.place}</b><span class="nazwisko">${surname(e.name)}</span>${nation(e.country)}<b class="ile">${num(e.total)}</b></li>`).join(''); };
   /** Odslania kolejne kroki po skoku: 1 odleglosc, 2 noty, 3 miejsce. */
   function show(n) {
     const { r, info } = who; step = n;
@@ -64,7 +64,7 @@ export function createTv(root) {
     jumper(entry, info) {
       who = { entry, info, r: null, fallen: false, speed: 0 }; judges = judgesOf(info.hill); step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
       root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); }
-      $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${club(entry.club)}`;
+      $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${nation(entry.country)}`;
       const { goal, first, best, round, gate } = info;
       second(goal != null ? `<span class="cel">Do prowadzenia ${num(goal)} m</span>` : round ? '<span>Otwiera serię</span>' : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
         `${first && !info.short ? `<span class="szeroko">${esc(first.name)} ${num(first.total)}</span>` : `<span class="szeroko">${round ? (info.short ? '' : `${round}. seria`) : 'Trening'}</span>`}${pair('Belka', gate)}`);

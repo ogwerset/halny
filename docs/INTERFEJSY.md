@@ -37,7 +37,8 @@ src/game/
   assets.js       ładowanie modeli, tekstur i dźwięków
   perf.js         pomiar (zadanie 02)
   quality.js koszty.js   automat jakości i ile kosztuje każda część obrazu
-  looks.js sites.js clubs.js   światło i niebo skoczni, jej teren i budowle, barwy klubów
+  looks.js sites.js countries.js   światło i niebo skoczni, jej teren, budowle i sponsorzy band, barwy reprezentacji
+  flagi.js marki.js   flagi państw (SVG i canvas), logotypy zmyślonych sponsorów (plik robi tools/marki.py)
   pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
@@ -172,7 +173,7 @@ createJumper(assets, look) -> {
   root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
-  setLook({ suit, trim, number, place, yellow }),   // barwy klubu, numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
+  setLook({ suit, trim, number, place, yellow, country, id }),   // barwy stroju, kraj na naszywce, id zawodnika (od niego sponsorzy i kolor nart), numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
   setHill(hill),           // stok i rozmiar skoczni dla reakcji

@@ -48,7 +48,7 @@ def make():
     yield 'dachovar', w, roof, (x, 0, b, 100), ('#23272d', '#ffffff', '#f07d1a')
     w, a, b = word('FLUVIK', 'racing-sans-one/files/racing-sans-one-latin-400-normal.woff', track=4, wide=1.2)
     yield 'fluvik', w, None, (a, 0, b, 100), ('#f2d21f', '#15181c', None)
-    w, a, b = word('GLACIVO', 'michroma/files/michroma-latin-400-normal.woff', track=20)
+    w, a, b = word('GLACIVO', 'exo-2/files/exo-2-latin-800-normal.woff', track=30, wide=1.18)
     yield 'glacivo', w, None, (a, 0, b, 100), ('#f4f6f8', '#15181c', None)
 
 marks = {}

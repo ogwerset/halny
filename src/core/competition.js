@@ -9,21 +9,21 @@ export const FINALISTS = 12;
 const LOWER_BY = 2, MAX_LOWERED = 6; // stopnie, o ktore jury obniza belke po skoku za HS
 const MEASURED = 3, WORTH = 3;        // z ilu ostatnich skokow jury bierze wiatr i od ilu stopni oplaca sie ruszyc belke
 
-// Fikcyjni zawodnicy i fikcyjne kluby
+// Zmysleni zawodnicy: brzmieniem nawiazuja do stawki Pucharu Swiata, ale nikt z nich nie jest prawdziwa osoba
 export const RIVALS = [
-  ['Bruno Szrenik', 'Kosy', 0.97], ['Eskil Tornvang', 'Fiord', 0.96], ['Matteo Brinaldi', 'Lawa', 0.95], ['Ignacy Wichrowicz', 'Kosy', 0.94],
-  ['Rentaro Yukimori', 'Żuraw', 0.93], ['Leif Askedal', 'Fiord', 0.92], ['Anže Medvoz', 'Orlik', 0.91], ['Korbinian Firnhaber', 'Granit', 0.9],
-  ['Oskari Lumivaara', 'Zorza', 0.89], ['Tymon Śnieżko', 'Kosy', 0.88], ['Jakob Eiswald', 'Granit', 0.87], ['Žiga Burjanec', 'Orlik', 0.86],
-  ['Haruki Shimobashira', 'Żuraw', 0.85], ['Aatu Hankiniemi', 'Zorza', 0.84], ['Dario Nevicelli', 'Lawa', 0.82], ['Olaf Zamiećka', 'Kosy', 0.8],
-  ['Sindre Rimfoss', 'Fiord', 0.78], ['Milo Frostner', 'Granit', 0.76], ['Veikko Jäärinne', 'Zorza', 0.74], ['Colton Drifthall', 'Kojot', 0.72],
-  ['Pavel Závějka', 'Orlik', 0.69], ['Wyatt Snowmere', 'Kojot', 0.66], ['Luc Congère', 'Lawa', 0.62],
-].map(([name, club, skill], i) => ({ id: `r${i}`, name, club, skill }));
+  ['Domen Prelec', 'SLO', 0.97], ['Ryota Kobayakawa', 'JPN', 0.96], ['Stefan Krafner', 'AUT', 0.95], ['Daniel Tschofner', 'AUT', 0.94],
+  ['Anže Lanišnik', 'SLO', 0.93], ['Jan Hörtner', 'AUT', 0.92], ['Kacper Tomalik', 'POL', 0.91], ['Halvard Granrud', 'NOR', 0.9],
+  ['Philipp Raimer', 'GER', 0.89], ['Kamil Stolarz', 'POL', 0.88], ['Marius Lindvåg', 'NOR', 0.87], ['Andreas Wellinghof', 'GER', 0.86],
+  ['Timi Zajec', 'SLO', 0.85], ['Johan Forfjord', 'NOR', 0.84], ['Dawid Kubik', 'POL', 0.82], ['Karl Geigner', 'GER', 0.8],
+  ['Ren Nikawa', 'JPN', 0.78], ['Antti Aaltola', 'FIN', 0.76], ['Gregor Deschwald', 'SUI', 0.74], ['Piotr Żyłka', 'POL', 0.72],
+  ['Naoki Nakahara', 'JPN', 0.69], ['Tate Franzen', 'USA', 0.66], ['Giovanni Bresanin', 'ITA', 0.62],
+].map(([name, country, skill], i) => ({ id: `r${i}`, name, country, skill }));
 
 /** cup: punkty pucharu po poprzednich konkursach { id: punkty }. Wtedy skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zoltym plastronie. */
 export function createCompetition(hill, player, seed, { wind: given, arcade = false, cup } = {}) {
   const wind = given ?? createWind(hill, seed ^ 0x51ed), rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
   const entries = RIVALS.map((r) => ({ ...r, form: Math.min(0.99, r.skill + rng.gauss() * 0.03), jumps: [], total: 0 }));
-  entries.push({ id: 'player', name: player.name, club: 'Halny', player: true, jumps: [], total: 0 });
+  entries.push({ id: 'player', name: player.name, country: 'POL', player: true, jumps: [], total: 0 });
   const comp = { hill, wind, day: given ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
   comp.order.splice(14, 0, entries.at(-1));
@@ -138,5 +138,5 @@ export function scoreCup(cup, comp) {
   delete cup.comp;
 }
 export const cupRanking = (cup, playerName) =>
-  [...RIVALS, { id: 'player', name: playerName, club: 'Halny', player: true }]
+  [...RIVALS, { id: 'player', name: playerName, country: 'POL', player: true }]
     .map((e) => ({ ...e, points: cup.points[e.id] ?? 0 })).sort((a, b) => b.points - a.points);

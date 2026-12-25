@@ -1,4 +1,4 @@
-// Wszystko wokol zeskoku: bandy ze zmyslonymi markami, siatki, tablice odleglosci, wieza sedziowska, trybuny i rekawy wiatrowe.
+// Wszystko wokol zeskoku: bandy ze zmyslonymi sponsorami, siatki, tablice odleglosci, wieza sedziowska, trybuny i rekawy wiatrowe.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp } from '../../../core/hill.js';
@@ -10,29 +10,30 @@ import { STAND } from './people.js';
 import { screenAt } from './screen.js';
 import { SOCK, SOCK_SHAPE, sockPose } from './socks.js';
 import { JUDGES } from './towers.js';
-import { logo, text } from '../../pismo.js';
+import { MARKI } from '../../marki.js';
+import { brand, logo, text } from '../../pismo.js';
 import { siteOf } from '../../sites.js';
 
 const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
-const NAMES = ['HALNY', 'REGLE', 'WIERCH', 'GRAŃ', 'HALNY', null, 'REGLE', 'WIERCH']; // null: nazwa skoczni
+/** Kolejnosc pol na bandzie: ten sam sponsor stoi kilka razy z rzedu, jak na prawdziwych. Cyfra to miejsce na liscie skoczni, null: nazwa skoczni. */
+const FIELDS = [0, 0, 1, 1, 'halny', 2, 2, null];
 
-/** Nadruk band: marki na zmiane w barwach skoczni, a na malej skoczni miedzy nimi zwykle deski. */
+/** Nadruk band w barwach sponsorow skoczni, a na malej skoczni miedzy nimi zwykle deski. */
 const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory obrazu, pod nim material na scianie trybun
-const print = (place, { inks, planks }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
-  const h = ROW;
-  const n = NAMES.length, q = w / n;
-  NAMES.forEach((brand, i) => {
-    const [back, ink] = inks[i % inks.length], bare = planks && i % 2;
+const print = (place, { inks, planks, brands }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
+  const h = ROW, n = FIELDS.length, q = w / n;
+  FIELDS.forEach((what, i) => {
+    const id = brands[what], x = i * q + q / 2, [back, ink] = id ? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else if (brand === 'HALNY') logo(g, i * q + q / 2, h * 0.5, 250, ink); else text(g, brand ?? place, i * q + q / 2, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
-    g.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 3; k++) g.fillRect(i * q + (k * q) / 3, 0, 1.5, h);
+    else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
+    g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 2; k++) g.fillRect(i * q + (k * q) / 2, 0, 1.5, h); // tablica ma 3 m
   });
   // brud i sol od dolu
   const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.55, 'rgba(200,205,210,0)'); k.addColorStop(1, 'rgba(210,214,220,.55)'); g.fillStyle = k; g.fillRect(0, 0, w, h);
-  // material: granat z drobnym, powtarzanym nadrukiem, zszyty z pasow po 3 m, lekko sfalowany i zabrudzony od dolu
-  g.save(); g.translate(0, ROW); g.beginPath(); g.rect(0, 0, w, DRAPE); g.clip(); g.fillStyle = '#1b2f57'; g.fillRect(0, 0, w, DRAPE);
-  for (let i = 0; i < 32; i++) for (const r of [0, 1]) { const x = (i + (r ? 0.5 : 0)) * 128 + 64, y = r ? 112 : 46; if ((i + r) % 2) logo(g, x, y, 92, 'rgba(236,240,246,.82)'); else text(g, r ? place : 'WIERCH', x, y, 21, 'rgba(236,240,246,.72)', { most: 104, track: 1 }); }
+  // material: jednolita barwa sponsora z drobnym, powtarzanym nadrukiem, zszyty z pasow po 3 m, lekko sfalowany i zabrudzony od dolu
+  const cloth = MARKI[brands[3]]; g.save(); g.translate(0, ROW); g.beginPath(); g.rect(0, 0, w, DRAPE); g.clip(); g.fillStyle = cloth.back; g.fillRect(0, 0, w, DRAPE);
+  g.globalAlpha = 0.85; for (let i = 0; i < 32; i++) for (const r of [0, 1]) brand(g, brands[3], (i + (r ? 0.5 : 0)) * 128 + 64, r ? 112 : 46, 98, 17); g.globalAlpha = 1;
   for (let x = 0; x < w; x += 32) { const f = g.createLinearGradient(x, 0, x + 32, 0), a = 0.05 + 0.1 * Math.abs(Math.sin(x * 12.9898)); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(0.45, `rgba(255,255,255,${a * 0.55})`); f.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(x, 0, 32, DRAPE); }
   g.fillStyle = 'rgba(0,0,0,.5)'; for (let x = 0; x < w; x += 256) g.fillRect(x, 0, 2, DRAPE);
   const low = g.createLinearGradient(0, 0, 0, DRAPE); low.addColorStop(0, 'rgba(0,0,0,.28)'); low.addColorStop(0.16, 'rgba(0,0,0,0)'); low.addColorStop(0.72, 'rgba(205,212,222,0)'); low.addColorStop(1, 'rgba(205,212,222,.42)'); g.fillStyle = low; g.fillRect(0, 0, w, DRAPE); g.restore();

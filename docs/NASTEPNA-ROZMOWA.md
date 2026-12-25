@@ -13,7 +13,7 @@ ZASADY
 - Porównuj z prawdziwym zdjęciem albo nagraniem, zanim mi coś pokażesz, i sam mów, co odstaje. Po dwóch rundach poprawek bez efektu zostaw to i napisz wprost, czego nie da się tak osiągnąć.
 - Patrz na grę tak jak ja: kamera gracza, komputer i telefon w pionie. Zielone testy to za mało.
 - Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie.
-- Halny to osobna gra. Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji, ze spisem w docs/ZRODLA.md. Bez prawdziwych marek. Prawdziwe flagi mają tylko sędziowie.
+- Halny to osobna gra. Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji, ze spisem w docs/ZRODLA.md. Bez prawdziwych marek. Zawodnicy mają prawdziwe flagi krajów i nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026).
 - Nic nie kupuj i nie pobieraj modeli beze mnie. Robisz sam, bez dzielenia między agentów.
 - Testów nie wyłączaj ani nie rozluźniaj.
 - Budżet: na high 200 wywołań rysowania i 1,5 mln trójkątów z cieniami, na low 100 i 400 tys.

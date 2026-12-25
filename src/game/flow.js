@@ -50,11 +50,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- skok ---
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
-  function stage(next, gate, { suit, trim }, number = BIB, yellow = false) {
+  function stage(next, gate, { suit, trim, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate); world.setLine(null);
-    jumper.setLook({ suit, trim, number, yellow, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
+    jumper.setLook({ suit, trim, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
@@ -75,7 +75,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: trainingGate(hill, wind) };
     startTraining(wind, trainGate[hill.id].gate, 0);
   }
-  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, club: 'Halny' }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });
+  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, country: 'POL' }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });
 
   /** Kroki symulacji mieszczace sie w dt, migawka miedzy dwoma ostatnimi krokami i zdarzenia z tej klatki. */
   function simulate(dt, leanOf, steerOf = () => 0) {
@@ -187,7 +187,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
     world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook({ suit: save.suit, trim: save.trim, number: BIB, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ suit: save.suit, trim: save.trim, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
   }
   function menu() {
     mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;

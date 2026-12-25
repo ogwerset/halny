@@ -1,6 +1,6 @@
 /* Zegary: oprawa transmisji z sezonu 2001/02. Granatowa szyba na cala szerokosc, nad nia biala tabliczka z napisem, pod nia jasny blekit. Kolory, kreska i cien sa w style.css (:root). */
 .zegar { font-size:var(--z); line-height:1; color:#fff; text-shadow:var(--cien); font-weight:700; white-space:nowrap; letter-spacing:.018em; } #tv { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
-.klub { display:inline-flex; align-items:center; gap:.32em; height:1.12em; flex:none; } .klub b { font-size:.68em; line-height:1; letter-spacing:.02em; min-width:2.2em; text-align:right; } .klub i { width:1.5em; height:1em; background:linear-gradient(112deg,var(--g) 52%,var(--d) 53%); }
+.kraj { display:inline-flex; align-items:center; gap:.32em; height:1.12em; flex:none; } .kraj b { font-size:.68em; line-height:1; letter-spacing:.02em; min-width:2.2em; text-align:right; } .kraj .flaga { box-shadow:0 0 0 1px rgba(0,0,0,.28); }
 
 /* pas z nazwiskiem */
 .tvbar { position:absolute; left:0; right:0; bottom:var(--dolpasa); font-size:1.34em; transition:transform .28s ease-out, visibility 0s; } .tvbar > .spon { height:1.2em; padding:0 .95em 0 var(--m); border-radius:0 .34em 0 0; } .tvbar .halny { height:.64em; }
@@ -46,7 +46,7 @@
 
 @media (max-width:620px) and (orientation:portrait) {
   .tvbar { font-size:1.24em; } .tvbar .gora { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); } .tvbar .panel { gap:.4em; padding-left:.55em; } .tvbar .dol { grid-column:1 / -1; gap:1em; border-radius:0; padding-right:var(--mp); } .tvbar .szeroko { display:none; } .noty { right:0; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 4.7); font-size:1.12em; border-radius:.5em 0 0 0; } .noty li { padding-right:calc(var(--mp) + .2em); }
-  .czolowka { width:calc(100vw - var(--z) * 8.7); font-size:1.05em; } .czolowka li { gap:.5em; } .czolowka :is(.imie, .klub b) { display:none; } .czolowka .ile { min-width:2.7em; }
+  .czolowka { width:calc(100vw - var(--z) * 8.7); font-size:1.05em; } .czolowka li { gap:.5em; } .czolowka :is(.imie, .kraj b) { display:none; } .czolowka .ile { min-width:2.7em; }
   .czolowka { bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 4.7); } .moja .czolowka { width:min(100vw, 21em); }
   .tab { font-size:1.12em; } .tabela { width:100vw; bottom:calc(var(--z) * 17); } .tabela td { padding:0 .32em; }
 }
