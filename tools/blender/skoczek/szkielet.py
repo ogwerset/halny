@@ -2,7 +2,7 @@
 import bpy
 import numpy as np
 
-from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
+from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST, warp
 from sdf import V, unit
 from sprzet import BONES, LIFT, PIVOT, SKI
 
@@ -27,14 +27,15 @@ def _armature(name, bones):
 
 
 def body():
+    """Stawy z kroju przeniesione do gotowej postaci (cialo.warp)."""
     spine = [('hips', None, (0, 0, .945), (0, 0, 1.07)), ('spine', 'hips', (0, 0, 1.07), (0, 0, 1.24)), ('chest', 'spine', (0, 0, 1.24), (-.016, 0, 1.47)),
              ('neck', 'chest', (-.016, 0, 1.47), (-.004, 0, 1.575)), ('head', 'neck', (-.004, 0, 1.575), (0, 0, 1.79))]
-    bones = [(n, p, V(*a) + UP, V(*b) + UP) for n, p, a, b in spine]
+    bones = [(n, p, warp(V(*a)) + UP, warp(V(*b)) + UP) for n, p, a, b in spine]
     for side, s in (('_L', 1), ('_R', -1)):
-        at = lambda p: V(p[0], p[1] * s, p[2]) + UP
+        at = lambda p: warp(V(p[0], p[1] * s, p[2])) + UP
         hand = WRIST + unit(WRIST - ELBOW) * .17
         for n, p, a, b in [
-            ('shoulder', 'chest', V(-.012, .03, 1.44), SHOULDER), ('upperarm', 'shoulder' + side, SHOULDER, ELBOW), ('forearm', 'upperarm' + side, ELBOW, WRIST), ('hand', 'forearm' + side, WRIST, hand),
+            ('shoulder', 'chest', V(-.012, .03, 1.44), SHOULDER), ('delt', 'shoulder' + side, SHOULDER, SHOULDER + unit(ELBOW - SHOULDER) * .1), ('upperarm', 'shoulder' + side, SHOULDER, ELBOW), ('forearm', 'upperarm' + side, ELBOW, WRIST), ('hand', 'forearm' + side, WRIST, hand),
             ('thigh', 'hips', HIP, KNEE), ('shin', 'thigh' + side, KNEE, ANKLE), ('foot', 'shin' + side, ANKLE, TOE), ('toe', 'foot' + side, TOE, TOE + V(.08, 0, -.005))]:
             bones.append((n + side, p, at(a), at(b)))
     return _armature('body', bones)
@@ -71,9 +72,9 @@ def attach(o, rig):
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
-def cuff(z):
-    """Jak mocno okolica kostki idzie za stopa; ta sama dla buta i nogawki, zeby but nie wychodzil na wierzch."""
-    return 1 - step(z, .1, .2)
+def cuff(z, x=0.0):
+    """Jak mocno okolica kostki idzie za stopa. Nogawka z przodu (x > 0) trzyma sie goleni i zjezdza po bucie, zamiast lamac sie na podbiciu."""
+    return 1 - step(z + .7 * np.clip(x, 0, .1), .1, .2)
 
 
 def suit_weights(v):
@@ -90,22 +91,24 @@ def suit_weights(v):
         t, long, elbow = arm_at(s), np.linalg.norm(WRIST - SHOULDER), np.linalg.norm(ELBOW - SHOULDER)
         off = np.linalg.norm((v - SHOULDER * V(1, s, 1)) - np.outer(t, unit(WRIST - SHOULDER) * V(1, s, 1)), axis=1)
         reach = ys + (z - 1.443) * .36                                      # skos linii pachy
-        arm = mine * step(reach, .137, .22) * (z > .85) * (z < 1.6)
+        arm = mine * step(reach, .115, .245) * (z > .85) * (z < 1.6)
         arm = np.where((z < 1.05) & (ys < .3), 0, arm)
-        fore = step(t, elbow - .055, elbow + .055)
+        fore = step(t, elbow - .028, elbow + .03)        # lokiec ma kant, a nie luk
+        # w srodku przejscia material idzie za koscia obrocona o polowe (delt), wiec rekaw nad glowa nie skreca sie w sznurek
+        half = 1 - np.abs(2 * arm - 1); full = np.clip(2 * arm - 1, 0, 1); arm = half + full
         clav = mine * step(ys, .04, .14) * step(z, 1.3, 1.42) * (1 - arm)
-        out['upperarm' + side], out['forearm' + side] = arm * (1 - fore), arm * fore
+        out['delt' + side], out['upperarm' + side], out['forearm' + side] = half, full * (1 - fore), full * fore
         out['shoulder' + side] = clav * .7
         trunk = trunk - arm - clav * .7
         # noga: linia pachwiny z przodu, faldu posladka z tylu
-        line = .915 + .32 * (ys - .09) + np.clip(-x, 0, .1) * -.35
+        line = np.minimum(.925 + .32 * (ys - .12), .80 + 1.05 * np.clip(ys, 0, .12)) + np.clip(-x, 0, .1) * -.35      # pachwina schodzi do krocza stromo, dalej na bok plasko
         # z tylu przejscie szersze, zeby posladek sie nie zapadal, a z boku jeszcze szersze: przy osi biodra material skrecalby sie w wir
         wide = 1 + .55 * np.clip(-x / .08, 0, 1) + 1.1 * step(ys, .095, .165)
         # w kroku obie nogi po polowie; przejscie tak szerokie, jak material miedzy udami, bo w V nogi rozchodza sie tam o 10 cm. Nizej nogawki sa osobne
-        fork = .035 + .06 * step(z, .64, .74)
+        fork = .012 + .06 * step(z, .74, .84)
         leg = step(ys, -fork, fork) * (1 - step(z, line - .085 * wide, line + .075 * wide)) * (1 - arm)
         shin = 1 - step(z, KNEE[2] - .06, KNEE[2] + .06)
-        foot = cuff(z)
+        foot = cuff(z, x)
         out['thigh' + side] = leg * (1 - shin)
         out['shin' + side], out['foot' + side] = leg * shin * (1 - foot), leg * shin * foot
         trunk = trunk - leg

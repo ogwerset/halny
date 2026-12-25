@@ -20,7 +20,7 @@ import sprzet
 import szkielet
 import twarz
 import ubranie
-from cialo import ELBOW, SHOULDER, WRIST
+from cialo import ELBOW, SHOULDER, WRIST, warp
 from sdf import V, unit
 
 arg = lambda name, default=None: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
@@ -60,7 +60,7 @@ def rigid(name, geometry, mat, weights, relax=0, target=None, uv=None, tint=None
 
 
 def finish(o, weights, tint=None):
-    v = common.arrays(o)[0]; o.data.transform(common.Matrix.Translation(UP))
+    v = common.arrays(o)[0]; o.data.vertices.foreach_set('co', (warp(v) + UP).ravel())
     szkielet.assign(o, weights(v) if callable(weights) else {weights: 1.0} if isinstance(weights, str) else weights)
     szkielet.attach(o, rig); objects.append((o, tint)); return o
 
@@ -81,9 +81,9 @@ def shaped(name, geometry, mat, relax, target):
 
 
 # --- kombinezon
-cloth = ubranie.slim(ubranie.load())
+cloth = ubranie.anchor(ubranie.slim(ubranie.load()))
 vest, uv = ubranie.bib(cloth)
-wear('bib', vest, 'bib', uv); hem = vest.rim(.0015, .006); wear('bib_rim', hem, 'bib', ubranie.print_at(hem.at, hem.f))
+wear('bib', vest, 'bib', uv); hem = vest.rim(.0015, .006); wear('bib_rim', hem, 'bib', ubranie.print_at(hem.cut, hem.f))
 arm, fore = unit(ELBOW - SHOULDER), unit(WRIST - ELBOW)
 for s in (1, -1):
     m = V(1, s, 1)
@@ -91,10 +91,10 @@ for s in (1, -1):
             (0, SHOULDER + arm * .15 + V(0, .04, .03), V(.25, .9, .5), -arm, .06, .13), (1, ELBOW + fore * .12 + V(0, .03, .02), V(.3, .9, .5), -fore, .05, .1),
             (2, V(.085, .118, .7), V(1, .25, 0), V(0, 0, 1), .085, .042), (3, V(.06, .125, .37), V(1, .35, 0), V(0, 0, 1), .07, .07)]):
         wear(f'patch_{i}_{s}', *(lambda c, uv: (c, 'bib', uv))(*ubranie.patch(cloth, slot, at * m, out * m, up * m, w, h)))
-rim = cloth.rim(.005, .03)
+rim = cloth.rim(.0045, .006)
 wear('suit_rim', rim, 'black')
 suit, side = ubranie.suit(cloth); side = np.where(barwy.specks(suit.f, side == 2, 60), 0, side)
-seen = krawiec.bib_edge(suit.cut)[suit.f].min(1) < .012         # pod plastronem kombinezonu nie widac
+seen = (krawiec.bib_edge(suit.cut) - np.where(suit.cut[:, 2] > 1.36, .003, .012))[suit.f].min(1) < 0         # pod plastronem kombinezonu nie widac
 dark = suit.dark; suit.f, side = suit.f[seen], side[seen]
 used, at = np.unique(suit.f, return_inverse=True); suit = suit.copy(suit.t[used], at.reshape(-1, 3)); suit.dark = dark[used]
 wear('suit', suit, 'suit', np.where(np.repeat(side == 2, 3)[:, None], .01, krawiec.wrap(suit.cut, suit.f)), side, ['trim', 'black'])

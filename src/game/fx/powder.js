@@ -1,7 +1,7 @@
 // Pyl sniezny: obloczki, ktore rosna i rzedna, oraz grudki lecace po luku. Zrodla sa w index.js.
 import { createPoints } from './points.js';
 
-const MOST = { puffs: 620, chunks: 1000 }, G = 9.81;
+const MOST = { puffs: 900, chunks: 1400 }, G = 9.81;
 
 /** Stala pula: nowy punkt zajmuje miejsce najstarszego. drag: opor powietrza 1/s, fall: jaka czesc grawitacji czuje. */
 function pool(cloud, count, { drag, fall, wind: drift }) {

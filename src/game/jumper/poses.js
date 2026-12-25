@@ -2,7 +2,7 @@
 // Katy w stopniach wzgledem ukladu ciala phi (na sniegu to stok, w locie narty); 90 = prostopadle do nart.
 // hipX, hipY: biodra wzgledem punktu na sniegu miedzy stopami plasko (m); dalej liczy sie z nich dlugosc i kat nog od kostek. split: wykrok prawej nogi (m), stance: polowa rozstawu stop (m).
 // torso: pochylenie tulowia, bend: wygiecie plecow (minus = zaokraglone, miednica podwinieta, plus = wypiete), head: kierunek kasku (90 = prosto), yaw: obrot glowy (plus = w lewo).
-// arm: reka wzgledem tulowia (0 = wzdluz bokow, plus = do przodu), fore: zgiecie lokcia, out: odwiedzenie na bok, flare: przedramie jeszcze dalej na bok.
+// arm: reka wzgledem tulowia (0 = wzdluz bokow, plus = do przodu), fore: zgiecie lokcia, out: odwiedzenie na bok, flare: obrot ramienia wokol wlasnej osi (przedramie na zewnatrz, przy rece w bok do gory).
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
 // Pary [lewa, prawa] moga byc rozne.
 const BASE = {
@@ -10,12 +10,13 @@ const BASE = {
   arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05,
 };
 const HIP = 0.172; // m, wysokosc kostki i odstep stawu biodrowego od srodka miednicy
+const LEG = 1.045; // pozy byly strojone dla nogi 82 cm, a postac ma 85,8: dluzsza noga zgina sie pod tymi samymi katami
 const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel'];
 
 export function pose(values) {
   const p = { ...BASE, ...values };
   // kat i dlugosc nog: przejscie miedzy pozami idzie wtedy po luku, a nie przez srodek nog
-  const y = p.hipY - HIP; p.legA = (Math.atan2(y, p.hipX) * 180) / Math.PI; p.legR = Math.hypot(p.hipX, y); delete p.hipX; delete p.hipY;
+  const y = p.hipY - HIP; p.legA = (Math.atan2(y, p.hipX) * 180) / Math.PI; p.legR = Math.hypot(p.hipX, y) * LEG; delete p.hipX; delete p.hipY;
   for (const key of PAIRS) { const [l, r] = [p[key]].flat(); p[`${key}L`] = l; p[`${key}R`] = r ?? l; delete p[key]; }
   return p;
 }
@@ -33,6 +34,7 @@ export const POSES = {
   dwieNogi: pose({ hipX: -0.1, hipY: 0.79, stance: 0.15, torso: 60, bend: -6, head: 82, arm: [47, 51], fore: 18, out: 50, com: 0.05 }),
   luz: pose({ hipY: 0.94, split: 0.1, stance: 0.14, torso: 85, bend: 6, head: 90, arm: 6, fore: 16, out: 18, com: 0.04 }),
   hamowanie: pose({ hipX: -0.06, hipY: 0.84, stance: 0.27, v: -8, edge: -4, torso: 76, bend: -5, head: 88, arm: [30, 34], fore: 28, out: 30, com: -0.06 }),
+  gora: pose({ hipY: 0.95, stance: 0.15, torso: 94, bend: 6, head: 100, arm: 150, fore: 12, out: 30 }), // rece nad glowa: z tej pozy sa faldy na barkach
   // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
   salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),
 };
@@ -45,7 +47,7 @@ export function mixPoses(a, b, k, out = {}) {
 }
 
 /** Nogi w locie: prawie proste (kolano ok. 168 stopni) i oparte o najwieksze zgiecie w kostce, wiec pieta schodzi z narty. */
-const STRAIGHT = 0.815, BENT = 6, DORSI = 32, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
+const STRAIGHT = 0.815 * LEG, BENT = 6, DORSI = 32, LOW = 16; // LOW: najmniejszy kat nog do nart ze wzorcowego lotu
 /**
  * Lot: caly uklad ciala wynika z kata cialo-narty, ktory liczy fizyka i ktorym steruje gracz.
  * Zaraz po wybiciu cialo jest wyprostowane i wysoko, potem kladzie sie na nartach. body w stopniach, open: rozlozenie V 0..1.

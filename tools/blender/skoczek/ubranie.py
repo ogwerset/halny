@@ -7,6 +7,7 @@ import numpy as np
 import krawiec
 import stroj
 from barwy import border, split
+from cialo import warp
 from czlowiek import relax
 from krawiec import bump, normals
 from sdf import V, unit
@@ -74,11 +75,18 @@ class Cloth:
 
 def load():
     d = np.load(os.path.join(HERE, 'stroj.npz')); a = d['v'].astype(np.float64)
-    names = [k for k in d.files if k[:-2] in ('kolano', 'biodro', 'bark')]; bones = [k[5:] for k in d.files if k.startswith('waga_')]
+    names = [k for k in d.files if k[:-2] in ('kolano', 'biodro', 'bark', 'kostka', 'reka')]; bones = [k[5:] for k in d.files if k.startswith('waga_')]
     f = stroj.tri(d['f'].astype(np.int64))
-    t = np.concatenate([a, a + d['podstawa']] + [d[k] for k in names] + [d['waga_' + k][:, None] for k in bones], 1).astype(np.float64)
+    t = np.concatenate([a, warp(a) + d['podstawa']] + [d[k] for k in names] + [d['waga_' + k][:, None] for k in bones], 1).astype(np.float64)
     c, over = Cloth(t, f, names, bones).split(stroj.lids, 3e-4)
     c = c.keep(~over)
+    # przed butem material sie sciska: na gladko, zeby lamowka i podszewka nie wychodzily na wierzch
+    high = stroj.hem(c.cut); b = np.concatenate([c.f[:, [0, 1]], c.f[:, [1, 2]], c.f[:, [2, 0]]]); u, count = np.unique(np.sort(b, 1), axis=0, return_counts=True)
+    calm = .5 * np.clip(1 - high / .05, 0, 1) * (c.cut[:, 2] < .3); calm[u[count == 1]] = 0; c.t[:, 3:] = relax(c.t[:, 3:], c.links(), calm, 24)
+    # w przysiadzie material na boku biodra zawijal sie sam na siebie: tam poprawka stawu ma byc lagodna
+    from szkielet import step
+    z, wide = c.cut[:, 2], np.abs(c.cut[:, 1]); fold = .5 * step(z, .85, .9) * (1 - step(z, 1.02, 1.1)) * step(wide, .07, .11)
+    for name in ('biodro_L', 'biodro_R'): i = 6 + 3 * names.index(name); c.t[:, i:i + 3] = relax(c.t[:, i:i + 3], c.links(), fold, 60)
     # schodki po cieciu znikaja, gdy brzeg wygladzi sie wzdluz samego siebie
     e = np.sort(np.concatenate([c.f[:, [0, 1]], c.f[:, [1, 2]], c.f[:, [2, 0]]]), 1); e, count = np.unique(e, axis=0, return_counts=True); e = e[count == 1]
     edge = np.zeros(len(c.t)); edge[e] = .5
@@ -86,7 +94,7 @@ def load():
     return c
 
 
-def slim(c, arm=.17, leg=.09):
+def slim(c, arm=.1, leg=.05):
     """Dzisiejszy kombinezon ma najwyzej kilka centymetrow luzu, wiec rekawy i nogawki leza blizej ciala. Przy mankiecie i przy bucie obwod zostaje."""
     from cialo import ANKLE, ELBOW, HIP, KNEE, SHOULDER, WRIST
     at = c.at.copy(); d = np.zeros_like(at); w = c.weights
@@ -96,8 +104,20 @@ def slim(c, arm=.17, leg=.09):
                 if bone + side not in w: continue
                 a, b = joints[i] * V(1, s, 1), joints[i + 1] * V(1, s, 1); t = np.clip((c.cut - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
                 hold = 1 - np.clip((t - .62) / .3, 0, 1) if i == 1 else np.clip(t / .3, 0, 1) if k == leg else 1
-                d += ((a + np.outer(t, b - a)) - c.cut) * (k * hold * w[bone + side])[:, None]
+                d += ((a + np.outer(t, b - a)) - c.cut) * (k * hold * (w[bone + side] + (w['delt' + side] if bone == 'upperarm' and 'delt' + side in w else 0)))[:, None]
     out = c.copy(); out.t[:, 3:6] += relax(d, c.links(), np.full(len(d), .5), 8); return out
+
+
+def anchor(c):
+    """Bok klatki pod plastronem trzyma sie tulowia. Bez tego uniesiona reka ciagnela za soba caly bok i plastron robil sie trapezem z blona pod pacha. Luz oddaje dopiero spod rekawa."""
+    from szkielet import step
+    z = c.cut[:, 2]; k = step(krawiec.bib_edge(c.cut), -.055, .015) * (1 - step(z, 1.33, 1.42)) * step(z, 1.02, 1.1); out = c.copy(); col = 6 + 3 * len(c.names)
+    for side in '_L', '_R':
+        for bone in ('delt', 'upperarm', 'forearm'):
+            i = col + c.bones.index(bone + side); w = out.t[:, i] * k; out.t[:, i] -= w; mid = step(z, 1.16, 1.32)
+            out.t[:, col + c.bones.index('spine')] += w * (1 - mid); out.t[:, col + c.bones.index('chest')] += w * mid
+        for name in ('bark', 'reka'): i = 6 + 3 * c.names.index(name + side); out.t[:, i:i + 3] *= (1 - k)[:, None]
+    return out
 
 
 ZIP = .005
@@ -126,29 +146,30 @@ def bib(c):
     # wygladza tylko w glab, zeby napisy nie plywaly
     soft = relax(under, links, np.clip(edge / .02, 0, 1) * .5, 16); soft = under + n * relax(((soft - under) * n).sum(1, keepdims=True).repeat(3, 1), links, np.full(len(under), .5), 3)
     x, y, z = c.cut.T
-    # material sciaga sie pod pachami i nad pasem
-    crease = np.sin(z * 88 + 5 * np.abs(y) * np.sign(x + .01) + 1.7 * np.sin(y * 31)) * bump(z - 1.08, .06) * bump(np.abs(y) - .15, .06) * .0009
-    crease += np.sin(y * 55 + z * 34 * np.sign(y)) * bump(z - 1.3, .08) * bump(np.abs(y) - .13, .045) * .0007
-    loose = bump(z - 1.0, .03) * (.0035 + .0007 * np.sin(np.arctan2(y, x) * 5 + 1))
-    # plastron nie jest dopasowany: od klatki zwisa prosto, wiec w pasie odstaje po bokach
-    waist = .019 * bump(z - 1.12, .115) * np.clip((np.abs(y) - .05) / .07, 0, 1)
-    out = soft + n * (waist[:, None] + (.004 + .003 * np.clip(edge / .012, 0, 1) + crease + loose)[:, None])
-    # nigdzie blizej kombinezonu niz 3,5 mm
+    # cienka koszulka z gumka w pasie: gumka lezy na ciele, nad nia zbiera sie nadmiar, a od pach ida skosne zalamania
+    way, side = np.arctan2(y, x + .02), np.clip((np.abs(y) - .05) / .08, 0, 1); high = z - krawiec.HEM
+    crease = np.sin(way * 9 + 1.3 * np.sin(z * 31) + 2 * np.sin(way * 3.1)) * bump(high - .035, .03) * .0022
+    crease += np.sin(high * 118 + 1.7 * np.sin(way * 4 + .6) + 1.1 * np.sin(way * 7.3)) * bump(high - .085, .045) * (.35 + .65 * side) * .0028
+    crease += np.sin((z + .62 * np.abs(y)) * 96 + 1.4 * np.sin(y * 23)) * bump(z - 1.235, .065) * side * .0024
+    blouse = bump(high - .055, .035) * .0015 + .003 * bump(z - 1.13, .08) * side
+    snug = np.clip(high / .02, 0, 1)
+    out = soft + n * (.0028 + .0022 * np.clip((z - 1.33) / .04, 0, 1) + .0014 * np.clip(edge / .012, 0, 1) * snug + (crease + blouse) * snug * np.clip(edge / .03, 0, 1))[:, None]
+    # nigdzie blizej kombinezonu niz 2,5 mm
     skin = tree(under, c.f)
     for _ in range(4):
         for i, p in enumerate(out):
-            at, way, _, _ = skin.find_nearest(p); low = .0035 - (p - np.array(at)) @ np.array(way)
+            at, way, _, _ = skin.find_nearest(p); low = .0025 - (p - np.array(at)) @ np.array(way)
             if 0 < low < .02 and n[i] @ np.array(way) > .4: out[i] = p + n[i] * low * .7
     c.t[:, 3:6] = out
-    return c, print_at(under, c.f)
+    return c, print_at(c.cut, c.f)
 
 
 def print_at(p, f):
-    """Miejsce nadruku plastronu (lewa polowa przod, prawa tyl) na kazdy rog trojkata, z polozenia na ciele."""
+    """Miejsce nadruku plastronu (lewa polowa przod, prawa tyl) na kazdy rog trojkata, z miejsca na kroju."""
     q = p[f]; front = q.mean(1)[:, 0] > -.012
     depth = np.maximum(.08 - np.abs(q[..., 0] + .004), 0); turned = np.clip((np.abs(q[..., 1]) - .1) / .07, 0, 1) ** 2
     u = np.sign(q[..., 1]) * (np.abs(q[..., 1]) + depth * turned) * np.where(front, 1, -1)[:, None] / .56 + .5
-    return np.stack([np.clip(u, .002, .998) * .5 + np.where(front, 0, .5)[:, None], ((q[..., 2] - .995) / .515).clip(.018, 1) * .75 + .25], -1).reshape(-1, 2)
+    return np.stack([np.clip(u, .002, .998) * .5 + np.where(front, 0, .5)[:, None], ((q[..., 2] - .96) / .56).clip(.004, 1) * .75 + .25], -1).reshape(-1, 2)
 
 
 def patch(c, slot, center, out, up, w, h):

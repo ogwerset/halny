@@ -20,8 +20,8 @@ BONES = [('hips', (.885, 1.0)), ('spine', (1.0, 1.16)), ('chest', (1.16, 1.39)),
 LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'shoulder', 'elbow'), ('forearm', 'upperarm', 'elbow', 'wrist'), ('hand', 'forearm', 'wrist', 'tip'),
          ('thigh', 'hips', 'hip', 'knee'), ('shin', 'thigh', 'knee', 'ankle'), ('foot', 'shin', 'ankle', 'toe')]
 # szczupły skoczek: ile zostaje z obwodu (skan ma ok. 72 kg przy 1,69 m, skoczek ok. 60 kg przy 1,75 m)
-GIRTH = {'hips': (.93, .97), 'spine': (.95, 1.03), 'chest': (.92, .98), 'neck': (.93, .93), 'head': (1.03, 1.03),
-         'shoulder': .98, 'upperarm': .87, 'forearm': .92, 'hand': 1.0, 'thigh': .93, 'shin': .94, 'foot': 1.03}
+GIRTH = {'hips': (.86, .82), 'spine': (.82, .81), 'chest': (.77, .76), 'neck': (.9, .9), 'head': (1.03, 1.03),
+         'shoulder': .8, 'upperarm': .8, 'forearm': .9, 'hand': 1.0, 'thigh': .84, 'shin': .92, 'foot': 1.03}
 
 
 def heat(v, f):
@@ -115,6 +115,10 @@ def body():
     v, f, *_ = load()
     w = heat(v, f)
     out = fit(v, w)
+    # skan ma nogi zlaczone wyzej niz skoczek w kombinezonie: uda od srodka chudsze, krocze wyzej, zeby krok stroju mial gdzie usiasc
+    near = np.abs(out[:, 1]); band = lambda z, a, b, e: np.clip((z - a) / e, 0, 1) * np.clip((b - z) / e, 0, 1)
+    out[:, 1] += np.sign(out[:, 1]) * .017 * np.exp(-near / .045) * band(out[:, 2], .56, .84, .06)
+    out[:, 2] += .024 * np.exp(-(near / .05) ** 2) * band(out[:, 2], .70, .90, .055)
     # krocze na gladko: pod pianka i tak nic tam nie widac
     x, y, z = out.T
     soft = np.clip(1 - np.abs(y) / .075, 0, 1) * np.clip((z - .76) / .05, 0, 1) * np.clip((1.02 - z) / .06, 0, 1) * np.clip((x + .02) / .04, 0, 1)

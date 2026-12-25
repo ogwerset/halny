@@ -15,12 +15,18 @@ def normals(v, f):
 bump = lambda x, width: np.exp(-(x / width) ** 2)
 
 
+HEM = .965           # m, dol plastronu na kroju
+
+
+ARM = [.9, 1.2, 1.235, 1.27, 1.32, 1.5], [.26, .22, .175, .16, .155, .152]        # z i pol szerokosci plastronu; dno otworu na reke lezy pod pacha
+
+
 def bib_edge(p):
     """Dodatnie pod plastronem, w metrach od jego brzegu."""
     x, y, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
-    arm = np.interp(z, [.9, 1.2, 1.31, 1.4, 1.5], [.26, .24, .188, .167, .16]) - y
+    arm = np.interp(z, ARM[0], ARM[1]) - y
     neck = (np.hypot(y / .086, (z - 1.535 + .018 * np.clip(x / .05 + .5, 0, 1)) / .062) - 1) * .062
-    return np.minimum(np.minimum(z - 1.0, arm), neck)
+    return np.minimum(np.minimum(z - HEM, arm), neck)
 
 
 def wrap(v, f, scale=.12):

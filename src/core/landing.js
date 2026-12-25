@@ -1,23 +1,31 @@
 // Kontakt ze sniegiem i odjazd do linii upadku. Wynik zawsze wynika ze stanu skoku, nigdy z losowania.
-import { clamp } from './hill.js';
+import { clamp, lerp } from './hill.js';
 import { smooth } from './aero.js';
 import { trickDone } from './arcade.js';
 import { sideOnSnow } from './pro.js';
-import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RHO, TUNING } from './tuning.js';
+import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RAD, RHO, TUNING } from './tuning.js';
+
+/** Jak bardzo stok ucieka spod nart: 1 na zeskoku, 0 na plaskim. from, to: stopnie nachylenia, miedzy ktorymi to przechodzi. */
+const falls = (s, [from, to]) => smooth((s.hill.floorSlope(s.x) / RAD - from) / (to - from));
 
 /** Ile metrow rownowaznego upadku skoczek teraz wytrzyma: typ, czas przygotowania i rownowaga. */
 export function landingHold(s) {
   const telemark = s.landing === 'telemark', full = telemark ? 0.44 : 0.34;
   const ready = smooth((s.landT - 0.09) / (full - 0.09));
   const crooked = Math.max(0.1, 1 - (s.soft ?? TUNING).offBalance * Math.abs(s.balance));
-  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * (s.hill.giant ? TUNING.giantHold : 1) * ready * (s.pro ? Math.max(0.1, crooked - PRO_TUNING.offSide * s.side ** 2) : crooked);
+  // wykrok trzyma tylko na stoku: im blizej wybiegu, tym szybciej narty staja pod skoczkiem i tylna noga sie sklada
+  const [least, slope] = telemark ? [TUNING.telemarkFlat, TUNING.telemarkSlope] : [TUNING.parallelFlat, TUNING.parallelSlope];
+  return (telemark ? TUNING.telemarkHold : TUNING.parallelHold) * lerp(least, 1, falls(s, slope)) * (s.hill.giant ? TUNING.giantHold : 1) * ready * (s.pro ? Math.max(0.1, crooked - PRO_TUNING.offSide * s.side ** 2) : crooked);
 }
 
-/** Chory wiatr i arcade: ile z tego uderzenia dochodzi do nog. Z kazdej wysokosci da sie ustac, byle w rownowadze i na czas. */
+/**
+ * Chory wiatr i arcade: ile z tego uderzenia dochodzi do nog. Gleboki snieg na stromym stoku splaszcza je do pewnej wysokosci, dalej juz nie nadaza,
+ * a na plaskim nie pomaga wcale: tam cala predkosc w dol idzie w nogi. W arcade puch lezy wszedzie.
+ */
 function wildStrain(s) {
-  const W = s.soft, slam = clamp(-s.windUp / W.slam, 0, 1), soft = W.cushion + (W.slamCushion - W.cushion) * slam;
-  const hold = landingHold(s) * (s.landing === 'telemark' ? 1 - (1 - W.slamTelemark) * slam : 1);
-  return (s.impact * soft) / (s.impact + soft) / Math.max(0.05, hold);
+  const W = s.soft, slam = clamp(-s.windUp / W.slam, 0, 1), soft = W.cushion + (W.slamCushion - W.cushion) * slam, deep = s.arcade ? s.impact : Math.min(s.impact, W.most);
+  const felt = lerp(s.impact, (deep * soft) / (deep + soft) + (s.impact - deep) * W.over, s.arcade ? 1 : falls(s, W.slope));
+  return felt / Math.max(0.05, landingHold(s) * (s.landing === 'telemark' ? 1 - (1 - W.slamTelemark) * slam : 1));
 }
 
 /** Zwraca przyczyne upadku albo null. Ustawia poczatek odjazdu. */

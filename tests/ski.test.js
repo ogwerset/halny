@@ -22,7 +22,7 @@ function fly({ hill = K122, wind = createWind(hill, 7), land = 0.5, type = 'tele
 }
 const ends = (ski) => [['tip', ski.l.tip], ['tip', ski.r.tip], ['tail', ski.l.tail], ['tail', ski.r.tail]];
 /** Stan skoku w locie podany z reki: tylko to, co czyta stepSki. */
-const still = (over = {}) => ({ phase: 'flight', t: 0, vx: 24, vy: -10, v: 0, attack: 31 * Math.PI / 180, open: 1, balance: 0, windNow: 0, windUp: 0, wind: { mean: 0 }, load: 1, impact: 0, landedT: 0, landing: null, ...over });
+const still = (over = {}) => ({ phase: 'flight', t: 0, vx: 24, vy: -10, v: 0, attack: 31 * Math.PI / 180, open: 1, balance: 0, windNow: 0, windUp: 0, wind: { mean: 0 }, load: 1, impact: 0, landedT: 0, landing: null, pitch: 0, flap: 0, x: 60, y: 0, height: 20, hill: { floorSlope: () => 0 }, ...over });
 function run(state, seconds, ski = createSki(), each = () => {}) {
   for (let i = 0; i < seconds / DT; i++) { state.t += DT; if (state.phase === 'outrun') state.landedT += DT; stepSki(ski, state, DT); each(ski, state); }
   return ski;
@@ -72,8 +72,8 @@ test('dzioby ostrzegaja: przy wychyleniu 0,7 drza co najmniej trzy razy mocniej'
 test('ladowanie: ugiecie rosnie z uderzeniem, a tyl reaguje przed dziobem', () => {
   let before = 0;
   for (const impact of [0.3, 0.8, 1.6, 3]) {
-    const peak = { tip: [0, 0], tail: [0, 0] };
-    run(still({ phase: 'outrun', v: 25, impact, landing: 'parallel' }), 0.6, createSki(), (k, s) => {
+    const peak = { tip: [0, 0], tail: [0, 0] }, ski = createSki(); stepSki(ski, still({ height: 0.02 })); // krok wczesniej narta jeszcze leciala
+    run(still({ phase: 'outrun', v: 25, impact, landing: 'parallel' }), 0.6, ski, (k, s) => {
       for (const part of ['tip', 'tail']) if (k.l[part] > peak[part][0]) peak[part] = [k.l[part], s.t];
     });
     assert.ok(peak.tip[0] > before, `${impact}: ${peak.tip[0]}`);
@@ -84,7 +84,7 @@ test('ladowanie: ugiecie rosnie z uderzeniem, a tyl reaguje przed dziobem', () =
 });
 
 test('na kazdej skoczni i w chorym wietrze ugiecie jest skonczone i w granicach', () => {
-  const check = (s, ski) => { for (const [part, v] of ends(ski)) assert.ok(v >= -SKI.below - 1e-9 && v <= SKI[part].limit + 1e-9, `${part} ${v}`); };
+  const check = (s, ski) => { for (const [part, v] of ends(ski)) assert.ok(v >= (s.fall ? -SKI[part].limit : -SKI.below) - 1e-9 && v <= SKI[part].limit + 1e-9, `${part} ${v}`); }; // w upadku narta lezy tez wierzchem na sniegu, wiec gnie sie w obie strony
   for (const hill of HILLS) fly({ hill, watch: check });
   for (const preset of Object.values(WILD_PRESETS)) {
     const wind = createCustomWind(K122, { base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 0, 0, 0], wild: { on: true, ...preset } }, 3);

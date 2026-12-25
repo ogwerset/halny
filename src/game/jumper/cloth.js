@@ -2,7 +2,15 @@
 // Wszystko liczy sie z polozenia na kroju (przed ugieciem), wiec wzor trzyma sie ciala i nie potrzebuje dodatkowych tekstur.
 import * as THREE from 'three';
 
-const VERTEX = 'vRest = position;\n', PASS = /* glsl */`varying vec3 vRest;
+// Miejsce na kroju: odwrotnosc cialo.warp z tools/blender/skoczek/cialo.py, bo wzory ponizej, brzeg plastronu i szwy licza sie w ukladzie kroju
+const CUT = /* glsl */`
+  float raised(float y){ return y < .552 ? .028 * smoothstep(.152, .552, y) : y < .972 ? .028 + .009 * smoothstep(.552, .972, y) : .037 * (1. - smoothstep(.972, 1.493, y)); }
+  vec3 onCut(vec3 p){
+    float arm = smoothstep(.07, .17, abs(p.z) + (p.y - 1.49) * .36) * step(.847, p.y), y = p.y - raised(p.y); y = p.y - raised(y); y = p.y - raised(y); y = mix(y + .015 * clamp((abs(p.z) - .05) / .13, 0., 1.) * smoothstep(1.29, 1.45, p.y), p.y + .015, arm);
+    return vec3(p.x, y, p.z + sign(p.z) * .013 * min(1., abs(p.z) / .185) * smoothstep(1.2, 1.4, y) * (1. - smoothstep(1.547, 1.597, y)));
+  }
+`;
+const VERTEX = 'vRest = onCut(position);\n', PASS = /* glsl */`${CUT}varying vec3 vRest;
   uniform vec2 uAir; // jak mocno wieje po kombinezonie (0..1) i czas skoku
   /** Pianka ledwo drga w pedzie powietrza: dluga, plytka fala biegnie od przodu do tylu po nogawkach, plecach i rekawach. -> m */
   float flap(vec3 p){
@@ -72,8 +80,8 @@ const BIB = {
     }
     /** m od brzegu plastronu, ta sama linia co krawiec.bib_edge. */
     float rim(vec3 p){
-      float z = abs(p.z), y = p.y - .047, arm = y < 1.2 ? mix(.26, .24, (y - .9) / .3) : y < 1.31 ? mix(.24, .188, (y - 1.2) / .11) : y < 1.4 ? mix(.188, .167, (y - 1.31) / .09) : mix(.167, .16, (y - 1.4) / .1);
-      return min(min(y - 1., arm - z), (length(vec2(z / .086, (y - 1.535 + .018 * clamp(p.x / .05 + .5, 0., 1.)) / .062)) - 1.) * .062);
+      float z = abs(p.z), y = p.y - .047, arm = y < 1.2 ? mix(.26, .22, (y - .9) / .3) : y < 1.235 ? mix(.22, .175, (y - 1.2) / .035) : y < 1.27 ? mix(.175, .16, (y - 1.235) / .035) : y < 1.32 ? mix(.16, .155, (y - 1.27) / .05) : mix(.155, .152, (y - 1.32) / .18);
+      return min(min(y - .965, arm - z), (length(vec2(z / .086, (y - 1.535 + .018 * clamp(p.x / .05 + .5, 0., 1.)) / .062)) - 1.) * .062);
     }
   `,
   color: /* glsl */`

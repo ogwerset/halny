@@ -23,7 +23,7 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
   const tau = TUNING.pushIdeal + g() * (0.012 + slack * 0.08);
   // slabszy leci zbyt wysoko na nartach i hamuje, a czasem ktos przeszarzuje i kladzie sie za nisko
   const off = REACH * clamp(slack * 1.6 + g() * slack * 1.4, -1.1, 1.6), sway = REACH * slack * 0.5, beat = 1.1 + Math.abs(g()) * 0.4;
-  const landAt = clamp(0.56 + g() * (0.05 + slack * 0.36), 0.12, 0.95);
+  const landAt = clamp(0.56 + g() * (0.05 + slack * 0.44), 0.12, 0.95);
   const show = arcade && rng ? showFor(skill, rng) : [];
   release(s); load(s);
   return {

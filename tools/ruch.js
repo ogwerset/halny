@@ -6,7 +6,7 @@ import { createPilot, chooseGate } from '../src/core/pilot.js';
 import { createWind } from '../src/core/wind.js';
 import { createJump, prepareLanding, push, release, step, timeToGround } from '../src/core/physics.js';
 import { createSki, stepSki } from '../src/core/ski.js';
-import { frameOf } from '../src/core/frame.js';
+import { frameOf, mixFrames } from '../src/core/frame.js';
 import { createJumper } from '../src/game/jumper/index.js';
 import { skyLight } from '../src/game/render.js';
 
@@ -64,5 +64,47 @@ window.__ruch = {
       const j = jumper.body?.legs ?? []; info.push([times[k], f.phase, f.landing ?? '', j.map((l) => l.angles.knee.toFixed(0)).join('/')].join(' ')); k++;
     }
     return info;
+  },
+  /** Zblizenia: w kazdej chwili z times wszystkie widoki { on: kosc, az, el, size, up, ahead }. Wiersz to chwila, kolumna to widok. */
+  near({ hill: id = 'krucza-gran', from = 'ziemia', times, views, w = 480, h = 480, r = 6, ...jump }) {
+    const hill = hillById(id), dry = jumpOf(hill, jump); let zero = 0;
+    if (from !== 'belka') while (!(from === 'prog' ? dry.s.phase === 'flight' : from === 'upadek' ? dry.s.fall : from === 'linia' ? dry.s.safe : dry.s.phase === 'outrun' || dry.s.phase === 'crash')) { step(dry.s, dry.lean()); zero = dry.s.t; }
+    if (ground) scene.remove(...ground);
+    ground = [strip(Array.from({ length: 900 }, (_, i) => [i * 0.3, hill.floor(i * 0.3)])), strip(Array.from({ length: 300 }, (_, i) => { const q = hill.inrunAt(hill.maxU * (1 - i / 299)); return [q.x, q.y]; }))]; scene.add(...ground);
+    const { s, lean } = jumpOf(hill, jump), ski = createSki(), W = views.length * w, H = times.length * h; let n = 0, k = 0;
+    renderer.setSize(W, H, false); canvas.style.width = `${W}px`; renderer.setScissor(0, 0, W, H); renderer.clear();
+    jumper.setHill(hill); jumper.snap(frameOf(s, ski)); const to = new THREE.Vector3();
+    while (k < times.length && !s.done) {
+      step(s, lean()); stepSki(ski, s); s.events.length = 0; if (++n % 4) continue;
+      jumper.update(1 / 60, frameOf(s, ski)); if (s.t < zero + times[k]) continue;
+      views.forEach((v, i) => {
+        const a = (v.az * Math.PI) / 180, e = ((v.el ?? 4) * Math.PI) / 180; ((jumper.body.bone?.(v.on) ?? jumper.root.getObjectByName(v.on))).getWorldPosition(to); to.y += v.up ?? 0; to.x += v.ahead ?? 0;
+        camera.position.set(to.x + r * Math.cos(e) * Math.cos(a), to.y + r * Math.sin(e), to.z + r * Math.cos(e) * Math.sin(a)); camera.lookAt(to); camera.aspect = w / h; camera.fov = (360 / Math.PI) * Math.atan((v.size ?? 1) / 2 / r); camera.updateProjectionMatrix();
+        sun.target.position.copy(to); sun.position.set(to.x + 2.6, to.y + 5, to.z + (a > Math.PI ? -4 : 4)); renderer.setViewport(i * w, (times.length - 1 - k) * h, w, h); renderer.setScissor(i * w, (times.length - 1 - k) * h, w, h); renderer.clear(); renderer.render(scene, camera);
+      }); k++;
+    }
+  },
+  /** Film: nagranie 60 klatek na sekunde odtworzone w tempie `slow`, dokladnie tak, jak robi to powtorka w grze. start, end: s wzgledem chwili `from`. Zwraca liczbe klatek; obraz oddaje shoot(i). */
+  film({ hill: id = 'krucza-gran', from = 'ziemia', start = -0.5, end = 0.8, slow = 0.1, fps = 30, az = 90, el = 4, r = 9, size = 3, w = 960, h = 540, up = 0.5, ahead = 0.2, stay = false, ...jump }) {
+    const hill = hillById(id), { s, lean } = jumpOf(hill, jump), ski = createSki(), frames = [frameOf(s, ski)]; let zero = null, n = 0;
+    while (!s.done && (zero === null || s.t < zero + end + 0.1)) {
+      step(s, lean()); stepSki(ski, s); s.events.length = 0;
+      if (zero === null && (from === 'belka' || (from === 'prog' ? s.phase === 'flight' : from === 'upadek' ? s.fall : s.phase === 'outrun' || s.phase === 'crash'))) zero = s.t;
+      if (++n % 4 === 0) frames.push(frameOf(s, ski));
+    }
+    if (ground) scene.remove(...ground);
+    ground = [strip(Array.from({ length: 900 }, (_, i) => [i * 0.3, hill.floor(i * 0.3)])), strip(Array.from({ length: 300 }, (_, i) => { const q = hill.inrunAt(hill.maxU * (1 - i / 299)); return [q.x, q.y]; }))]; scene.add(...ground);
+    renderer.setSize(w, h, false); canvas.style.width = `${w}px`; renderer.setScissor(0, 0, w, h); renderer.setViewport(0, 0, w, h);
+    const dt = slow / fps, at = (t) => { let i = 0; while (i < frames.length - 2 && frames[i + 1].t <= t) i++; const a = frames[i], b = frames[i + 1], k = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))); return mixFrames(a, b, k); };
+    jumper.setHill(hill); let t = zero + start, fixed = null; jumper.snap(at(Math.max(frames[0].t, t - 1))); for (let q = Math.max(frames[0].t, t - 1); q < t; q += 1 / 60) jumper.update(1 / 60, at(q));
+    this.shoot = () => {
+      const f = at(t); jumper.update(dt, f); t += dt;
+      const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, to = new THREE.Vector3(jumper.root.position.x + ahead, jumper.root.position.y + up, 0); if (stay) to.copy(fixed ??= to.clone());
+      camera.position.set(to.x + r * Math.cos(e) * Math.cos(a), to.y + r * Math.sin(e), to.z + r * Math.cos(e) * Math.sin(a)); camera.lookAt(to); camera.aspect = w / h; camera.fov = (360 / Math.PI) * Math.atan(size / 2 / r); camera.updateProjectionMatrix();
+      sun.target.position.copy(to); sun.position.set(to.x + 2.6, to.y + 5, to.z + (a > Math.PI ? -4 : 4));
+      renderer.clear(); renderer.render(scene, camera);
+      return canvas.toDataURL('image/jpeg', 0.9);
+    };
+    return Math.round((end - start) / dt);
   },
 };

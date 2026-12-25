@@ -53,7 +53,7 @@ export function stepFlight(s) {
   layBody(s);
   flapSkis(s, gust);
   s.attack = s.pitch + s.flap + s.gamma;
-  s.body = s.lie + prep * PREP - 0.8 * s.flap;
+  s.body = s.lie + prep * PREP - 0.8 * s.flap + T.yields * s.open * clamp(s.attack - s.flap - idealAttack(s), -s.front, s.back);
 
   const q = (0.5 * RHO * speed2) / MASS;
   let { lift, drag } = aero(s.attack, s.body, s.open, prep);

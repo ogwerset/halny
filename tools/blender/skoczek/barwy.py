@@ -10,6 +10,7 @@ def border(v):
     x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
     back = np.interp(z, BACK[:, 0], BACK[:, 1]) - x
     sleeve = (y - .167) * .894 + (z - 1.342) * .447 + 1.6 * np.clip(z - 1.335, 0, .2) * np.clip(y - .06, 0, .1)
+    sleeve = np.maximum(sleeve, np.minimum(y - .135, (z - 1.2) * .8))        # bok pod pacha jest z tego samego materialu co rekaw, szew chowa sie pod plastronem
     k = .03
     h = np.maximum(k - np.abs(back - sleeve), 0) / k
     return np.maximum(back, sleeve) + h ** 3 * k / 6

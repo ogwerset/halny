@@ -5,13 +5,14 @@ from sdf import V, ball, box, mesh, tube, turn, unit
 from cialo import flip
 
 EYES = 1.664
-SHELL = V(-0.008, 0, 1.694), V(0.136, 0.113, 0.125)
+SHELL = V(-0.008, 0, 1.694), V(0.131, 0.107, 0.12)
 
 
 def helmet(step=0.003):
     c, r = SHELL
     # nausznik schodzi za linie szczeki, tyl konczy sie nad karkiem
     ear = (tube((-0.006, 0.076, 1.68), (0.012, 0.064, 1.572), [[0, .074, .075, .032, .035], [.5, .062, .07, .031, .034], [1, .046, .06, .026, .028]], n=2.5, cap=.55), .04)
+    ear = ((ear[0][0], ear[0][1] - .07, ear[0][2] + .07), ear[1])        # laczy sie miekko z daleka: za ciasne pudelko zostawialo na czubku szew
     parts = [(ball(c, r), 0), (ball((-0.05, 0, 1.652), (0.09, 0.1, 0.08)), .05), ear, flip(ear)]
     carve = [
         (ball(c - V(0.002, 0, 0.004), r - 0.021), .004),
@@ -82,7 +83,7 @@ def _shell(points, normals, thick):
 def _band(phi, v, low, high, out):
     """Punkty na gietej tasmie gogli: phi w stopniach od przodu, v od -1 do 1."""
     a = np.radians(phi)
-    flat = np.stack([np.cos(a) / 0.086, np.sin(a) / 0.102], -1)
+    flat = np.stack([np.cos(a) / 0.084, np.sin(a) / 0.097], -1)
     rad = 1 / np.linalg.norm(flat, axis=-1)
     bulge = out + 0.007 * (1 - v ** 2)
     n = np.stack([np.cos(a), np.sin(a), 0.25 * v], -1)

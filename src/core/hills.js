@@ -11,7 +11,7 @@ const DEFS = [
   // Giganty: strome w srodku, lagodniejsze w strefie ladowania, dzieki czemu odleglosc wynika z lotu, a nie z przypadku
   { id: 'przepasc', name: 'Przepaść', place: 'Urwisko Północne', giant: true, updraft: 1.02, K: 320, HS: 370, tableAngle: 11, inrunAngle: 37, inrunRadius: 150, tableLength: 8.5, tableHeight: 5.5, knollAngle: 10, landingAngle: 26, hn: 0.62, steepAngle: 41, easeFrom: 0, knollLength: 36, runoutRadius: 300, outrun: 170, baseInrun: 100, gateStep: 1, gates: 70, windBase: 0.2, gust: 0.7 },
   { id: 'lodospad', name: 'Lodospad', place: 'Ściana Zorzy', giant: true, updraft: 1.06, K: 560, HS: 640, tableAngle: 11, inrunAngle: 38, inrunRadius: 170, tableLength: 9, tableHeight: 5, knollAngle: 9, landingAngle: 27, hn: 0.62, steepAngle: 39, easeFrom: 0, knollLength: 110, runoutRadius: 420, outrun: 200, baseInrun: 138, gateStep: 1.2, gates: 80, windBase: 0, gust: 0.6 },
-  { id: 'koniec-swiata', name: 'Koniec Świata', place: 'Ponad chmurami', giant: true, updraft: 1.05, K: 1000, HS: 1120, tableAngle: 11, inrunAngle: 38, inrunRadius: 190, tableLength: 10, tableHeight: 6, knollAngle: 12, landingAngle: 27, hn: 0.62, steepAngle: 40, easeFrom: 0, knollLength: 70, runoutRadius: 600, outrun: 230, baseInrun: 140, gateStep: 1.2, gates: 90, windBase: 0, gust: 0.5 },
+  { id: 'koniec-swiata', name: 'Koniec Świata', place: 'Ponad chmurami', giant: true, updraft: 1.03, K: 1000, HS: 1120, tableAngle: 11, inrunAngle: 38, inrunRadius: 190, tableLength: 10, tableHeight: 6, knollAngle: 12, landingAngle: 27, hn: 0.62, steepAngle: 40, easeFrom: 0, knollLength: 70, runoutRadius: 600, outrun: 230, baseInrun: 140, gateStep: 1.2, gates: 90, windBase: 0, gust: 0.5 },
 ];
 
 export const HILLS = DEFS.map(buildHill);

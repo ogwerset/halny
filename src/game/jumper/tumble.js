@@ -6,7 +6,6 @@ import { SIDES } from './rig.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const BLEND = 0.18;    // s przejscia z ostatniej pozy lotu albo odjazdu
-const BINDING = 0.8; // m od tylu narty do miejsca pod kostka
 const AT = Object.fromEntries(PARTS.map((n, i) => [n, i * 4]));
 
 export function createTumble() {
@@ -27,8 +26,8 @@ export function createTumble() {
       const turns = { hips: part('hips'), chest: part('chest'), head: part('head') }, places = { hips: at('pelvis') };
       turns.spine = turns.hips.clone().slerp(turns.chest, 0.5); turns.neck = turns.chest.clone().slerp(turns.head, 0.5);
       for (const [s, k] of SIDES) {
-        const ski = part(`ski_${s}`), tail = at(`tail${s}`), under = tail.clone().addScaledVector(d.subVectors(at(`tip${s}`), tail).normalize(), BINDING), tied = !f.fall.free[k < 0 ? 0 : 1];
-        turns[`shoulder_${s}`] = turns.chest.clone().slerp(part(`upperarm_${s}`), 0.12); turns[`upperarm_${s}`] = part(`upperarm_${s}`); turns[`forearm_${s}`] = turns[`hand_${s}`] = part(`forearm_${s}`);
+        const ski = part(`ski_${s}`), under = at(`ski${s}`), tied = !f.fall.free[k < 0 ? 0 : 1];
+        turns[`upperarm_${s}`] = part(`upperarm_${s}`); turns[`forearm_${s}`] = turns[`hand_${s}`] = part(`forearm_${s}`);
         turns[`thigh_${s}`] = part(`thigh_${s}`); turns[`shin_${s}`] = part(`shin_${s}`); turns[`foot_${s}`] = part(`foot_${s}`); turns[`toe_${s}`] = tied ? ski : turns[`foot_${s}`]; turns[`ski_${s}_3`] = ski;
         places[`ski_${s}_3`] = body.skiPlace(s, ski, under); body.bent(s, at(`hip${s}`), at(`knee${s}`), at(`ankle${s}`));
       }
@@ -37,7 +36,7 @@ export function createTumble() {
         for (const n in turns) if (from.turns[n]) turns[n] = from.turns[n].clone().slerp(turns[n], k);
         for (const n in places) places[n] = from.places[n].clone().lerp(places[n], k);
       } else from = null;
-      body.show(turns, places);
+      body.show(turns, places, f.ski);
     },
   };
 }

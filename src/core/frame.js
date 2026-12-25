@@ -4,11 +4,13 @@ import { timeToGround } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING } from './tuning.js';
 import { pointsFrom, turnsFrom } from './ragdoll.js';
+import { skiAim } from './ski.js';
 
-const RIGID = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
+/** Bez symulacji nart: proste, pod katem, ktorego chce skoczek. */
+const rigid = (s) => ({ l: { tip: 0, tail: 0, turn: skiAim(s, 'l') }, r: { tip: 0, tail: 0, turn: skiAim(s, 'r') } });
 const FAR = 99;
 
-export function frameOf(s, ski = RIGID) {
+export function frameOf(s, ski = null) {
   const { phase } = s, gate = phase === 'gate', flying = phase === 'flight', landed = phase === 'outrun' || phase === 'crash';
   const slope = gate || phase === 'inrun' ? s.hill.inrunAt(s.u).angle : s.hill.floorSlope(s.x);
   // po ladowaniu fizyka prowadzi tylko predkosc wzdluz stoku
@@ -22,7 +24,7 @@ export function frameOf(s, ski = RIGID) {
     distance: s.distance, landing: s.landing, landAge: s.landT + s.landedT,
     landedT: s.landedT, impact: s.impact, dip: s.dip, load: s.load, safe: s.safe,
     wind: s.windNow, windUp: s.windUp,
-    ski: { l: { ...ski.l }, r: { ...ski.r } },
+    ski: ski?.was || (ski && s.doll) ? { l: { ...ski.l }, r: { ...ski.r } } : rigid(s),
     // upadek: polozenia stawow wzgledem (x, y), turns: obroty pietnastu czesci (PARTS w ragdoll.js, po cztery liczby), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem
     fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
     u: s.u,
@@ -43,7 +45,7 @@ export function mixFrames(a, b, k) {
     if (typeof b[key] !== 'number' || typeof a[key] !== 'number') continue;
     if (same || !STEPPED.has(key)) out[key] = lerp(a[key], b[key], k);
   }
-  const side = (p, q) => ({ tip: lerp(p.tip, q.tip, k), tail: lerp(p.tail, q.tail, k) });
+  const side = (p, q) => ({ tip: lerp(p.tip, q.tip, k), tail: lerp(p.tail, q.tail, k), turn: lerp(p.turn, q.turn, k) });
   out.ski = { l: side(a.ski.l, b.ski.l), r: side(a.ski.r, b.ski.r) };
   if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)), turns: b.fall.turns.map((q, i) => lerp(a.fall.turns[i], q, k)) } : { ...b.fall };
   return out;

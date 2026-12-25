@@ -16,13 +16,17 @@ from scipy.spatial import cKDTree
 import common
 import czlowiek
 import stroj
+import sprzet
 import szkielet
+import cialo
+from cialo import warp
 from krawiec import normals
+from sdf import V
 from sprzet import LIFT
 
 step = szkielet.step
 DATA = json.load(open(os.path.join(HERE, 'pozy.json')))
-POSES = ('lot', 'dojazd', 'telemark')
+POSES = ('lot', 'dojazd', 'telemark', 'gora')
 ORDER = list(DATA['stawy'])
 # gra: x w przod, y w gore, z w prawo. Tu: x w przod, y w lewo, z w gore
 axes = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
@@ -104,6 +108,15 @@ def cut_out():
     return c, d, {k: x[near] for k, x in w.items()}, a, b, szkielet.smooth(o, szkielet.suit_weights(a))
 
 
+def boots():
+    """Buty do zderzen z nogawka. -> wierzcholki, trojkaty, wagi"""
+    v, f = sprzet.boot(.007); f = stroj.tri(np.array([list(q) + [-1] * (4 - len(q)) for q in f])); vs, fs, ws = [], [], {}
+    for side, s in (('L', 1), ('R', -1)):
+        high = 1 - szkielet.cuff(v[:, 2]); fs.append(f[:, ::s] + len(v) * len(vs)); vs.append(v * V(1, s, 1))
+        for bone, w in (('shin_', high), ('foot_', 1 - high)): ws[bone + side] = np.concatenate([w if k == side else 0 * w for k in 'LR'])
+    return np.concatenate(vs), np.concatenate(fs), ws
+
+
 def threads(f, n):
     """Nitki tkaniny z siatki czworokatow. -> pary: krawedzie, przekatne, punkty odlegle o dwie i cztery krawedzie wzdluz tej samej nitki."""
     q = f[f[:, 3] >= 0]
@@ -145,19 +158,24 @@ def puff(a):
 def settle(name, rounds=700):
     """Kombinezon zaczyna ugiety samymi koscmi, ale pamieta wymiary z kroju: za krotkie miejsca sie rozciagaja, a nadmiar w zgieciach sklada sie w faldy.
     Pianka jest sztywna w zgieciu, dlatego trzymaja ja tez punkty odlegle o dwie i cztery krawedzie. -> wierzcholki po ulozeniu sie"""
-    d = np.load(TEMP); v, f, a, b = d['v'], d['f'], d['a'], d['b']; n = len(a)
-    ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; near = cKDTree(a).query(v)[1]; wb = {k: x[near] for k, x in ws.items()}
-    pose = bones(name); goal = bend(a, ws, pose); body = .5 * bend_full(v, wb, pose) + .5 * bend(v, wb, pose); out = normals(body, f)
+    d = np.load(TEMP); f, a, b = d['f'], d['a'], d['b']; n = len(a); v, made = warp(d['v']), warp(a)        # a: miejsce na kroju, made: uszyty stroj na gotowej postaci
+    ws = {k[3:]: d[k] for k in d.files if k.startswith('ws_')}; near = cKDTree(made).query(v)[1]; wb = {k: x[near] for k, x in ws.items()}
+    pose = bones(name); goal = bend(made, ws, pose); body = .5 * bend_full(v, wb, pose) + .5 * bend(v, wb, pose); out = normals(body, f)
     off = (d['wb_hand_L'] + d['wb_hand_R'] + d['wb_head'] + d['wb_foot_L'] + d['wb_foot_R']) < .5
     body, out, v0, n0 = body[off], out[off], v[off], normals(v, f)[off]
+    # nogawka lezy na bucie, a nie na stopie ze skanu
+    bv, bf, bw = boots(); low = v0[:, 2] > .2; bp = bend(bv, bw, pose)
+    body, out, v0, n0 = np.concatenate([body[low], bp]), np.concatenate([out[low], normals(bp, bf)]), np.concatenate([v0[low], bv]), np.concatenate([n0[low], normals(bv, bf)])
     # w kroju kazde miejsce ma swoj odstep od ciala; w ruchu moze sie zmniejszyc najwyzej do grubosci pianki
-    home = cKDTree(v0); reach, under = home.query(a, k=72)          # kazde miejsce zderza sie tylko z ta czescia ciala, na ktorej lezy w kroju
-    d0, i0 = reach[:, 0], under[:, 0]; room = np.clip(((a - v0[i0]) * n0[i0]).sum(1) * .6, .003, .03)
-    links = [(p, np.linalg.norm(a[p[:, 0]] - a[p[:, 1]], axis=1) * (1 + SLACK), k) for p, k in zip(threads(b, n), STIFF.values())]
+    home = cKDTree(v0); reach, under = home.query(made, k=72)          # kazde miejsce zderza sie tylko z ta czescia ciala, na ktorej lezy w kroju
+    d0, i0 = reach[:, 0], under[:, 0]; room = np.clip(((made - v0[i0]) * n0[i0]).sum(1) * .6, .003, .03)
+    links = [(p, np.linalg.norm(made[p[:, 0]] - made[p[:, 1]], axis=1) * (1 + SLACK), k) for p, k in zip(threads(b, n), STIFF.values())]
     i, j = np.concatenate([p for p, _, _ in links]).T; long = np.concatenate([x for _, x, _ in links]); k = np.concatenate([np.full(len(p), s) for p, _, s in links])
     total = np.bincount(i, k, n) + np.bincount(j, k, n)
-    hold = np.maximum(np.clip(1 + stroj.lids(a) / .025, 0, 1) ** 2, .0015)[:, None]
-    x = bend_full(a, ws, pose) + np.random.default_rng(1).normal(size=a.shape) * .0004; last = x.copy()
+    hold = np.clip(1 + stroj.lids(a) / .025, 0, 1) ** 2
+    # dol nogawki nie jest przyszyty do buta: z przodu podjezdza po podbiciu, z tylu trzyma go tasma pod pieta
+    hold = np.where(a[:, 2] < .3, hold * (.06 + .5 * step(-a[:, 0], .0, .05)), hold); hold = np.maximum(hold, .0015)[:, None]
+    x = bend_full(made, ws, pose) + np.random.default_rng(1).normal(size=a.shape) * .0004; last = x.copy()
     wind = puff(a)[:, None] * PUFF.get(name, 0); tris = stroj.tri(b); away_most = AWAY + .028 * np.exp(-((a[:, 2] - .52) / .11) ** 2); blow, free = 0, np.ones((n, 1))
     for r in range(rounds):
         if r % 8 == 0 and name in PUFF: blow = normals(x, tris) * wind * free
@@ -168,20 +186,30 @@ def settle(name, rounds=700):
             away = x[:, None] - body[under]; dist = np.einsum('nkc,nkc->nk', away, away); pick = np.argpartition(dist, 3, 1)[:, :3]; at = np.take_along_axis(under, pick, 1)
             deep = room - ((x[:, None] - body[at]) * out[at]).sum(2).mean(1); free = np.clip((away_most - room + deep) / .012, 0, 1)[:, None]; hit = (deep > 0) & (np.take_along_axis(dist, pick, 1).min(1) < .0036)
             side = out[at].mean(1); x[hit] += (side / np.linalg.norm(side, axis=1, keepdims=True).clip(1e-6))[hit] * np.minimum(deep[hit], .01)[:, None]
-    return foam(name, tidy(name, x, a, threads(b, n)[0]), a, threads(b, n)[0], body, out, under, room)
+    return foam(name, tidy(name, x, a, threads(b, n)[0]), a, threads(b, n)[0], rim_links(b), body, out, under, room)
 
 
-KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15}        # ile zostaje z faldy w samym zgieciu, pod kolanem i w pachwinie
+def rim_links(f):
+    """Krawedzie na brzegu siatki, czyli takie, ktore maja tylko jedna sciane."""
+    e = np.sort(np.concatenate([f[:, [i, (i + 1) % 4]] for i in range(4)]), 1); e, n = np.unique(e, axis=0, return_counts=True); return e[n == 1]
 
 
-def foam(name, x, a, links, body, out, under, room):
+KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15, 'gora': .0}        # ile zostaje z faldy w samym zgieciu, pod kolanem i w pachwinie
+
+
+def foam(name, x, a, links, rim, body, out, under, room):
     """Pianka ma kilka milimetrow grubosci i nie sklada sie w drobne zagniecenia: znikaja fale krotsze niz okolo 15 cm, a obwod nogawki i rekawa zostaje."""
-    py, pz = np.abs(a[:, 1]), a[:, 2]; n, (p, q) = len(x), links.T; count = np.maximum(np.bincount(p, minlength=n) + np.bincount(q, minlength=n), 1)[:, None]
+    py, pz = np.abs(a[:, 1]), a[:, 2]; n = len(x)
+    # dol nogawki wygladza sie razem z reszta, ale jego brzeg tylko wzdluz samego siebie, wiec tasma nie zabkuje i nie ucieka w gore
+    edge = np.zeros(n, bool); edge[rim] = True; edge &= pz < .3; along = rim[edge[rim].all(1)]
+    src, dst = np.concatenate([links, links[:, ::-1]]).T; ok = ~edge[dst]; src, dst = np.concatenate([src[ok], along[:, 0], along[:, 1]]), np.concatenate([dst[ok], along[:, 1], along[:, 0]])
+    count = np.maximum(np.bincount(dst, minlength=n), 1)[:, None]
     leg = 1 - step(py, .24, .3) * step(pz, .9, 1.0)
     fold = leg * np.maximum(np.exp(-((pz - .51) / .05) ** 2) * step(-a[:, 0], -.01, .03), np.exp(-((pz - .87) / .05) ** 2) * step(a[:, 0], .0, .04))
-    free = np.clip(-stroj.lids(a) / .02, 0, 1)[:, None]; y = x.copy()
+    free = np.where(pz < .3, 1, np.clip(-stroj.lids(a) / .02, 0, 1)); y = x.copy()
+    side = np.where(a[:, 1:2] > 0, 1.0, -1.0) * np.array([0, 1, 0]) + np.array([1, 0, 1]); free = (free * (1 - .75 * np.exp(-(np.linalg.norm(a * side - cialo.ELBOW, axis=1) / .075) ** 2)))[:, None]        # lokiec zostaje kanciasty
     for r in range(260):
-        near = np.stack([np.bincount(p, y[q, i], n) + np.bincount(q, y[p, i], n) for i in range(3)], 1) / count
+        near = np.stack([np.bincount(dst, y[src, i], n) for i in range(3)], 1) / count
         y = y + (near - y) * free * (.5 if r % 2 == 0 else -.514)
     y += (x - y) * (KEEP[name] * fold)[:, None]
     for _ in range(12):         # cialo dalej jest pod spodem
@@ -195,11 +223,11 @@ def tidy(name, x, a, links):
     """Miejsca, w ktorych kosci skrecaja material tak mocno, ze petla sama sie nie rozplata. Prawdziwy zeslizguje sie, wiec sa wyrownane."""
     px, py, pz = a[:, 0], np.abs(a[:, 1]), a[:, 2]
     # krok z przodu: nogi rozchodza sie w V, a miedzy nimi kosci zmieniaja sie na kilku centymetrach
-    fork = (1 - step(py, .05, .1)) * step(pz, .58, .64) * (1 - step(pz, .88, .98)) * step(px, -.03, .02)
-    x = czlowiek.relax(x, links, fork * .5, 220)
+    fork = (1 - step(py, .05, .1)) * step(pz, .70, .76) * (1 - step(pz, .92, 1.0)) * step(px, -.05, .02)
+    x = czlowiek.relax(x, links, fork * .5, 260)
     if name == 'lot':
         # srodek siedzenia: material napiety miedzy posladkami, bez pionowej zakladki
-        middle = step(-px, -.01, .03) * (1 - step(py, .075, .12)) * step(pz, .66, .76) * (1 - step(pz, 1.06, 1.16))
+        middle = step(-px, -.01, .03) * (1 - step(py, .075, .12)) * step(pz, .74, .80) * (1 - step(pz, 1.06, 1.16))
         x = czlowiek.relax(x, links, middle * .5, 700)
     if name == 'dojazd':
         # bok biodra: tu obrot o ponad 100 stopni schodzi sie w jednym punkcie i robi wir
@@ -215,22 +243,23 @@ def tidy(name, x, a, links):
 def back(name, x, a, ws):
     """Poprawka w pozie z pliku, ktora po ugieciu koscmi daje polozenie x."""
     M, t = blend(ws, bones(name), len(a))
-    d = x - np.einsum('nij,nj->ni', M, a) - t
+    d = x - np.einsum('nij,nj->ni', M, warp(a)) - t
     # w ostrym zgieciu wagi prawie sie znosza, wiec odwrotnosc jest tlumiona, a poprawka ograniczona
     MT = np.swapaxes(M, 1, 2); d = np.linalg.solve(MT @ M + np.eye(3) * .001, np.einsum('nij,nj->ni', MT, d)[..., None])[..., 0]
     size = np.linalg.norm(d, axis=1, keepdims=True)
     return d * np.minimum(1, .3 / np.maximum(size, 1e-9))
 
 
-def split_up(a, lot, crouch, spread):
-    """Faldy na staw: { nazwa: poprawka }. Podstawa to lot; kolano i biodro z dojazdu, bark z telemarku. Obszary zachodza na siebie miekko."""
+def split_up(a, lot, crouch, spread, high):
+    """Faldy na staw: { nazwa: poprawka }. Podstawa to lot; kolano i biodro z dojazdu, bark z telemarku, reka z rak nad glowa, kostka z pozy stojacej. Obszary zachodza na siebie miekko."""
     y, z = a[:, 1], a[:, 2]; out, reach = {'podstawa': lot}, np.abs(y) + (z - 1.443) * .36
     limb = step(reach, .1, .2) * step(z, .9, 1.02) * step(np.abs(y), .1, .3)        # sama reka
     for side, s in (('L', 1), ('R', -1)):
         mine, leg = step(y * s, -.03, .03), 1 - limb
         out['kolano_' + side] = (crouch - lot) * (mine * leg * (1 - step(z, .68, .80)))[:, None]
+        out['kostka_' + side] = -lot * (mine * leg * (1 - step(z, .22, .36)))[:, None]
         out['biodro_' + side] = (crouch - lot) * (mine * leg * step(z, .68, .80) * (1 - step(z, 1.12, 1.26)))[:, None]
-        out['bark_' + side] = (spread - lot) * (mine * step(z, 1.14, 1.28) * leg + mine * limb)[:, None]
+        for n, d in (('bark_', spread), ('reka_', high)): out[n + side] = (d - lot) * (mine * step(z, 1.14, 1.28) * leg + mine * limb)[:, None]
     return out
 
 
@@ -250,5 +279,5 @@ if __name__ == '__main__':
     done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, all_, 3) for n in POSES}
     parts = split_up(a, *[done[n] for n in POSES])
     np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
-    for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(bend(a + done[n], ws, bones(n)) - laid[n], axis=1).mean()) * 1000, 2))
+    for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(bend(warp(a) + done[n], ws, bones(n)) - laid[n], axis=1).mean()) * 1000, 2))
     print(os.path.getsize(OUT) // 1000, 'kB')

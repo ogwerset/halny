@@ -14,9 +14,12 @@ export const SKI = { tail: -0.817, tip: 1.583, half: 0.056 };
 export const LIMITS = { dorsi: 32, heel: 22, reach: 0.994, knee: 42 };
 
 // Udzial czesci ciala w masie (Winter, bez nart) i ich srodki w pozie stojacej
-const TRUNK = [['hips', V(0, 1.03, 0), 0.142], ['spine', V(0, 1.18, 0), 0.139], ['chest', V(-0.005, 1.37, 0), 0.216], ['head', V(0, 1.7, 0), 0.093]];
+const TRUNK = [['hips', V(0, 1.062, 0), 0.142], ['spine', V(0, 1.2, 0), 0.139], ['chest', V(-0.005, 1.375, 0), 0.216], ['head', V(0, 1.7, 0), 0.093]];
 const ARM = [['upperarm', 0.436, 'forearm', 0.028], ['forearm', 0.6, 'hand', 0.024]];
 const LEG = { thigh: 0.1, shin: 0.0465, boot: 0.028 };
+
+/** Stopnie, o ktore obojczyk idzie w gore przy rece nad glowa i w przod przy rece wyciagnietej. */
+const GIRDLE = { lift: 32, reach: 15 };
 
 export function createBody(rig) {
   const at = (name) => rig.bones.get(name).at, hipRest = at('hips'), Z = V(0, 0, 1);
@@ -33,8 +36,18 @@ export function createBody(rig) {
       under: V(), hinge: V(), heel: 0, need: 0, ski0: V(), angles: { knee: 180, ankle: 90 },
     };
   });
+  // Rece: w pozie stojacej ramie wisi 36 stopni od pionu. Lokiec to zawias w poprzek ramienia, wiec zgiecie zawsze unosi dlon tam, gdzie u czlowieka
+  const DOWN = V(0, -1, 0), arms = SIDES.map(([side, s]) => { const way = V().subVectors(at(`forearm_${side}`), at(`upperarm_${side}`)).normalize(); return { side, s, way, hinge: V().crossVectors(way, V(1, 0, 0)).normalize(), dir: V() }; });
+  /** Obrecz barkowa i miesien nad stawem: powyzej 25 stopni uniesienia bark idzie w gore i w przod za ramieniem, a pol obrotu stawu bierze na siebie kosc `delt`, zeby rekaw sie nie zapadal. */
+  function girdle(q2) {
+    for (const { side, s, way, dir } of arms) {
+      const chest = turns.chest, up = turns[`upperarm_${side}`]; dir.copy(way).applyQuaternion(up).applyQuaternion(q2.copy(chest).invert());
+      const high = clamp((dir.angleTo(DOWN) * DEG - 25) / 140, 0, 1), lift = high * (1.6 - 0.6 * high) * GIRDLE.lift, reach = clamp(dir.x, -0.4, 1) * GIRDLE.reach;
+      const shoulder = (turns[`shoulder_${side}`] ??= new THREE.Quaternion()).copy(chest).multiply(turn(0, -s * lift, s * reach, q2));
+      (turns[`delt_${side}`] ??= new THREE.Quaternion()).slerpQuaternions(shoulder, up, 0.5);
+    }
+  }
   const hips = V(), com = V(), upper = V(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), a = V(), pole = V(), base = V(), forward = V(), turns = {}, places = {};
-  const chain = ['L', 'R'].flatMap((side) => [4, 5, 6, 7, 2, 1, 0].map((i) => ({ name: `ski_${side}_${i}`, side, i, x: at(`ski_${side}_${i}`).x })));
 
   /** But w wiazaniu przy danym uniesieniu piety. */
   function bootAt(l) {
@@ -58,13 +71,22 @@ export function createBody(rig) {
   }
   const bone = (l, name, from, to) => l.q[name].setFromRotationMatrix(basis(a.subVectors(from, to), l.hinge, m).multiply(name === 'thigh' ? l.restThigh : l.restShin));
 
+  // Pod butem narta jest sztywna, dalej jej kat rosnie rowno z odlegloscia: grubosc maleje ku koncom tak samo jak moment, wiec wygina sie w luk
+  const CHAIN = [['tip', 0.2, [[4, 0.19, 0.5], [5, 0.5, 0.85], [6, 0.85, 1.21], [7, 1.21, SKI.tip]]], ['tail', 0.1, [[2, 0.09, 0.31], [1, 0.31, 0.55], [0, 0.55, -SKI.tail]]]].flatMap(([part, stiff, bones]) => {
+    const angle = ([, a, b]) => Math.max(0, (Math.max(a, stiff) + b) / 2 - stiff) * (Math.min(b, 9) > stiff ? 1 : 0), whole = bones.reduce((sum, b) => sum + angle(b) * (b[2] - b[1]), 0);
+    return bones.map((b) => ({ i: b[0], part, k: angle(b) / whole }));
+  });
+  /** Wygina konce nart o tyle, ile mowi bend ({ l: { tip, tail }, r } w metrach). */
+  function curve(bend) {
+    for (const [side] of SIDES) for (const { i, part, k } of CHAIN) turns[`ski_${side}_${i}`] = turns[`ski_${side}_3`].clone().multiply(turn(Math.atan(bend[side === 'L' ? 'l' : 'r'][part] * k) * DEG * (part === 'tip' ? 1 : -1), 0, 0, q));
+  }
   const flat = { l: { tip: 0, tail: 0 }, r: { tip: 0, tail: 0 } };
   return {
     legs, com, hips, turns,
     /** Nieruchoma poza na plaskim, do podgladu modelu. */
     pose(p, phi = 0) { this.solve({ ...p, phi, ski: phi, dip: 0, grip: phi ? 0 : 1 }, flat); },
     /**
-     * p: poza z poses.js plus phi (kat ukladu ciala do poziomu), ski (kat nart do poziomu), dip (ugiecie nog w m), grip (0..1, jak mocno pilnowac rownowagi),
+     * p: poza z poses.js plus phi (kat ukladu ciala do poziomu), ski, skiL, skiR (kat nart do poziomu, srednio i kazdej z osobna), dip (ugiecie nog w m), grip (0..1, jak mocno pilnowac rownowagi),
      * bend: { l: { tip, tail }, r } z frame.ski. Poczatek ukladu lezy na sniegu miedzy kostkami.
      */
     solve(p, bend) {
@@ -73,13 +95,14 @@ export function createBody(rig) {
       turns.hips = turn(lean - p.bend * 0.6, roll * 0.5, -twist * 0.5); turns.spine = turn(lean, roll * 0.8); turns.chest = turn(lean + p.bend, roll, twist);
       const look = p.head - 90 + p.phi;
       turns.neck = turn((lean + p.bend + look) / 2, roll * 0.6, (twist + p.yaw) * 0.45); turns.head = turn(look, roll * 0.25, p.yaw);
-      for (const [side, s] of SIDES) {
-        const out = p[`out${side}`], arm = lean + p.bend + p[`arm${side}`], fore = arm + p[`fore${side}`], drop = -s * (out - 36); // rece w pozie stojacej sa odwiedzione o ok. 36 stopni
-        turns[`shoulder_${side}`] = turns.chest.clone().multiply(turn(p[`arm${side}`] * 0.12, -s * (out - 20) * 0.16));
-        turns[`upperarm_${side}`] = turn(arm).multiply(turn(0, drop)); turns[`forearm_${side}`] = turn(fore).multiply(turn(0, drop - s * p[`flare${side}`])); turns[`hand_${side}`] = turn(fore + 2).multiply(turn(0, drop - s * p[`flare${side}`]));
+      // rece: ramie w bok (out) i w przod (arm), obrot wokol wlasnej osi (flare: przedramie na zewnatrz, a przy rece w bok w gore), potem zgiecie lokcia (fore)
+      for (const { side, s, way, hinge } of arms) {
+        const upper = (turns[`upperarm_${side}`] = turn(lean + p.bend + p[`arm${side}`]).multiply(turn(0, -s * (p[`out${side}`] - 36)))).multiply(q.setFromAxisAngle(way, s * p[`flare${side}`] * RAD));
+        turns[`forearm_${side}`] = upper.clone().multiply(q.setFromAxisAngle(hinge, p[`fore${side}`] * RAD)); turns[`hand_${side}`] = turns[`forearm_${side}`].clone().multiply(q.setFromAxisAngle(hinge, 2 * RAD));
       }
+      girdle(q);
       for (const l of legs) {
-        turn(p.ski, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
+        turn(p[`ski${l.side}`] ?? p.ski, 0, 0, l.q.ski).multiply(turn(0, -l.s * p.edge + p.tilt, -l.s * p.v + p.skew));
         l.under.set(l.s * p.split * 0.5, 0, l.s * p.stance).applyAxisAngle(Z, p.ski * RAD);
         turns[`ski_${l.side}_3`] = l.q.ski; turns[`toe_${l.side}`] = l.q.ski;
       }
@@ -115,12 +138,7 @@ export function createBody(rig) {
         turns[`thigh_${l.side}`] = l.q.thigh; turns[`shin_${l.side}`] = l.q.shin; turns[`foot_${l.side}`] = l.q.boot;
         places[`ski_${l.side}_3`] = l.ski0.copy(l.ski).applyQuaternion(l.q.ski).add(l.under);
       }
-      // narta wygina sie jak belka zamocowana pod butem: kat rosnie z odlegloscia od wiazania
-      for (const b of chain) {
-        const l = legs[b.side === 'L' ? 0 : 1], end = b.i > 3 ? 'tip' : 'tail', reach = b.i > 3 ? SKI.tip : -SKI.tail, d = Math.abs(b.x) + (b.i > 3 ? 0.16 : 0.13);
-        const angle = Math.atan((2 * bend[b.side === 'L' ? 'l' : 'r'][end] * Math.min(d, reach)) / reach ** 2) * DEG;
-        turns[b.name] = l.q.ski.clone().multiply(turn(b.i > 3 ? angle : -angle, 0, 0, q));
-      }
+      curve(bend);
       places.hips = hips;
       rig.turn(turns); rig.write(places);
     },
@@ -129,20 +147,22 @@ export function createBody(rig) {
       if (f.phase === 'flight' && f.air < 0.5) return 0; // za progiem tyly nart sa jeszcze nad stolem, nie nad zeskokiem
       const fall = Math.tan(f.slope), air = f.phase === 'flight' ? f.height : 0;
       let deep = 0;
-      for (const l of legs) for (const x of [SKI.tail, 0, SKI.tip - 0.3]) { a.set(x, 0, 0).applyQuaternion(l.q.ski).add(l.under); deep = Math.max(deep, -air - fall * a.x - a.y); }
+      for (const l of legs) for (const [x, y] of [[SKI.tail, f.ski[l.side === 'L' ? 'l' : 'r'].tail], [0, 0], [SKI.tip - 0.3, f.ski[l.side === 'L' ? 'l' : 'r'].tip * 0.62]]) { a.set(x, y, 0).applyQuaternion(l.q.ski).add(l.under); deep = Math.max(deep, -air - fall * a.x - a.y); }
       return deep;
     },
     // wywrotka: cialo dostaje gotowe polozenia stawow z fizyki
-    /** Zgiecie kolana z trzech punktow, dla fald ubrania. */
-    bent(side, hip, knee, ankle) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; },
+    /** Zgiecie kolana z trzech punktow i kostki z obrotu buta, dla fald ubrania. */
+    bent(side, hip, knee, ankle) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; l.angles.ankle = clamp(pole.negate().angleTo(a.set(1, 0, 0).applyQuaternion(turns[`foot_${side}`])) * DEG, 0, 120); },
     skiPlace(side, q, under) { const l = legs[side === 'L' ? 0 : 1]; l.q.ski.copy(q); l.under.copy(under); return V().copy(l.ski).applyQuaternion(q).add(under); },
-    show(next, spots) {
-      Object.assign(turns, next); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
-      for (const b of chain) turns[b.name] = turns[`ski_${b.side}_3`];
+    show(next, spots, bend) {
+      Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);
+      curve(bend);
       rig.turn(turns); rig.write(places);
     },
     /** Punkt ciala po ustawieniu, w ukladzie figury. */
     point: (name, rest, out = V()) => rig.from(name, rest, out).add(name.startsWith('ski') ? places[`${name.slice(0, 5)}_3`] : hips),
+    /** Kosc modelu po nazwie, do zblizen w narzedziach. */
+    bone: (name) => rig.bones.get(name).bone,
     places,
   };
 }

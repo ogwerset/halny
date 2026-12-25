@@ -42,6 +42,7 @@ for (const [name, hill, wind] of WINDS) test(`przez caly skok strzalka nie przes
     let last = null;
     for (let i = 0; i < 4000 && !j.done && j.phase !== 'crash'; i++) {
       for (let n = 0; n < 4; n++) step(j, pilot.lean());
+      if (j.phase === 'crash') break;
       rig.update(1 / 60, j, hill, anchors, { x: j.x, y: j.y + 1, z: 0 });
       const f = { wind: wind.at(j.t, j.x, j.height ?? 0), windUp: wind.up?.(j.t, j.x, j.height ?? 0) ?? 0, slope: hill.floorSlope(j.x) }, { matrix: [a, b], alpha, side } = arrow.update(f, rig.camera.getWorldDirection(dir), 1 / 60, rig.cut), angle = Math.atan2(b, a), size = Math.hypot(a, b), where = `${c.name}, x ${j.x.toFixed(0)}`;
       if (last && !rig.cut) {

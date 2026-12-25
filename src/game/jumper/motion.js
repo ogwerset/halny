@@ -9,11 +9,10 @@ const smooth = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 /** Powolne, nierowne kolysanie -1..1. */
 const drift = (t, hz, p) => (Math.sin(6.283 * hz * t + p) + 0.6 * Math.sin(6.283 * hz * 1.73 * t + p * 2.7)) / 1.6;
 
-const FLOOR = 0.43; // m od kostki do biodra przy najglebszym zgieciu
+const FLOOR = 0.45; // m od kostki do biodra przy najglebszym zgieciu
 export const LANDING = {
   prep: 0.36,       // s od wcisniecia ladowania do gotowej pozycji
-  level: 0.34,      // s przed ziemia, od ktorych narty ukladaja sie do stoku
-  tails: 5,         // stopnie, o tyle tyly nart dotykaja pierwsze
+  level: 0.34,      // s przed ziemia, od ktorych cialo ustawia sie do stoku; narty prowadzi core/ski.js
   hold: { telemark: 1.35, parallel: 0.95 }, // s trzymania pozycji po ladowaniu
 };
 /** Poza, do ktorej cialo dazy, i sprezystosc (1/s, wieksza = szybciej). rest: ile juz siedzi na belce, glad: ile minelo od linii upadku, hill: do reakcji po skoku. */
@@ -80,39 +79,26 @@ function riding(f, out, hill, glad) {
   return t < 0.5 ? 24 : t < hold ? 15 : 7;
 }
 
-/** Katy ukladu ciala i nart do poziomu (stopnie), wprost ze stanu skoku. */
-function axes(f) {
-  const down = -f.slope * DEG, pitch = f.pitch * DEG;
-  if (f.phase !== 'flight') return { phi: pitch, ski: pitch };
-  if (!f.landing) return { phi: pitch, ski: pitch };
-  const near = smooth(1 - f.ttg / LANDING.level), k = near * smooth(f.landAge / 0.2);
-  return { phi: mix(pitch, down, Math.max(k, 0.55 * smooth(f.landAge / LANDING.prep))), ski: mix(pitch, down + LANDING.tails, k) };
+/** Kat ukladu ciala do poziomu (stopnie), wprost ze stanu skoku. */
+function axis(f) {
+  const pitch = f.pitch * DEG; if (f.phase !== 'flight' || !f.landing) return pitch;
+  return mix(pitch, -f.slope * DEG, Math.max(smooth(1 - f.ttg / LANDING.level) * smooth(f.landAge / 0.2), 0.55 * smooth(f.landAge / LANDING.prep)));
 }
 
 export function createMotion() {
-  const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, dip: 0, grip: 0 };
+  const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, skiL: 0, skiR: 0, dip: 0, grip: 0 }; // ski: kat nart do poziomu, srednio i kazdej z osobna
   const info = { rest: 0, glad: 0, hill: null };
-  let phase = null, tails = 0, phiSpeed = 0; // tails: o ile stopni narty odstaja jeszcze od docelowego kata
+  let phiSpeed = 0;
   for (const key of KEYS) speed[key] = 0;
   /** Sprezyna z tlumieniem krytycznym, dokladna dla kazdego dt. */
   const spring = (x, v, to, w, dt) => { const d = x - to, e = Math.exp(-w * dt), j = (v + w * d) * dt; return [to + (d + j) * e, (v - w * j) * e]; };
-  const ground = (f) => f.phase !== 'flight';
 
   function finish(f, dt) {
-    const { phi, ski } = axes(f), before = phase; phase = f.phase;
-    if (ground(f)) {
-      // po dotknieciu tylami narty klada sie na snieg, a uklad ciala dochodzi do stoku
-      if (before === 'flight') { tails = clamp(pose.ski - ski, -4, 12); }
-      tails *= Math.exp(-dt / 0.028);
-      pose.ski = ski + tails;
-      if (f.phase === 'outrun' && f.landedT < 0.6) [pose.phi, phiSpeed] = spring(pose.phi, phiSpeed, phi, 26, dt); else { pose.phi = mix(pose.phi, phi, Math.min(1, dt * 30)); phiSpeed = 0; }
-      if (f.phase === 'inrun' || f.phase === 'gate') pose.phi = phi;
-    } else {
-      // za progiem dzioby unosza sie w ulamku sekundy, a nie w jednej klatce
-      if (before === 'inrun') tails = clamp(pose.ski - ski, -30, 0);
-      tails *= Math.exp(-dt / 0.05);
-      pose.ski = ski + tails; [pose.phi, phiSpeed] = spring(pose.phi, phiSpeed, phi + tails * 0.5, 40, dt);
-    }
+    const phi = axis(f);
+    pose.skiL = f.ski.l.turn * DEG; pose.skiR = f.ski.r.turn * DEG; pose.ski = (pose.skiL + pose.skiR) / 2;
+    if (dt === 0 || f.phase === 'inrun' || f.phase === 'gate') { pose.phi = phi; phiSpeed = 0; }
+    else if (f.phase === 'flight' || (f.phase === 'outrun' && f.landedT < 0.6)) [pose.phi, phiSpeed] = spring(pose.phi, phiSpeed, phi, f.phase === 'flight' ? mix(24, 40, f.air / 0.3) : 26, dt); // za progiem i po kontakcie cialo dochodzi za nartami
+    else { pose.phi = mix(pose.phi, phi, Math.min(1, dt * 30)); phiSpeed = 0; }
     // glebiej niz do FLOOR kolana sie nie zegna, wiec im nizej, tym wolniej
     const room = Math.max(0.05, pose.legR - FLOOR - pose.split * 0.12);
     pose.dip = f.phase === 'outrun' ? room * Math.tanh(f.dip / room) * (1 - smooth((f.landedT - 0.9) / 0.6)) : 0;
@@ -134,8 +120,6 @@ export function createMotion() {
     snap(f) {
       info.rest = info.glad = 0; aim(f, goal, info);
       for (const key of KEYS) { pose[key] = goal[key]; speed[key] = 0; }
-      const { phi, ski } = axes(f);
-      pose.phi = phi; pose.ski = ski; phiSpeed = 0; tails = 0; phase = f.phase;
       return finish(f, 0);
     },
   };

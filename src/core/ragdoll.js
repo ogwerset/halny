@@ -6,15 +6,17 @@ import { DT, G, RAD } from './tuning.js';
 import { clamp } from './hill.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
-const REST = { waist: [0, 1.13, 0], neck: [-0.012, 1.5, 0], hip: [0, 0.972, 0.094], knee: [0.012, 0.552, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.493, 0.198], elbow: [-0.014, 1.256, 0.362], wrist: [0.016, 1.046, 0.507] };
+const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
 const at = (name, s = 1) => { const [x, y, z] = REST[name]; return [x, y, z * s]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+const THIGH = Math.hypot(...sub(REST.hip, REST.knee)), SHIN = Math.hypot(...sub(REST.knee, REST.ankle));
 
 // [nazwa, masa kg, srodek, os dluga, dlugosc m, grubosc m]
 const limb = (name, m, a, b, k, thick) => [name, m, mid(a, b, k), unit(sub(b, a)), Math.hypot(...sub(b, a)), thick];
 const BODIES = [
-  ['hips', 16, [0, 1.01, 0], [0, 1, 0], 0.3, 0.3], ['chest', 23, [-0.005, 1.33, 0], [0, 1, 0], 0.42, 0.32], ['head', 6, [0.01, 1.69, 0], [0, 1, 0], 0.28, 0.25],
-  ...both((S, s) => [limb(`upperarm_${S}`, 2.3, at('shoulder', s), at('elbow', s), 0.45, 0.1), limb(`forearm_${S}`, 1.8, at('elbow', s), [0.03, 0.96, 0.555 * s], 0.5, 0.09),
+  ['hips', 16, [0, 1.045, 0], [0, 1, 0], 0.3, 0.3], ['chest', 23, [-0.005, 1.345, 0], [0, 1, 0], 0.42, 0.32], ['head', 6, [0.01, 1.69, 0], [0, 1, 0], 0.28, 0.25],
+  ...both((S, s) => [limb(`upperarm_${S}`, 2.3, at('shoulder', s), at('elbow', s), 0.45, 0.1), limb(`forearm_${S}`, 1.8, at('elbow', s), [0.03, 0.925, 0.556 * s], 0.5, 0.09),
     limb(`thigh_${S}`, 7.6, at('hip', s), at('knee', s), 0.45, 0.16), limb(`shin_${S}`, 3.4, at('knee', s), at('ankle', s), 0.45, 0.12),
     [`foot_${S}`, 2.2, [0.05, 0.07, 0.12 * s], [1, 0, 0], 0.3, 0.12], [`ski_${S}`, 3.4, [0.1, 0.012, 0.12 * s], [1, 0, 0], 2.38, 0.12]]),
 ];
@@ -27,22 +29,24 @@ const ALONG = BODIES.map(([, m, , , , d], i) => 1 / (isSki[i] ? 0.03 : (m * d * 
 const local = (name, p) => sub(p, CENTRE[ID[name]]);
 
 // Punkty na ciele: do rysowania, sladow i testow. Kolejnosc jest umowa z reszta gry
-const MARKS = [['pelvis', 'hips', [0, 0.992, 0], 0.12], ['neck', 'chest', [-0.012, 1.487, 0], 0.1], ['head', 'head', [0.01, 1.7, 0], 0.13],
-  ...both((S, s) => [['hip', 'hips', at('hip', s), 0.11], ['knee', `thigh_${S}`, at('knee', s), 0.065], ['ankle', `shin_${S}`, at('ankle', s), 0.08], ['shoulder', 'chest', at('shoulder', s), 0.08], ['elbow', `upperarm_${S}`, at('elbow', s), 0.05], ['hand', `forearm_${S}`, [0.028, 0.975, 0.55 * s], 0.05],
-    ['tail', `ski_${S}`, [-0.812, 0, 0.12 * s], 0.012], ['tip', `ski_${S}`, [1.47, 0, 0.12 * s], 0.012]].map(([n, b, p, r]) => [n + S, b, p, r]))];
+const MARKS = [['pelvis', 'hips', [0, 1.029, 0], 0.12], ['neck', 'chest', [-0.012, 1.487, 0], 0.1], ['head', 'head', [0.01, 1.7, 0], 0.13],
+  ...both((S, s) => [['hip', 'hips', at('hip', s), 0.11], ['knee', `thigh_${S}`, at('knee', s), 0.065], ['ankle', `shin_${S}`, at('ankle', s), 0.08], ['shoulder', 'chest', at('shoulder', s), 0.08], ['elbow', `upperarm_${S}`, at('elbow', s), 0.05], ['hand', `forearm_${S}`, [0.028, 0.94, 0.551 * s], 0.05],
+    ['tail', `ski_${S}`, [-0.812, 0, 0.12 * s], 0.012], ['tip', `ski_${S}`, [1.42, 0, 0.12 * s], 0.012], ['ski', `ski_${S}`, [-0.012, 0, 0.12 * s], 0.012]].map(([n, b, p, r]) => [n + S, b, p, r]))];
 export const POINTS = MARKS.map(([n]) => n), INDEX = Object.fromEntries(POINTS.map((n, i) => [n, i])), RADIUS = MARKS.map((m) => m[3]);
-const MARK_AT = MARKS.map(([, b, p]) => [ID[b], ...local(b, p)]);
+const MARK_AT = MARKS.map(([n, b, p]) => [ID[b], ...local(b, p), n.startsWith('tip') ? 0 : n.startsWith('tail') ? 1 : -1]); // ostatnie: ktory koniec narty, bo ten sie wygina
 
+// Narta w upadku: [m od buta, sztywnosc N/m, ile najwyzej sie ugnie, ktory koniec: 0 dziob, 1 tyl]. Pod butem jest twarda, dziob jest najbardziej miekki
+const FLEX = [[-0.812, 4200, 0.11, 1], [0, 1e6, 0, -1], [0.8, 5200, 0.05, -1], [1.42, 900, 0.2, 0]];
 // Kule, ktorymi cialo opiera sie o snieg: [bryla, x, y, z, promien, czy wbija sie w snieg]
 const TOUCH = [
-  ['hips', [-0.03, 0.96, 0.08], 0.105], ['hips', [-0.03, 0.96, -0.08], 0.105], ['hips', [0.04, 1.02, 0], 0.1], ['chest', [-0.03, 1.36, 0.09], 0.105], ['chest', [-0.03, 1.36, -0.09], 0.105], ['chest', [0.05, 1.38, 0], 0.095], ['chest', [0.02, 1.2, 0], 0.1],
+  ['hips', [-0.03, 0.997, 0.08], 0.105], ['hips', [-0.03, 0.997, -0.08], 0.105], ['hips', [0.04, 1.055, 0], 0.1], ['chest', [-0.03, 1.36, 0.09], 0.105], ['chest', [-0.03, 1.36, -0.09], 0.105], ['chest', [0.05, 1.38, 0], 0.095], ['chest', [0.02, 1.222, 0], 0.1],
   ['head', [0.01, 1.71, 0], 0.135],
-  ...both((S, s) => [['chest', at('shoulder', s * 0.86), 0.075], [`upperarm_${S}`, at('elbow', s), 0.045, 1], [`forearm_${S}`, [0.028, 0.985, 0.545 * s], 0.045, 1], [`thigh_${S}`, at('knee', s), 0.062, 1], [`thigh_${S}`, mid(at('hip', s), at('knee', s), 0.45), 0.08], [`shin_${S}`, mid(at('knee', s), at('ankle', s), 0.5), 0.055],
-    [`foot_${S}`, [-0.07, 0.05, 0.12 * s], 0.045, 1], [`foot_${S}`, [0.17, 0.045, 0.12 * s], 0.04, 1], ...[-0.812, 0, 0.8, 1.42].flatMap((x) => [-0.05, 0.05].map((e) => [`ski_${S}`, [x, 0.012, 0.12 * s + e], 0.012]))]),
-].map(([b, p, r, dig = 0]) => ({ b: ID[b], at: local(b, p), r, dig, ski: b.startsWith('ski') }));
+  ...both((S, s) => [['chest', at('shoulder', s * 0.86), 0.075], [`upperarm_${S}`, at('elbow', s), 0.045, 1], [`forearm_${S}`, [0.028, 0.95, 0.546 * s], 0.045, 1], [`thigh_${S}`, at('knee', s), 0.062, 1], [`thigh_${S}`, mid(at('hip', s), at('knee', s), 0.45), 0.08], [`shin_${S}`, mid(at('knee', s), at('ankle', s), 0.5), 0.055],
+    [`foot_${S}`, [-0.07, 0.05, 0.12 * s], 0.045, 1], [`foot_${S}`, [0.17, 0.045, 0.12 * s], 0.04, 1], ...FLEX.flatMap(([x, firm, most, end]) => [-0.05, 0.05].map((e) => [`ski_${S}`, [x, 0.012, 0.12 * s + e], 0.012, 0, { firm: firm / 2, most, end: end < 0 ? -1 : (s < 0 ? 0 : 2) + end }]))]),
+].map(([b, p, r, dig = 0, flex = null]) => ({ b: ID[b], at: local(b, p), r, dig, ski: b.startsWith('ski'), flex: flex?.end >= 0 || flex?.firm < 1e5 ? flex : null }));
 // Czesci, ktore nie moga przez siebie przejsc: srodek kuli na bryle i suma promieni
 const BLOCK = [
-  ...both((S, s) => { const hand = [`forearm_${S}`, [0.02, 1.0, 0.535 * s]], fore = [`forearm_${S}`, mid(at('elbow', s), at('wrist', s), 0.5)], elbow = [`upperarm_${S}`, at('elbow', s)], trunk = [['chest', [0, 1.38, 0], 0.15], ['chest', [0, 1.22, 0], 0.145], ['hips', [0, 1.0, 0], 0.15]];
+  ...both((S, s) => { const hand = [`forearm_${S}`, [0.02, 0.965, 0.536 * s]], fore = [`forearm_${S}`, mid(at('elbow', s), at('wrist', s), 0.5)], elbow = [`upperarm_${S}`, at('elbow', s)], trunk = [['chest', [0, 1.38, 0], 0.15], ['chest', [0, 1.24, 0], 0.145], ['hips', [0, 1.036, 0], 0.15]];
     return [...[hand, fore, elbow].flatMap(([b, p]) => trunk.map(([c, q, r]) => [b, p, c, q, r + 0.045])), [...hand, 'head', [0.01, 1.7, 0], 0.18], [...fore, 'head', [0.01, 1.7, 0], 0.175], [...hand, `thigh_${S}`, mid(at('hip', s), at('knee', s), 0.55), 0.115], [`thigh_${S}`, at('knee', s), 'chest', [0, 1.34, 0], 0.21], [`thigh_${S}`, at('knee', s), 'head', [0.01, 1.7, 0], 0.2]]; }),
   ['thigh_L', at('knee', -1), 'thigh_R', at('knee', 1), 0.125], ['shin_L', mid(at('knee', -1), at('ankle', -1), 0.5), 'shin_R', mid(at('knee', 1), at('ankle', 1), 0.5), 0.11], ['foot_L', [0.05, 0.08, -0.12], 'foot_R', [0.05, 0.08, 0.12], 0.115], ['shin_L', at('ankle', -1), 'thigh_R', at('knee', 1), 0.13], ['shin_R', at('ankle', 1), 'thigh_L', at('knee', -1), 0.13],
 ].map(([a, p, b, q, d]) => ({ a: ID[a], pa: local(a, p), b: ID[b], pb: local(b, q), d }));
@@ -52,7 +56,7 @@ const deg = (v) => v * RAD, X = [1, 0, 0], Y = [0, 1, 0], minus = (a) => a.map((
 const ball = (parent, child, spot, axis, cones, twist, tone, calm) => ({ a: ID[parent], b: ID[child], pa: local(parent, spot), pb: local(child, spot), axis, cones: cones.map(([n, max]) => [unit(n), deg(max)]), twist: twist.map(deg), tone, calm });
 const hinge = (parent, child, spot, axis, side, [from, to], tone, calm) => { const m = deg((from + to) / 2), c = Math.cos(m), s = Math.sin(m), third = cross(axis, side); return { a: ID[parent], b: ID[child], pa: local(parent, spot), pb: local(child, spot), hinge: axis, middle: side.map((v, i) => v * c + third[i] * s), side, half: deg((to - from) / 2), tone, calm }; };
 /** Zakresy ruchu w stopniach. Zrodlo rzedu wielkosci: normy AAOS; pas liczony razem z odcinkiem ledzwiowym. */
-export const RANGE = { waist: { front: 50, back: 22, side: 24, twist: 32 }, neck: { front: 42, back: 45, side: 35, twist: 60 }, hip: { front: 122, back: 16, out: 44, in: 18, twist: 38 }, knee: [2, 138], elbow: [3, 142], ankle: [-28, 40], heel: [0, 48], shoulder: { back: 118.6, in: 112, twist: 85 } };
+export const RANGE = { waist: { front: 50, back: 22, side: 24, twist: 32 }, neck: { front: 42, back: 45, side: 35, twist: 60 }, hip: { front: 122, back: 16, out: 44, in: 18, twist: 38 }, knee: [2, 138], elbow: [3, 142], ankle: [-28, 40], heel: [0, 26], shoulder: { back: 118.6, in: 112, twist: 85 } };
 const { waist, neck, hip, shoulder } = RANGE;
 const JOINTS = [
   ball('hips', 'chest', REST.waist, Y, [[minus(X), 90 + waist.front], [X, 90 + waist.back], [out(1), 90 + waist.side], [out(-1), 90 + waist.side]], [-waist.twist, waist.twist], 170, 7),
@@ -87,7 +91,7 @@ export const SNOW = {
 };
 const PARTS_OF_STEP = 4, H = DT / PARTS_OF_STEP, TURNS = 2; // kroki czastkowe i powtorzenia w kazdym
 const WALL = 8;          // m w bok do band
-const RELEASE = 150;     // Nm skrecenia buta wzgledem narty, od ktorych puszcza wiazanie
+const RELEASE = { twist: 190, pull: 480, lag: 0.012, settle: 0.06 }; // Nm: skret albo szarpniecie w bok i zgiecie ponad trzpien, od ktorych puszcza wiazanie; s, przez ktore musi trwac, i s na ulozenie stawow po przejeciu ciala
 const GIVE = 0.05, SLIDE = 0.004; // rad i m: tyle najwyzej oddaje opor stawu albo ciala w jednym powtorzeniu, wiec nic nie wystrzeli
 const BRAKE = [6, 5];   // s: po tylu na sniegu zaczyna hamowac i tyle to narasta
 const LIMP = 1.5;        // s, po tylu miesnie slabna do 37%
@@ -99,11 +103,12 @@ function turnBy(Q, b, x, y, z, o) { const i = b * 4, a = Q[i], c = Q[i + 1], d =
 /** Odwrotna bezwladnosc razy wektor. */
 function inertia(Q, b, x, y, z, o) { const l = LONG[b]; turnBy(Q, b, l[0], l[1], l[2], U); const k = (ALONG[b] - ACROSS[b]) * (x * U[0] + y * U[1] + z * U[2]), c = ACROSS[b]; o[0] = c * x + k * U[0]; o[1] = c * y + k * U[1]; o[2] = c * z + k * U[2]; return o; }
 function rotate(Q, b, x, y, z) { const i = b * 4, a = Q[i], c = Q[i + 1], d = Q[i + 2], w = Q[i + 3]; const n0 = a + 0.5 * (x * w + y * d - z * c), n1 = c + 0.5 * (y * w + z * a - x * d), n2 = d + 0.5 * (z * w + x * c - y * a), n3 = w - 0.5 * (x * a + y * c + z * d), l = 1 / Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2 + n3 * n3); Q[i] = n0 * l; Q[i + 1] = n1 * l; Q[i + 2] = n2 * l; Q[i + 3] = n3 * l; }
+const TORQUE = new Float64Array(3); // suma impulsow ostatniego ograniczenia, jako wektor
 /** Obraca dziecko o wektor (x, y, z) wzgledem rodzica, kazde wedlug swojej bezwladnosci. give: podatnosc. Zwraca wielkosc impulsu. */
 function twistPair(Q, a, b, x, y, z, give = 0) {
   const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-9) return 0; x /= l; y /= l; z /= l;
   inertia(Q, a, x, y, z, O); const ax = O[0], ay = O[1], az = O[2]; inertia(Q, b, x, y, z, O); const bx = O[0], by = O[1], bz = O[2], k = l / (ax * x + ay * y + az * z + bx * x + by * y + bz * z + give);
-  rotate(Q, a, -ax * k, -ay * k, -az * k); rotate(Q, b, bx * k, by * k, bz * k); return k;
+  rotate(Q, a, -ax * k, -ay * k, -az * k); rotate(Q, b, bx * k, by * k, bz * k); TORQUE[0] += x * k; TORQUE[1] += y * k; TORQUE[2] += z * k; return k;
 }
 /** Ile przesunie sie punkt r bryly b w strone n od impulsu 1. */
 function ease(Q, b, r, x, y, z) { const cx = r[1] * z - r[2] * y, cy = r[2] * x - r[0] * z, cz = r[0] * y - r[1] * x; inertia(Q, b, cx, cy, cz, O); return INV[b] + cx * O[0] + cy * O[1] + cz * O[2]; }
@@ -117,16 +122,16 @@ function pin(s, a, pa, b, pb, d = 0, less = false) { // zachodzace na siebie cze
 }
 const angle = (x, y) => Math.atan2(y, x), soft = (v) => clamp(v, -GIVE, GIVE);
 
-/** Granice jednego stawu. Zwraca impuls skrecajacy, potrzebny do wypiecia narty. */
+/** Granice jednego stawu. Moment, ktorym je trzyma, zbiera TORQUE. */
 function limit(s, j) {
-  const { Q } = s, { a, b } = j; let load = 0;
+  const { Q } = s, { a, b } = j;
   if (j.hinge) {
     const h = j.hinge; turnBy(Q, a, h[0], h[1], h[2], P1); turnBy(Q, b, h[0], h[1], h[2], P2);
-    load += twistPair(Q, a, b, P2[1] * P1[2] - P2[2] * P1[1], P2[2] * P1[0] - P2[0] * P1[2], P2[0] * P1[1] - P2[1] * P1[0]);
+    twistPair(Q, a, b, P2[1] * P1[2] - P2[2] * P1[1], P2[2] * P1[0] - P2[0] * P1[2], P2[0] * P1[1] - P2[1] * P1[0]);
     turnBy(Q, a, h[0], h[1], h[2], T); const m = j.middle, d = j.side; turnBy(Q, a, m[0], m[1], m[2], P1); turnBy(Q, b, d[0], d[1], d[2], P2);
     const now = angle(P1[0] * P2[0] + P1[1] * P2[1] + P1[2] * P2[2], (P1[1] * P2[2] - P1[2] * P2[1]) * T[0] + (P1[2] * P2[0] - P1[0] * P2[2]) * T[1] + (P1[0] * P2[1] - P1[1] * P2[0]) * T[2]), past = now > j.half ? j.half - now : now < -j.half ? -j.half - now : 0, over = clamp(past, -3 * GIVE, 3 * GIVE);
-    if (over) load += twistPair(Q, a, b, T[0] * over, T[1] * over, T[2] * over);
-    return load;
+    if (over) twistPair(Q, a, b, T[0] * over, T[1] * over, T[2] * over);
+    return;
   }
   const l = j.axis;
   for (const [n, max] of j.cones) {
@@ -140,7 +145,6 @@ function limit(s, j) {
   let t = 2 * Math.atan2(rx * l[0] + ry * l[1] + rz * l[2], rw); if (t > Math.PI) t -= 2 * Math.PI; else if (t < -Math.PI) t += 2 * Math.PI;
   const over = soft(t > j.twist[1] ? j.twist[1] - t : t < j.twist[0] ? j.twist[0] - t : 0);
   if (over) { turnBy(Q, b, l[0], l[1], l[2], P2); twistPair(Q, a, b, P2[0] * over, P2[1] * over, P2[2] * over); }
-  return load;
 }
 /** Miesnie: ciagna staw do pozy obronnej ze sztywnoscia tone (Nm/rad). */
 function muscle(s, j, tone) {
@@ -153,7 +157,7 @@ function muscle(s, j, tone) {
 /** figure: { ski, legs, reach, torso } w radianach i metrach: katy do poziomu i odleglosc biodra od kostki. spin: rad/s, + to dzioby w gore. */
 export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, twist = 0 }) {
   const { ski, legs, reach, torso } = figure, q = {}, d = 180 / Math.PI, z = (a) => qAxis(Zed, a * d);
-  const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, 0.4, 0.42), thigh = legs + bow(1, 0.42, 0.4), lean = z(torso - Math.PI / 2);
+  const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, SHIN, THIGH), thigh = legs + bow(1, THIGH, SHIN), lean = z(torso - Math.PI / 2);
   q.hips = q.chest = lean; q.head = qMul(z(Math.min(0, torso - Math.PI / 2 + 0.6)), [0, 0, 0, 1]);
   const spots = {}; // polozenia stawow; reszta wynika z nich
   spots.hips = [-Math.sin(ski) * 0.15 + Math.cos(legs) * reach, Math.cos(ski) * 0.15 + Math.sin(legs) * reach, 0];
@@ -162,7 +166,7 @@ export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, 
   for (const [S, s] of SIDES) {
     const wide = qAxis(X, -9 * open * s), arm = qMul(qMul(lean, qAxis(Zed, -14)), qAxis(X, 18 * s)), bend = JOINTS.find((j) => j.b === ID[`forearm_${S}`]).hinge;
     q[`upperarm_${S}`] = arm; q[`forearm_${S}`] = qMul(arm, qAxis(bend, 12)); q[`thigh_${S}`] = qMul(z(thigh - Math.PI / 2), wide); q[`shin_${S}`] = qMul(z(shin - Math.PI / 2), wide);
-    const heel = clamp((ski - shin + Math.PI / 2) * d - 38, 0, 46); q[`ski_${S}`] = qMul(z(ski), qAxis(Y, -14 * open * s)); q[`foot_${S}`] = qMul(q[`ski_${S}`], qAxis(Zed, -heel));
+    const heel = clamp((ski - shin + Math.PI / 2) * d - 38, 0, RANGE.heel[1] - 2); q[`ski_${S}`] = qMul(z(ski), qAxis(Y, -14 * open * s)); q[`foot_${S}`] = qMul(q[`ski_${S}`], qAxis(Zed, -heel));
     hang(`upperarm_${S}`, at('shoulder', s), end('chest', at('shoulder', s))); hang(`forearm_${S}`, at('elbow', s), end(`upperarm_${S}`, at('elbow', s)));
     hang(`thigh_${S}`, at('hip', s), end('hips', at('hip', s))); hang(`shin_${S}`, at('knee', s), end(`thigh_${S}`, at('knee', s))); hang(`foot_${S}`, at('ankle', s), end(`shin_${S}`, at('ankle', s))); hang(`ski_${S}`, at('toe', s), end(`foot_${S}`, at('toe', s)));
   }
@@ -178,10 +182,10 @@ export function createRagdoll({ hill, x, y, vx, vy, figure, spin = 0, bank = 0, 
   let deep = 0;
   for (const c of TOUCH) { turnBy(Q0, c.b, c.at[0], c.at[1], c.at[2], P1); const px = X0[c.b * 3] + P1[0], a = hill.floorSlope(px); deep = Math.max(deep, c.r / Math.cos(a) + hill.floor(px) - X0[c.b * 3 + 1] - P1[1]); }
   if (deep < 1) for (let i = 0; i < B; i++) X0[i * 3 + 1] += deep;
-  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
+  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
   marks(r); return r;
 }
-function marks(r) { for (let i = 0; i < MARK_AT.length; i++) { const [b, x, y, z] = MARK_AT[i]; turnBy(r.Q, b, x, y, z, P1); for (let k = 0; k < 3; k++) r.p[i * 3 + k] = r.X[b * 3 + k] + P1[k]; } }
+function marks(r) { for (let i = 0; i < MARK_AT.length; i++) { const [b, x, y, z, end] = MARK_AT[i]; turnBy(r.Q, b, x, end < 0 ? y : y + r.flex[(PARTS[b] === 'ski_L' ? 0 : 2) + end] * (end ? 1 : 0.78), z, P1); for (let k = 0; k < 3; k++) r.p[i * 3 + k] = r.X[b * 3 + k] + P1[k]; } }
 /** Srodek ciala bez nart. */
 function centre(X) { let x = 0, y = 0, z = 0; for (let i = 0; i < B; i++) if (!isSki[i]) { x += X[i * 3] * MASS[i]; y += X[i * 3 + 1] * MASS[i]; z += X[i * 3 + 2] * MASS[i]; } return [x / BODY, y / BODY, z / BODY]; }
 /** Energia ruchu, obrotu i wysokosci (J). */
@@ -208,7 +212,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
       inertia(Q, b, P1[1] * fz - P1[2] * fy, P1[2] * fx - P1[0] * fz, P1[0] * fy - P1[1] * fx, O); W[j] += O[0]; W[j + 1] += O[1]; W[j + 2] += O[2];
     }
   }
-  const tone = 0.06 + 0.94 * Math.exp(-r.t / LIMP), was = r.com, load = [0, 0]; let touched = false, hit = 0;
+  const tone = 0.06 + 0.94 * Math.exp(-r.t / LIMP), was = r.com, load = [0, 0, 0, 0, 0, 0]; let touched = false, hit = 0;
   for (let n = 0; n < PARTS_OF_STEP; n++) {
     for (let i = 0; i < TOUCH.length; i++) { const c = TOUCH[i], j = c.b * 3, g = i * 5; turnBy(Q, c.b, c.at[0], c.at[1], c.at[2], P1); V0[i] = (V[j] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * ground[g] + (V[j + 1] + W[j + 2] * P1[0] - W[j] * P1[2]) * ground[g + 1]; press[i] = 0; }
     X1.set(P); Q1.set(Q);
@@ -216,7 +220,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
     for (const j of JOINTS) if (!(j.ski !== undefined && r.free[j.ski])) muscle(r, j, tone);
     for (let turn = 0; turn < TURNS; turn++) {
       for (const j of JOINTS) {
-        if (j.ski !== undefined) { if (r.free[j.ski]) continue; load[j.ski] = Math.max(load[j.ski], limit(r, j) / (h * h)); } else limit(r, j);
+        if (j.ski !== undefined) { if (r.free[j.ski]) continue; TORQUE.fill(0); limit(r, j); for (let k = 0; k < 3; k++) load[j.ski * 3 + k] += TORQUE[k] / (h * h * PARTS_OF_STEP); } else limit(r, j);
         pin(r, j.a, j.pa, j.b, j.pb);
       }
       for (const c of BLOCK) pin(r, c.a, c.pa, c.b, c.pb, c.d, true);
@@ -237,17 +241,24 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
       W[a] += ax * k; W[a + 1] += ay * k; W[a + 2] += az * k; W[b] -= O[0] * k; W[b + 1] -= O[1] * k; W[b + 2] -= O[2] * k;
     }
     for (let i = 0; i < TOUCH.length; i++) {
-      if (!press[i] || V0[i] > -SNOW.soft) continue;
-      const c = TOUCH[i], j = c.b * 3, g = i * 5, nx = ground[g], ny = ground[g + 1]; if (!c.ski) hit = Math.max(hit, -V0[i]);
+      if (!press[i] || V0[i] > -SNOW.soft || TOUCH[i].ski) continue; // narta odbija sie sama, bo jest sprezysta
+      const c = TOUCH[i], j = c.b * 3, g = i * 5, nx = ground[g], ny = ground[g + 1]; hit = Math.max(hit, -V0[i]);
       turnBy(Q, c.b, c.at[0], c.at[1], c.at[2], P1); const vn = (V[j] + W[j + 1] * P1[2] - W[j + 2] * P1[1]) * nx + (V[j + 1] + W[j + 2] * P1[0] - W[j] * P1[2]) * ny, up = -V0[i] * SNOW.bounce - vn; if (up <= 0) continue;
       const k = up / ease(Q, c.b, P1, nx, ny, 0), fx = nx * k, fy = ny * k; V[j] += fx * INV[c.b]; V[j + 1] += fy * INV[c.b]; inertia(Q, c.b, -P1[2] * fy, P1[2] * fx, P1[0] * fy - P1[1] * fx, O); W[j] += O[0]; W[j + 1] += O[1]; W[j + 2] += O[2];
     }
   }
-  for (const k of [0, 1]) if (touched && !r.free[k] && load[k] > RELEASE) r.free[k] = true;
+  // wiazanie puszcza kazda narte osobno: liczy sie moment, ktory trwa, a nie jedno drgniecie
+  for (const j of JOINTS) if (j.ski !== undefined && !r.free[j.ski] && r.t > RELEASE.settle) {
+    const { wrench } = r, k = j.ski * 3, w = 1 - Math.exp(-DT / RELEASE.lag); for (let i = 0; i < 3; i++) wrench[k + i] += (load[k + i] - wrench[k + i]) * w;
+    turnBy(Q, j.b, 0, 0, 1, T); const pull = wrench[k] * T[0] + wrench[k + 1] * T[1] + wrench[k + 2] * T[2], twist = Math.hypot(wrench[k] - pull * T[0], wrench[k + 1] - pull * T[1], wrench[k + 2] - pull * T[2]);
+    r.strain[j.ski] = Math.max(twist / RELEASE.twist, Math.abs(pull) / RELEASE.pull);
+    if (touched && r.strain[j.ski] > 1) r.free[j.ski] = true;
+  }
+  bendSkis(r);
   if (touched) r.sliding += DT; r.brake = SNOW.heels * clamp((r.sliding - BRAKE[0]) / BRAKE[1], 0, 1);
   r.com = centre(P); r.contact = touched; r.hit = hit; r.felt = Math.max(hit, (r.felt ?? 0) * FADING); // slad uderzenia, zeby nie zginelo miedzy klatkami obrazu
   r.vx = (r.com[0] - was[0]) / DT; r.vy = (r.com[1] - was[1]) / DT; r.vz = (r.com[2] - was[2]) / DT; r.speed = Math.hypot(r.vx, r.vy, r.vz);
-  r.calm = touched && r.speed < 0.4 ? r.calm + DT : 0; r.load = load;
+  r.calm = touched && r.speed < 0.4 ? r.calm + DT : 0;
   marks(r);
 }
 const FADING = Math.exp(-1 / 240 / 0.05); // uderzenie cichnie w 0,05 s
@@ -262,7 +273,13 @@ function contact(r, i) {
   const deep = c.r - ((x - ground[g + 2]) * nx + (y - ground[g + 3]) * ny);
   if (deep <= 0) return false;
   if (deep > 0.6 && ground[g + 2] < 0) { P[j] -= x; return false; } // sciana progu, widziana od strony buli
-  const k = Math.min(deep, sink) / ease(Q, b, P1, nx, ny, 0); press[i] += k; shove(r, b, P1, nx * k, ny * k, 0);
+  let k = Math.min(deep, sink) / ease(Q, b, P1, nx, ny, 0);
+  if (c.flex) { // koniec narty ugina sie jak sprezyna, ale tylko na plask; na kancie jest twardy
+    turnBy(Q, b, 0, 1, 0, T); const flat = (T[0] * nx + T[1] * ny) ** 2, most = c.flex.most * flat, w = ease(Q, b, P1, nx, ny, 0), loose = flat / (c.flex.firm * H * H);
+    k = Math.max(0, (deep - loose * press[i]) / (w + loose), Math.min(deep - most, sink) / w); if (!k) return true;
+    turnBy(Q, b, c.at[0], c.at[1], c.at[2], P1);
+  }
+  press[i] += k; shove(r, b, P1, nx * k, ny * k, 0);
   // tarcie: przesuniecie po sniegu od poczatku kroku czastkowego
   turnBy(Q, b, c.at[0], c.at[1], c.at[2], P1); turnBy(Q1, b, c.at[0], c.at[1], c.at[2], P2);
   const dx = P[j] + P1[0] - X1[j] - P2[0], dy = P[j + 1] + P1[1] - X1[j + 1] - P2[1], dz = P[j + 2] + P1[2] - X1[j + 2] - P2[2], s = dx * ny - dy * nx, soft = nx < 0.08 ? SNOW.flat : 0; // s: wzdluz stoku
@@ -271,6 +288,16 @@ function contact(r, i) {
     drag(r, i, u * ny, -u * nx, w, s * u + dz * w, (SNOW.along + soft) * k); drag(r, i, -w * ny, w * nx, u, -s * w + dz * u, SNOW.across * k);
   } else { const l = Math.hypot(s, dz); if (l > 1e-9) drag(r, i, (s / l) * ny, (-s / l) * nx, dz / l, l, (SNOW.cloth + SNOW.dig * c.dig + soft + r.brake) * k); }
   return true;
+}
+/** O ile snieg wygina teraz konce nart (m, plus w strone wierzchu narty). */
+function bendSkis(r) {
+  const { X: P, Q, flex, ground } = r; flex.fill(0);
+  for (let i = 0; i < TOUCH.length; i++) {
+    const c = TOUCH[i], end = c.flex?.end ?? -1; if (end < 0) continue;
+    const g = i * 5, nx = ground[g], ny = ground[g + 1]; turnBy(Q, c.b, c.at[0], c.at[1], c.at[2], P1); turnBy(Q, c.b, 0, 1, 0, T);
+    const up = T[0] * nx + T[1] * ny, deep = c.r - ((P[c.b * 3] + P1[0] - ground[g + 2]) * nx + (P[c.b * 3 + 1] + P1[1] - ground[g + 3]) * ny); if (deep <= 0) continue;
+    const to = clamp((deep * up) / (end % 2 ? 1 : 0.78), -0.26, 0.26); if (Math.abs(to) > Math.abs(flex[end])) flex[end] = to;
+  }
 }
 function drag(r, i, x, y, z, far, most) { const { b } = TOUCH[i], k = -clamp(far / ease(r.Q, b, P1, x, y, z), -most, most); shove(r, b, P1, x * k, y * k, z * k); }
 

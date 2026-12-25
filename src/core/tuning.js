@@ -19,14 +19,15 @@ export const TUNING = {
   goodSpin: 0.28, earlySpin: 1.5, earlyMost: 0.6, lateSpin: 0.3, lateDive: 9, noSpin: -0.35, // rad/s: obrot z progu: dobre wybicie lekko na narty, za wczesnie na plecy, za pozno na glowe
   // powietrze: pomiary w tunelu (Schmolzer i Mueller), docs/ZRODLA.md. Kat natarcia w stopniach, wynik w m2
   liftPolar: [-0.439, 0.0607, -7.19e-4], dragPolar: [-0.032, 0.01232, 2.283e-4], liftScale: 1.09, dragScale: 0.84,
-  dragBody: 0.75, liftBody: 0.4, dragFlat: 0.12, dragMove: 0.05, // co dochodzi, gdy cialo stoi nad nartami, gdy V jeszcze nie jest rozlozone i gdy cialo sie rusza (na rad/s)
+  dragBody: 0.32, flat: 0.65, bodyShut: 0.5, liftBody: 0.4, dragFlat: 0.12, dragMove: 0.035, // ile oporu dochodzi z kata ciala do pradu (m2) ile z tego oddaje cialo lezace plasko, ile nosnosci znika, gdy cialo stoi nad nartami, gdy V jeszcze nie jest rozlozone i gdy cialo sie rusza (na rad/s)
   // cialo: kat miedzy nogami a nartami, ktory ustawia gracz
   takeoffBody: 62 * RAD, bestBody: 16 * RAD, midBody: 22 * RAD, bodyFront: 14 * RAD, bodyBack: 24 * RAD, // na progu, wzorcowo, ster w srodku, ile w przod i ile w tyl
+  yields: 0.2, // przy wyzszym kacie natarcia prad podnosi tulow i otwiera biodra, przy nizszym skoczek kladzie sie plasko: ulamek odchylenia od wzorcowego kata
   bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
   // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
   // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory
   idealStart: 0.24, idealFrom: 0.315, idealPath: 0.64, // wzorcowy kat natarcia: na progu, po rozlozeniu V i ile rosnie na kazdy radian opadania toru
-  unstable: 3, grip: 5, damping: 5, stands: 0.08, pull: 0.3, // rad/s2 na radian odchylenia i na jednostke wychylenia ciala, 1/s, ile najwyzej wazy stojace cialo i ile dodaje sam ster do siebie
+  unstable: 3.07, grip: 5, damping: 5, stands: 0.08, pull: 0.3, // rad/s2 na radian odchylenia i na jednostke wychylenia ciala, 1/s, ile najwyzej wazy stojace cialo i ile dodaje sam ster do siebie
   needFrom: -0.46, needPath: 2.05, needLow: 0.14, needMost: 0.74, // ile trzeba lezec na nartach, zeby kat stal w miejscu: zaraz po wybiciu, ile dochodzi na radian opadania toru ile najmniej, gdy prad niesie poziomo, i ile najwiecej
   frontGap: 12 * RAD, frontStart: 20 * RAD, backGap: 27 * RAD, soft: 5 * RAD, // od wzorcowego kata do przewrotki i do przeciagniecia
   brakeFrom: 15 * RAD, brake: 16, runaway: 4.2, // odkad i jak mocno powietrze trzyma stojacego skoczka, rad/s2 na radian; za krawedzia rad/s2
@@ -40,6 +41,7 @@ export const TUNING = {
   flare: 7 * RAD, flareUp: 1.7, flareLift: 0.3, // rad, o ile rosnie wzorcowy kat, i sama sila, ktora podnosi narty
   // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek; na gigantach lezy gleboki puch
   minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.8, parallelHold: 3.6, giantHold: 1.6, offBalance: 0.85,
+  telemarkFlat: 0.3, telemarkSlope: [9, 21], parallelFlat: 0.65, parallelSlope: [3, 14], // ile z tego zostaje na plaskim i miedzy jakimi nachyleniami (stopnie) ucieka
   legsHz: 1.55, legsDamping: 0.5, legsMax: 0.36, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
   // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac
   outrunPull: 6, basin: 0.34, outrunControl: 7, outrunDamping: 2.2, landingKick: 2.5, shake: 2.4,
@@ -48,7 +50,7 @@ export const TUNING = {
 };
 
 /**
- * Chory wiatr rzadzi sie zrecznosciowo: rzuca tak samo daleko i wysoko, ale skok da sie uratowac i ustac.
+ * Chory wiatr rzadzi sie zrecznosciowo: rzuca tak samo daleko i wysoko, ale skok da sie uratowac i ustac, jezeli skonczy sie na stoku. Na plaskim nie ustoi nikt.
  * Czyta to tylko skok z wind.wild. Zwykly wiatr, konkurs i puchar nigdy tu nie zagladaja.
  */
 export const WILD_TUNING = {
@@ -56,7 +58,7 @@ export const WILD_TUNING = {
   sail: 0.42, // o tyle mocniej niesie prad z dolu: cialo i narty lapia go cala plaszczyzna
   follow: 1, turnRate: 12, // narty szybciej ukladaja sie za pradem
   rescue: 0.8,             // upadek przychodzi dopiero po tylu sekundach za granica
-  cushion: 1.8,            // m rownowaznego upadku, do ktorych puch zblizajaco splaszcza kazde uderzenie
+  cushion: 1.8, most: 6, over: 0.6, slope: [12, 25], // m rownowaznego upadku, do ktorych puch na stoku splaszcza uderzenie; od `most` nie nadaza i przepuszcza te czesc reszty; na nachyleniu miedzy `slope` (stopnie) dopiero zaczyna dzialac
   offBalance: 0.5, kickback: 0.6, grip: 1.3, // krzywe ladowanie kosztuje mniej, a po twardym slabiej rzuca
   slam: 20, slamCushion: 3.2, slamTelemark: 0.34, // m/s docisku: puch nie nadaza, telemark puszcza, dwie nogi jeszcze trzymaja
 };

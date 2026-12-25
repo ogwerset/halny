@@ -12,6 +12,7 @@ LO, HI = V(-.24, -.64, -.02), V(.24, .64, 1.66)
 FOAM = .009          # m, grubosc pianki z podszewka
 SPARE = .016         # m, naddatek materialu za krawedzia szyi, mankietow i nogawek
 BRIDGE = .05         # m, promien zaglebien, ktore pianka przeskakuje
+CROTCH = .79         # m nad podeszwa: najnizszy punkt kroku
 
 
 def tri(f):
@@ -31,10 +32,18 @@ def field(v, f):
     closed = BRIDGE - distance_transform_edt(d < BRIDGE) * STEP
     # pianka nie laczy reki z bokiem ani nog ze soba glebiej niz kilka cm
     both = np.minimum(d, np.where(d < .035, closed, d))
-    # na tulowiu nie widac miesni: gruba pianka idzie prosto od barkow do pasa i od pasa do ud
+    # krok siedzi 3 cm pod cialem, tyle pozwalaja przepisy (docs/ZRODLA.md); nizej pianka nie laczy ud, bo zostawalaby miedzy nogami blona
     y, z = np.abs(axes[1])[None, :, None], axes[2][None, None, :]
+    inner = np.clip((.115 - y) / .03, 0, 1) * np.clip((CROTCH + .035 - z) / .03, 0, 1)
+    both += (d - both) * inner
+    # miedzy szyja a barkiem i pod pacha material lezy na ciele: zalane zaglebienia robily byczy kark i blone pod reka
+    cape = np.clip((y - .05) / .03, 0, 1) * np.clip((z - 1.36) / .05, 0, 1); pit = np.clip((y - .11) / .04, 0, 1) * np.clip((z - 1.02) / .05, 0, 1) * np.clip((1.42 - z) / .04, 0, 1)
+    snug = np.maximum(cape, pit); both += (d - both) * snug
+    # na tulowiu nie widac miesni: gruba pianka idzie prosto od barkow do pasa i od pasa do ud
     trunk = np.clip((.21 - y) / .06, 0, 1) * np.clip((z - .72) / .12, 0, 1) * np.clip((1.47 - z) / .06, 0, 1)
-    thin, wide = gaussian_filter(both, 2.4), gaussian_filter(both, 6.5) - .006
+    trunk = trunk * (1 - np.maximum(cape, pit * np.clip((y - .15) / .03, 0, 1)))
+    trunk = trunk * (1 - np.clip((.12 - y) / .05, 0, 1) * np.clip((CROTCH + .10 - z) / .06, 0, 1))
+    thin, wide = gaussian_filter(both, 2.4), gaussian_filter(both, 6.5) - .009
     return thin + (wide - thin) * trunk
 
 
@@ -45,16 +54,15 @@ def grid(values, offset):
 
 
 def slack(p):
-    """Zapas materialu: ciasno na barkach i brzuchu, luzniej w kroku, na udach z tylu i pod pacha."""
+    """Zapas materialu: przepisy daja kilka centymetrow w obwodzie, wiec lezy blisko ciala, a luzniej tylko w kroku i na udach z tylu."""
     x, y, z = p[..., 0], np.abs(p[..., 1]), p[..., 2]
     near = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2))
-    arm = np.clip((y - .21) / .07, 0, 1) * np.clip((z - .95) / .05, 0, 1); leg = np.clip((.86 - z) / .12, 0, 1)
-    return FOAM + .004 + .007 * near((0, .04, .80), (.12, .09, .07)) + .006 * near((-.05, .1, .7), (.09, .1, .12)) + .006 * near((0, .2, 1.3), (.1, .05, .07)) + .004 * near((-.01, .11, .5), (.1, .1, .1)) + .007 * arm + .005 * leg
+    return FOAM + .001 + .006 * near((-.05, .12, .7), (.09, .07, .12)) + .004 * near((-.01, .11, .5), (.1, .1, .1))
 
 
-# nogawka od kolana: rowna rura na but, z tylu szersza. t liczone od biodra do kostki, jak w cialo.leg
-LOWER = (tube(HIP, ANKLE, [[.56, .04, .045, .04, .04, .008, 0], [.66, .054, .068, .06, .058, .002, 0], [.8, .06, .088, .073, .071, -.001, 0], [1.0, .068, .098, .081, .079, -.002, 0], [1.24, .072, .102, .085, .083, -.002, 0]], n=2.2, cap=(.9, .12)), .1)
-COLLAR = (tube((-.036, 0, 1.43), (-.028, 0, 1.56), [[0, .066, .058, .074, .074], [1, .062, .05, .062, .062]], cap=.12), .045)
+# nogawka: lydka jak u czlowieka, a rura rozszerza sie dopiero na but, z tylu mocniej. t liczone od biodra do kostki, jak w cialo.leg
+LOWER = (tube(HIP, ANKLE, [[.56, .034, .038, .034, .034, .008, 0], [.7, .043, .05, .044, .043, .002, 0], [.82, .049, .061, .053, .052, -.001, 0], [.92, .056, .073, .061, .06, -.002, 0], [1.0, .062, .083, .068, .067, -.002, 0], [1.24, .068, .096, .078, .076, -.002, 0]], n=2.2, cap=(.9, .12)), .04)
+COLLAR = (tube((-.036, 0, 1.43), (-.028, 0, 1.56), [[0, .066, .058, .074, .074], [1, .062, .05, .062, .062]], cap=.12), .03)
 SEAT = (ball((-.052, 0, .93), (.05, .06, .075)), .05)
 
 

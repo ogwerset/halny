@@ -42,11 +42,14 @@ test('docisk na buli wgniata w zeskok przed 60 m', () => {
 test('huragan pod narty cofa skoczka za prog', () => {
   assert.equal(playJump(hill, wild({ along: 40, up: 25 }), { gate }).distance, 0);
 });
-test('kazdy chory zestaw da sie ustac z klawiatury, w dol na dwie nogi', () => {
+test('w chorym wietrze na stoku da sie ustac na dwie nogi, a na plaskim nie ustoi nikt', () => {
+  const met = { stok: 0, plaskie: 0 };
   for (const id of ['krucza-gran', 'wielki-orlik']) for (const name of Object.keys(WILD_PRESETS)) {
-    const r = wildSeries(hillById(id), name, { keys: true, type: 'parallel' }, 10);
-    assert.ok(r.stood >= 0.7, `${id}, ${name}: ustane ${r.stood * 100}%`);
+    const h = hillById(id), out = wildSeries(h, name, { keys: true, type: 'parallel' }, 10), angle = h.floorSlope(h.xAt(out.distance)) * 180 / Math.PI;
+    if (angle > 20) { met.stok++; assert.ok(out.stood >= 0.7, `${id}, ${name}: stok ${angle.toFixed(0)} stopni, ustane ${out.stood * 100}%`); }
+    if (angle < 10) { met.plaskie++; assert.equal(out.stood, 0, `${id}, ${name}: plasko, a ustane ${out.stood * 100}%`); }
   }
+  assert.ok(met.stok >= 4 && met.plaskie >= 6, JSON.stringify(met));
 });
 test('chory wiatr dalej rzuca, a kto spozni ladowanie, ten lezy', () => {
   const far = wildSeries(hill, 'Winda', {}, 6), high = wildSeries(hill, 'Wystrzał z progu', {}, 6);

@@ -3,17 +3,17 @@ import * as THREE from 'three';
 
 const COUNT = 1600, STEP = 0.3, LIFT = 0.014; // m
 
-export function createTracks({ floor }) {
+export function createTracks({ floor, color = [1, 1, 1] }) {
   const at = new Float32Array(COUNT * 12), mark = new Float32Array(COUNT * 8), index = new Uint16Array(COUNT * 6), last = new Map();
   for (let i = 0; i < COUNT; i++) { index.set([0, 1, 2, 1, 3, 2].map((k) => k + i * 4), i * 6); }
   const g = new THREE.BufferGeometry(), position = new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage), marks = new THREE.BufferAttribute(mark, 2).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position', position); g.setAttribute('mark', marks); g.setIndex(new THREE.BufferAttribute(index, 1)); g.setDrawRange(0, 0);
-  // przyciemnia to, co juz jest na obrazie, wiec pasuje do kazdego swiatla
+  // dno bruzdy przyciemnia to, co juz jest na obrazie, wiec pasuje do kazdego swiatla, a wypchniety na boki snieg lapie troche wiecej swiatla niz reszta
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, side: THREE.DoubleSide,
-    blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    uniforms: { snow: { value: new THREE.Vector3(...color) } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: 'attribute vec2 mark; varying vec2 v; void main(){ v = mark; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 v; void main(){ float e = abs(v.x); gl_FragColor = vec4(0., 0., 0., v.y * smoothstep(1., .55, e) * (.72 + .28 * smoothstep(.2, .7, e))); }',
+    fragmentShader: 'varying vec2 v; uniform vec3 snow; void main(){ float e = abs(v.x), hole = smoothstep(.72, .5, e), rim = smoothstep(.6, .78, e) * smoothstep(1., .84, e); gl_FragColor = vec4(snow * rim * v.y * .16, v.y * hole * (.74 + .26 * smoothstep(.1, .5, v.x))); }',
   });
   const object = new THREE.Mesh(g, material); object.frustumCulled = false; object.renderOrder = 5; object.visible = false;
   let next = 0, used = 0;

@@ -7,7 +7,7 @@ import faldy
 from krawiec import normals
 from sprzet import LIFT
 
-GROUPS = {'dojazd': ('kolano_L', 'kolano_R', 'biodro_L', 'biodro_R'), 'telemark': ('bark_L', 'bark_R')}
+GROUPS = {'dojazd': ('kolano_L', 'kolano_R', 'biodro_L', 'biodro_R'), 'telemark': ('bark_L', 'bark_R'), 'gora': ('reka_L', 'reka_R'), 'stoi': ('kostka_L', 'kostka_R')}
 to_blender = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
 to_file = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
 
