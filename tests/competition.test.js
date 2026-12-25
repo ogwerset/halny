@@ -184,3 +184,14 @@ test('przy wietrze z edytora i w arcade belka nie rusza sie przez wiatr', () => 
     if (options.arcade) assert.equal(c.gate, gate);
   }
 });
+test('w pucharze skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zoltym plastronie', () => {
+  const hill = HILLS[1], cup = { round: 0, points: {} }, first = play(HILLS[0], 4, 1); scoreCup(cup, first);
+  const points = { ...cup.points }, c = createCompetition(hill, { name: 'Test' }, 9, { cup: points }), won = (e) => points[e.id];
+  assert.ok(c.order.every((e, i) => !i || won(c.order[i - 1]) <= won(e))); assert.deepEqual(c.order.map((e) => e.bib), c.order.map((_, i) => i + 1));
+  assert.equal(c.order.at(-1).yellow, true); assert.ok(c.entries.every((e) => !!e.yellow === (won(e) === won(c.order.at(-1)))));
+  assert.ok(createCompetition(hill, { name: 'Test' }, 9).entries.every((e) => !e.yellow), 'przed pierwszym konkursem nikt nie prowadzi');
+  while (!current(c).player) playRival(c);
+  submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) })); finishRound(c, 1);
+  const back = restoreCompetition(hill, { name: 'Test' }, JSON.parse(JSON.stringify(saveCompetition(c))), points);
+  assert.deepEqual(ranking(back).map((e) => [e.id, e.total]), ranking(c).map((e) => [e.id, e.total]));
+});

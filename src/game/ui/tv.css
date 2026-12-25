@@ -27,6 +27,7 @@
 /* czolowka po skoku: nad pasem, a obok karty gracza w gornym rogu */
 .czolowka { position:absolute; left:0; bottom:calc(var(--dolpasa) + var(--pas) + var(--z) * 2.6); margin:0; padding:0; list-style:none; width:21em; font-size:1.2em; border-radius:0 .44em 0 0; overflow:hidden; } .czolowka:empty { display:none; } .moja .czolowka { bottom:auto; top:var(--gora); border-radius:0 0 .44em 0; }
 .czolowka li { display:flex; align-items:center; gap:.6em; height:1.8em; padding:0 .8em 0 calc(var(--m) / 1.2); background:var(--granat); box-shadow:inset 0 .06em 0 rgba(222,231,255,.6); } .czolowka li.teraz { background:var(--blekit-p); } .czolowka .ktory { min-width:1.1em; text-align:right; } .czolowka .ile { min-width:3em; text-align:right; }
+.lider { background:linear-gradient(#ffe14d,#ffc400); color:var(--ink); text-shadow:none; padding:.02em .32em; margin-right:-.32em; border-radius:.14em; } .numer.lider { margin:0 .5em 0 -.32em; }
 .cel::before { content:''; display:inline-block; width:.24em; height:1em; margin-right:.5em; vertical-align:-.14em; background:#19c832; box-shadow:0 0 0 .06em rgba(255,255,255,.75); }
 
 /* wejscia jak w transmisji: pas wyjezdza od lewej krawedzi, noty i czolowka wiersz po wierszu, a zmieniona tresc wsuwa sie od dolu */

@@ -16,12 +16,13 @@ function canvas(w, h, draw) {
 /**
  * Gorne trzy czwarte to plastron: lewa polowa przod, prawa tyl. Rysowany w milimetrach materialu (560 x 560, y od karku w dol, brzeg dolny przy 555),
  * wiec litery maja na ciele te same proporcje co tutaj. Na dole cztery naszywki na kombinezon.
+ * yellow: zolty plastron lidera pucharu.
  */
-export const bibTexture = ({ number = 1, place = 'Krucza Grań', color = '#1d6fb0', deep = '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
+export const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, ground = yellow ? '#ffd21c' : WHITE, color = yellow ? '#ffb400' : '#1d6fb0', deep = yellow ? '#f39a00' : '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
   const h = H * 0.75, q = w / 4, mm = [w / 2 / 560, h / 560];
   for (const back of [0, 1]) {
     g.save(); g.beginPath(); g.rect((back * w) / 2, 0, w / 2, h); g.clip(); g.translate((back * w) / 2 + w / 4, 0); g.scale(...mm);
-    g.fillStyle = WHITE; g.fillRect(-280, 0, 560, 560);
+    g.fillStyle = ground; g.fillRect(-280, 0, 560, 560);
     // barki w barwie zawodow, a w dol rozwiewaja sie smugami jak snieg z grani
     const fade = g.createLinearGradient(0, 40, 0, 190); fade.addColorStop(0, deep); fade.addColorStop(0.55, color); fade.addColorStop(1, color);
     g.fillStyle = fade; g.beginPath(); g.moveTo(-280, 0); g.lineTo(280, 0); g.lineTo(280, 128); g.bezierCurveTo(120, 118, 40, 196, -280, 176); g.fill();
@@ -100,10 +101,10 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
   let helmet = '', print = `${number}|${place}`;
   const recolor = (look) => {
     for (const key of ['suit', 'trim']) if (look[key]) for (const m of mats[key] ?? []) m.color.set(look[key]);
-    const next = `${look.number ?? number}|${look.place ?? place}`;
+    const next = `${look.number ?? number}|${look.place ?? place}${look.yellow ? '|lider' : ''}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();
-      const map = bibTexture({ number: look.number ?? number, place: look.place ?? place });
+      const map = bibTexture({ number: look.number ?? number, place: look.place ?? place, yellow: look.yellow });
       for (const m of mats.bib) m.map = map;
     }
     const shell = `${look.suit}|${look.trim}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;

@@ -49,17 +49,17 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
 
   // --- skok ---
-  /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary. */
-  function stage(next, gate, { suit, trim }, number = BIB) {
+  /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
+  function stage(next, gate, { suit, trim }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
     world.setGate(gate); world.setLine(null);
-    jumper.setLook({ suit, trim, number, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
+    jumper.setLook({ suit, trim, number, yellow, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
-    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib);
+    stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade }), gate, save, entry.bib, entry.yellow);
     world.setLine(info.round ? info.goal : info.best);
     ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
@@ -138,8 +138,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- rywal na ekranie ---
   /** full: caly skok od belki, w przeciwnym razie samo ladowanie. falls: ten skok skonczy sie upadkiem. */
-  function watch(pilot, { gate, look, bib, full, falls, goal }) {
-    stage(pilot.jump, gate, look, bib); world.setLine(goal);
+  function watch(pilot, { gate, look, bib, yellow, full, falls, goal }) {
+    stage(pilot.jump, gate, look, bib, yellow); world.setLine(goal);
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;

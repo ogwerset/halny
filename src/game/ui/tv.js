@@ -64,7 +64,7 @@ export function createTv(root) {
     jumper(entry, info) {
       who = { entry, info, r: null, fallen: false, speed: 0 }; judges = judgesOf(info.hill); step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
       root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); }
-      $('.belka', root).innerHTML = `<b class="numer">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${club(entry.club)}`;
+      $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${club(entry.club)}`;
       const { goal, first, best, round, gate } = info;
       second(goal != null ? `<span class="cel">Do prowadzenia ${num(goal)} m</span>` : round ? '<span>Otwiera serię</span>' : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
         `${first && !info.short ? `<span class="szeroko">${esc(first.name)} ${num(first.total)}</span>` : `<span class="szeroko">${round ? (info.short ? '' : `${round}. seria`) : 'Trening'}</span>`}${pair('Belka', gate)}`);

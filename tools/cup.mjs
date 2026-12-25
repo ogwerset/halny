@@ -28,7 +28,7 @@ for (let i = 0; i < 90; i++) {
   if (s.mode === 'menu') { log.push(`menu, fokus: ${s.focus}`); break; }
   log.push(`${s.mode}: ${s.mode === 'result' ? s.card : s.title} | ${s.sub} | dalej: ${s.focus}`);
   if (s.mode === 'table') {
-    if (s.rows.some((r, k) => k && s.rows[k - 1].points < r.points)) bad.push(`zla kolejnosc: ${s.title}`);
+    if (!/lista startowa/.test(s.sub) && s.rows.some((r, k) => k && s.rows[k - 1].points < r.points)) bad.push(`zla kolejnosc: ${s.title}`);
     const me = s.rows.find((r) => r.me), said = /(\d+)\. miejsc/.exec(`${s.title} ${s.sub}`)?.[1];
     if (said && +said !== me.place) bad.push(`tytul mowi ${said}, tabela ${me.place}: ${s.title}`);
     if (mode === 'comp' && /końcowe/.test(s.sub)) break;

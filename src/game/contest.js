@@ -30,7 +30,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     save.cup ??= { round: 0, points: {}, ...(modeOf(save).arcade ? { arcade: true } : {}) };
     const onHill = CUP_HILLS[save.cup.round];
     setHill(onHill);
-    const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp) : createCompetition(onHill, save, seed(), { arcade: !!save.cup.arcade }), quit = save.cup.comp?.started;
+    const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp, save.cup.points) : createCompetition(onHill, save, seed(), { arcade: !!save.cup.arcade, cup: save.cup.points }), quit = save.cup.comp?.started;
     keep(next); open(next, true);
     if (quit) ui.toast('Przerwany skok: 0 punktów');
     else if (!!save.cup.arcade !== modeOf(save).arcade) ui.toast(save.cup.arcade ? 'Ten puchar idzie w trybie Arcade' : 'Ten puchar idzie w trybie Symulacja');
@@ -65,7 +65,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     ui.tv.jumper(entry, { ...clocks(), short: !full });
     timer = 0; last = null;
     // upadek dopiero na odjezdzie tez trzeba zobaczyc, zanim pojawi sie wynik
-    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, full, falls: !!flyOut(rivalPilot(comp)).fall, goal: distanceToLead(comp) });
+    watch(rivalPilot(comp), { gate: comp.gate, look: CLUBS[entry.club], bib: entry.bib, yellow: entry.yellow, full, falls: !!flyOut(rivalPilot(comp)).fall, goal: distanceToLead(comp) });
     news();
   }
   /** Rywal wyladowal i juz widac, czy ustal: zapisz i pokaz wynik, po chwili nastepny. */
@@ -103,7 +103,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function standings() {
     table();
     const place = placeOf(comp, me()), out = comp.round === 2 && !comp.order.includes(me());
-    const rows = ranking(comp).map((e) => ({ ...e, place: placeOf(comp, e), detail: e.jumps.map((j) => (j.quit ? 'brak' : num(j.distance))).join(' / '), points: num(e.total) }));
+    const rows = ranking(comp).map((e) => ({ ...e, place: placeOf(comp, e), detail: e.jumps.map((j) => (j.quit ? 'brak' : num(j.distance))).join(' / '), points: num(e.total), yellow: false }));
     if (!comp.finished) {
       const go = () => { seenRound = comp.round; turn(); }, end = () => { advance(comp); seenRound = comp.round; standings(); };
       return ui.standings({ hill: hill.name, state: 'po 1. serii', title: `${place}. miejsce`, sub: out ? `Do drugiej serii wchodzi ${comp.order.length}. Tym razem bez Ciebie.` : `Do drugiej serii wchodzi ${comp.order.length}, Ty też.` }, rows,
@@ -117,7 +117,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   function cupTable() {
     const { round, points } = save.cup, all = cupRanking(save.cup, save.name), over = round >= CUP_HILLS.length;
-    const rows = all.map((e) => ({ ...e, place: 1 + all.filter((o) => o.points > e.points).length, detail: '' })), place = rows.find((e) => e.player).place;
+    const rows = all.map((e) => ({ ...e, place: 1 + all.filter((o) => o.points > e.points).length, detail: '', yellow: e.points === all[0].points })), place = rows.find((e) => e.player).place;
     if (over) { save.cup = null; store(); }
     const title = over && place === 1 ? 'Puchar jest Twój!' : `${place}. miejsce w pucharze`;
     const sub = over ? 'Koniec sezonu.' : `Masz ${points.player} pkt. Dalej: ${CUP_HILLS[round].name}.`;
