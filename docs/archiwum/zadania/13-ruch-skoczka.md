@@ -2,7 +2,7 @@
 
 **Etap:** E1 Krucza Grań w docelowej jakości, fala B. **Zależy od:** 11 (Ugięcie nart), 12 (Model skoczka i nart).
 
-**Zrobione poza kolejnością, razem z kadrem wzorcowym, przyjęte przez Adama.** Opis: [raport](../raporty/kadr-wzorcowy.md). Zamiast `skis.js` są `body.js` i `rig.js`, a test to `tests/jumper.test.js`. Prompt niżej zostaje jako lista rzeczy do sprawdzenia przy odbiorze: reakcja na odjeździe jest na razie jedna, a sceny na belce nie ma.
+**Zrobione poza kolejnością, razem z kadrem wzorcowym, przyjęte przez Adama.** Opis: [raport](../../raporty/kadr-wzorcowy.md). Zamiast `skis.js` są `body.js` i `rig.js`, a test to `tests/jumper.test.js`. Prompt niżej zostaje jako lista rzeczy do sprawdzenia przy odbiorze: reakcja na odjeździe jest na razie jedna, a sceny na belce nie ma.
 
 Wszystko poniżej linii to gotowy prompt dla agenta.
 

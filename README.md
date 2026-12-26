@@ -74,18 +74,9 @@ npm run wild     # 500 losowych chorych wiatrów na każdej skoczni
 
 Prawdziwe klatki na sekundę mierzy tylko komputer albo telefon gracza: **Ustawienia, Zmierz płynność** ([opis](docs/POMIAR.md)).
 
-## Narzędzia do obrazu
+## Narzędzia
 
-```bash
-npm run shots -- --set upadki    # kadry gry do out/kadry, --set kadr to trzy kadry wzorcowe
-npm run ruch                     # klatki ruchu skoczka
-npm run model -- --set pozy      # plansza skoczka do out/model.png
-npm run podglad                  # skoczek do obracania, jeden plik w out/skoczek.html
-node tools/film.mjs --set przod  # film ruchu w zwolnionym tempie
-node tools/ekrany.mjs tel upadek # kadry ekranów: pc, tel albo poz
-node tools/zblizenie.mjs         # skoczek z bliska, z materiałami z gry
-node tools/przeliczniki.mjs      # punkty za wiatr i belkę na każdej skoczni
-```
+Kadry, filmy, pomiary i robienie zasobów: [tools/README.md](tools/README.md).
 
 Model skoczka przebudowuje `python tools/blender/skoczek.py` (biblioteki: `tools/blender/requirements.txt`), a potem `node tools/lod-skoczek.mjs`, który liczy jego lżejsze wersje na daleki kadr.
 
@@ -103,10 +94,12 @@ Wszystko jest własne albo na wolnej licencji (głównie CC0), a pełny spis jes
 ## Dokumentacja
 
 - [docs/STAN.md](docs/STAN.md): co jest teraz, architektura, znane braki
-- [docs/ROADMAP.md](docs/ROADMAP.md): co zrobione, co dalej i [prompty zadań](docs/zadania/)
+- [docs/ROADMAP.md](docs/ROADMAP.md): co dalej i co już wiadomo do trybu online
 - [docs/NASTEPNA-ROZMOWA.md](docs/NASTEPNA-ROZMOWA.md): od czego zacząć następnym razem
-- [docs/raporty/](docs/raporty/): raport z każdego etapu, ostatni to [32](docs/raporty/32.md)
+- [docs/WYMAGANIA.md](docs/WYMAGANIA.md): czego chce właściciel projektu
 - [docs/KIERUNEK.md](docs/KIERUNEK.md): docelowy wygląd, klimat i wyczucie
 - [docs/INTERFEJSY.md](docs/INTERFEJSY.md): umowy między modułami
-- [docs/WYMAGANIA.md](docs/WYMAGANIA.md): czego chce właściciel projektu
-- [docs/ANALIZA.md](docs/ANALIZA.md): co wynika z oględzin instalatora DSJ4
+- [docs/PULAPKI.md](docs/PULAPKI.md): czego nie odkrywać drugi raz
+- [docs/ZRODLA.md](docs/ZRODLA.md): zasoby, licencje i źródła liczb
+- [docs/raporty/](docs/raporty/): raport z każdego etapu, ostatni to [33](docs/raporty/33.md)
+- [docs/archiwum/](docs/archiwum/): dawna mapa i zadania z drogi do 1.0

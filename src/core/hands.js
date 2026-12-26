@@ -4,7 +4,7 @@ import { idealAttack, leanFor, needOf } from './flight.js';
 import { DT } from './tuning.js';
 import { clamp, lerp } from './hill.js';
 
-export const HANDS = {
+const HANDS = {
   press: 0.45, raise: 0.35, // o ile wychylenia zmienia wcisniety ↑ i ↓
   feel: 2.5, gone: -3.2,   // na radian: jak mocno prowadzony skoczek sam trzyma kat i jak go gubi, gdy nikt go nie prowadzi
   lay: 1,                  // tak kladzie sie bez klawisza zaraz za progiem

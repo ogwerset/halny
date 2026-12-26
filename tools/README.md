@@ -1,0 +1,55 @@
+# Narzędzia
+
+Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, którego nie ma w gicie. FPS z chmury nic nie znaczy, bo nie ma tam karty graficznej.
+
+## Czy gra działa
+
+- **`npm run controls`** (`controls.mjs`): klawiatura, mysz, dotyk i wszystkie ekrany, krok po kroku
+- **`npm run cup`** (`cup.mjs`): cały konkurs albo puchar z samej klawiatury
+- **`npm run risk`** (`risk.mjs`): jak często upadają różne typy graczy
+- **`npm run wild`** (`wild.mjs`): losowe chore wiatry, czy każdy skok się kończy
+- **`npm run balance`** (`tests/balance-report.js`): prędkości, długości i czasy lotu na każdej skoczni
+- **`przeliczniki.mjs`:** punkty za wiatr i belkę, do uruchomienia po każdej zmianie fizyki lotu
+
+## Płynność
+
+- **`npm run budget`** (`budget.mjs`): wywołania rysowania i trójkąty w każdej fazie skoku
+- **`miejsce-koszt.mjs`:** to samo w skrócie dla wszystkich skoczni
+- **`koszt.mjs`:** ile procent klatki zabiera każda część obrazu
+- **`nowe.mjs`:** czy w trakcie skoku karta musi złożyć nowy program (przycięcie)
+- **`uderzenie.mjs`:** klatka po klatce wokół upadku
+- **`zmiana.mjs`:** ile trwa zmiana skoczni w menu
+
+## Jak gra wygląda
+
+- **`npm run shots`** (`shots.mjs`): kadry gry w sztucznym czasie
+- **`ekrany.mjs`:** wszystkie ekrany interfejsu, komputer i telefon
+- **`kamery.mjs`:** wszystkie kamery przez jeden skok i co zasłania skoczka
+- **`miejsce.mjs`:** okolica skoczni z kamer gracza
+- **`npm run ruch`** (`ruch.mjs`), **`film.mjs`:** ruch skoczka jako klatki albo film
+- **`zblizenie.mjs`, `blisko.mjs`:** skoczek z bliska, z materiałami z gry albo sam kształt
+- **`przymiarka.mjs`:** wszystkie kaski i gogle
+- **`figury.mjs`:** figury arcade
+- **`slad.mjs`:** ślad w śniegu po upadku
+- **`migotanie.mjs`, `przeskoki.mjs`:** co miga, znika albo przeskakuje w jadącej kamerze
+- **`npm run model`** (`model.mjs`), **`npm run podglad`** (`podglad.mjs`): sam model skoczka
+
+## Jak gra brzmi
+
+- **`sluch.mjs`:** dźwięk skoku, konkursu i powrotu do menu do pliku WAV
+
+## Budowanie
+
+- **`npm run plik`** (`jeden-plik.mjs`): cała gra w jednym pliku `out/halny.html`
+
+## Robienie zasobów
+
+- **Skoczek:** `blender/skoczek.py`, a po nim zawsze `lod-skoczek.mjs`. Po zmianie póz w grze najpierw `pozy.mjs` ([kolejność](../docs/PULAPKI.md))
+- **Kibice i świerki:** `blender/kibic.py`, `blender/swierk.py` i ich `_atlas.py`
+- **Śnieg, lód, tekstury:** `snieg.py`, `lod.py`, `tekstury.py`
+- **Logotypy zmyślonych sponsorów:** `marki.py`
+- **Dźwięki:** `dzwiek.py` (skok), `dzwiek_miejsca.py` (trybuny i skocznie)
+
+## Części wspólne
+
+`page.mjs` otwiera grę w przeglądarce bez ekranu, `clock.js` daje sztuczny czas, `bot.js` gra prawdziwymi klawiszami, `players.mjs` to typy graczy do testów.

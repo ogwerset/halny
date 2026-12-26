@@ -1,6 +1,6 @@
 # Wymagania właściciela projektu
 
-Zebrane z rozmowy z 22–23.12.2026. Mapa rozbudowy powstanie w osobnej rozmowie, potem praca zostanie podzielona między agentów.
+Zebrane z rozmów od 22.12.2026. Punkty 1-35 są zrobione i odebrane jako wersja 1.0, poza pozycją 17 (kierunek na później). Aktualne są punkty od 36.
 
 ## Czego chce
 
@@ -43,7 +43,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 14. **Przeliczniki za wiatr** tak jak w oficjalnych konkursach (zadanie 44).
 15. **Skoczek:** darmowy model na licencji CC0 jako baza.
 16. **Wydajność:** sprawdzić i dokręcić tak, żeby gra naprawdę mogła działać w internecie (zadanie 60).
-17. **Kierunek na później, jeszcze nie teraz:** multiplayer z ludźmi przez sieć, przełomowe arcade'owe sterowanie, które utrzyma ludzi w grze, mikropłatności za elementy stroju, lepsze narty, smary albo trenera. Opis: [Perspektywa](ROADMAP.md#perspektywa).
+17. **Kierunek na później, jeszcze nie teraz:** multiplayer z ludźmi przez sieć, przełomowe arcade'owe sterowanie, które utrzyma ludzi w grze, mikropłatności za elementy stroju, lepsze narty, smary albo trenera. Opis: [Perspektywa](ROADMAP.md#co-już-wiadomo-do-planu).
 18. **Po graniu 23.12.2026, wygląd i interfejs** (zadanie 24): selektory w menu, pozycja w najeździe, brzydki śnieg, drzewa zasłaniające kamery, drzewa glitchujące się w najeździe, zbyt AI-slopowe menu i belki, glitchująca się strzałka wiatru, belka startowa.
 19. **Zwykły wiatr: realizm** (zadanie 25). Skoczek mocniej pochylony na nartach, a jego pozycja zmienia się w locie. Fizyka wiatru i skoków realistyczna.
 20. **Chory wiatr: odklejka** (zadanie 26). Dużo różnych animacji.
@@ -65,5 +65,18 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 33. **Skoczek według zdjęć prawdziwych zawodników:** proporcje, ręce, materiał, plastron.
 34. **Linie na zeskoku** jak w przepisach.
 35. **Oprawa:** zegary A, menu 1, edytor wiatru 1, napis HALNY. Szczegóły w [KIERUNEK.md](KIERUNEK.md#interfejs).
+
+## Tryb online i zarabianie, 26.12.2026
+
+Następna rozmowa to samo planowanie, bez kodu. Kodowanie dopiero w kolejnych, po akceptacji planu.
+
+36. **Płynność** na różnych urządzeniach ma być w porządku.
+37. **Wyniki** mają się dobrze wyświetlać.
+38. **Uczciwość:** poprawna logika, fair liczenie i fair pokazywanie rezultatów.
+39. **Duch rywala:** da się włączyć ducha zawodnika, z którym się rywalizuje.
+40. **Samouczek** i wyjaśnienie funkcji na początku.
+41. **Prostota:** całość nie może być przekombinowana ani skomplikowana.
+42. **Infrastruktura i hosting** dobrze zaplanowane.
+43. **Przygotowanie pod rozbudowę:** reklamy na telefonie i w sieci, zakupy w grze, konta graczy.
 
 Mapa: [ROADMAP.md](ROADMAP.md).

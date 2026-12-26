@@ -1,8 +1,6 @@
 # Interfejsy
 
-Wspólne umowy między fizyką, skoczkiem, światem, kamerami, efektami, dźwiękiem i UI. Wprowadza je zadanie 01. Potem każdy agent pracuje na własnych plikach i zmienia tylko to, co jest po jego stronie umowy.
-
-Zmiana umowy w trakcie etapu: agent nie robi jej sam. Opisuje potrzebę w raporcie z zadania, a zmianę wprowadza osoba lub agent, który scala falę, zanim ruszy następna.
+Wspólne umowy między fizyką, skoczkiem, światem, kamerami, efektami, dźwiękiem i UI. Gdy pracuje kilku agentów, każdy ma własne pliki i nie zmienia umowy sam: opisuje potrzebę, a zmianę wprowadza ten, kto scala.
 
 ## Zasady
 
@@ -13,13 +11,13 @@ Zmiana umowy w trakcie etapu: agent nie robi jej sam. Opisuje potrzebę w raporc
 - Osie: `x` w kierunku skoku, `y` w górę, `z` w bok (plus po prawej ręce skoczka). Próg jest w `(0, 0)`.
 - Losowość w scenie zawsze przez `createRng`, żeby zrzuty ekranu były powtarzalne.
 
-## Układ plików po zadaniu 01
+## Układ plików
 
 ```
 src/core/
   frame.js        migawka skoku i mieszanie dwóch migawek
-  ski.js          ugięcie nart (w 01 atrapa zwracająca zera)
-  fall.js         przebieg upadku (w 01 obecne zachowanie)
+  ski.js          ugięcie nart
+  fall.js         przebieg upadku
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
   ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia
   pro.js arcade.js   trudne sterowanie i figury
@@ -38,7 +36,7 @@ src/game/
   replay.js       odtwarzanie nagranych migawek
   render.js       renderer, postprocess, poziomy jakości
   assets.js       ładowanie modeli, tekstur i dźwięków
-  perf.js         pomiar (zadanie 02)
+  perf.js         pomiar płynności
   quality.js koszty.js   automat jakości i ile kosztuje każda część obrazu
   looks.js sites.js countries.js   światło i niebo skoczni, jej teren, budowle i sponsorzy band, barwy reprezentacji
   flagi.js marki.js   flagi państw (SVG i canvas), logotypy zmyślonych sponsorów (plik robi tools/marki.py)
@@ -59,8 +57,8 @@ src/game/
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
             pismo/  Open Sans i Alfa Slab One (OFL)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
-tools/                   narzędzia sprawdzania i skrypty Blendera
-docs/raporty/NN.md       raport z każdego zadania
+tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md
+docs/raporty/NN.md       raport z każdego etapu
 ```
 
 ## JumpFrame: jedyna migawka skoku
@@ -237,7 +235,7 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 
 ```js
-createWorld(hill, look, assets, quality) -> {
+yield* buildWorld(hill, look, assets, quality) -> {   // po kawałku, między częściami oddaje klatkę
   ready,                   // Promise: wszystkie pliki sceny wczytane
   wear(root),              // dopasowuje materiały skoczka do światła tej sceny
   scene, anchors, setGate(gate), setQuality(q),

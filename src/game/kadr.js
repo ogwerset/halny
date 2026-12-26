@@ -2,7 +2,7 @@
 
 const HILL = 'krucza-gran', CHASE = 'chase', TOWER = 'tower';
 /** Te same chwile bierze tools/shots.mjs do kadrow "przed". */
-export const KADRY = [
+const KADRY = [
   { id: 'rozbieg', name: 'Rozbieg', camera: TOWER, when: (j) => j.phase === 'inrun' && j.u < 45 },
   { id: 'lot-tyl', name: 'Zza skoczka', camera: CHASE, when: (j) => j.phase === 'flight' && j.x > j.hill.n * 0.42 },
   { id: 'lot-bok', name: 'Kamera TV', camera: TOWER, when: (j) => j.phase === 'flight' && j.x > j.hill.n * 0.6 },

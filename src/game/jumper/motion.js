@@ -79,7 +79,7 @@ function flying(f, out) {
 }
 
 /** Jak mocno skoczek hamuje bokiem nart, 0-1. */
-export const skidOf = (f) => f.phase === 'outrun' ? smooth(Math.sin(f.swerve) * 1.15) * smooth(f.speed / 3.2) : 0;
+const skidOf = (f) => f.phase === 'outrun' ? smooth(Math.sin(f.swerve) * 1.15) * smooth(f.speed / 3.2) : 0;
 
 function riding(f, out, hill, glad) {
   const t = f.landedT, telemark = f.landing === 'telemark', hold = LANDING.hold[f.landing] ?? 0.9;

@@ -11,7 +11,7 @@ import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RAD, RHO, TUNING } from './tuni
 const falls = (s, [from, to]) => smooth((s.hill.floorSlope(s.x) / RAD - from) / (to - from));
 
 /** Ile metrow rownowaznego upadku skoczek teraz wytrzyma: typ, czas przygotowania i rownowaga. */
-export function landingHold(s) {
+function landingHold(s) {
   const telemark = s.landing === 'telemark', full = telemark ? 0.44 : 0.34;
   const ready = smooth((s.landT - 0.09) / (full - 0.09));
   const crooked = Math.max(0.1, 1 - (s.soft ?? TUNING).offBalance * Math.abs(s.balance));

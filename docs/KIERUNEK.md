@@ -134,7 +134,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **Odjazd:** po lądowaniu gracz dalej balansuje, aż do linii upadku. Im twardsze uderzenie, tym trudniej.
 - **Sprawiedliwość:** po każdym upadku gracz potrafi powiedzieć, co zrobił źle.
 
-Liczbowe progi ryzyka są w [zadaniu 10](zadania/10-ryzyko-odjazd-feel.md).
+Liczbowe progi ryzyka są w [zadaniu 10](archiwum/zadania/10-ryzyko-odjazd-feel.md).
 
 ## Kadry wzorcowe
 

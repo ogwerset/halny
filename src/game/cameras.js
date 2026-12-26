@@ -135,7 +135,7 @@ function framed(v, aspect) {
 }
 
 /** Jak daleko w bok od osi moze stanac kamera: na rozbiegu i zeskoku przed pierwszym pniem, na wybiegu przed banda, bo za nia sa trybuny. Wyzej niz las: gdziekolwiek. */
-export function laneAt(hill, x, high = 0) {
+function laneAt(hill, x, high = 0) {
   const top = woodsFrom(hill, -1) - CLEAR, woods = lerp(top, woodsFrom(hill, 2) - CLEAR, smooth(-34, 0, x)), slope = woodsFrom(hill, Math.max(2, x)) - CLEAR, flat = slopeHalfWidth(hill, x) - 1.6;
   const free = x < 2 ? woods : lerp(slope, flat, smooth(hill.flatX - 75, hill.flatX - 45, x));
   return free + 60 * smooth(16, 40, high);
@@ -155,7 +155,7 @@ function zoomed(v, f, hill, zoom, moves) {
 
 const CORE = ['pelvis', 'neck', 'hipL', 'hipR', 'shoulderL', 'shoulderR'].map((n) => INDEX[n] * 3);
 /** Migawka dla kamer. W upadku punkt odniesienia przechodzi plynnie ze stop na srodek ciala: fizyka przy uderzeniu przenosi (x, y) na snieg, a kamera ma tego nie widziec. */
-export function seenBy(f, hill) {
+function seenBy(f, hill) {
   const p = f.fall?.points; if (!p) return f;
   let x = 0, y = 0, z = 0; for (const i of CORE) { x += p[i]; y += p[i + 1]; z += p[i + 2]; }
   x = f.x + x / CORE.length; y = f.y + y / CORE.length; z /= CORE.length;

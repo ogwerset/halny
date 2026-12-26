@@ -36,7 +36,7 @@ function plan(s, left) {
   trick.from = AXES.map((k) => s[k]); trick.rate = [...trick.v]; trick.to = AXES.map((k, i) => trick.base[i] + (way[k] ?? 0) * TURN);
 }
 
-export function beginTrick(s, kind) {
+function beginTrick(s, kind) {
   if (!s.arcade || s.phase !== 'flight' || s.trick || s.fall || s.airTime < 0.35 || !TRICKS[kind]) return false;
   s.trick = { kind, t: 0, linked: s.linkT > 0, grab: false, next: null, v: [0, 0, 0], base: AXES.map((k) => s[k]) }; plan(s, timeOf(kind));
   return true;

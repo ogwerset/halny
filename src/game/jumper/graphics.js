@@ -28,7 +28,7 @@ function canvas(w, h, draw) {
  * wiec litery maja na ciele te same proporcje co tutaj. Na dole cztery naszywki na kombinezon.
  * yellow: zolty plastron lidera pucharu.
  */
-export const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, country = 'POL', sponsors = sponsorsOf(), ground = yellow ? '#ffd21c' : WHITE, color = yellow ? '#ffb400' : '#1d6fb0', deep = yellow ? '#f39a00' : '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
+const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, country = 'POL', sponsors = sponsorsOf(), ground = yellow ? '#ffd21c' : WHITE, color = yellow ? '#ffb400' : '#1d6fb0', deep = yellow ? '#f39a00' : '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
   const h = H * 0.75, q = w / 4, mm = [w / 2 / 560, h / 560];
   for (const back of [0, 1]) {
     g.save(); g.beginPath(); g.rect((back * w) / 2, 0, w / 2, h); g.clip(); g.translate((back * w) / 2 + w / 4, 0); g.scale(...mm);
@@ -51,13 +51,13 @@ export const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false,
 });
 
 /** Slizg wedlug modelu z narty.js. Rog przy zerze zostaje ciemny (boki narty i wiazanie), a pasek nad nim to metal okucia i noska wiazania. */
-export const skiBaseTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => {
+const skiBaseTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => {
   drawSki(g, w, h, model); g.fillStyle = '#70777f'; g.fillRect(0, 0, w * 0.012, h); g.fillStyle = '#1b1f26'; g.fillRect(0, 0, w * 0.012, h * 0.3);
 });
-export const skiTopTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => drawSki(g, w, h, model, true));
+const skiTopTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => drawSki(g, w, h, model, true));
 
 /** Kask i gogle na jednej teksturze: skorupa wedlug wzoru z kaski.js, a w miejscu otworu na twarz pola paska i ramki z gogle.js. top: barwa kasku, color: jego druga barwa. */
-export const helmetTexture = ({ art = KASKI[0], goggles = GOGLE[0], color = '#b92d1c', top = '#d9532f', country, front = null, mark = null } = {}) => canvas(1024, 512, (g, w, h) => { drawKask(g, w, h, art, { top, trim: color, country, front, mark }); drawGogle(g, w, h, goggles); });
+const helmetTexture = ({ art = KASKI[0], goggles = GOGLE[0], color = '#b92d1c', top = '#d9532f', country, front = null, mark = null } = {}) => canvas(1024, 512, (g, w, h) => { drawKask(g, w, h, art, { top, trim: color, country, front, mark }); drawGogle(g, w, h, goggles); });
 
 /**
  * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy kraju i odbicia nieba. env: skyLight() z render.js, reflect: ich sila. sheets: mapy zagniecen.

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 /** Uklady okien: [m miedzy oknami, m miedzy pietrami, szerokosc i wysokosc okna w komorce]. Kolejnosc jak STYLE w okolica.js. */
-export const PANES = { brak: 0, dom: 1, blok: 2, hala: 3, biuro: 4, kosciol: 5, szyba: 6, cale: 7 };
+const PANES = { brak: 0, dom: 1, blok: 2, hala: 3, biuro: 4, kosciol: 5, szyba: 6, cale: 7 };
 const CELL = [[1, 1], [2.9, 2.8], [3.3, 2.8], [5.2, 7], [2.5, 3.2], [4.4, 40], [1.9, 3.3], [1, 1]];
 const SNOW = '#e9eef4', ROOFTOP = '#dfe6ee', IRON = '#4a5157', DARK = '#23272b';
 

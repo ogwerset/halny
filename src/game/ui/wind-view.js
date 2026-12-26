@@ -18,7 +18,7 @@ const PER_MS = 1.15; // o ile em wydluza strzalke kazdy m/s
 const blowing = (hill, wind) => (wind.on ? createCustomWind(hill, wind, SEED) : createWind(hill, SEED));
 
 /** Lot dobrego skoczka w tym wietrze. -> { points: [[x, y], ...] co 0,05 s, jump } */
-export function flyPath(hill, wind, arcade = false) {
+function flyPath(hill, wind, arcade = false) {
   const w = blowing(hill, wind), pilot = createPilot(hill, w, { gate: trainingGate(hill, w), skill: 0.95, arcade }), s = pilot.jump, points = [];
   for (let i = 0; i < 48000 && !settled(s) && s.phase !== 'outrun'; i++) {
     step(s, pilot.lean());

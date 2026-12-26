@@ -27,7 +27,7 @@ export function sightLines(hill, anchors) {
 }
 
 /** Czy drzewo o tej wysokosci i szerokosci zaslania ktoras linie. y: grunt pod drzewem. */
-export function blocks(lines, x, y, z, high, wide) {
+function blocks(lines, x, y, z, high, wide) {
   const crown = wide * CROWN + HOLD + SPARE, own = wide * 0.25 + SPARE; // own: kamera nie stoi tez w srodku korony, ktora ma za plecami
   for (const [ax, ay, az, bx, by, bz, free] of lines) {
     const dx = bx - ax, dz = bz - az, along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = Math.min(1, Math.max(0, along)), reach = along < 0 ? own : crown + free * t;
