@@ -1,6 +1,6 @@
 // Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { flaga } from '../flagi.js';
-import { $, esc, lay, num, put, signed } from './dom.js';
+import { $, esc, lay, num, put, signed, windClass } from './dom.js';
 import { createWindArrow, sideways } from './wind-arrow.js';
 import { judgesOf, LOGO } from './znak.js';
 
@@ -62,10 +62,10 @@ export function createTv(root) {
     if (out && text !== null && out.textContent !== `${text}`) { out.textContent = text; out.classList.toggle('szeroko', left === null); }
   }
   return {
-    /** info: { hill, round (brak w treningu), gate, goal, first, before: pierwszy skok, season: { place, points } w pucharze, best, own, wild, short: rywal pokazany dopiero przed ladowaniem } */
+    /** info: { hill, round (brak w treningu), gate, goal, first, before: pierwszy skok, season: { place, points } w pucharze, best, force: sila wlasnego wiatru, wild, short: rywal pokazany dopiero przed ladowaniem } */
     jumper(entry, info) {
       who = { entry, info, r: null, fallen: false, speed: 0 }; judges = judgesOf(info.hill); step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
-      root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); label.classList.toggle('ostry', !!info.wild); }
+      root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.force ? 'Własny wiatr' : 'Wiatr'; label.className = `spon ${windClass(info.force)}`; }
       $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${entry.player || !entry.name ? esc(entry.name) : surname(entry.name)}</span>${nation(entry.country)}`;
       const { goal, first, best, round, gate, before, season } = info;
       // ile trzeba do prowadzenia, wisi pod wiatrem przez caly skok: tam patrzy sie w locie, gdy pas z nazwiskiem juz zjechal

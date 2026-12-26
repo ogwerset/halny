@@ -28,13 +28,13 @@ const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [c
 const FIRST = -5; // skoczek
 function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = o.userData.place ?? place; }); }
 
-/** Cala scena po kawalku: miedzy czesciami oddaje sterowanie, zeby obraz na ekranie szedl dalej. Czesc moze sama byc generatorem. look: opis z looks.js */
+/** Cala scena po kawalku: miedzy czesciami oddaje sterowanie, zeby obraz na ekranie szedl dalej. Czesc moze sama byc generatorem. Oddaje [ktora czesc, ile ich jest] przed kazda czescia, a w srodku czesci nic. look: opis z looks.js */
 export function* buildWorld(hill, look, assets, quality = 'high') {
   const scene = new THREE.Scene(), anchors = createAnchors(hill, look), ctx = { hill, look, assets, anchors, ground, rng: createRng(hill.K * 7919), quality, scene };
   ctx.masts = look.masts ? createMasts(ctx) : createSun(ctx);
   ctx.shade = createShade(ctx); ctx.people = placePeople(ctx); ctx.shade.people(ctx.people);
   const parts = [];
-  for (const [create, name, place] of PARTS) { yield; const made = create(ctx), p = made.next ? yield* made : made; order(p.object, place); parts.push(Object.assign(p, { name })); }
+  for (const [i, [create, name, place]] of PARTS.entries()) { yield [i, PARTS.length]; const made = create(ctx), p = made.next ? yield* made : made; order(p.object, place); parts.push(Object.assign(p, { name })); }
   scene.add(...parts.map((p) => p.object));
   return {
     scene, anchors, parts,

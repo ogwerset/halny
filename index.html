@@ -6,13 +6,37 @@
 <meta name="description" content="Halny: skoki narciarskie w przeglądarce. Wiatr, balans i odwaga.">
 <title>Halny: skoki narciarskie</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23fff'/><path transform='translate(1.8 4.4) scale(.232)' fill='%23cf1229' d='M116.5 21.1H110.1L101.9 78.9H108.4L105.4 100H56.8L59.8 78.9H65.9L68.9 57.7H50.9L47.9 78.9H54.1L51.2 100H2.6L5.5 78.9H12L20.1 21.1H13.7L16.6 0H65.2L62.2 21.1H56.1L53.3 40.6H71.3L74.1 21.1H67.9L70.9 0H119.5Z'/></svg>">
-<style>html{background:#06070d}#start{position:fixed;inset:0;display:grid;place-items:center}#start svg{width:88px;height:88px;padding:18px;border-radius:14px;background:#fff}</style>
+<style>
+html{background:#050818}
+#start{--ile:0;--m:max(1.6rem,env(safe-area-inset-left));position:fixed;inset:0;z-index:50;overflow:hidden;background:radial-gradient(120% 90% at 70% 0,#16214a,#0a1030 45%,#050818 80%);color:#fff;font:600 1rem/1.2 'Halny Pismo',system-ui,sans-serif;font-stretch:88%;transition:opacity .35s}
+#start.znika{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
+#start .halny{position:absolute;left:0;top:clamp(1.4rem,5vh,3rem);box-sizing:content-box;height:clamp(1.7rem,4.4vh,2.4rem);padding:.6rem 1.3rem .6rem var(--m);background:#fff;border-radius:0 .4rem .4rem 0;fill:#cf1229}
+#start .stok{position:absolute;left:0;right:0;top:54%;transform:translateY(-50%);width:100%;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:rgba(214,224,255,.2);stroke-width:7}
+#start .zrobione{stroke:#fff;clip-path:inset(-5% calc(100% - var(--ile)*100%) -5% 0);transition:clip-path .25s linear}
+#start p{position:absolute;left:var(--m);right:var(--m);bottom:clamp(1.8rem,6vh,3.4rem);margin:0;display:flex;align-items:baseline;gap:.7em}
+#start b{font-size:clamp(3.4rem,9vh,5.4rem);line-height:.9;font-weight:850;font-style:italic;font-stretch:62%;font-variant-numeric:tabular-nums}
+#start i{font-style:normal;font-size:1.12rem;color:#d5dcf2}
+#start button{font:inherit;color:#fff;background:#14883f;border:0;border-radius:.3rem;padding:.6em 1em;cursor:pointer}
+@media (orientation:portrait){#start .stok{width:150%;left:-6%;top:47%}#start .stok{stroke-width:10}#start .zrobione{clip-path:inset(-5% calc(100% - 4% - var(--ile)*63%) -5% 0)}#start p{flex-direction:column;gap:.45em;bottom:clamp(2.6rem,9vh,6rem)}#start b{font-size:5rem}}
+</style>
 </head>
 <body>
 <canvas id="stage" aria-label="Widok skoczni"></canvas>
 <div id="tv" hidden></div>
 <div id="hud" hidden></div>
-<main id="screen"><div id="start"><svg viewBox="0 0 32 32" aria-label="Halny wczytuje się"><path fill="#cf1229" transform="translate(1.8 4.4) scale(.232)" d="M116.5 21.1H110.1L101.9 78.9H108.4L105.4 100H56.8L59.8 78.9H65.9L68.9 57.7H50.9L47.9 78.9H54.1L51.2 100H2.6L5.5 78.9H12L20.1 21.1H13.7L16.6 0H65.2L62.2 21.1H56.1L53.3 40.6H71.3L74.1 21.1H67.9L70.9 0H119.5Z"/></svg></div></main>
+<main id="screen"></main>
+<div id="start" role="progressbar" aria-label="Halny wczytuje się" aria-valuemin="0" aria-valuemax="100"><svg class="halny" viewBox="2.6 0 536.5 100" aria-hidden="true"><path d="M116.5 21.1H110.1L101.9 78.9H108.4L105.4 100H56.8L59.8 78.9H65.9L68.9 57.7H50.9L47.9 78.9H54.1L51.2 100H2.6L5.5 78.9H12L20.1 21.1H13.7L16.6 0H65.2L62.2 21.1H56.1L53.3 40.6H71.3L74.1 21.1H67.9L70.9 0H119.5ZM210.4 78.9H215.6L212.6 100H162.2L165.2 78.9H172.9L172.3 68.6H154.8L151.3 78.9H159L156 100H112.1L115 78.9H120.2L153 0H199.8ZM159.5 55H171.4L169.7 29.4H168.4ZM219.3 100 222.2 78.9H228.7L236.8 21.1H230.4L233.3 0H287.6L284.6 21.1H272.8L264.7 78.9H276.2L277.9 67.1H303.5L298.8 100ZM393.9 0H436L433.1 21.1H426.6L415.6 100H379.4L349.9 42L344.7 78.9H350.9L347.9 100H305.8L308.7 78.9H315.2L323.3 21.1H316.9L319.8 0H366.2L392.8 51.5L397.1 21.1H390.9ZM499.7 0H539.1L536.2 21.1H531L500 65.6L498.1 78.9H504.5L501.5 100H452.7L455.7 78.9H462.1L464 65.6L444.6 21.1H439.5L442.5 0H492.2L489.2 21.1H484.7L489.5 41H490.8L501.2 21.1H496.7Z"/></svg>
+<svg class="stok" viewBox="0 0 1000 410" aria-hidden="true"><path d="M0 34 H60 L150 60 Q330 150 402 158 L412 160 M414 178 Q520 196 640 300 Q730 372 850 378 H1000"/></svg><svg class="stok zrobione" viewBox="0 0 1000 410" aria-hidden="true"><path d="M0 34 H60 L150 60 Q330 150 402 158 L412 160 M414 178 Q520 196 640 300 Q730 372 850 378 H1000"/></svg><p><b>0%</b><i>Pobieram grę</i></p></div>
+<script>
+// Pasek rusza, zanim przyjdzie kod gry: 12% drogi to pliki z kodem, liczone po sztuce. Dalej prowadzi go wczytywanie.js
+(function(){var s=document.getElementById('start'),got={},n=0,watch=null;
+function files(){return [].map.call(document.querySelectorAll('script[src],link[rel=modulepreload],link[rel=stylesheet]'),function(e){return e.src||e.href})}
+function step(){var all=files(),p=all.length?all.filter(function(u){return got[u]}).length/all.length*.12:0;if(p<=n)return;n=p;s.style.setProperty('--ile',p);s.querySelector('b').textContent=Math.round(p*100)+'%'}
+try{watch=new PerformanceObserver(function(l){l.getEntries().forEach(function(e){got[e.name]=1});step()});watch.observe({type:'resource',buffered:true})}catch(e){}
+window.__poczatek=function(){watch&&watch.disconnect();watch=null};
+window.__klops=function(){window.__poczatek();s.className='';s.inert=false;s.querySelector('p').innerHTML='<i>Nie udało się wczytać gry. Sprawdź połączenie.</i><button>Spróbuj jeszcze raz</button>';s.querySelector('button').onclick=function(){location.reload()}};
+addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')window.__klops()},true)})();
+</script>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/game/main.js"></script>
 </body>

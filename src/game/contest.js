@@ -7,11 +7,11 @@ import { factors } from '../core/scoring.js';
 import { lookOf } from './looks.js';
 import { COUNTRIES } from './countries.js';
 import { modeOf } from './store.js';
-import { num, signed } from './ui/dom.js';
+import { forceOf, num, signed, windClass } from './ui/dom.js';
 
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
-export function createContest({ save, store, ui, audio, begin, watch, menu, table, setHill, moveFrom, seed }) {
+export function createContest({ save, store, ui, audio, begin, watch, menu, table, reach, moveFrom, seed }) {
   let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null, shown = null; // shown: belka, ktora gracz widzial ostatnio
   const me = () => comp.entries.at(-1);
 
@@ -33,7 +33,9 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     save.cup ??= { round: 0, points: {}, log: [], hills: [...(hills ?? save.cupHills)], ...(modeOf(save).arcade ? { arcade: true } : {}) };
     if (save.cup.round >= calendar().length) { cup = true; return season(); } // ktos wyszedl tuz po ostatnim konkursie, zanim zobaczyl podium pucharu
     const onHill = calendar()[save.cup.round];
-    setHill(onHill);
+    reach(onHill, () => enter(onHill));
+  }
+  function enter(onHill) {
     const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp, save.cup.points) : createCompetition(onHill, save, seed(), { arcade: !!save.cup.arcade, cup: save.cup.points }), quit = save.cup.comp?.started;
     keep(next); open(next, true);
     if (quit) ui.toast('Przerwany skok: 0 punktów');
@@ -113,8 +115,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   const days = (now = -1) => calendar().map((h, i) => { const done = save.cup.log?.find((d) => d.hill === h.id); return { name: h.name, size: `K ${h.K}`, now: i === now, first: done && { name: done.first === 'player' ? save.name : RIVALS.find((r) => r.id === done.first)?.name ?? '', country: done.first === 'player' ? save.country : RIVALS.find((r) => r.id === done.first)?.country }, mine: done?.me }; });
   function opening() {
     table();
-    const { sky, flakes, masts } = lookOf(hill), wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10, own = !!wind.custom;
-    const weather = [masts ? 'przy światłach' : 'za dnia', ...(flakes > 300 ? ['pada śnieg'] : sky.stars > 0.5 ? ['bezchmurnie'] : []), own ? `<b class="wlasny${wind.wild ? ' ostry' : ''}">Własny wiatr</b>` : `wiatr ${blow ? `${num(Math.abs(blow))} m/s ${blow > 0 ? 'pod narty' : 'w plecy'}` : 'cichy'}`];
+    const { sky, flakes, masts } = lookOf(hill), wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10, force = forceOf(wind);
+    const weather = [masts ? 'przy światłach' : 'za dnia', ...(flakes > 300 ? ['pada śnieg'] : sky.stars > 0.5 ? ['bezchmurnie'] : []), force ? `<b class="${windClass(force)}">Własny wiatr</b>` : `wiatr ${blow ? `${num(Math.abs(blow))} m/s ${blow > 0 ? 'pod narty' : 'w plecy'}` : 'cichy'}`];
     ui.board('opening', { label: where(), hill, facts: [`K ${hill.K}`, `HS ${hill.HS}`, `Belka ${comp.gate}`], weather, days: cup ? days(save.cup.round) : null }, { next: startList, jumps: turn, menu });
   }
   function startList() {

@@ -8,12 +8,12 @@ import { createWind, createCustomWind } from '../core/wind.js';
 import { spotRange } from '../core/hands.js';
 import { createRide } from '../core/ride.js';
 import { createGateRide } from './zjazd.js';
+import { forceOf } from './ui/dom.js';
 import { FAIR, coarse, createTape, doTo } from '../core/tape.js';
 import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
 import { createStart, windSteady } from '../core/start.js';
-import { createScenes } from './sceny.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
 import { createReplay } from './replay.js';
@@ -31,9 +31,8 @@ const SPARE = 0.7; // s spokoju w menu, zanim gra zacznie szykowac sasiednie sko
 const LAG = 17; // ms, o ktore obraz uczciwego skoku idzie za zegarem: tyle potrafi sie spoznic wiadomosc o nacisnieciu
 const DIRECTOR = 'director', RED = { on: 'red', left: null }, GREEN = { on: 'green', left: null };
 
-/** quality: { changed(), measure() }: gracz zmienil jakosc obrazu albo chce ja zmierzyc. prepare(scene): karta wczytuje scene, ktorej jeszcze nie widac (render.js). */
-export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture, prepare }) {
-  const scenes = createScenes({ prepare, jumper, keep: touch ? 2 : 4 });
+/** quality: { changed(), measure() }: gracz zmienil jakosc obrazu albo chce ja zmierzyc. scenes: sceny.js z pierwsza skocznia w srodku, loading: ekran wczytywania. */
+export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture, scenes, loading }) {
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
   let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false; // early: wcisniete przed zielonym, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
@@ -59,7 +58,17 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const at = HILLS.indexOf(hill), near = [way, -way, 2 * way].map((k) => HILLS[(at + k + 2 * HILLS.length) % HILLS.length]); scenes.spare(near);
   }
   /** Wybrana w menu skocznia ma stac na ekranie teraz, chocby trzeba bylo poczekac. */
-  const settled = (then) => () => { const chosen = hillById(save.hill); if (chosen !== hill) { setHill(chosen); backdrop(); } then(); };
+  const settled = (then) => () => reach(hillById(save.hill), then);
+  let waiting = null, leaving = 0; // waiting: { next, then } gracz czeka na te skocznie
+  /** Skocznia na ekran, a potem then(). Gotowa wchodzi od razu, a na brakujaca czeka sie przy pasku postepu. */
+  function reach(next, then) {
+    if (next !== hill && !scenes.has(next)) { waiting = { next, then }; return loading.wait(next.name); }
+    if (next !== hill) { setHill(next); backdrop(); } then();
+  }
+  function await_() {
+    const { next, then } = waiting; loading.set(scenes.rush(next)); if (!scenes.has(next)) return;
+    waiting = null; leaving = 2; setHill(next); backdrop(); then();
+  }
 
   // --- skok ---
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
@@ -78,7 +87,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const even = wants !== null; if (even) arcade = FAIR.arcade;
     stage(createJump(hill, wind, { gate, assist: even ? FAIR.assist : save.assist, startTime: at, pro, arcade, ruin: even ? FAIR.ruin : ruinOf(save) }), gate, save, entry.bib, entry.yellow);
     aim(info.round ? info.goal : info.best);
-    ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
+    ui.tv.jumper(entry, { hill, gate, force: forceOf(wind), wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     start = createStart({ free: !contest });
     mode = 'play'; rig.select(save.camera);
@@ -179,7 +188,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, own, wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
+      ui.result(r, { note, next, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro }, { next: () => ui.tv.skip() || on(), replay: startReplay, menu });
     };
     lastResult(!!contest);
   }
@@ -209,7 +218,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const startContest = (cup) => {
     source = null; // wiatr konkursu zmienia sie w trakcie zawodow, wiec z zapisu ruchow nie da sie go jeszcze odtworzyc
     contest = createContest({
-      save, store, ui, audio, begin, watch, menu, setHill, moveFrom,
+      save, store, ui, audio, begin, watch, menu, reach, moveFrom,
       seed: () => { seed = fixedSeed ?? (Math.random() * 1e9) | 0; return seed; },
       table: () => { mode = 'table'; ui.hud.hide(); ui.tv.hide(); },
     });
@@ -249,7 +258,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     rest();
     ui.menu(save, hill, {
       train: settled(train), comp: settled(() => startContest(false)), change: store,
-      cup: (fresh) => settled(() => { if (fresh) { save.cup = null; store(); } startContest(true); })(), // nowy puchar kasuje trwajacy dopiero, gdy rusza
+      cup: (fresh) => { if (fresh) { save.cup = null; store(); } startContest(true); }, // nowy puchar kasuje trwajacy dopiero, gdy rusza
       hill: (id) => { const next = hillById(id), step = HILLS.indexOf(next) - HILLS.indexOf(hill); way = Math.abs(step) > HILLS.length / 2 ? -Math.sign(step) : Math.sign(step) || 1; save.hill = id; store(); scenes.want(next); },
       wind: settled(() => ui.wind(save, hill, store, { back: menu, jump: train })),
       settings: settled(() => settings(menu)), back: opening,
@@ -384,6 +393,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     setSeed(n) { fixedSeed = n; if (n !== null) seed = n; },
     /** now: chwila klatki w ms, ten sam zegar co zdarzenia przegladarki. */
     update(dt, now = performance.now()) {
+      if (waiting) return await_();
+      if (leaving && !--leaving) loading.hide(); // pierwszy obraz nowej skoczni juz jest
       if (mode === 'play' && !paused) play(dt, now);
       else if (mode === 'watch' && !paused) playRival(dt);
       else if (mode === 'result' && !jump.done) { simulate(dt, () => 0); if (frames.at(-1).t < frame.t) frames.push(frame); } // odpiete narty jeszcze spadaja

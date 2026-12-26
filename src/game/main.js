@@ -10,7 +10,7 @@ import './ui/tv.css';
 import './ui/plansze.css';
 import './ui/plakat.css';
 import './ui/wind-editor.css';
-import { HILLS } from '../core/hills.js';
+import { HILLS, hillById } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';
 import { createEar } from './audio/ucho.js';
@@ -23,11 +23,13 @@ import { createFitting } from './przymiarka.js';
 import { createPerf, measureSave, measuring } from './perf.js';
 import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
+import { createScenes } from './sceny.js';
 import { load, save as persist } from './store.js';
 import { createUi } from './ui/index.js';
+import { createLoading } from './wczytywanie.js';
 import { groundHeight } from './world/ground.js';
 
-const save = load(), canvas = document.querySelector('#stage');
+const loading = createLoading(), save = load(), canvas = document.querySelector('#stage');
 const view = createRender(canvas), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
@@ -46,7 +48,9 @@ function measure() {
   Object.assign(save, measureSave(save)); governor = null; perf.start();
   perf.end = () => { Object.assign(save, kept); chooseQuality(); flow.home(); };
 }
-const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure }, prepare: (scene) => view.prepare(scene, rig.camera) });
+// pierwsza skocznia powstaje po kawalku, zeby pasek wczytywania mial kiedy isc
+const scenes = createScenes({ prepare: (scene) => view.prepare(scene, rig.camera), jumper, keep: touch ? 2 : 4 }); await scenes.open(hillById(save.hill), loading.built);
+const flow = createFlow({ canvas, scenes, loading, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
 
 /** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
@@ -67,8 +71,12 @@ perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () 
 const soften = () => canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
 let time = 0, near = false;
+/** Pierwszy pelny obraz jest gotowy: ekran wczytywania schodzi. Brak drzew czy desek nie zatrzymuje gry, brak skoczka tak. */
+let files = false, drawn = false; Promise.allSettled([jumper.ready, flow.world.ready]).then(() => { files = true; });
+let first = true; const loaded = () => { if (!first) return; first = false; jumper.ready.then(loading.hide, loading.failed); };
 function tick(now) {
   requestAnimationFrame(tick);
+  if (!files) return; if (!drawn) { drawn = true; return loading.built(1); } // pod ekranem wczytywania nie ma czego rysowac, a rysowanie zatrzymywaloby pasek
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
   const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', beat = pace.frame(now, calm); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
@@ -99,7 +107,7 @@ function tick(now) {
   if (perf.blank) return perf.frame(delta, js);
   view.render(world.scene, camera, dt);
   if (flow.swapped) soften();
-  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
+  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }).then(loaded, loaded); }
   if (perf.on) perf.frame(delta, js);
   else if (!flow.busy) governor?.frame(delta, calm);
 }
@@ -118,7 +126,7 @@ if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get(
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
-    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
+    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(loading.hide); },
     get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }
