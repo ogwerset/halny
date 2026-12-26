@@ -1,7 +1,7 @@
 // Otoczenie skoczni z opisu w okolice.js: drogi, place i plamy lamp na sniegu (jedna tekstura-plan), budynki w jednej siatce, wyciagi, przewody, swiatla i dym.
 import * as THREE from 'three';
 import { createRng } from '../../../core/rng.js';
-import { flatten, okolicaOf } from '../../okolice.js';
+import { flatten, okolicaOf, SOLID } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
 import { BUILD, farHouse, pile, STYLES } from './budynki.js';
@@ -9,8 +9,6 @@ import { later } from './build.js';
 
 const SIDE = 215, PX = 2, MOST = 4096; // plan: m w bok od osi, piksele na metr
 const WARM = [1, 0.6, 0.27], COLD = [0.82, 0.93, 1];
-/** Bryly, ktorym warto policzyc cien na sniegu: [dlugosc, szerokosc, wysokosc]. */
-const SOLID = { dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7] };
 const wide = (hill, x) => { const k = Math.min(1, Math.max(0, x / hill.flatX)); return 8 + 9 * k * k * (3 - 2 * k); };
 
 /** Gladka linia przez punkty, probka co kilka metrow. */
