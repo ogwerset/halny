@@ -221,7 +221,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Skok z treningu idzie do tabeli wszystkich graczy, a gdy nie moze, gra mowi dlaczego. Odpowiedz serwera wpada w karte, ktora juz stoi. */
   function send(jump, taken, r) {
     const now = chase, why = barred(save), tell = (text) => { if (jump !== newest) return; said = text; ui.worldNote(text); }; newest = jump; said = '';
-    if (r.fall || r.void || !(r.distance > 0)) return; if (why) { said = T.world.local[why]; return; } if (!now || !taken) { said = T.world.local.siec; return; } if (now.off) { said = T.world.local.pauza; return; }
+    if (r.fall || r.void || !(r.distance > 0)) return; if (why) { said = T.world.local[why]; return; } if (!now || !taken) { said = T.world.local[records.soon ? 'baza' : 'siec']; return; } if (now.off) { said = T.world.local.pauza; return; }
     said = T.world.checking; now.end(taken, r.distance).then((a) => tell(!a ? T.world.local.siec : a.why ? T.world.no[a.why] ?? T.world.no.zle : a.better ? T.world.place(a.place) : T.world.best(num(a.distance), a.place)));
   }
   let newest = null;
@@ -338,7 +338,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }); records.warm(hill.id);
   }
   /** Tabela wszystkich graczy: w menu i w poczekalni pokoju. */
-  const openRecords = (back, control = save.control) => ui.records(save, { hill: hill.id, control }, { back, table: records.table, sign: () => { store(); return records.sign(); } });
+  const openRecords = (back, control = save.control) => ui.records(save, { hill: hill.id, control }, { back, table: records.table, soon: () => records.soon, sign: () => { store(); return records.sign(); } });
   function pause() {
     paused = true; const since = performance.now(); if (fair) { chase.off = true; input.hold(false); } // skok na rekord wolno zatrzymac, ale wtedy zostaje tylko u gracza
     const back = () => { paused = false; if (jump?.phase !== 'gate') input.capture(); if (fair) { fair.from += performance.now() - since; input.hold(true); } ui.clear(); };

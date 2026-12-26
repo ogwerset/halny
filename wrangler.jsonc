@@ -8,8 +8,8 @@
   // Jeden pokoj to jeden obiekt z wlasna pamiecia SQLite; tylko taki rodzaj jest w darmowym planie
   "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }, { "name": "SEDZIOWIE", "class_name": "Sedzia" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Pokoj", "Sedzia"] }],
-  // Rekordy wszystkich graczy. Baza zaklada sie sama przy pierwszym wydaniu, w Unii; obszaru nie da sie pozniej zmienic. Lokalnie wrangler dev ma wlasna, osobna baze do prob
-  "d1_databases": [{ "binding": "REKORDY", "database_name": "halny-rekordy", "jurisdiction": "eu" }],
+  // Rekordy wszystkich graczy. Wylaczone, dopoki baza halny-rekordy (obszar UE) nie stoi w panelu Cloudflare: bez database_id cale wydanie pada. Potem wpisac numer i odkomentowac
+  // "d1_databases": [{ "binding": "REKORDY", "database_name": "halny-rekordy", "database_id": "" }],
   "vars": { "OBSZAR": "eu" }, // gdzie stoja pokoje i ich pamiec
   "observability": { "enabled": true },
   "routes": [{ "pattern": "halny.smakuwa.com", "custom_domain": true }],

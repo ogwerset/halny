@@ -1,12 +1,12 @@
 # Od czego zacząć następnym razem
 
-Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i mysz jak w DSJ są gotowe na gałęzi `ogserwer/magical-cerf-gxt5ju`: [raport 37](raporty/37.md). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i mysz jak w DSJ są na `main`, tylko tabela rekordów jest wyłączona, bo baza w Cloudflare jeszcze nie stoi: [raport 37](raporty/37.md). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
 
-## 0. Wydanie etapu 2, w tej kolejności
+## 0. Włączenie rekordów, w tej kolejności
 
 1. **Baza rekordów, klika Adam:** Cloudflare, D1 SQL Database, Create Database, nazwa `halny-rekordy`, Data location: Specify jurisdiction, European Union. Obszaru nie da się potem zmienić, a z GitHuba baza sama nie powstanie, bo tamten token nie ma do niej prawa. Tak samo druga, testowa: `halny-rekordy-proba`.
-2. **Numer bazy** (`database_id`) trzeba wpisać do `wrangler.jsonc`. Bez niego całe wydanie padnie, a na stronie zostanie stara wersja.
-3. **Ok Adama na `main`.**
+2. **Numer bazy** (`database_id`) wpisać do `wrangler.jsonc` i odkomentować linię `d1_databases`. Z pustym numerem całe wydanie padnie, a na stronie zostanie stara wersja. Dopiero wtedy działają też `tools/rekordy.mjs` i koniec `tools/dwoje.mjs`.
+3. **Wydanie na `main`** i sprawdzenie, że tabela w menu pisze „Nikt” zamiast „ruszy wkrótce”.
 4. **Po wydaniu:** `https://halny.smakuwa.com/api/stan` ma oddać `"przez": null`. Każda inna wartość znaczy, że ruch idzie przez smakuwa-proxy. Propozycja dla Adama: osobna trasa `halny.smakuwa.com/*` bez programu (Worker: None). Tras smakuwy nie ruszamy sami.
 5. **Próba:** Mac i iPhone w jednym pokoju kończą konkurs, rekord z jednego widać na drugim.
 
@@ -35,7 +35,7 @@ Odbiór: tabela „przed i po” dla progu i wiatru na dole, a do tego punkty z 
 
 ## Czeka na Adama
 
-- **Kroki z sekcji 0:** baza i ok na `main`.
+- **Kroki z sekcji 0:** baza rekordów.
 - **Mysz i gładzik:** czy czułość pasuje i czy sam lewy na progu nie przeszkadza.
 - **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”. Do tego palec w locie i film z powtórki w Safari.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.

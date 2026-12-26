@@ -92,7 +92,7 @@ export function showRecords(screen, save, { hill, control }, on) {
   async function load() {
     const n = ++asked, box = el('.rekordzisci'); el('.ile').textContent = ''; box.innerHTML = `<li class="pusto">${T.loading}</li>`;
     const t = await on.table(hill, control); if (n !== asked || !box.isConnected) return; const far = t?.mine && t.mine.place > t.rows.length;
-    el('.ile').textContent = t ? T.players(t.count) : ''; box.innerHTML = !t ? `<li class="pusto">${T.noTable}</li>` : t.rows.length ? t.rows.map(recordRow).join('') + (far ? recordRow({ ...t.mine, me: true }) : '') : `<li class="pusto">${T.empty}</li>`; el('.podpisz').hidden = !(t?.mine && save.name === 'Ty'); box.scrollTop = 0;
+    el('.ile').textContent = t ? T.players(t.count) : ''; box.innerHTML = !t ? `<li class="pusto">${on.soon?.() ? T.tableSoon : T.noTable}</li>` : t.rows.length ? t.rows.map(recordRow).join('') + (far ? recordRow({ ...t.mine, me: true }) : '') : `<li class="pusto">${T.empty}</li>`; el('.podpisz').hidden = !(t?.mine && save.name === 'Ty'); box.scrollTop = 0;
   }
   function turn(what, way = 1) {
     if (!+way) return; const at = HILLS.findIndex((h) => h.id === hill); if (what === 'hill') hill = HILLS[(at + +way + HILLS.length) % HILLS.length].id; else control = control === 'hard' ? 'simple' : 'hard';

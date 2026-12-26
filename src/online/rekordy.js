@@ -8,17 +8,19 @@ export const barred = (save) => (save.wind.on ? 'wiatr' : save.physics === 'arca
 const quiet = () => new URLSearchParams(globalThis.location?.search).get('test') === '1' && (import.meta.env?.DEV || serverOf() !== location.origin); // proby i pomiary nie pisza do prawdziwej tabeli
 
 export function createRecords({ save, store }) {
-  const seeds = new Map(), going = new Set(), best = new Map(), key = (hill, control) => `${hill}:${control}`; // seeds: wydane ziarna, best: moj wynik w tabeli, jesli go znamy
+  const seeds = new Map(), going = new Set(), best = new Map(); let soon = false; const key = (hill, control) => `${hill}:${control}`; // seeds: wydane ziarna, best: moj wynik w tabeli, jesli go znamy
   const own = () => { if (!save.key) { save.key = newKey(); store(); } return save.key; }, who = () => ({ name: save.name === 'Ty' ? '' : save.name, country: save.country });
   async function call(path, body) {
     if (quiet()) return null;
-    try { const answer = await fetch(`${serverOf()}/api/${path}`, { signal: AbortSignal.timeout(WAIT), ...(body ? { method: 'POST', body: JSON.stringify({ key: own(), ...body }) } : {}) }); return await answer.json(); } catch { return null; }
+    try { const answer = await fetch(`${serverOf()}/api/${path}`, { signal: AbortSignal.timeout(WAIT), ...(body ? { method: 'POST', body: JSON.stringify({ key: own(), ...body }) } : {}) }); const said = await answer.json(); soon = said?.why === 'baza'; return said; } catch { return null; }
   }
   /** Skok liczy sie raz, a siec bywa zawodna: bez odpowiedzi pytamy jeszcze raz, a serwer poznaje powtorke (core/ranked.js). */
   const surely = async (path, body) => (await call(path, body)) ?? (quiet() ? null : (await new Promise((r) => { setTimeout(r, AGAIN); }), call(path, body)));
   const keep = (at, answer) => { if (Number.isInteger(answer?.seed)) seeds.set(at, answer.seed); return answer; };
   let hash = null; const mine = async () => (hash ??= [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`halny:${own()}`)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('')); // tym skrotem baza podpisuje moje wiersze
   return {
+    /** Serwer dziala, ale tabela rekordow jeszcze nie wystartowala. */
+    get soon() { return soon; },
     /** Ziarno na zapas, zeby skok nie czekal na siec. */
     async warm(hill) { const at = key(hill, save.control); if (barred(save) || seeds.has(at) || going.has(at)) return; going.add(at); keep(at, await call('skok/ziarno', { hill, control: save.control })); going.delete(at); },
     /** Skok na rekord albo null, gdy nie ma ziarna. -> { seed, off, go(), end(tape) } */
