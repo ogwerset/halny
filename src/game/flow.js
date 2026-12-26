@@ -201,7 +201,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;
     ui.hud.hide(); ui.tv.hide(); backdrop();
     ui.menu(save, hill, {
-      train: settled(train), comp: settled(() => startContest(false)), cup: settled(() => startContest(true)), fresh: settled(() => { save.cup = null; store(); startContest(true); }),
+      train: settled(train), comp: settled(() => startContest(false)), cup: settled(() => (save.cup ? startContest(true) : pickHills())), fresh: settled(pickHills),
       set: () => store(), mute: () => act('mute'),
       hill: (id) => { const next = hillById(id), step = HILLS.indexOf(next) - HILLS.indexOf(hill); way = Math.abs(step) > HILLS.length / 2 ? -Math.sign(step) : Math.sign(step) || 1; save.hill = id; store(); scenes.want(next); },
       wind: settled(() => ui.wind(save, hill, store, { back: menu, jump: train })),
@@ -209,6 +209,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       settings: settled(() => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, menu, picture, (on) => { fitting = on; })),
     });
   }
+  /** Nowy puchar: najpierw gracz wybiera skocznie. Trwajacy znika dopiero, gdy ruszy nastepny. */
+  const pickHills = () => ui.cup(save, { change: () => store(), start: () => { save.cup = null; store(); startContest(true); }, back: menu });
   /** then: dokad wraca Gotowe. */
   const ruin = (then) => ui.ruin(save, { change: () => store(), back: then });
   function pause() {

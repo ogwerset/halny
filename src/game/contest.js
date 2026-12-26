@@ -1,5 +1,5 @@
 // Konkurs i puchar na ekranie: kto teraz skacze, co widac, tabele. Zasady i wyniki sa w core/competition.js.
-import { CUP_HILLS } from '../core/hills.js';
+import { cupHills } from '../core/hills.js';
 import { createCustomWind } from '../core/wind.js';
 import { flyOut } from '../core/pilot.js';
 import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, FINALISTS, RIVALS } from '../core/competition.js';
@@ -25,20 +25,22 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     const n = seed();
     open(createCompetition(onHill, save, n, { ...(save.wind.on ? { wind: createCustomWind(onHill, save.wind, n) } : {}), arcade: modeOf(save).arcade }), false);
   }
+  /** Kalendarz tego pucharu: skocznie w kolejnosci, w jakiej wybral je gracz. */
+  const calendar = () => cupHills(save.cup);
   /** Kolejny konkurs pucharu albo ten, ktory gracz przerwal w polowie. */
-  function startCup() {
+  function startCup(hills) {
     // caly puchar idzie w fizyce, w ktorej sie zaczal, bo rywale skacza tak samo
-    save.cup ??= { round: 0, points: {}, log: [], ...(modeOf(save).arcade ? { arcade: true } : {}) };
-    if (save.cup.round >= CUP_HILLS.length) { cup = true; return season(); } // ktos wyszedl tuz po ostatnim konkursie, zanim zobaczyl podium pucharu
-    const onHill = CUP_HILLS[save.cup.round];
+    save.cup ??= { round: 0, points: {}, log: [], hills: [...(hills ?? save.cupHills)], ...(modeOf(save).arcade ? { arcade: true } : {}) };
+    if (save.cup.round >= calendar().length) { cup = true; return season(); } // ktos wyszedl tuz po ostatnim konkursie, zanim zobaczyl podium pucharu
+    const onHill = calendar()[save.cup.round];
     setHill(onHill);
     const next = save.cup.comp ? restoreCompetition(onHill, save, save.cup.comp, save.cup.points) : createCompetition(onHill, save, seed(), { arcade: !!save.cup.arcade, cup: save.cup.points }), quit = save.cup.comp?.started;
     keep(next); open(next, true);
     if (quit) ui.toast('Przerwany skok: 0 punktów');
     else if (!!save.cup.arcade !== modeOf(save).arcade) ui.toast(save.cup.arcade ? 'Ten puchar idzie w trybie Arcade' : 'Ten puchar idzie w trybie Symulacja');
   }
-  /** Od nowa: ten konkurs od listy startowej albo (whole) caly puchar od pierwszej skoczni. */
-  function again(whole) { if (!cup && !whole) return start(hill); if (whole) save.cup = null; else save.cup.comp = null; startCup(); }
+  /** Od nowa: ten konkurs od listy startowej albo (whole) caly puchar na tych samych skoczniach. */
+  function again(whole) { if (!cup && !whole) return start(hill); const same = cupHills(save.cup).map((h) => h.id); if (whole) save.cup = null; else save.cup.comp = null; startCup(same); }
   function keep(next = comp, started = false) { save.cup.comp = saveCompetition(next, started); store(); }
   /** Gracz ruszyl z belki. Od teraz wyjscie z pucharu kosztuje ten skok. */
   function started() { if (cup) keep(comp, true); }
@@ -105,9 +107,9 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
 
   // --- plansze: czolowka, lista, przerwa, podium, wyniki, klasyfikacja ---
-  const where = () => (cup ? `Puchar, konkurs ${save.cup.round + 1 - (comp.scored ? 1 : 0)} z ${CUP_HILLS.length}` : 'Konkurs');
+  const where = () => (cup ? `Puchar, konkurs ${save.cup.round + 1 - (comp.scored ? 1 : 0)} z ${calendar().length}` : 'Konkurs');
   /** Kalendarz pucharu. Zwyciezcow pisze log w zapisie, starszy zapis go nie ma, wiec tam zostaje sama kolejnosc. */
-  const days = (now = -1) => CUP_HILLS.map((h, i) => { const done = save.cup.log?.find((d) => d.hill === h.id); return { name: h.name, size: `K ${h.K}`, now: i === now, first: done && { name: done.first === 'player' ? save.name : RIVALS.find((r) => r.id === done.first)?.name ?? '', country: done.first === 'player' ? 'POL' : RIVALS.find((r) => r.id === done.first)?.country }, mine: done?.me }; });
+  const days = (now = -1) => calendar().map((h, i) => { const done = save.cup.log?.find((d) => d.hill === h.id); return { name: h.name, size: `K ${h.K}`, now: i === now, first: done && { name: done.first === 'player' ? save.name : RIVALS.find((r) => r.id === done.first)?.name ?? '', country: done.first === 'player' ? 'POL' : RIVALS.find((r) => r.id === done.first)?.country }, mine: done?.me }; });
   function opening() {
     table();
     const { sky, flakes, masts } = lookOf(hill), wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10, own = !!wind.custom;
@@ -140,21 +142,21 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     return all.map((e) => { const place = 1 + all.filter((o) => o.points > e.points).length; return { ...e, place, yellow: e.points === all[0].points, won: e.points - (was?.[e.id].points ?? 0), moved: was ? was[e.id].place - place : 0 }; });
   }
   function cupTable() {
-    const rows = ranked(comp.cupBefore), mine = rows.find((e) => e.player), { round } = save.cup, over = round >= CUP_HILLS.length, behind = rows[0].points - mine.points;
-    const sub = `${behind ? `Do lidera ${behind} pkt.` : 'Prowadzisz w pucharze.'} ${over ? 'To był ostatni konkurs.' : `Dalej: ${CUP_HILLS[round].name}.`}`;
-    ui.board('standings', { hill: 'Puchar', state: `po ${round} z ${CUP_HILLS.length} konkursów`, title: `${mine.place}. miejsce w pucharze`, sub }, rows, [['next', over ? 'Podium pucharu' : 'Następny konkurs'], ['menu', 'Menu']], { next: over ? season : startCup, menu });
+    const rows = ranked(comp.cupBefore), mine = rows.find((e) => e.player), { round } = save.cup, days = calendar(), over = round >= days.length, behind = rows[0].points - mine.points;
+    const sub = `${behind ? `Do lidera ${behind} pkt.` : 'Prowadzisz w pucharze.'} ${over ? 'To był ostatni konkurs.' : `Dalej: ${days[round].name}.`}`;
+    ui.board('standings', { hill: 'Puchar', state: `po ${round} z ${days.length} konkursów`, title: `${mine.place}. miejsce w pucharze`, sub }, rows, [['next', over ? 'Podium pucharu' : 'Następny konkurs'], ['menu', 'Menu']], { next: over ? season : () => startCup(), menu });
   }
   /** Koniec pucharu. Zapis znika dopiero tutaj, gdy gracz zobaczyl podium. */
   function season() {
     table();
-    const rows = ranked(null).map((e) => ({ ...e, yellow: false, detail: '', score: e.points })), low = rows.findIndex((e) => e.player), mine = rows[low], days5 = days();
+    const rows = ranked(null).map((e) => ({ ...e, yellow: false, detail: '', score: e.points })), low = rows.findIndex((e) => e.player), mine = rows[low], won = days();
     save.cup = null; store(); if (mine.place === 1) audio.play('chime');
-    ui.board('podium', { hill: 'Puchar', state: 'klasyfikacja końcowa', title: mine.place === 1 ? 'Puchar jest Twój!' : `${mine.place}. miejsce w pucharze`, sub: mine.place === 1 ? `Przewaga nad drugim: ${mine.points - rows[1].points} pkt.` : `Masz ${mine.points} pkt, zwycięzca ${rows[0].points}.` }, rows.slice(0, 3), low > 2 ? mine : null, [['next', 'Menu']], { next: menu, menu }, days5);
+    ui.board('podium', { hill: 'Puchar', state: 'klasyfikacja końcowa', title: mine.place === 1 ? 'Puchar jest Twój!' : `${mine.place}. miejsce w pucharze`, sub: mine.place === 1 ? `Przewaga nad drugim: ${mine.points - rows[1].points} pkt.` : `Masz ${mine.points} pkt, zwycięzca ${rows[0].points}.` }, rows.slice(0, 3), low > 2 ? mine : null, [['next', 'Menu']], { next: menu, menu }, won);
   }
   return {
     start, startCup, again, started, turn, submit, skip, skipAll, rivalDone,
     get comp() { return comp; }, get cup() { return cup; },
     /** Skocznia nastepnego konkursu pucharu, gdy ten juz policzony: moze sie szykowac, zanim gracz przeczyta tabele. */
-    get ahead() { return (cup && comp?.scored && CUP_HILLS[save.cup?.round]) || null; },
+    get ahead() { return (cup && comp?.scored && save.cup && calendar()[save.cup.round]) || null; },
   };
 }

@@ -19,14 +19,15 @@ const halves = (rows, line, heads, at = Math.ceil(rows.length / 2)) => table(row
 function board(screen, kind, { hill, state, title, sub }, body, buttons, on) {
   screen.show(`<section class="tabela zegar ${kind}"><header class="gora"><span class="nazwisko">${esc(hill)}</span><span class="stan">${esc(state)}</span></header><div class="wiersze">${body}</div>
     <footer class="sheet"><h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p></footer>${choices(buttons)}</section>`, on, on.menu, null, { ArrowUp: () => scroll(-1), ArrowDown: () => scroll(1) });
-  const list = $('.wiersze', screen.root); list.style.setProperty('--ciasno', Math.min(1, 12 / Math.max(...[...list.querySelectorAll('tbody')].map((b) => b.rows.length)))); // przy remisie na 12. miejscu dalej idzie wiecej niz 12, a wszyscy maja byc widoczni
+  const list = $('.wiersze', screen.root); list.style.setProperty('--ciasno', Math.min(1, 12 / Math.max(...[...list.querySelectorAll('tbody')].map((b) => b.rows.length + (b.closest('.kalendarz') ? 1.6 : 0))))); // przy remisie na 12. miejscu dalej idzie wiecej niz 12, a wszyscy maja byc widoczni; kalendarz ma nad soba jeszcze tytul
   const long = () => list.scrollHeight > list.clientHeight + 2, scroll = (by) => (long() ? list.scrollBy({ top: by * list.clientHeight * 0.5 }) : false);
-  const me = $('tr.me', list); if (me && long()) list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+  const me = $('tr.me', list); if (me && !kind.includes('dekoracja') && long()) list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
 }
 const choices = (buttons) => `<div class="dalsze gra">${buttons.map(([act, name], i) => `<button data-do="${act}" ${i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${key('Enter')} dalej</p></div>`;
 
+const LONG = 7; // od tylu konkursow kalendarz idzie w dwoch kolumnach, bo inaczej wchodzi pod pas z nazwa skoczni
 /** Konkursy pucharu: kto wygral, ktory byl gracz i co jeszcze zostalo. days: [{ name, size, now, first, mine }] */
-const calendar = (days) => `<div class="kalendarz"><h3>Kalendarz pucharu</h3>${table(days, (d, i) => `<tr class="${d.now ? 'teraz' : ''} ${d.first || d.now ? '' : 'potem'}">${cell(i + 1, 'r')}${cell(`${esc(d.name)}<small>${d.size}</small>`, 'imie')}${d.first ? cell(esc(d.first.name), 'kto1') + cell(nation(d.first.country), 'kto') : cell(d.now ? 'teraz' : '', 'kto1') + cell('')}${cell(d.mine ? `${d.mine}.` : '', 'r')}</tr>`, [[''], ['Skocznia'], ['Zwycięzca', 2], ['Ty', 1, 1]])}</div>`;
+const calendar = (days, long = days.length >= LONG) => { return `<div class="kalendarz ${long ? 'dlugi' : ''}"><h3>Kalendarz pucharu</h3><div class="konkursy">${(long ? halves : table)(days.map((d, i) => ({ ...d, i })), (d) => `<tr class="${d.now ? 'teraz' : ''} ${d.first || d.now ? '' : 'potem'}">${cell(d.i + 1, 'r')}${cell(`${esc(d.name)}<small>${d.size}</small>`, 'imie')}${d.first ? cell(esc(d.first.name), 'kto1') + cell(nation(d.first.country), 'kto') : cell(d.now ? 'teraz' : '', 'kto1') + cell('')}${cell(d.mine ? `${d.mine}.` : '', 'r')}</tr>`, [[''], ['Skocznia'], ['Zwycięzca', 2], ['Ty', 1, 1]])}</div></div>`; };
 const podium = (rows, rest) => `<table class="podium"><tbody>${rows.map((e, i) => row(e, `${cell(e.place, 'stopien')}${cell(`<span class="kraj"><b>${e.country}</b>${powiewa(e.country)}</span>`, 'drzewce')}${cell(esc(e.name), 'imie')}${cell(e.detail, 'skoki')}${cell(e.score, 'suma')}`, `m${i + 1}`)).join('')}</tbody></table>${rest ? `<table class="dalszy"><tbody>${row(rest, place(rest) + who(rest) + cell(rest.detail, 'r skoki') + cell(rest.score, 'r suma'))}</tbody></table>` : ''}`;
 
 export const boards = {
@@ -49,7 +50,7 @@ export const boards = {
     board(screen, 'wyniki', info, halves(rows, (e) => row(e, place(e) + who(e) + leap(e.jumps[0]) + leap(e.jumps[1]) + cell(num(e.total), 'r suma')), [['', 1], ['Zawodnik', 2], ['1. skok', 1, 1], ['2. skok', 1, 1], ['Nota', 1, 1]]), buttons, on);
   },
   /** Podium: trzy stopnie i flagi wciagane na maszty. rest: wiersz gracza, gdy stoi nizej, days: na koniec pucharu zwyciezcy wszystkich konkursow. */
-  podium(screen, info, rows, rest, buttons, on, days) { board(screen, `dekoracja ${days ? 'sezon' : ''}`, info, podium(rows, rest) + (days ? calendar(days) : ''), buttons, on); },
+  podium(screen, info, rows, rest, buttons, on, days) { board(screen, `dekoracja ${days ? 'sezon' : ''}`, info, podium(rows, rest) + (days ? calendar(days, false) : ''), buttons, on); },
   /** Klasyfikacja: strzalka mowi, o ile miejsc zawodnik sie przesunal, plus to punkty z tego konkursu. */
   standings(screen, info, rows, buttons, on) {
     board(screen, 'klasyfikacja', info, halves(rows, (e) => row(e, place(e) + moved(e.moved) + who(e) + cell(e.won ? `+${e.won}` : '', 'r plus') + cell(e.points, 'r suma')), [['', 2], ['Zawodnik', 2], ['Dziś', 1, 1], ['Punkty', 1, 1]]), buttons, on);

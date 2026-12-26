@@ -26,6 +26,11 @@ const DEFS = [
 export const HILLS = DEFS.map(buildHill);
 /** Kolejnosc w menu: od najmniejszej. */
 export const BY_SIZE = [...HILLS].sort((a, b) => a.K - b.K);
-/** Puchar ma zawsze te same piec konkursow: runda w zapisie gry to numer na tej liscie. */
-export const CUP_HILLS = ['mglawy-zleb', 'sorholm', 'krucza-gran', 'monte-ceniza', 'wielki-orlik'].map((id) => HILLS.find((h) => h.id === id));
+/** Puchar klasyczny. Gracz moze wybrac inne skocznie, a zapis sprzed tego wyboru (bez listy) gra dalej te piec. */
+export const CUP_CLASSIC = ['mglawy-zleb', 'sorholm', 'krucza-gran', 'monte-ceniza', 'wielki-orlik'];
+export const CUP_MIN = 2; // jeden konkurs to jeszcze nie puchar
+/** Lista skoczni pucharu z zapisu: bez nieznanych i powtorzonych, a gdy zostaje za malo, klasyczna. */
+export const cupIds = (ids) => { const out = Array.isArray(ids) ? [...new Set(ids)].filter((id) => HILLS.some((h) => h.id === id)) : []; return out.length >= CUP_MIN ? out : [...CUP_CLASSIC]; };
+/** Kalendarz trwajacego pucharu: runda w zapisie to numer na tej liscie. */
+export const cupHills = (cup) => cupIds(cup?.hills).map((id) => HILLS.find((h) => h.id === id));
 export const hillById = (id) => HILLS.find((h) => h.id === id) ?? HILLS[0];

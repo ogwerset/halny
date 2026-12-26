@@ -66,6 +66,8 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 .pas .dwa > * { flex:1 1 0; display:flex; align-items:center; justify-content:center; padding:0 .3em .06em; color:#b4beF2; background:rgba(6,4,58,.4); } .pas .dwa > :hover { color:#fff; }
 .pas .dwa > [aria-current=true], .pas .jedna { background:var(--biel); color:var(--ink); text-shadow:none; font-weight:800; }
 .pas .jedna { align-items:center; } .pas .jedna > span { flex:1; text-align:center; overflow:hidden; text-overflow:ellipsis; padding-bottom:.06em; } .pas .jedna b[data-way] { align-self:stretch; display:flex; align-items:center; margin:0; padding:0 .55em .14em; font-size:1.35em; color:var(--czerwony) !important; } .pas .jedna b[data-way]:active { background:#c9d9f0; }
+/* skocznie pucharu: numer konkursu na tej samej bialej tabliczce, a poza pucharem plus w zaglebieniu */
+.pas .ktory { flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:3em; margin:0 -1em 0 .2em; padding-bottom:.06em; font-size:1em; font-weight:800; background:rgba(6,4,58,.4); color:#b4bef2; border-radius:0 0 var(--r) 0; } .pas:focus .ktory { border-radius:0; } .pas[data-gra=true] .ktory { background:var(--biel); color:var(--ink); text-shadow:none; } .puchar .pas[data-gra=false] .t > span:first-child { color:#b4bef2; }
 .menu .zm, .menu:has([data-opt]:focus) .sk { display:none; } .menu:has([data-opt]:focus) .zm { display:inline; }
 
 /* karta skoczni w prawym rogu: ta sama tabliczka co nad predkoscia */
@@ -104,7 +106,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
   .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
-  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); --wybor:10em; } .menu .keys { display:none; } .pas .t { height:2.2em; gap:.6em; } .pasy { width:94vw; }
+  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); --wybor:10.8em; } .menu .keys { display:none; } .pas .t { height:2.2em; gap:.6em; } .pasy { width:94vw; }
   .menu .pasy { bottom:calc(var(--dol) + 7em); max-height:none; } .skocznia { width:100vw; } .skocznia .biala { margin-right:0; border-radius:0; } .skocznia .a { padding-left:var(--m); border-radius:0; }
   .strona { position:absolute; inset:0; overflow:auto; padding:var(--gora) 0 var(--dol); } .strona .pasy, .strona .obok { position:relative; inset:auto; max-height:none; width:94vw; } .strona .obok { width:100vw; margin-top:1.4em; } .strona .obok > h2, .strona .obok .tresc { padding-left:var(--m); border-radius:0; }
   /* na telefonie zaznaczona paleta schodzi do wlasnego wiersza z polami pod palec, a reszta pasow znika, zeby bylo widac skoczka */

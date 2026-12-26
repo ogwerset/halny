@@ -1,11 +1,12 @@
 // Menu glowne i pauza. Skocznia stoi na calym ekranie: strzalki w bok zmieniaja ja, w gore i w dol wybieraja tryb. Pasy sa te same co w zegarach (tv.js).
-import { BY_SIZE as HILLS, CUP_HILLS } from '../../core/hills.js';
+import { BY_SIZE as HILLS, cupHills } from '../../core/hills.js';
 import { $, key, num, option, redraw, strip, sure } from './dom.js';
 import { modeOf, recordKey } from '../store.js';
 import { NAPIS } from './znak.js';
 import { CONTROL, PHYSICS } from './opcje.js';
 import { RIVALS } from './rivals.js';
 import { ruinTag } from './ruin-menu.js';
+import { cupTag } from './cup-menu.js';
 import { strengthOf, windName } from '../../core/wind.js';
 
 /** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila. Zwykly jest zolty, mocny i ultra pomaranczowe. */
@@ -30,6 +31,7 @@ const touch = ({ pro, arcade }) => `<dl class="sciaga">${[row('Przytrzymaj', 'st
 export const sheet = (mode) => `<h2>Sterowanie</h2><div class="tresc"><div class="klawiatura">${controls(mode)}</div><div class="dotyk">${touch(mode)}</div></div>`;
 
 export const showMenu = (screen, save, hill, on) => {
+  const days = cupHills(save.cup).length;
   let at = HILLS.indexOf(hill), timer = 0, stage = hill; // stage: skocznia, ktora naprawde stoi w tle
   const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
   const go = (what) => () => { last = what; flush(); on[what](); };
@@ -45,10 +47,10 @@ export const showMenu = (screen, save, hill, on) => {
   const side = (by) => (el) => (el?.dataset.opt === undefined ? turn(by) : flip(el.dataset.do)());
   const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
   screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>`}
-    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? (save.cup.round < CUP_HILLS.length ? `konkurs ${save.cup.round + 1} z ${CUP_HILLS.length}` : 'podium') : `${CUP_HILLS.length} skoczni`, save.cup ? 'Wracasz tam, gdzie skończyłeś' : `${CUP_HILLS.length} konkursów, jedna klasyfikacja`)}${save.cup ? item('fresh', 'Puchar od nowa', '', 'Kasuje punkty i zaczyna od pierwszej skoczni') : ''}
+    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? (save.cup.round < days ? `konkurs ${save.cup.round + 1} z ${days}` : 'podium') : cupTag(save.cupHills), save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Wybierasz skocznie, wszystkie liczą się razem')}${save.cup ? item('fresh', 'Nowy puchar', '', 'Wybierasz skocznie i zaczynasz od zera') : ''}
       <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Kierunek, siła aż do ultra, kominy i dociski')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury w śniegu, pęknięte narty, bandy, drzewa')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
     <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
-  { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: sure(go('fresh')), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => { clearTimeout(timer); arrived = null; },
+  { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: go('fresh'), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => { clearTimeout(timer); arrived = null; },
   { ArrowLeft: side(-1), ArrowRight: side(1) });
   arrived = (h) => { stage = h; name(); }; name();
 };
@@ -62,5 +64,5 @@ export const showPause = (screen, save, on, canRestart, costs = false, cup = fal
     redraw($('[data-do=rivals]', screen.root), rivals()); on.rivals();
   }
   const side = (way) => (el) => (el?.dataset.do === 'rivals' ? turn(way) : false);
-  screen.show(`<main class="strona gra"><nav class="pasy"><h2 class="tytul spon">Pauza</h2>${strip('resume', 'Wróć do skoku', { attr: 'autofocus' })}${canRestart ? strip('restart', 'Skacz od nowa') + strip('wind', 'Własny wiatr', { value: windTag(save) }) + strip('ruin', 'Zniszczenia', { value: ruinTag(save) }) : rivals() + strip('again', 'Konkurs od nowa', { more: 'Kasuje skoki z tego konkursu i wraca do listy startowej' }) + (cup ? strip('fresh', 'Puchar od nowa', { more: 'Kasuje punkty i zaczyna od pierwszej skoczni' }) : '')}${strip('menu', costs ? 'Oddaj skok' : 'Zakończ', { value: 'do menu', more: costs ? 'Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.' : '' })}</nav><aside class="obok">${sheet(modeOf(save))}</aside></main>`, { ...on, again: sure(on.again), fresh: sure(on.fresh), rivals: (value, el, way) => turn(way) }, on.resume, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  screen.show(`<main class="strona gra"><nav class="pasy"><h2 class="tytul spon">Pauza</h2>${strip('resume', 'Wróć do skoku', { attr: 'autofocus' })}${canRestart ? strip('restart', 'Skacz od nowa') + strip('wind', 'Własny wiatr', { value: windTag(save) }) + strip('ruin', 'Zniszczenia', { value: ruinTag(save) }) : rivals() + strip('again', 'Konkurs od nowa', { more: 'Kasuje skoki z tego konkursu i wraca do listy startowej' }) + (cup ? strip('fresh', 'Puchar od nowa', { more: 'Te same skocznie, punkty od zera' }) : '')}${strip('menu', costs ? 'Oddaj skok' : 'Zakończ', { value: 'do menu', more: costs ? 'Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.' : '' })}</nav><aside class="obok">${sheet(modeOf(save))}</aside></main>`, { ...on, again: sure(on.again), fresh: sure(on.fresh), rivals: (value, el, way) => turn(way) }, on.resume, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
 };

@@ -1,11 +1,12 @@
 // Trwaly zapis w przegladarce; brak localStorage nie psuje gry.
 import { DEFAULT_WIND, DEFAULT_WILD, cleanWind } from '../core/wind.js';
 import { BASE_ASSIST } from '../core/tuning.js';
+import { CUP_CLASSIC, cupIds } from '../core/hills.js';
 import { shellOf } from './kolory.js';
 const KEY = 'halny-save-v1';
 const VERSION = 3, OLD_ASSIST = 0.35, OLD_CAMERAS = ['side', 'tower', 'visor', 'runout', 'side', 'director']; // do wersji 2 zapis trzymal numer; zero to dawna kamera domyslna, wiec dostaje nowa
 const SUIT = '#c9401b', TRIM = '#15263d', LOUD = '#ff6a3d', PALE = '#16324f'; // glebsza pomarancz i granat jak na prawdziwych strojach; LOUD i PALE to dawne barwy domyslne
-const BASE = { v: VERSION, name: 'Ty', suit: SUIT, trim: TRIM, helmet: SUIT, helmetArt: 'fala', goggles: 'zar', skis: 'r1', assist: BASE_ASSIST, control: 'simple', physics: 'normal', hints: true, streams: true, rivals: 'all', holes: true, breaks: true, damage: true, quality: 'auto', step: null, camera: 'side', zoom: {}, hill: 'krucza-gran', best: {}, cup: null, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
+const BASE = { v: VERSION, name: 'Ty', suit: SUIT, trim: TRIM, helmet: SUIT, helmetArt: 'fala', goggles: 'zar', skis: 'r1', assist: BASE_ASSIST, control: 'simple', physics: 'normal', hints: true, streams: true, rivals: 'all', holes: true, breaks: true, damage: true, quality: 'auto', step: null, camera: 'side', zoom: {}, hill: 'krucza-gran', best: {}, cup: null, cupHills: CUP_CLASSIC, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
 
 /** Rekordy z wlasnym wiatrem, w trybie arcade i w trudnym sterowaniu trzymamy osobno, zwyklych nic nie rusza. */
 export const recordKey = (hillId, own, { pro = false, arcade = false } = {}) => `${hillId}${own ? ':wlasny' : ''}${arcade ? ':arcade' : ''}${pro ? ':trudny' : ''}`;
@@ -38,7 +39,7 @@ export function read(json) {
     const s = upgrade(JSON.parse(json) ?? {}); if (s.suit === LOUD) s.suit = SUIT; if (s.trim === PALE) s.trim = TRIM;
     s.helmet ??= shellOf(s.suit ?? SUIT, s.trim ?? TRIM); // dawniej kask sam bral barwe ze stroju
     delete s.calm; // dawniej ultra wiatr wlaczalo sie tez w zniszczeniach i tu czekal wiatr sprzed wlaczenia
-    return { ...base, ...s, wind: { on: !!s.wind?.on, ...cleanWind(s.wind) }, windSets: (s.windSets ?? []).map((w) => ({ name: String(w.name), wind: cleanWind(w.wind) })) };
+    return { ...base, ...s, cupHills: cupIds(s.cupHills), wind: { on: !!s.wind?.on, ...cleanWind(s.wind) }, windSets: (s.windSets ?? []).map((w) => ({ name: String(w.name), wind: cleanWind(w.wind) })) };
   } catch { return base; }
 }
 /** Aplikacja na Maca (mac/Halny) trzyma zapis u siebie: podaje go w window.__APLIKACJA i odbiera kanalem zapis. */

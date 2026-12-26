@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { load, read, recordKey, ruinOf, save } from '../src/game/store.js';
 import { shellOf } from '../src/game/kolory.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
-import { hillById } from '../src/core/hills.js';
+import { CUP_CLASSIC, HILLS, cupHills, hillById } from '../src/core/hills.js';
 import { DEFAULT_WIND, MAD_LIMITS, MAD_PRESETS, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS, cleanWind, createCustomWind, joined, readyWinds, strengthOf, wildWind, windCode, windFromCode, windName } from '../src/core/wind.js';
 
 test('stary zapis wczytuje sie bez strat i dostaje kominy i huragan wylaczone', () => {
@@ -71,4 +71,12 @@ test('przy sile Mocny wiatr z boku tez wieje, przechyla i miesci sie w kodzie', 
 test('aplikacja na Maca podaje i odbiera zapis sama, bez pamieci przegladarki', () => {
   const sent = []; globalThis.window = { __APLIKACJA: { zapis: '{"v":3,"name":"Adam","quality":"ultra"}' }, webkit: { messageHandlers: { zapis: { postMessage: (t) => sent.push(t) } } } };
   try { const s = load(); assert.equal(s.name, 'Adam'); assert.equal(s.quality, 'ultra'); s.name = 'Ola'; save(s); assert.equal(read(sent[0]).name, 'Ola'); window.__APLIKACJA.zapis = null; assert.equal(load().name, 'Ty', 'pierwsze uruchomienie'); } finally { delete globalThis.window; }
+});
+
+test('puchar idzie na wybranych skoczniach w kolejnosci wyboru, a zapis bez listy albo z popsuta gra klasyczne piec', () => {
+  const mine = ['przepasc', 'zajecza-gorka', 'yukimine'], hillsOf = (cup) => cupHills(cup).map((h) => h.id);
+  assert.deepEqual(read(JSON.stringify({ cupHills: mine })).cupHills, mine); assert.deepEqual(hillsOf({ round: 1, points: {}, hills: mine }), mine);
+  assert.deepEqual(hillsOf({ round: 2, points: {} }), CUP_CLASSIC); assert.deepEqual(read('{}').cupHills, CUP_CLASSIC);
+  for (const bad of [[], ['sorholm'], ['sorholm', 'sorholm'], ['sorholm', 'nie-ma-takiej'], 'sorholm', null]) assert.deepEqual(read(JSON.stringify({ cupHills: bad })).cupHills, CUP_CLASSIC);
+  assert.deepEqual(hillsOf({ hills: HILLS.map((h) => h.id) }), HILLS.map((h) => h.id));
 });
