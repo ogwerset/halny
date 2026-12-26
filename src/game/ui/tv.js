@@ -19,8 +19,8 @@ export function createTv(root) {
   let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, judges = [], read = 0, turned = '';
   const arrow = createWindArrow(), mould = document.createElement('template');
   const set = (name, on) => root.classList.toggle(name, on);
-  root.innerHTML = `<div class="tab wiatr" role="img"><div class="spon"></div><div class="pole"><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-9 -3.4H1V-8.6L11 0L1 8.6V3.4H-9Z"/></svg><span class="ile"></span><span class="pion" hidden></span></div><div class="pod" hidden><span class="cel">Prowadzenie</span><b></b></div></div>
-    <div class="tab predkosc">${LOGO}<div class="pole"><span class="ile"></span></div><div class="pod" hidden></div></div>
+  root.innerHTML = `<div class="wiatr" role="img"><div class="spon"></div><div class="pole"><svg class="strzalka" viewBox="-12 -12 24 24"><path d="M-9 0H9M2.6 -6.6 9.4 0 2.6 6.6"/></svg><span class="ile"></span><span class="pion" hidden></span></div><div class="pod" hidden><span class="cel">Prowadzenie</span><b></b></div></div>
+    <div class="predkosc">${LOGO}<div class="pole"><span class="ile"></span></div><div class="pod" hidden></div></div>
     <ol class="czolowka"></ol><ol class="noty"></ol><div class="tvbar">${LOGO}<div class="gora"><div class="belka"></div><div class="panel"></div><div class="dol"></div></div></div>`;
 
   const pair = (name, value) => `<span>${name} ${value}</span>`;

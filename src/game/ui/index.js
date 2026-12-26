@@ -5,7 +5,8 @@ import { showPause } from './pauza.js';
 import { showSettings } from './settings.js';
 import { showStart } from './start.js';
 import { showWind } from './wind-editor.js';
-import { showReplayBar, showResult } from './result.js';
+import { showFilm, showFilmDone, showReplayBar, showResult } from './result.js';
+import { showJumps } from './skoki.js';
 import { boards } from './plansze.js';
 import { createHud } from './hud.js';
 import { createTv } from './tv.js';
@@ -26,6 +27,9 @@ export function createUi() {
     /** Plansza konkursu albo pucharu, which: nazwa z plansze.js. */
     board: (which, ...a) => { toastEl.classList.remove('on'); boards[which](screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby plansze
     replayBar: (...a) => showReplayBar(screen, ...a),
+    filmBar: (on) => showFilm(screen, on),
+    filmDone: (...a) => showFilmDone(screen, ...a),
+    jumps: (list, on) => showJumps(screen, list, on, toast),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */
     get covers() { return !!screen.root.firstElementChild?.dataset.pelny; },

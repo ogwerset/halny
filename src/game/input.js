@@ -64,6 +64,7 @@ export function createInput(canvas, act, gauge = () => null) {
     if (active()) later(e, () => pointed(e));
   });
   function pointed(e) {
+    if (e.pointerType === 'touch' && finger !== null && e.pointerId !== finger) return void act('touch'); // drugi palec stuka, ale steru nie zabiera
     y = e.clientY; x = e.clientX; // dotkniecie w nowym miejscu nie rusza drazka
     if (device === 'key') stickY = stickX = 0; // przejscie z klawiatury na mysz w locie nie moze szarpnac skoczkiem
     device = e.pointerType === 'touch' ? 'touch' : 'mouse'; pressed = e.button !== 2;

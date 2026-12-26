@@ -2,7 +2,7 @@
 // Format: naglowek z warunkami i lista ruchow [krok, co, ile], gdzie krok to liczba krokow po 1/240 s od ruszenia z belki, a ruch dziala przed tym krokiem.
 import { DT, PHYSICS } from './tuning.js';
 import { hillById } from './hills.js';
-import { createCustomWind, createWind } from './wind.js';
+import { createCustomWind, createWind, windDuring } from './wind.js';
 import { createRng } from './rng.js';
 import { judgeJump } from './scoring.js';
 import { IDLE, createRide } from './ride.js';
@@ -16,7 +16,7 @@ export const coarse = (now) => { const out = { ...now }; for (const k of ['y', '
 const MOST = 240 * 90; // krokow: najdluzszy skok, ktory odtwarzamy. Zapis z sieci nie moze zajac serwera na zawsze
 
 /**
- * Zapis trwajacego skoku. Zaczyna sie w chwili ruszenia z belki. wind: { seed } albo { seed, custom: ustawienia z edytora }; clock: zegar wiatru; hands: stan osi z createRide(); fair: uczciwe warunki.
+ * Zapis trwajacego skoku. Zaczyna sie w chwili ruszenia z belki. wind: { seed }, { seed, custom: ustawienia z edytora } albo { seed, day: { seed, time } } w konkursie, gdzie wiatr powoli sie zmienia; clock: zegar wiatru; hands: stan osi z createRide(); fair: uczciwe warunki.
  */
 export function createTape(s, { wind, hands, by = 'key', fair = false }) {
   const head = { physics: PHYSICS, hill: s.hill.id, gate: s.gate, wind, clock: s.clock, assist: s.assist, control: s.pro ? 'hard' : 'simple', arcade: s.arcade, ruin: { ...s.ruin }, by, fair, hands };
@@ -35,17 +35,17 @@ export function createTape(s, { wind, hands, by = 'key', fair = false }) {
   };
 }
 
-const windOf = (hill, { seed, custom }) => (custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed));
+const windOf = (hill, { seed, custom, day }) => (custom ? createCustomWind(hill, custom, seed) : day ? windDuring(hill, createWind(hill, seed), day.seed, day.time) : createWind(hill, seed));
 /** Czy tak moglo byc: klawisz ma trzy stany, a drazek i palec nie wychodza poza swoj zakres. */
 const possible = (k, v) => Object.hasOwn(IDLE, k) && (k === 'by' ? ['key', 'mouse', 'touch'].includes(v) : k === 'down' ? typeof v === 'boolean' : k[0] === 'k' ? [-1, 0, 1].includes(v) : Math.abs(v) <= 1.6 && typeof v === 'number');
 /** Zly zapis (inna fizyka, nieznana skocznia, ruchy nie po kolei) nie jest skokiem. */
 export function checkTape(t) {
   if (t?.physics !== PHYSICS) return 'inna wersja fizyki';
   if (hillById(t.hill)?.id !== t.hill) return 'nieznana skocznia';
-  if (!Number.isInteger(t.wind?.seed)) return 'nieznany wiatr';
+  if (!Number.isInteger(t.wind?.seed) || (t.wind.day && !(Number.isInteger(t.wind.day.seed) && Number.isFinite(t.wind.day.time)))) return 'nieznany wiatr';
   if (!Number.isInteger(t.steps) || t.steps < 1 || t.steps > MOST || !Array.isArray(t.moves)) return 'zla dlugosc';
   let at = 0; for (const [n, what, value] of t.moves) { if (!Number.isInteger(n) || n < at || n > t.steps || !(what === 'to' || what === 'center' || Object.hasOwn(DO, what)) || (what === 'to' && !Object.entries(value ?? {}).every(([k, v]) => possible(k, v)))) return 'zly ruch'; at = n; }
-  return t.fair && (t.clock !== 0 || t.assist !== FAIR.assist || t.arcade || t.wind.custom) ? 'warunki nie sa uczciwe' : null;
+  return t.fair && (t.clock !== 0 || t.assist !== FAIR.assist || t.arcade || t.wind.custom || t.wind.day) ? 'warunki nie sa uczciwe' : null;
 }
 /** Uczciwe warunki: ten sam wiatr od chwili ruszenia, ta sama asysta i zwykla fizyka dla kazdego. */
 export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };

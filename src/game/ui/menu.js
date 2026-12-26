@@ -9,7 +9,7 @@ import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js
 import { NAPIS } from './znak.js';
 
 const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Od 2 do 12 konkursów']];
-const ICON = { wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
+const ICON = { jumps: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v11H3zM8.4 7.4v5.2l4.4-2.6z"/></svg>', wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
 const TAB = '.zakladki [aria-pressed=true]'; // wybrana zakladka
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
 const photo = (id) => new URL(`./skocznie/${id}.jpg`, import.meta.url).href; // robi je tools/miniatury.mjs
@@ -93,12 +93,12 @@ export const showMenu = (screen, save, hill, on) => {
 
   const focus = (what) => (what === last ? 'autofocus' : ''), style = styleTag(save);
   screen.show(`<main class="plakat menu gra">
-    <header class="szczyt"><h1 class="logo spon">${NAPIS}</h1><button class="cichy" data-do="back"><i>‹</i>Jeden gracz</button><button class="cichy rog" data-do="wind" aria-label="Wiatr" ${focus('wind')}>${ICON.wind}<span class="slowo">Wiatr:</span><span class="co">${windTag(save)}</span></button><button class="cichy" data-do="settings" aria-label="Ustawienia" ${focus('settings')}>${ICON.settings}<span class="slowo">Ustawienia${style && ':'}</span>${style && `<span class="co">${style}</span>`}</button></header>
+    <header class="szczyt"><h1 class="logo spon">${NAPIS}</h1><button class="cichy" data-do="back"><i>‹</i>Jeden gracz</button><button class="cichy rog" data-do="jumps" aria-label="Moje skoki" ${focus('jumps')}>${ICON.jumps}<span class="slowo">Moje skoki</span></button><button class="cichy" data-do="wind" aria-label="Wiatr" ${focus('wind')}>${ICON.wind}<span class="slowo">Wiatr:</span><span class="co">${windTag(save)}</span></button><button class="cichy" data-do="settings" aria-label="Ustawienia" ${focus('settings')}>${ICON.settings}<span class="slowo">Ustawienia${style && ':'}</span>${style && `<span class="co">${style}</span>`}</button></header>
     <section class="wybor"><nav class="zakladki" aria-label="Tryb">${TABS.map(([id, name]) => `<button data-do="tryb" data-v="${id}" data-dol="[data-do=go]">${name}</button>`).join('')}</nav><h2 class="nazwa" id="m-hill"></h2><p class="dane" id="m-size"></p><nav class="zestawy" aria-label="Gotowe zestawy">${SETS.map(([id, name]) => `<button data-do="zestaw" data-v="${id}">${name}</button>`).join('')}</nav></section>
     <section class="akcja"><p id="m-co"></p><button class="cichy" data-do="nowy" data-gora="${TAB}">Nowy puchar</button>${goButton('go', '', focus('go'))}</section>
     <nav class="skocznie" aria-label="Skocznie"></nav></main>`,
   {
-    tryb: open, go: start, wind: leave('wind', 'wind'), settings: leave('settings', 'settings'), back: leave('back'),
+    tryb: open, go: start, wind: leave('wind', 'wind'), settings: leave('settings', 'settings'), jumps: leave('jumps', 'jumps'), back: leave('back'),
     sk: (id) => show(HILLS.findIndex((h) => h.id === id)),
     kon: (id) => { if (performance.now() - dropped < 80) return; held = held === id ? null : id; draw(); }, dodaj: add, zdejmij: off, wczesniej: () => carry(-1), pozniej: () => carry(1),
     zestaw: (id) => { held = null; put([...SETS.find(([v]) => v === id)[2]]); },

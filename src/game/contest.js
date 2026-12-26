@@ -2,7 +2,7 @@
 import { cupHills } from '../core/hills.js';
 import { createCustomWind } from '../core/wind.js';
 import { flyOut } from '../core/pilot.js';
-import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, FINALISTS, RIVALS } from '../core/competition.js';
+import { createCompetition, cupRanking, current, distanceToLead, finishRound, advance, isHighlight, leader, placeOf, playRival, ranking, restoreCompetition, rivalPilot, saveCompetition, scoreCup, startTime, submitPlayer, windSource, FINALISTS, RIVALS } from '../core/competition.js';
 import { factors } from '../core/scoring.js';
 import { lookOf } from './looks.js';
 import { COUNTRIES } from './countries.js';
@@ -12,7 +12,7 @@ import { forceOf, num, signed, windClass } from './ui/dom.js';
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
 export function createContest({ save, store, ui, audio, begin, watch, menu, table, reach, moveFrom, seed }) {
-  let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null, shown = null; // shown: belka, ktora gracz widzial ostatnio
+  let comp = null, own = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null, shown = null; // shown: belka, ktora gracz widzial ostatnio
   const me = () => comp.entries.at(-1);
 
   function open(next, isCup) {
@@ -22,8 +22,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   /** Zwykly konkurs. Uzywa wiatru z edytora, jesli gracz go wlaczyl. */
   function start(onHill) {
-    const n = seed();
-    open(createCompetition(onHill, save, n, { ...(save.wind.on ? { wind: createCustomWind(onHill, save.wind, n) } : {}), arcade: modeOf(save).arcade }), false);
+    const n = seed(); own = save.wind.on ? { seed: n, custom: structuredClone(save.wind) } : null;
+    open(createCompetition(onHill, save, n, { ...(save.wind.on ? { wind: createCustomWind(onHill, own.custom, n) } : {}), arcade: modeOf(save).arcade }), false);
   }
   /** Kalendarz tego pucharu: skocznie w kolejnosci, w jakiej wybral je gracz. */
   const calendar = () => cupHills(save.cup);
@@ -158,6 +158,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   return {
     start, startCup, again, started, turn, submit, skip, skipAll, rivalDone,
+    /** Z czego powstal wiatr skoku gracza: idzie do zapisu ruchow. */
+    get source() { return windSource(comp) ?? own; },
     get comp() { return comp; }, get cup() { return cup; },
     /** Skocznia nastepnego konkursu pucharu, gdy ten juz policzony: moze sie szykowac, zanim gracz przeczyta tabele. */
     get ahead() { return (cup && comp?.scored && save.cup && calendar()[save.cup.round]) || null; },

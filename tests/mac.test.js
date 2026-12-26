@@ -19,6 +19,8 @@ test('aplikacja podaje kazdy rodzaj pliku, ktory ma gra, i uzywa tych samych naz
   const known = new Set([...text('Halny/Pliki.swift').matchAll(/"(\w+)": "\w+\//g)].map((m) => m[1])), assets = new URL('../public/assets', import.meta.url);
   for (const f of readdirSync(assets, { recursive: true })) if (extname(f)) assert.ok(known.has(extname(f).slice(1)), f); for (const k of ['html', 'js', 'css', 'woff2']) assert.ok(known.has(k));
   const store = readFileSync(new URL('../src/game/store.js', import.meta.url), 'utf8'), save = text('Halny/Zapis.swift'); assert.ok(save.includes('window.__APLIKACJA') && store.includes('__APLIKACJA')); assert.ok(save.includes('kanal = "zapis"') && store.includes('messageHandlers.zapis'));
+  const jumps = readFileSync(new URL('../src/game/skoki.js', import.meta.url), 'utf8'), app = text('Halny/Aplikacja.swift'); assert.ok(save.includes('kanalSkokow = "skoki"') && jumps.includes('messageHandlers.skoki') && save.includes('"skoki": skoki') && jumps.includes('app().skoki') && app.includes('add(self, name: Zapis.kanalSkokow)'));
+  assert.ok(app.includes('shouldPerformDownload'), 'bez tego film z powtorki sie nie pobierze');
 });
 test('budowanie bez Xcode wypelnia kazde puste pole opisu aplikacji', () => {
   const script = text('zbuduj.sh'), fields = [...text('Halny/Info.plist').matchAll(/\$\((\w+)\)/g)].map((m) => m[1]); assert.ok(fields.length >= 6);

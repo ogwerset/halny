@@ -16,6 +16,7 @@ import { createAudio } from './audio/index.js';
 import { createEar } from './audio/ucho.js';
 import { createCameraRig } from './cameras.js';
 import { costs } from './koszty.js';
+import { createFilm } from './film.js';
 import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
@@ -50,7 +51,8 @@ function measure() {
 }
 // pierwsza skocznia powstaje po kawalku, zeby pasek wczytywania mial kiedy isc
 const scenes = createScenes({ prepare: (scene) => view.prepare(scene, rig.camera), jumper, keep: touch ? 2 : 4 }); await scenes.open(hillById(save.hill), loading.built);
-const flow = createFlow({ canvas, scenes, loading, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
+const film = createFilm({ source: canvas, sound: () => audio.stream() });
+const flow = createFlow({ canvas, film, scenes, loading, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
 
 /** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
@@ -96,7 +98,7 @@ function tick(now) {
   audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd, ear: ear.listen(dt, camera, frame, world.anchors.stands, hill), goal: flow.goal, stake: flow.stake, light: flow.light });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut, light: flow.light });
-    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, light: flow.light, touching: flow.touching });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, light: flow.light, touching: flow.touching, shot: rig.index, name: rig.current.name, zoom: rig.zoom });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;
@@ -105,7 +107,7 @@ function tick(now) {
   const js = performance.now() - began;
   if (ui.covers) return;
   if (perf.blank) return perf.frame(delta, js);
-  view.render(world.scene, camera, dt);
+  view.render(world.scene, camera, dt); film.draw(frame, flow.over);
   if (flow.swapped) soften();
   if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }).then(loaded, loaded); }
   if (perf.on) perf.frame(delta, js);

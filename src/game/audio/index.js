@@ -16,6 +16,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
   let ctx = null, master, scene, me, side, fans, air, hillside, echo, wet = [], noise, chatter, howl, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0, clock = 0, tempo = 1, how = null, broke = { skis: 0, board: 0, pit: 0 }, ready = Promise.resolve();
   let hill = null, place = null, calls = null, joint = 0, rest = 0, breath = 0, pulse = 0, light = null, left = null, seen = 'menu', fresh = 0, wanted = null, chosen = 0;
   const loops = {}, shots = {}, stands = createStands(rng);
+  let out = null, tapped = null; // out: koniec toru dzwieku, tapped: odnoga do nagrywania filmu
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const lowpass = (hz, to) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0.3; f.connect(to); return f; };
   const panner = (to) => { if (!ctx.createStereoPanner) return gain(1, to); const p = ctx.createStereoPanner(); p.connect(to); return p; };
@@ -76,7 +77,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
       ctx = open(); if (!ctx) return;
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.35;
-      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.16; limit.connect(gain(0.82, ctx.destination));
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.16; out = gain(0.82, ctx.destination); limit.connect(out);
       master = gain(muted ? 0 : LOUD, limit); scene = gain(0, master); // scene: wszystko, co slychac na skoczni; w menu cisza
       echo = ctx.createConvolver(); echo.normalize = false; echo.connect(scene); wet = [gain(0.3, echo), gain(0.2, echo), gain(0.2, echo)];
       side = panner(scene); me = gain(1, side); side.connect(wet[0]);
@@ -86,6 +87,8 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       ready = Promise.allSettled([...Object.keys(LOOPS).map(async (n) => start(n, await decode(FILE[n] ?? n), true)), ...SHOTS.map(async (n) => { shots[n] = await decode(n); })]);
       document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend?.(); else ctx.resume?.(); });
     },
+    /** Wszystko, co slychac, jako strumien do filmu z powtorki. */
+    stream() { if (!ctx || !out) return null; tapped ??= ctx.createMediaStreamDestination?.(); if (!tapped) return null; out.connect(tapped); return tapped.stream; },
     toggle() { muted = !muted; if (ctx) master.gain.value = muted ? 0 : LOUD; return muted; },
     /** Wczytuje pliki tej skoczni zawczasu (narzedzie do odsluchu). */
     prepare: (next) => (ctx && next !== hill ? settle(next) : Promise.resolve()),

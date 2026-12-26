@@ -29,7 +29,7 @@ export const showResult = (screen, r, info, on) => {
   // po upadku liczy sie jedno zdanie: co poszlo nie tak. Po dobrym skoku wystarczy jeden wiersz nad przyciskami
   const rows = [...(r.fall ? [] : [['Wybicie', takeoff(r)]]), ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
   screen.show(`<section class="card gra ${r.fall ? 'upadek' : 'skrot'}">${head ? `<h2>${head}</h2>` : ''}<div class="srodek">${why ? `<p>${why}</p>` : ''}${info.force ? `<p><span class="${windClass(info.force)}">Własny wiatr</span>, osobny rekord</p>` : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}</div></section>
-    <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button><button data-do="menu">Menu</button></div>`, on, on.menu);
+    <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button><button data-do="replay">Powtórka</button>${info.kept ? '' : '<button data-do="keep">Zapisz</button>'}<button data-do="menu">Menu</button></div>`, { ...on, keep: (v, el) => { if (on.keep()) { el.textContent = 'Zapisany'; el.disabled = true; screen.pick(screen.root.querySelector('[data-do=next]')); } } }, on.menu);
 };
 
 const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -38,16 +38,16 @@ const PLAY = icon('M4 2 14 8 4 14Z'), PAUSE = icon('M3 2H7V14H3ZM9 2H13V14H9Z'),
 const speedName = (v) => `${String(v).replace('.', ',')}×`;
 
 const STIR = ['pointermove', 'pointerdown', 'keydown'];
-/** Pasek powtorki. replay: createReplay(), on: { wind(way), end(), act(co, ile) } -> { show(frame) }: os z progiem i ladowaniem, przyciski, tempa i odczyt. */
-export const showReplayBar = (screen, replay, on) => {
+/** Pasek powtorki. replay: createReplay(), on: { wind(way), end(), act(co, ile), keep(), film() }, kept: skok jest juz na liscie, film: da sie go nagrac -> { show(frame) }: os z progiem i ladowaniem, przyciski, tempa i odczyt. */
+export const showReplayBar = (screen, replay, on, { kept = true, film = false } = {}) => {
   const { marks } = replay, quiet = 'data-quiet tabindex="-1"', mark = (at, name) => (at === null ? '' : `<i class="chwila" style="left:${at * 100}%"><span>${name}</span></i>`);
   screen.show(`<section class="powtorka gra" aria-label="Powtórka"><div class="os" role="slider" aria-label="Miejsce w powtórce" aria-valuemin="0" aria-valuemax="100"><b class="gotowe"></b>${mark(marks.takeoff, 'Próg')}${mark(marks.touchdown, 'Lądowanie')}<b class="glowka"></b></div>
     <div class="pulpit"><div class="tasma"><button ${quiet} data-do="rewind" aria-label="Od początku">${START}</button><button ${quiet} data-way="-1" aria-label="Przewijaj wstecz">${BACK}</button><button ${quiet} class="graj" data-do="toggle" aria-label="Odtwarzaj albo zatrzymaj"></button><button ${quiet} data-way="1" aria-label="Przewijaj w przód">${ON}</button></div>
       <div class="tempa" role="group" aria-label="Tempo"><button ${quiet} data-do="tv" aria-label="Tempo z transmisji">TV</button>${replay.rates.map((v, n) => `<button ${quiet} data-do="tempo" data-v="${n}">${speedName(v)}</button>`).join('')}</div>
       <p class="odczyt"><span></span><span></span><span></span></p>
-      <div class="reszta"><span class="lupa"><button ${quiet} data-do="zoom" data-v="1.25" aria-label="Przybliż">+</button><button ${quiet} data-do="zoom" data-v="0.8" aria-label="Oddal">−</button></span><button ${quiet} data-do="camera">Kamera</button><button ${quiet} data-do="end">Koniec</button></div></div>
+      <div class="reszta"><span class="lupa"><button ${quiet} data-do="zoom" data-v="1.25" aria-label="Przybliż">+</button><button ${quiet} data-do="zoom" data-v="0.8" aria-label="Oddal">−</button></span><button ${quiet} data-do="camera">Kamera</button>${kept ? '' : `<button ${quiet} data-do="keep">Zapisz</button>`}${film ? `<button ${quiet} data-do="film">Pobierz film</button>` : ''}<button ${quiet} data-do="end">Koniec</button></div></div>
     <p class="keys">${key('Spacja')} stop i start <span class="para">${key('←')}${key('→')}</span> przewijanie, w pauzie co klatkę <span class="para">${key('↑')}${key('↓')}</span> tempo ${key('R')} od początku ${key('C')} kamera ${key('Esc')} koniec</p></section>`,
-  { rewind: () => replay.rewind(), toggle: () => replay.toggle(), tempo: (n) => replay.pick(+n), tv: () => replay.broadcast(), zoom: (v) => on.act('zoom', +v), camera: () => on.act('camera'), end: on.end }, null, () => { STIR.forEach((k) => removeEventListener(k, stir)); removeEventListener('pointerup', let_); removeEventListener('pointercancel', let_); on.wind(0); });
+  { rewind: () => replay.rewind(), toggle: () => replay.toggle(), tempo: (n) => replay.pick(+n), tv: () => replay.broadcast(), zoom: (v) => on.act('zoom', +v), camera: () => on.act('camera'), keep: on.keep, film: on.film, end: on.end }, null, () => { STIR.forEach((k) => removeEventListener(k, stir)); removeEventListener('pointerup', let_); removeEventListener('pointercancel', let_); on.wind(0); });
   const root = screen.root, axis = root.querySelector('.os'), done = root.querySelector('.gotowe'), head = root.querySelector('.glowka'), play = root.querySelector('.graj'), rates = [...root.querySelectorAll('.tempa button')], out = [...root.querySelectorAll('.odczyt span')];
   let drag = false, was = false, state = '', stirred = performance.now();
   function stir() { stirred = performance.now(); } STIR.forEach((k) => addEventListener(k, stir));
@@ -68,3 +68,11 @@ export const showReplayBar = (screen, replay, on) => {
     },
   };
 };
+
+/** Nagrywanie filmu z powtorki: cienki pasek postepu i jeden przycisk. -> { show(0-1) } */
+export const showFilm = (screen, { stop }) => {
+  screen.show(`<section class="film gra"><i class="rec"></i><span>Nagrywam film</span><b class="droga"><i></i></b><button data-do="stop" data-quiet>Przerwij</button></section>`, { stop }, stop); const bar = screen.root.querySelector('.droga i');
+  return { show(at) { bar.style.transform = `scaleX(${at.toFixed(3)})`; } };
+};
+/** Film gotowy. share: na telefonie okno udostepniania, gdzie indziej plik juz sie pobral. */
+export const showFilmDone = (screen, { blob, name }, { share, save, back }) => screen.show(`<section class="film gotowy gra"><p><b>${share ? 'Film gotowy' : 'Film pobrany'}</b><span>${esc(name)}, ${num(blob.size / 1e6)} MB</span></p>${share ? '<button data-do="share" autofocus>Udostępnij</button>' : ''}<button data-do="save">${share ? 'Pobierz' : 'Pobierz jeszcze raz'}</button><button data-do="back" ${share ? '' : 'autofocus'}>Wróć do powtórki</button></section>`, { share, save, back }, back);

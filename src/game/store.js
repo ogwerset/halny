@@ -47,7 +47,7 @@ export function read(json) {
   } catch { return base; }
 }
 /** Aplikacja na Maca (mac/Halny) trzyma zapis u siebie: podaje go w window.__APLIKACJA i odbiera kanalem zapis. */
-const app = () => globalThis.window?.__APLIKACJA;
+export const app = () => globalThis.window?.__APLIKACJA;
 export function load() { try { return read(app() ? app().zapis : localStorage.getItem(KEY)); } catch { return read(null); } }
 export function save(data) {
   const json = JSON.stringify(data);

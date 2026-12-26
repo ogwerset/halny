@@ -69,6 +69,8 @@ export const rivalPilot = (comp) => {
 
 /** Wiatr na nastepny skok. Ten z edytora jest zawsze taki, jaki ustawil gracz. */
 const weather = (comp) => { if (comp.day) comp.wind = windDuring(comp.hill, comp.day, comp.seed, startTime(comp)); };
+/** Z czego powstal wiatr biezacego skoku, dla zapisu ruchow (tape.js); null, gdy wieje ten z edytora. */
+export const windSource = (comp) => (comp.day ? { seed: comp.seed ^ 0x51ed, day: { seed: comp.seed, time: startTime(comp) } } : null);
 /** Belka na nastepny skok: nizej po skoku za HS, a gdy wiatr niesie inaczej niz przy ustawianiu, tyle stopni w dol albo w gore, zeby skoki byly tak samo dlugie. */
 function jury(comp, result) {
   const { hill, day } = comp, from = comp.gate; comp.moved = null; if (comp.arcade) return;

@@ -1,6 +1,6 @@
 # Stan na 26.12.2026, wersja 1.0
 
-Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Czekają na uwagi Adama po testach, Cloudflare i iPhone'a.
+Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Poprawki po testach Adama (17 punktów) też, a co z nich czeka, mówi [NASTEPNA-ROZMOWA](NASTEPNA-ROZMOWA.md). Zostają jeszcze Cloudflare i iPhone.
 
 ## Co działa
 
@@ -16,6 +16,7 @@ Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i cze
 - **Start** (`src/game/ui/start.js`): wybór trybu, „Jeden gracz” albo „Multiplayer” (wkrótce). Same duże napisy na obrazie skoczni.
 - **Menu** (`src/game/ui/menu.js`, `puchar.js`, `plakat.css`): skocznia na całym ekranie, zakładki Trening, Konkurs i Puchar, pasek zdjęć dwunastu skoczni i jeden zielony przycisk, który rusza. W tym samym stylu ustawienia, pauza i edytor wiatru. [Raport](raporty/35.md).
 - **Zapis skoku** (`src/core/tape.js`, `ride.js`): ruchy gracza, z których Node i przeglądarka liczą ten sam skok. **Uczciwe warunki** działają według zegara, nie klatek, na razie bez wejścia z menu.
+- **Moje skoki i film** (`src/game/skoki.js`, `film.js`, `podpisy.js`): zapisany skok to same ruchy i odtwarza się co do metra. Film nagrywa przeglądarka z powtórki, z podpisami w obrazie. Sprawdzony w Chromium.
 - **Sterowanie** (`src/core/hands.js`, `src/core/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. Palec wskazuje miejsce na pasku pozycji. [Raport](raporty/28.md), [palec](raporty/34.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): 26 figur łączonych w kombo z mnożnikiem i podmuch pod narty. Rywale też je robią. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.

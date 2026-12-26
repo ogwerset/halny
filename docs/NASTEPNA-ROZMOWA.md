@@ -1,8 +1,27 @@
 # Od czego zacząć następnym razem
 
-Etap 1 trybu online i poprawki po nim (konkurs 50 zawodników, nowe menu, ustawienia, edytor wiatru) są na `main`: raporty [34](raporty/34.md) i [35](raporty/35.md). Teraz 17 uwag Adama po testach, w osobnej rozmowie, bo to praca nad modelem, belką, menu i zegarami. Po nich etap 2: pokój na żywo i rekordy globalne. Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Etap 1 trybu online i poprawki po nim (konkurs 50 zawodników, nowe menu, ustawienia, edytor wiatru) są na `main`: raporty [34](raporty/34.md) i [35](raporty/35.md). 17 uwag Adama po testach też tam jest, zostały dwie zmiany fizyki i dokumenty (niżej). Potem etap 2: pokój na żywo i rekordy globalne. Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
 
-## 1. Teraz: poprawki po testach
+## 0. Stan listy, 26.12.2026 wieczorem
+
+**Na `main`:**
+
+- **A. Skoczek (1-4):** luz w kombinezonie, okrągłe barki, wybór kraju, płynny dojazd kamery do kasku i obracanie skoczka.
+- **B. Belka (5-6):** belka jedzie po szynach ze skoczkiem, za zawodnikiem stoi ścianka sponsorów.
+- **C. Menu (7-12):** biała kropka, nowy „Skacz”, układ pucharu, podpisane kominy, kolory wiatru, pasek wczytywania, także na telefonie.
+- **D. Transmisja (13-16):** pasek wybicia i lądowania jak pasek pozycji, zegary mniejsze (pas z 16% do ok. 10% wysokości, z przyciskami z 35% do 21%), podium bez masztów, mała strzałka wiatru.
+- **17. Powtórki:** „Zapisz” po skoku, ekran „Moje skoki” (do 40, liczone z ruchów), „Pobierz film” z nazwiskiem i odległością w obrazie.
+- **Dołożone w trakcie:** kamera i zoom do wyboru na belce, po ruszeniu chowają się; nowe przyciski lądowania na telefonie; drugi palec nie zabiera już steru pierwszemu.
+
+**Czeka:**
+
+- **Palec w locie (fizyka).** Zmierzone: znacznik sam buja się o ok. 6 px na K122 i 19 px na lotach (`sway` w `src/core/hands.js`), a przez pierwsze 1,5 s słabo słucha ruchu. Sprawdzone na próbnej kopii: `sway` 0, `feel` 4.5, `kick` 0.5, `calm` 0.8, `ask` [0.04, 0.12] i, żeby palec nie miał przewagi nad klawiaturą, stały opór tylko dla palca, od 0 na K140 do ok. 0.025 m2 na K200. Znacznik dochodzi do palca w 0,2-0,5 s i przy nim stoi. Klawiatura i mysz bez zmian.
+- **Lądowanie na płaskim w Symulacji (fizyka).** Da się ustać dalej na dwie nogi, ale w bardzo głębokim przysiadzie, prawie na nartach, z niższą notą. Granice są w `src/core/landing.js` (`parallelFlat`, `parallelSlope`), ugięcie w `legsMax`, poza w `src/game/jumper/motion.js`. Chory wiatr zostaje jak jest.
+- Po zmianie fizyki: `PHYSICS = 2` w `src/core/tuning.js` i `node tools/tasmy.mjs`.
+- **Film w Safari, Firefoksie i w aplikacji na Maca:** sprawdzony tylko Chromium. Kod Maca jest napisany, ale nieskompilowany (workflow `mac.yml`).
+- **Raport 36** i dokumenty: INTERFEJSY, KIERUNEK, ZRODLA, PULAPKI, `mac/README.md`.
+
+## 1. Zrobione: poprawki po testach, treść zlecenia
 
 ```text
 Halny: poprawki po moich testach (repo ogwerset/halny). Zacznij od: git fetch origin ogserwer/hopeful-pasteur-divw1h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/raporty/35.md, docs/KIERUNEK.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.

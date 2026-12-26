@@ -3,7 +3,7 @@ import WebKit
 
 /// Halny na Maca: jedno okno, a w nim gra z katalogu Resources/gra rysowana przez WebKit na Metalu.
 @MainActor
-final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKDownloadDelegate {
     private static let start = URL(string: "\(Pliki.schemat)://gra/index.html")!
     private let zapis = Zapis()
     private var okno: Okno!
@@ -18,6 +18,7 @@ final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         opis.mediaTypesRequiringUserActionForPlayback = []
         opis.suppressesIncrementalRendering = false
         opis.userContentController.add(self, name: Zapis.kanal)
+        opis.userContentController.add(self, name: Zapis.kanalSkokow)
 
         widok = Widok(frame: .zero, configuration: opis)
         widok.navigationDelegate = self
@@ -71,15 +72,36 @@ final class Aplikacja: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if let tresc = message.body as? String { zapis.tresc = tresc }
+        guard let tresc = message.body as? String else { return }
+        if message.name == Zapis.kanalSkokow { zapis.skoki = tresc } else { zapis.tresc = tresc }
     }
 
     /// Karta padla (np. brak pamieci): gra wstaje od nowa z ostatnim zapisem.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { wczytaj() }
 
-    /// Okno pokazuje tylko gre, zadnych stron z sieci.
+    /// Okno pokazuje tylko gre, zadnych stron z sieci. Film z powtorki (src/game/film.js) to plik do zapisania.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
-        navigationAction.request.url?.scheme == Pliki.schemat ? .allow : .cancel
+        if navigationAction.shouldPerformDownload { return .download }
+        return navigationAction.request.url?.scheme == Pliki.schemat ? .allow : .cancel
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+
+    /// Gracz wybiera miejsce na film. Zgode na zastapienie starego pliku daje okno zapisu, a WebKit sam by go nie nadpisal.
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = suggestedFilename
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        guard await panel.beginSheetModal(for: okno) == .OK, let cel = panel.url else { return nil }
+        try? FileManager.default.removeItem(at: cel)
+        return cel
+    }
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if (error as? URLError)?.code == .cancelled { return }
+        let alert = NSAlert()
+        alert.messageText = "Film się nie zapisał"
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

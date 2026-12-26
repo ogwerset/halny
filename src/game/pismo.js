@@ -2,7 +2,7 @@
 import { MARKI } from './marki.js';
 import { HALNY } from './ui/znak.js';
 
-const FONT = "'Halny Pismo', 'Arial Narrow', Arial, sans-serif", fonts = globalThis.document?.fonts;
+export const FONT = "'Halny Pismo', 'Arial Narrow', Arial, sans-serif", fonts = globalThis.document?.fonts;
 let here = false;
 const ready = fonts ? Promise.all(['', 'Ąń'].map((s) => fonts.load(`800 condensed 40px ${FONT}`, `A${s}`))).then(() => { here = true; }, () => {}) : Promise.resolve();
 /** Wola redraw, gdy kroj sie wczyta; jezeli juz jest, nie robi nic, bo pierwszy rysunek byl dobry. */
