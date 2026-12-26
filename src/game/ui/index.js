@@ -13,7 +13,7 @@ import { createTv } from './tv.js';
 
 export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
-  const asked = new URLSearchParams(location.search); for (const what of ['start', 'pasek']) document.documentElement.dataset[what] = /^[1-3]$/.test(asked.get(what)) ? asked.get(what) : 1; // wersje wygladu do wyboru, start.css i pasek.css
+  const asked = new URLSearchParams(location.search).get('start'); document.documentElement.dataset.start = /^[1-3]$/.test(asked) ? asked : 1; // wersje startu do wyboru
   let toastT = 0;
   const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {

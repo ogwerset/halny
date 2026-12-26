@@ -5,12 +5,12 @@ Etap 1 trybu online jest zbudowany ([raport](raporty/34.md)), ale nieodebrany. N
 ```text
 Halny online, domknięcie etapu 1 (repo ogwerset/halny). Przeczytaj docs/raporty/34.md i docs/PULAPKI.md.
 
-Wybieram pasek nr … i start nr …. Zostaw tylko te wersje, usuń pozostałe razem z adresami ?pasek= i ?start=. Sprawdź na komputerze i na telefonie w pionie, uzupełnij raport i STAN.md, a do NASTEPNA-ROZMOWA.md wpisz prompt etapu 2.
+Wybieram start nr …. Zostaw tylko tę wersję, usuń pozostałe razem z adresem ?start=. Sprawdź na komputerze i na telefonie w pionie, uzupełnij raport i STAN.md, a do NASTEPNA-ROZMOWA.md wpisz prompt etapu 2.
 ```
 
 ## Czeka na Adama
 
-- **Wybór paska i startu** ze zrzutów z 26.12.2026. Pierwsze trzy paski odrzucił: czerwone granice i czerwony znacznik były przytłaczające i archaiczne. Nowe trzy mają biały znacznik i cienkie linie.
+- **Wybór startu** z drugiej trójki zrzutów (26.12.2026). Pierwszą odrzucił: ciężka i nieczytelna. Pasek pozycji jest już wybrany.
 - **Cloudflare:** podłączenie repozytorium. Do scalenia z `main` gałęzią produkcyjną jest `ogserwer/hopeful-pasteur-divw1h`, potem trzeba ją zmienić na `main`.
 - **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
