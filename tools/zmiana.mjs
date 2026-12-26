@@ -9,7 +9,7 @@ for (let n = 0; n < steps; n++) {
   if (o.top) await cdp.send('Profiler.start');
   const r = await page.evaluate(async () => {
     const real = () => Performance.prototype.now.call(performance), { renderer } = __halny, held = new Set(renderer.info.programs.map((p) => p.id)), was = __halny.world, t0 = real(), long = [];
-    document.querySelector('[data-do=turn][data-v="1"]').click(); await new Promise((f) => setTimeout(f, 330)); const t1 = real();
+    (document.querySelector('.sk[aria-pressed=true]').nextElementSibling ?? document.querySelector('.sk')).click(); await new Promise((f) => setTimeout(f, 330)); const t1 = real();
     let frames = 0; while (__halny.world === was && frames < 900) { const t = real(); window.__tick(1); long.push(real() - t); frames++; await new Promise((f) => setTimeout(f, 0)); }
     const at = real() - t1; for (let i = 0; i < 90; i++) { const t = real(); window.__tick(1); if (!i) long.push(real() - t); await new Promise((f) => setTimeout(f, 0)); } // chwila spokoju: zapas
     long.sort((a, b) => b - a);

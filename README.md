@@ -10,7 +10,7 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 
 - **Dwanaście skoczni** od K55 do K1000, każda z własną okolicą, porą dnia i pogodą. Na największej lot trwa ok. 38 s.
 - **Lot, który się prowadzi:** osobny kąt ciała i nart, wybicie rozłożone w czasie, noty i przeliczniki za wiatr i belkę jak w zawodach.
-- **Trening, konkurs i puchar.** 24 zawodników, dwie serie, jury zmienia belkę, zielona linia pokazuje, ile trzeba skoczyć, żeby prowadzić. Skocznie pucharu wybierasz sam.
+- **Trening, konkurs i puchar.** 50 zawodników, dwie serie, 30 w finale, jury zmienia belkę, zielona linia pokazuje, ile trzeba skoczyć, żeby prowadzić. Skocznie pucharu wybierasz sam.
 - **Edytor wiatru:** od zwykłego po ultra, który wyrzuca w górę albo wbija w zeskok. Zestawy da się zapisać i wysłać kodem.
 - **Upadki i zniszczenia:** ciało z ludzkim zakresem ruchu, łamiące się narty, leje w śniegu, pękające bandy. Da się wyłączyć.
 - **Tryb arcade:** 26 figur łączonych w kombo.
@@ -58,7 +58,7 @@ Aplikację na Maca z jakością Ultra buduje się z katalogu `mac/`: [mac/README
 | Następny rywal | Spacja | klik |
 | Od razu do swojej kolejki | przytrzymana Spacja | przytrzymany klik |
 
-**W trybie arcade:** ↓ do oporu to salto w tył, ↑↑ salto w przód, ← → beczki, Q i E helikopter, F poza, a Spacja w trakcie figury to chwyt narty. Na telefonie są przyciski, a pełną ściągę pokazuje menu.
+**W trybie arcade:** ↓ do oporu to salto w tył, ↑↑ salto w przód, ← → beczki, Q i E helikopter, F poza, a Spacja w trakcie figury to chwyt narty. Na telefonie są przyciski, a pełną ściągę pokazują ustawienia i pauza.
 
 ## Sprawdzanie
 

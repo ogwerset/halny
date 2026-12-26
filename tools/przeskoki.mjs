@@ -4,7 +4,7 @@ import { openGame, args } from './page.mjs';
 
 const o = args(), cams = String(o.camera ?? 'side,chase,tower,visor,runout,director').split(',');
 for (const hill of String(o.hill ?? 'krucza-gran').split(',')) for (const cam of cams) {
-  const game = await openGame({ save: { hill, quality: o.quality ?? 'high', camera: cam }, width: 480, height: 270 }); await game.page.evaluate(() => __halny.setSeed(7)); await game.click('[data-do=train]'); await game.tick(20); await game.bot({});
+  const game = await openGame({ save: { hill, quality: o.quality ?? 'high', camera: cam }, width: 480, height: 270 }); await game.page.evaluate(() => __halny.setSeed(7)); await game.play(); await game.tick(20); await game.bot({});
   const res = await game.page.evaluate(() => {
     const g = __halny, list = []; g.scene.traverse((n) => { if (n.isMesh || n.isPoints) list.push(n); }); let front = null; for (const n of list) for (const m of [n.material].flat()) front ??= m && g.uniformsOf(m)?.uFront;
     const pathOf = (n) => { const out = []; for (let p = n; p && p !== g.scene; p = p.parent) out.unshift(p.name || p.material?.name || (p.parent ? `${p.type}${p.parent.children.indexOf(p)}` : p.type)); return out.join('/'); }, seen = (n) => { for (let p = n; p; p = p.parent) if (!p.visible) return false; return true; };

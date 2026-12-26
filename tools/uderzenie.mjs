@@ -10,7 +10,7 @@ const o = args(), CASES = {
 for (const name of String(o.case ?? 'zwykly,kafar').split(',')) {
   const c = CASES[name], save = { hill: o.hill ?? c.hill, quality: o.quality ?? 'high', camera: o.camera ?? 'side', ...(c.wind ? { wind: { on: true, ...wildWind(c.wind) } } : {}) };
   const game = await openGame({ save, width: 480, height: 270 }), { page } = game; await page.evaluate(() => __halny.setSeed(7));
-  await game.click('[data-do=train]'); await game.tick(60); await game.bot(c.bot); await game.tick(9000, "j.fall && (j.phase !== 'flight' || j.height < 6)");
+  await game.play(); await game.tick(60); await game.bot(c.bot); await game.tick(9000, "j.fall && (j.phase !== 'flight' || j.height < 6)");
   const cdp = await page.context().newCDPSession(page); if (o.top) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
   const rows = await page.evaluate(() => {
     const real = () => Performance.prototype.now.call(performance), out = [], g = __halny, bone = (n) => { let b = null; g.jumper.root.traverse((o) => { if (o.name === n && o.isBone) b = o; }); return b; }, bones = ['hips', 'chest', 'head', 'hand_L', 'foot_L', 'foot_R', 'ski_L_3', 'ski_R_3'].map((n) => [n, bone(n)]);

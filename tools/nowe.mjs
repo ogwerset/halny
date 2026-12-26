@@ -5,7 +5,7 @@ import { wildWind } from '../src/core/wind.js';
 const o = args(), CASES = { kafar: { wind: 'Kafar' }, pralka: { wind: 'Pralka' }, bok: { wind: 'Taran z boku' }, orkan: { wind: 'Orkan w plecy', hill: 'przepasc' }, glowa: { bot: { force: -1 } }, skok: { bot: { air: true } }, arcade: { bot: { force: 1 }, physics: 'arcade' }, powtorka: { bot: { force: -1 }, replay: true } }; let bad = 0;
 await Promise.all((o.cases ?? 'kafar,glowa').split(',').map(async (name) => {
   const c = CASES[name], g = await openGame({ save: { hill: o.hill ?? c.hill ?? 'krucza-gran', quality: o.quality ?? 'high', streams: false, camera: o.cam ?? 'side', physics: c.physics, ...(c.wind ? { wind: { on: true, ...wildWind(c.wind) } } : {}) }, width: 320, height: 180 });
-  await g.page.evaluate(() => __halny.setSeed(7)); await g.click('[data-do=train]'); await g.tick(60); await g.bot(c.bot ?? {});
+  await g.page.evaluate(() => __halny.setSeed(7)); await g.play(); await g.tick(60); await g.bot(c.bot ?? {});
   const rows = await g.page.evaluate((replay) => {
     const r = __halny.view.renderer, seen = new Set(), rows = [], j = () => __halny.jump; let last = null;
     const see = (tag) => { window.__paint(); const fresh = r.info.programs.filter((p) => !seen.has(p.cacheKey)); fresh.forEach((p) => seen.add(p.cacheKey)); if (last && fresh.length) rows.push(`${tag}: ${fresh.length} (${fresh.map((p) => p.name || '?').join()})`); last = true; };

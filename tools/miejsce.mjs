@@ -16,7 +16,7 @@ for (const hill of o.hill ? o.hill.split(',') : BY_SIZE.map((h) => h.id)) {
     await page.screenshot({ path: `${out}/${hill}-${name}.png` });
   }
   if (!only || only.some((n) => !/menu|dron/.test(n))) {
-    await g.click('[data-do=train]'); await g.bot(); await g.tick(2); await shot('belka', 'chase'); await page.evaluate(() => __halny.rig.select('side'));
+    await g.play(); await g.bot(); await g.tick(2); await shot('belka', 'chase'); await page.evaluate(() => __halny.rig.select('side'));
     await g.tick(3000, "j.phase==='inrun'&&j.u<30"); await shot('rozbieg', 'tower');
     await g.tick(3000, "j.phase==='flight'&&j.x>j.hill.n*0.12"); await shot('lot-tyl', 'chase');
     await g.tick(3000, "j.phase==='flight'&&j.x>j.hill.n*0.35"); await shot('lot-bok', 'side'); await shot('lot-wieza', 'tower');

@@ -6,7 +6,7 @@ import { args, openGame } from './page.mjs';
 const o = args(), when = { rozbieg: "j.phase==='inrun'&&j.u<45", lot: "j.phase==='flight'&&j.x>j.hill.n*0.4", odjazd: "j.phase==='outrun'&&j.landedT>0.6" }, steps = o.at ? [o.at] : Object.keys(when);
 const g = await openGame({ save: { hill: o.hill ?? 'krucza-gran', camera: o.camera ?? 'side' }, width: 960, height: 600 });
 if (o.quality) await g.page.evaluate((q) => __halny.setQuality(q), o.quality);
-await g.click('[data-do=train]'); await g.bot();
+await g.play(); await g.bot();
 for (const at of steps) {
   await g.tick(9000, when[at]);
   const r = await g.page.evaluate(() => {

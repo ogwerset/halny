@@ -56,8 +56,9 @@ src/game/
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
   audio/    index.js (gra)  mix.js (pętle: co słychać w danej chwili i jak głośno)  miejsca.js (czym brzmi każda skocznia)  trybuny.js (co robią ludzie)  ucho.js (mikrofon w kamerze)
   ui/       zegary: tv.js  tv.css  wind-arrow.js  
-            interfejs gry: index.js  dom.js  menu.js  cup-menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
+            interfejs gry: index.js  dom.js  menu.js  puchar.js  pauza.js  settings.js  klawisze.js  opcje.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
+            plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
             pismo/  Archivo (OFL), licencja Alfa Slab One
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
@@ -286,9 +287,9 @@ createUi()      -> { menu, settings, wind, pause, result, board, hillShown, repl
 
 Skocznia bez wpisu w `miejsca.js` brzmi jak zwykły stadion, nowa powinna dostać własny: `echo`, `run`, `beds` (tła w pętli), `calls` (losowe głosy) i `fans`. Losowanie w trybunach i głosach wstrzykuje się przez `rng`, więc to samo ziarno daje te same reakcje. `goal` to metry na prowadzenie albo rekord, `stake` stawka skoku 0-1, `crowd` liczba kibiców 0-1.
 
-`rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
+`rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`. `menu(save, hill, on)`: `on.cup(fresh)` zaczyna nowy puchar albo wraca do trwającego, `on.change()` zapisuje wybór.
 
-Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny i ultra pomarańczową (`--ostry`). Jasnoniebieski pas z żółtą kropką to zawsze miejsce, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny i ultra pomarańczową (`--ostry`). Menu, ustawienia, pauza i edytor wiatru mają klasę `.plakat` i własny wygląd z `ui/plakat.css`: bez granatowych pól, wybrane jest białe, a zielony (`.skacz`) jest na ekranie tylko jeden przycisk. Żółta kropka to na każdym ekranie miejsce, w które trafi Enter. Wiersze listy robią `strip`, `field`, `option`, `slider` i `palette` z `ui/dom.js`; opis zaznaczonego wiersza (`data-opis`) wchodzi zawsze w to samo miejsce, `.podpis`. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 
@@ -298,7 +299,7 @@ Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry,
 - **Wiatr i belka:** `comp.day` to wiatr dnia (`null` przy wietrze z edytora), `weather(comp)` wiatr następnego skoku, `jury(comp, wynik)` przestawia belkę po trzech skokach z rzędu. Ostatnia zmiana jest w `comp.moved = { from, to, why: 'hs' | 'wind' }`.
 - **Przeliczniki:** `factors(hill)` z `scoring.js` oddaje `{ head, tail, gate }`, `windPoints(head, wiatr)` punkty. Liczby skoczni są w `SHEET`. Po zmianie fizyki lotu trzeba je policzyć od nowa: `node tools/przeliczniki.mjs`, pilnuje tego test.
 - **Plansze:** `ui.board(nazwa, …)` z `ui/plansze.js` rysuje czołówkę, listę startową, przerwę, podium, wyniki i klasyfikację. Gra stoi wtedy w trybie `table`. Zwycięzców konkursów pucharu trzyma `save.cup.log`.
-- **Skocznie pucharu:** gracz wybiera je na ekranie z `ui/cup-menu.js`, od `CUP_MIN` do wszystkich dwunastu. Wybór jest w `save.cupHills`, a trwający puchar trzyma własną listę w `save.cup.hills`. Domyślnie to pięć z `CUP_CLASSIC`.
+- **Skocznie pucharu:** gracz klika je po kolei na pasku zdjęć w menu (`ui/puchar.js`), od `CUP_MIN` do wszystkich dwunastu. Wybór jest w `save.cupHills`, a trwający puchar trzyma własną listę w `save.cup.hills`. Domyślnie to pięć z `CUP_CLASSIC`.
 - **Na ekranie:** `startList()` pokazuje listę startową przed pierwszą serią, `top(entry)` czołówkę po skoku, a `news()` zmianę belki.
 
 Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flagą liczy skok jako `{ distance: 0, total: 0, quit: true }`.

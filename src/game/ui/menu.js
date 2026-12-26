@@ -1,63 +1,76 @@
-// Menu glowne i pauza. Skocznia stoi na calym ekranie: strzalki w bok zmieniaja ja, w gore i w dol wybieraja tryb. Pasy sa te same co w zegarach (tv.js).
-import { BY_SIZE as HILLS } from '../../core/hills.js';
+// Menu jednego gracza: skocznia na calym ekranie i dwa wybory, co (zakladki) i gdzie (pasek zdjec). Jeden zielony przycisk rusza, a Enter robi to samo co on.
+import { BY_SIZE as HILLS, CUP_CLASSIC } from '../../core/hills.js';
 import { FIELD } from '../../core/competition.js';
-import { $, key, num, option, redraw, strip, sure } from './dom.js';
-import { modeOf, recordKey } from '../store.js';
-import { NAPIS } from './znak.js';
-import { styleTag } from './opcje.js';
-import { RIVALS } from './rivals.js';
-import { ruinTag } from './ruin-menu.js';
-import { cupTag } from './cup-menu.js';
 import { strengthOf, windName } from '../../core/wind.js';
+import { modeOf, recordKey } from '../store.js';
+import { $, num, sure } from './dom.js';
+import { styleTag } from './opcje.js';
+import { SETS, enough, flip, howMany, running, setOf } from './puchar.js';
+import { NAPIS } from './znak.js';
 
-/** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila. Zwykly jest zolty, mocny i ultra pomaranczowe. */
-export const windTag = ({ wind }) => (wind.on ? `<span class="wlasny${strengthOf(wind) === 'zwykly' ? '' : ' ostry'}">${windName(wind)}</span>` : 'wyłączony');
-let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
+const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Klikaj skocznie w swojej kolejności']];
+const ICON = { wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
+const TAB = '.zakladki [aria-pressed=true]'; // wybrana zakladka
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
+const photo = (id) => new URL(`./skocznie/${id}.jpg`, import.meta.url).href; // robi je tools/miniatury.mjs
+
+/** Nazwa wiatru: gotowy zestaw albo sila. Zwykly jest zolty, mocny i ultra pomaranczowe. */
+export const windTag = ({ wind }) => (wind.on ? `<span class="wlasny${strengthOf(wind) === 'zwykly' ? '' : ' ostry'}">${windName(wind)}</span>` : 'pogoda skoczni');
+let tab = 'train', last = 'go'; // zakladka i miejsce, na ktorych gracz skonczyl
 let arrived = null; // otwarte menu slucha, ktora skocznia stoi juz na ekranie
 /** Scena skoczni jest gotowa i widac ja w tle menu. */
 export const hillShown = (hill) => arrived?.(hill);
 
-const row = (keys, what) => `<dt>${keys}</dt><dd>${what}</dd>`, pair = (a, b) => `<span class="para">${key(a)}${key(b)}</span>`;
-/** Sciaga klawiszy w ustawieniach i w pauzie, zawsze dla wybranego sterowania i fizyki. */
-export const controls = ({ pro, arcade }) => `<dl class="sciaga">${[
-  row(key('Spacja'), 'trzymaj od belki, puść na progu: wybicie. Możesz też stuknąć, a na progu wcisnąć'), row(key('↑'), 'w locie: na narty, dalej'), row(key('↓'), 'w locie: do pionu, ratuje przed przewrotką'), row('Bez steru', 'skoczek traci równowagę i spada'), pro ? row(pair('←', '→'), 'w locie i na odjeździe: boki') : '',
-  row(key('Spacja'), 'przed ziemią: telemark'), row(key('X'), 'przed ziemią: dwie nogi'), row(pair('↑', '↓'), 'po lądowaniu: równowaga'),
-  arcade ? row(key('↓'), 'do oporu w locie: salto w tył') : '', arcade ? row(pair('↑', '↑'), 'szybko dwa razy: salto w przód') : '', arcade ? row(pair('←', '→'), pro ? 'do oporu w locie: beczka' : 'w locie: beczka') : '', arcade ? row(pair('Q', 'E'), 'w locie: helikopter') : '', arcade ? row(key('F'), 'w locie: poza, za każdym razem inna') : '', arcade ? row('Strzałka w figurze', 'łączy: podwójne salto, korek, rodeo, kombo') : '', arcade ? row(key('Spacja'), 'w figurze: chwyt za narty') : '', arcade ? row(key('Spacja'), 'w locie: podmuch pod narty') : '',
-  row(key('←'), 'belka w górę, więcej prędkości'), row(key('→'), 'belka w dół'), row(key('C'), `kamera, także ${key('1')}-${key('6')}`), row(pair('+', '−'), `zoom, ${key('0')} zwykły kadr`), row(key('R'), 'od nowa'), row(key('M'), 'dźwięk')].join('')}</dl>
-  <p class="dim">Mysz: trzymaj przycisk od belki i puść na progu, ruch ${pro ? 'w każdą stronę' : 'góra i dół'} to pochylenie, klik to telemark, prawy klik to dwie nogi, kółko to zoom.</p>`;
-
-/** To samo dla palca: na telefonie klawiszy nie ma. */
-const touch = ({ pro, arcade }) => `<dl class="sciaga">${[row('Przytrzymaj', 'start i przysiad, puść na progu: wybicie. Możesz też stuknąć, a na progu stuknąć drugi raz'), row('Palec w górę', 'w locie: na narty, dalej'), row('Palec w dół', 'w locie: do pionu, ratuje przed przewrotką'), pro ? row('Palec w bok', 'w locie i na odjeździe: boki') : '', row('Telemark', 'przycisk przed ziemią'), row('Dwie nogi', 'przycisk przed ziemią, przy dalekim skoku'), row('Góra i dół', 'po lądowaniu: równowaga'), arcade ? row('Do oporu w dół', 'w locie: salto') : '', arcade ? row('Przyciski figur', 'beczka, helikopter i poza') : '', arcade ? row('Ruch w figurze', 'łączy ją z następną, stuknięcie to chwyt') : '', arcade ? row('Stuknięcie', 'w locie: podmuch pod narty') : '', row('+ i −', 'zoom kamery')].join('')}</dl>`;
-export const sheet = (mode) => `<h2>Sterowanie</h2><div class="tresc"><div class="klawiatura">${controls(mode)}</div><div class="dotyk">${touch(mode)}</div></div>`;
-
+/** on: { hill(id), train(), comp(), cup(fresh), wind(), settings(), change(), back() }. cup: fresh to nowy puchar, inaczej wraca do trwajacego. */
 export const showMenu = (screen, save, hill, on) => {
-  let at = HILLS.indexOf(hill), timer = 0, stage = hill; // stage: skocznia, ktora naprawde stoi w tle
+  let at = HILLS.indexOf(hill), timer = 0, stage = hill, fresh = false; // stage: skocznia, ktora naprawde stoi w tle; fresh: puchar trwa, ale gracz uklada nowy
+  const el = (s) => $(s, screen.root), all = (s) => screen.root.querySelectorAll(s);
+  const goes = () => tab === 'cup' && !!save.cup && !fresh, picks = () => tab === 'cup' && !goes(); // puchar trwa albo wybiera sie jego skocznie
   const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
-  const go = (what) => () => { last = what; flush(); on[what](); };
-  function name() {
-    const h = HILLS[at], best = save.best[recordKey(h.id, save.wind.on, modeOf(save))];
-    $('.skocznia', screen.root).ariaBusy = h !== stage; $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${best ? `${save.wind.on ? 'Własny wiatr' : 'Rekord'} ${num(best)} m` : 'Bez rekordu'}</span>`;
-  }
-  const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
-  const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
-  screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> skocznia ${key('Enter')} start</p>`}
-    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', `${FIELD} zawodników`, 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', cupTag(save), save.cup ? 'Wracasz do trwającego albo zaczynasz nowy' : 'Kilka konkursów, punkty się sumują')}
-      <hr>${item('wind', 'Własny wiatr', windTag(save), 'Zamiast pogody na skoczni')}${item('settings', 'Ustawienia', styleTag(save), 'Tryb, sterowanie, strój i obraz')}<hr>${strip('back', 'Wróć')}</nav>
-    <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
-  { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), turn, mute: () => on.mute(), back: () => { flush(); on.back(); } }, () => { flush(); on.back(); }, () => { clearTimeout(timer); arrived = null; },
-  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) });
-  arrived = (h) => { stage = h; name(); }; name();
-};
+  /** Zostawiamy za soba puchar, ktory da sie zaczac. */
+  const tidy = () => { if (!enough(save.cupHills)) { save.cupHills = [...CUP_CLASSIC]; on.change(); } };
+  const leave = (what, spot = 'go') => (...a) => { last = spot; flush(); tidy(); on[what](...a); };
 
-/** costs: skok w pucharze trwa, wiec wyjscie zapisze za niego 0 punktow. cup: to konkurs pucharu */
-export const showPause = (screen, save, on, canRestart, costs = false, cup = false) => {
-  const rivals = () => option('rivals', ...RIVALS, save.rivals);
-  /** W konkursie tu tez wybiera sie, ile rywali widac. */
-  function turn(way = 1) {
-    const names = RIVALS[1].map(([v]) => v); save.rivals = names[(names.indexOf(save.rivals) + +way + names.length) % names.length];
-    redraw($('[data-do=rivals]', screen.root), rivals()); on.rivals();
+  function draw() {
+    const h = HILLS[at], [, , start, about] = TABS.find(([id]) => id === tab), best = save.best[recordKey(h.id, save.wind.on, modeOf(save))], cup = goes() ? running(save.cup) : null, list = cup ? cup.hills.map((x) => x.id) : picks() ? save.cupHills : null;
+    const size = (x) => `<b>K ${x.K}</b><b>HS ${x.HS}</b>`;
+    all('[data-do=tryb]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === tab)); el('main').classList.toggle('puchar', tab === 'cup');
+    el('#m-hill').textContent = cup ? (cup.next ? `Konkurs ${cup.round + 1} z ${cup.hills.length}` : 'Podium') : list ? howMany(list) : h.name;
+    el('#m-size').innerHTML = cup ? (cup.next ? `<span>${cup.next.name}</span>${size(cup.next)}` : '<span>Wszystkie konkursy za Tobą</span>') : `${size(h)}<span class="gdzie">${h.place}</span><span>${best ? `${save.wind.on ? 'Rekord z własnym wiatrem' : 'Twój rekord'} <b>${num(best)} m</b>` : 'Jeszcze bez rekordu'}</span>`;
+    el('.zestawy').hidden = !picks(); el('#m-size').hidden = picks(); all('[data-do=zestaw]').forEach((b) => b.setAttribute('aria-pressed', setOf(save.cupHills) === b.dataset.v));
+    const go = el('[data-do=go]'), ready = !picks() || enough(save.cupHills); el('[data-do=nowy]').hidden = !goes();
+    $('span', go).textContent = !ready ? 'Wybierz co najmniej 2' : cup ? (cup.next ? 'Wróć do pucharu' : 'Zobacz podium') : start; go.setAttribute('aria-disabled', !ready); delete go.dataset.pewny;
+    el('#m-co').textContent = cup ? (cup.next ? 'Punkty z poprzednich konkursów czekają' : '') : picks() && save.cup ? 'Skasuje punkty z trwającego pucharu' : about;
+    all('.sk').forEach((b) => { const n = list ? list.indexOf(b.dataset.v) + 1 : 0; b.setAttribute('aria-pressed', list ? n > 0 : b.dataset.v === h.id); b.ariaBusy = !list && b.dataset.v === h.id && h !== stage; $('em', b).textContent = n || ''; b.classList.toggle('byla', !!cup && n > 0 && n <= cup.round); });
+    go.dataset.gora = goes() ? '[data-do=nowy]' : TAB; go.dataset.dol = list ? '.sk' : '.sk[aria-pressed=true]';
   }
-  const side = (way) => (el) => (el?.dataset.do === 'rivals' ? turn(way) : false);
-  screen.show(`<main class="strona gra"><nav class="pasy"><h2 class="tytul spon">Pauza</h2>${strip('resume', 'Wróć do skoku', { attr: 'autofocus' })}${canRestart ? strip('restart', 'Skacz od nowa') + strip('wind', 'Własny wiatr', { value: windTag(save) }) + strip('ruin', 'Zniszczenia', { value: ruinTag(save) }) : rivals() + strip('again', 'Konkurs od nowa', { more: 'Kasuje skoki z tego konkursu i wraca do listy startowej' }) + (cup ? strip('fresh', 'Puchar od nowa', { more: 'Te same skocznie, punkty od zera' }) : '')}${strip('menu', costs ? 'Oddaj skok' : 'Zakończ', { value: 'do menu', more: costs ? 'Skok już trwa. Jeśli wyjdziesz, dostaniesz za niego 0 punktów.' : '' })}</nav><aside class="obok">${sheet(modeOf(save))}</aside></main>`, { ...on, again: sure(on.again), fresh: sure(on.fresh), rivals: (value, el, way) => turn(way) }, on.resume, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  const center = (smooth = true) => { const b = tab !== 'cup' && el('.sk[aria-pressed=true]'), row = el('.skocznie'); if (b) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' }); };
+  function show(i) { at = (i + HILLS.length) % HILLS.length; draw(); center(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); }
+  function open(id) { tab = id; fresh = false; tidy(); draw(); center(); }
+  const start = (v, b) => {
+    if (tab !== 'cup') return leave(tab)(); if (goes()) return leave('cup')(false); if (!enough(save.cupHills)) return;
+    if (save.cup) sure(() => leave('cup')(true))(v, b); else leave('cup')(true);
+  };
+  const side = (way) => (b) => {
+    if (b?.closest('.szczyt')) return false;
+    if (b?.closest('.zakladki')) { open(TABS[(TABS.findIndex(([id]) => id === tab) + way + TABS.length) % TABS.length][0]); screen.pick(el(TAB)); return; }
+    if (tab === 'cup') return way < 0 && picks() && b?.matches('.skacz') ? screen.pick(el('.zestawy [aria-pressed=true]') ?? el('.zestawy button')) : false;
+    show((b?.matches('.sk') ? HILLS.findIndex((h) => h.id === b.dataset.v) : at) + way); if (b?.matches('.sk')) screen.pick(el('.sk[aria-pressed=true]'));
+  };
+  /** Enter na tym, co juz wybrane, rusza tak samo jak zielony przycisk. */
+  const enter = (b) => (b?.matches('.zakladki [aria-pressed=true]') || (tab !== 'cup' && b?.matches('.sk[aria-pressed=true]')) ? start('', el('[data-do=go]')) : false);
+
+  const focus = (what) => (what === last ? 'autofocus' : ''), style = styleTag(save);
+  screen.show(`<main class="plakat menu gra">
+    <header class="szczyt"><h1 class="logo spon">${NAPIS}</h1><button class="cichy" data-do="back"><i>‹</i>Jeden gracz</button><button class="cichy rog" data-do="wind" aria-label="Wiatr" ${focus('wind')}>${ICON.wind}<span class="slowo">Wiatr:</span><span class="co">${windTag(save)}</span></button><button class="cichy" data-do="settings" aria-label="Ustawienia" ${focus('settings')}>${ICON.settings}<span class="slowo">Ustawienia${style && ':'}</span>${style && `<span class="co">${style}</span>`}</button></header>
+    <section class="wybor"><nav class="zakladki" aria-label="Tryb">${TABS.map(([id, name]) => `<button data-do="tryb" data-v="${id}" data-dol="[data-do=go]">${name}</button>`).join('')}</nav><h2 class="nazwa" id="m-hill"></h2><p class="dane" id="m-size"></p><nav class="zestawy" aria-label="Gotowe zestawy">${SETS.map(([id, name]) => `<button data-do="zestaw" data-v="${id}">${name}</button>`).join('')}</nav></section>
+    <section class="akcja"><p id="m-co"></p><button class="cichy" data-do="nowy" data-gora="${TAB}">Nowy puchar</button><button class="skacz" data-do="go" ${focus('go')}><span></span><kbd>Enter</kbd></button></section>
+    <nav class="skocznie" aria-label="Skocznie">${HILLS.map((h) => `<button class="sk" data-do="sk" data-v="${h.id}" data-gora="[data-do=go]" aria-label="${h.name}, K ${h.K}"><span class="zdjecie" style="background-image:url(${photo(h.id)})"></span><em></em><i>K ${h.K}</i></button>`).join('')}</nav></main>`,
+  {
+    tryb: open, go: start, wind: leave('wind', 'wind'), settings: leave('settings', 'settings'), back: leave('back'),
+    sk: (id) => { if (goes()) return; if (picks()) { save.cupHills = flip(save.cupHills, id); on.change(); draw(); } else show(HILLS.findIndex((h) => h.id === id)); },
+    zestaw: (id) => { save.cupHills = [...SETS.find(([v]) => v === id)[2]]; on.change(); draw(); },
+    nowy: () => { fresh = true; draw(); screen.pick(el('[data-do=go]')); },
+  }, leave('back'), () => { clearTimeout(timer); arrived = null; }, { ArrowLeft: side(-1), ArrowRight: side(1), Enter: enter, NumpadEnter: enter });
+  arrived = (h) => { stage = h; draw(); }; draw(); center(false);
 };

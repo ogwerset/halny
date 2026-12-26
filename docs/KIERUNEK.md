@@ -115,8 +115,9 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
 - **Dolna belka TV:** nazwisko, kraj z flagą, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
-- **Jedna grafika w całej grze (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Te same pasy mają zegary, menu, ustawienia, pauza, tabele i edytor wiatru. Telegazeta odpadła jako nieczytelna.
-  - **Zaznaczenie:** jasnoniebieski pas z żółtą kropką to miejsce, w które trafi Enter. Kończy się równo z ciemnym pasem i ma ten sam kształt.
+- **Grafika transmisji (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Mają ją zegary, plansze konkursu, tabele i karta wyniku. Telegazeta odpadła jako nieczytelna.
+  - **Menu, ustawienia, pauza i edytor wiatru (wybór Adama z 26.12.2026):** „skocznia na pierwszym planie”, czyli obraz skoczni, duże pochylone napisy, cienkie linie i jeden zielony przycisk. Menu z granatowych pasów odpadło jako nieintuicyjne.
+  - **Zaznaczenie:** żółta kropka to miejsce, w które trafi Enter. Na planszach leży na jasnoniebieskim pasie. Kończy się równo z ciemnym pasem i ma ten sam kształt.
   - **Znak gry:** napis HALNY, czerwony na białym, Alfa Slab One pochylony o 8 stopni. Bez symbolu.
   - **Wiatr:** strzałka w prawym górnym rogu. Własny wiatr ma żółto-czarną etykietę.
   - **Na zegarach także:** prędkość na wyjściu z progu, światło startowe, czołówka po skoku, zielona linia prowadzenia na śniegu.

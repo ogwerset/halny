@@ -9,7 +9,7 @@ import { openGame, args } from './page.mjs';
 const o = args(), hill = o.hill ?? 'krucza-gran', cams = String(o.camera ?? 'side,chase,visor,tower,runout,director').split(','), out = o.out ?? 'out/migotanie'; mkdirSync(out, { recursive: true });
 const WHEN = { belka: "j.phase === 'gate'", rozbieg: "j.phase === 'inrun' && j.x > -45", prog: "j.phase === 'inrun' && j.x > -9", lot: "j.phase === 'flight' && j.x > j.hill.n * 0.45", przed: "j.phase === 'flight' && j.height < 2.5 && j.x > 30", wybieg: "j.phase === 'outrun' && j.landedT > 3" };
 const game = await openGame({ save: { hill, quality: o.quality ?? 'high', camera: cams[0] }, width: 480, height: 270 }), { page } = game;
-await page.evaluate(() => __halny.setSeed(7)); await game.click('[data-do=train]'); await game.tick(30); await game.bot({}); const rows = [];
+await page.evaluate(() => __halny.setSeed(7)); await game.play(); await game.tick(30); await game.bot({}); const rows = [];
 for (const name of String(o.when ?? Object.keys(WHEN)).split(',')) {
   await game.tick(6000, WHEN[name]);
   for (const cam of cams) {

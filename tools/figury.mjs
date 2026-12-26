@@ -7,7 +7,7 @@ import { args, openGame } from './page.mjs';
 const o = args(), list = (o.figures ?? 'back,left,heliR,corkR,rodeoL,fullR,daffy,spread,superman,grab').split(','), out = o.out ?? 'out/figury.jpg', frames = +(o.frames ?? 6), dir = `${out}.klatki`;
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); mkdirSync(dirname(out), { recursive: true });
 const g = await openGame({ save: { hill: o.hill ?? 'przepasc', quality: 'high', camera: o.cam ?? 'side', streams: false, physics: 'arcade', zoom: 1.6 }, width: 640, height: 480 });
-const jump = async () => { await g.page.evaluate(() => { __halny.setSeed(5); }); await g.click('[data-do=train]'); await g.tick(30); await g.bot({}); await g.tick(6000, "j.phase === 'flight' && j.airTime > 1"); };
+const jump = async () => { await g.page.evaluate(() => { __halny.setSeed(5); }); await g.play(); await g.tick(30); await g.bot({}); await g.tick(6000, "j.phase === 'flight' && j.airTime > 1"); };
 await g.page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' }); await jump(); let n = 0;
 for (const kind of list) {
   if (await g.page.evaluate(() => __halny.jump.phase !== 'flight' || __halny.jump.height < 6)) { await g.page.evaluate(() => __halny.menu?.()); await g.tick(5); await jump(); }

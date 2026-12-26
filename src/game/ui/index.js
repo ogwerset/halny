@@ -1,10 +1,9 @@
 // Ekrany HTML nad scena 3D: jeden ekran naraz, nakladka skoku i krotkie komunikaty.
 import { $, createScreen } from './dom.js';
-import { hillShown, showMenu, showPause } from './menu.js';
+import { hillShown, showMenu } from './menu.js';
+import { showPause } from './pauza.js';
 import { showSettings } from './settings.js';
 import { showStart } from './start.js';
-import { showRuin } from './ruin-menu.js';
-import { showCup } from './cup-menu.js';
 import { showWind } from './wind-editor.js';
 import { showReplayBar, showResult } from './result.js';
 import { boards } from './plansze.js';
@@ -22,8 +21,6 @@ export function createUi() {
     hillShown,
     settings: (...a) => showSettings(screen, ...a),
     wind: (...a) => showWind(screen, toast, ...a),
-    ruin: (...a) => showRuin(screen, ...a),
-    cup: (...a) => showCup(screen, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
     /** Plansza konkursu albo pucharu, which: nazwa z plansze.js. */

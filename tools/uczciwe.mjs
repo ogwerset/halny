@@ -31,7 +31,7 @@ check('7 klatek na sekunde: ten sam skok', result(awful) === want, result(awful)
 check('pauza i "od nowa" w trakcie skoku nic nie robia', result(busy) === want && !busy.restarts);
 /** Zwykly skok bota z klawiatura: zapis odtworzony w Node. */
 async function plain(input) {
-  const g = await openGame({ save: {} }); await g.click('[data-do=train]'); await g.bot({ input }); await g.tick(3000, "m === 'result'");
+  const g = await openGame({ save: {} }); await g.play(); await g.bot({ input }); await g.tick(3000, "m === 'result'");
   const r = await g.page.evaluate(async (K) => { const { playTape } = await import('/src/core/tape.js'), { tape, jump } = __halny, s = playTape(tape); return { tape, d: jump.distance, end: K.map((k) => jump[k]).join(' '), again: K.map((k) => s[k]).join(' '), fall: jump.fall }; }, K); const s = playTape(r.tape), errors = g.errors; await g.close();
   check(`zwykly skok, ${input}: odtworzony w przegladarce co do bitu`, r.again === r.end, `${r.d.toFixed(2)} m, ${r.fall ?? 'bez upadku'}, zapis ${JSON.stringify(r.tape).length} B`);
   check(`zwykly skok, ${input}: Node liczy tak samo`, s.distance === r.d && s.fall === r.fall, `polozenie na koncu rozni sie o ${Math.abs(s.x - +r.end.split(' ')[2]).toExponential(1)} m`); return { errors };

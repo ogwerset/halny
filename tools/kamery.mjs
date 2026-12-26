@@ -59,7 +59,7 @@ for (const hill of hills) {
   const game = await openGame({ save: { hill, camera: 'side', ...(o.save ? JSON.parse(o.save) : {}), ...(o.wind ? { wind: JSON.parse(o.wind) } : {}) }, width: w, height: h });
   await game.page.evaluate(() => { __halny.setQuality('high'); });
   await game.page.evaluate(() => { const seen = new Set(); const R = __halny.renderer; const set = R.setRenderTarget.bind(R); R.setRenderTarget = (t, ...x) => { if (t && !window.__THREE_RT && t.constructor.name.includes('RenderTarget')) window.__THREE_RT = t.constructor; return set(t, ...x); }; __halny.setQuality('medium'); __halny.setQuality('high'); });
-  await game.click('[data-do=train]'); await game.tick(20);
+  await game.play(); await game.tick(20);
   await game.page.evaluate(setup, [cams, w, h, o.zoom ? +o.zoom : null, !!o.arkusz || !o.licz, !!o.licz]);
   await game.page.evaluate((n) => __kam.begin(n), most);
   await game.tick(40);

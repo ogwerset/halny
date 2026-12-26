@@ -10,7 +10,7 @@ import { KASKI } from '../src/game/kaski.js';
 const o = args(), w = +(o.w ?? 300), kaski = (o.co ?? 'kaski') === 'kaski', list = (kaski ? KASKI : GOGLE).filter((m) => !o.tylko || o.tylko.split(',').includes(m.id)), out = o.out ?? 'out/przymiarka.png';
 const views = String(o.views ?? (kaski ? '65:8;150:25' : '20:3')).split(';').map((v) => v.split(':').map(Number)), dyes = String(o.barwy ?? (kaski ? '#c9401b,#15263d;#1d4b9a,#e6e9ec;#dba90e,#1c6b34' : '#1b1d21,#3f8fc9')).split(';').map((v) => v.split(','));
 const game = await openGame({ save: { hill: o.hill ?? 'wielki-orlik', camera: 'side' }, width: w, height: w }), files = [], errors = [];
-await game.click('[data-do=train]'); await game.tick(80); await game.page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' });
+await game.play(); await game.tick(80); await game.page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' });
 await game.page.evaluate(() => { const v = __halny.view, own = v.__real; v.__real = (...x) => { const c = x.find((a) => a?.isCamera), s = x.find((a) => a?.isScene), f = window.__near; if (f && c && s) {
   let b = null; s.traverse((n) => { if (n.name === 'head' && n.isBone) b = n; }); s.updateMatrixWorld(true); const e = b.matrixWorld.elements, [az, el] = f.map((a) => a * Math.PI / 180), far = 1.15, at = [e[12] + 0.02, e[13] + 0.1, e[14]];
   c.up.set(0, 1, 0); c.position.set(at[0] + Math.cos(az) * Math.cos(el) * far, at[1] + Math.sin(el) * far, at[2] + Math.sin(az) * Math.cos(el) * far); c.lookAt(...at); c.fov = 17; c.near = 0.1; c.updateProjectionMatrix(); c.updateMatrixWorld(); v.follow(c, true); v.follow(c, false); } own(...x); }; });

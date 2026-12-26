@@ -19,9 +19,9 @@ async function next(until) {
   return frames / 60;
 }
 await g.bot();
-await page.keyboard.press('ArrowDown'); if (mode === 'cup') await page.keyboard.press('ArrowDown');
-await page.keyboard.press('Enter');
-if (mode === 'cup') { await g.tick(2); await page.keyboard.press('Enter'); } // ekran wyboru skoczni: Zaczynaj jest zaznaczone
+/** Z zielonego przycisku w gore na zakladki, w prawo do trybu i Enter: na wybranej zakladce rusza tak samo jak zielony. */
+const enter = async () => { await page.keyboard.press('ArrowUp'); for (let i = 0; i < (mode === 'cup' ? 2 : 1); i++) await page.keyboard.press('ArrowRight'); const label = await page.evaluate(() => `${document.querySelector('.menu .nazwa').innerText}, ${document.querySelector('[data-do=go] span').innerText}`); await page.keyboard.press('Enter'); return label; };
+await enter();
 let reloaded = !o.reload, waits = [], seen = 0; // seen: ile czolowek juz bylo
 for (let i = 0; i < 18 * Math.max(5, many); i++) {
   const s = await state();
@@ -43,8 +43,7 @@ for (let i = 0; i < 18 * Math.max(5, many); i++) {
     reloaded = true;
     const before = await page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).cup);
     await g.reload(); await g.tick(3); await g.bot();
-    const label = await page.evaluate(() => document.querySelector('[data-do=cup]').innerText);
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    const label = await enter();
     await g.tick(3);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('halny-save-v1')).cup);
     log.push(`przeladowanie: ${label}, zapis ten sam: ${JSON.stringify(before) === JSON.stringify(after)}`);

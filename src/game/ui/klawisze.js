@@ -1,0 +1,12 @@
+// Sciaga sterowania w ustawieniach i w pauzie, zawsze dla wybranego sterowania i fizyki. Na telefonie zamiast klawiszy sa gesty.
+import { key } from './dom.js';
+
+const row = (keys, what) => `<div><dt>${keys}</dt><dd>${what}</dd></div>`, pair = (a, b) => `<span class="para">${key(a)}${key(b)}</span>`;
+const keys = ({ pro, arcade }) => `<dl class="sciaga">${[
+  row(key('Spacja'), 'trzymaj od belki, puść na progu: wybicie'), row(key('↑'), 'w locie: na narty, lecisz dalej'), row(key('↓'), 'w locie: do pionu, ratuje przed przewrotką'), pro ? row(pair('←', '→'), 'w locie i na odjeździe: boki') : '',
+  row(key('Spacja'), 'przed ziemią: telemark'), row(key('X'), 'przed ziemią: dwie nogi'), row(pair('↑', '↓'), 'po lądowaniu: równowaga'),
+  arcade ? row(key('↓'), 'do oporu w locie: salto w tył') : '', arcade ? row(pair('↑', '↑'), 'szybko dwa razy: salto w przód') : '', arcade ? row(pair('←', '→'), pro ? 'do oporu w locie: beczka' : 'w locie: beczka') : '', arcade ? row(pair('Q', 'E'), 'w locie: helikopter') : '', arcade ? row(key('F'), 'w locie: poza, za każdym razem inna') : '', arcade ? row('Strzałka', 'w figurze: łączy ją z następną') : '', arcade ? row(key('Spacja'), 'w figurze: chwyt za narty, bez figury: podmuch') : '',
+  row(pair('←', '→'), 'na belce: wyżej i niżej'), row(key('C'), `kamera, także ${key('1')}-${key('6')}`), row(pair('+', '−'), `zoom, ${key('0')} zwykły kadr`), row(key('R'), 'od nowa'), row(key('M'), 'dźwięk')].join('')}</dl>
+  <p class="dim">Mysz: trzymaj przycisk od belki i puść na progu. Ruch ${pro ? 'w każdą stronę' : 'góra i dół'} to pochylenie, klik to telemark, prawy klik to dwie nogi, kółko to zoom.</p>`;
+const touch = ({ pro, arcade }) => `<dl class="sciaga">${[row('Przytrzymaj', 'start i przysiad, puść na progu: wybicie'), row('Palec w górę', 'w locie: na narty, lecisz dalej'), row('Palec w dół', 'w locie: do pionu, ratuje przed przewrotką'), pro ? row('Palec w bok', 'w locie i na odjeździe: boki') : '', row('Telemark', 'przycisk przed ziemią'), row('Dwie nogi', 'przycisk przed ziemią, przy dalekim skoku'), row('Góra i dół', 'po lądowaniu: równowaga'), arcade ? row('Do oporu w dół', 'w locie: salto') : '', arcade ? row('Przyciski figur', 'beczka, helikopter i poza') : '', arcade ? row('Ruch w figurze', 'łączy ją z następną, stuknięcie to chwyt') : '', arcade ? row('Stuknięcie', 'w locie: podmuch pod narty') : '', row('+ i −', 'zoom kamery')].join('')}</dl>`;
+export const sheet = (mode) => `<div class="klawiatura">${keys(mode)}</div><div class="dotyk">${touch(mode)}</div>`;

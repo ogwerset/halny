@@ -1,5 +1,5 @@
 // Edytor wiatru: na gorze skocznia z masztami, na sniegu pod nia jeden wybor sily, gotowe wiatry, kierunek i kominy.
-// Pasy, tabliczki i suwaki sa te same co w menu i w ustawieniach: biale jest wybrane, blekitne z lampka zaznaczone. Widac tylko to, co przy tej sile dziala.
+// Zakladki, wiersze i suwaki sa te same co w ustawieniach (plakat.css). Widac tylko to, co przy tej sile dziala.
 import { DEFAULT_WILD, WIND_LIMITS, WILD_LIMITS, MAD_LIMITS, STRENGTHS, cleanWind, joined, readyWinds, strengthOf, windFromCode, windPrint } from '../../core/wind.js';
 import { modeOf } from '../store.js';
 import { $, esc, key, num, slide, slider } from './dom.js';
@@ -12,8 +12,7 @@ const metres = (v) => `${num(v, 0)} m`, force = (v) => `${num(Math.abs(v), Math.
 const START = { mocny: { along: 12 }, ultra: { along: -45, up: 10 } }; // po wlaczeniu od razu wieje, bo suwaki na zerze wygladaly jak zepsuty przelacznik. Ultra zaczyna w plecy, bo pod narty zdmuchuje za prog
 
 /** Trzy osie wiatru. [nazwa dla czytnika, lewy koniec, prawy koniec, czy plus jest po lewej]: strzalka na klawiaturze i na suwaku pokazuje, dokad wieje na obrazie. */
-const AXES = { along: ['Wzdłuż stoku', 'pod narty', 'w plecy', true], up: ['Góra i dół', 'w dół', 'w górę'], side: ['Z boku', 'w lewo', 'w prawo'] };
-const TURN = { along: [180, 0], up: [90, 270], side: [180, 0] };
+const AXES = { along: ['Wzdłuż stoku', 'Pod narty', 'w plecy', true], up: ['Góra i dół', 'W dół', 'w górę'], side: ['Z boku', 'W lewo', 'w prawo'] };
 const grot = (deg) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path transform="rotate(${deg} 6 6)" d="M1 4.4H6V1.4L11.4 6L6 10.6V7.6H1Z"/></svg>`;
 
 /** Obrazek wiatru przy nazwie, od progu do HS: strzalki w bok jak na przekroju, w gore i w dol kominy. */
@@ -51,12 +50,12 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     return out;
   };
   const track = (id, os = false, left = false) => { const { lo, hi, by, get } = set[id]; return slider(`w-${id}`, { lo, hi, by, value: get(), os, left }); };
-  /** Os: na koncach pasa dwa kierunki, miedzy nimi suwak. Koncow mozna dotknac, to jeden krok w te strone. */
+  /** Os: dwa kierunki w tej kolejnosci, w ktorej leza na suwaku. Kazdy mozna nacisnac, to jeden krok w te strone. */
   const axis = (id) => {
-    const [name, less, more, left] = AXES[id], by = strong() ? 1 : 0.5, side = (n, text) => `<button data-quiet tabindex="-1" data-do="nudge" data-id="${id}" data-v="${(n ? 1 : -1) * (left ? -1 : 1) * by}">${n ? `${text}${grot(TURN[id][1])}` : `${grot(TURN[id][0])}${text}`}</button>`;
-    return `<div class="linia kier ${id}" role="group" aria-label="${name}">${side(0, less)}${track(id, true, left)}${side(1, more)}</div>`;
+    const [name, less, more, left] = AXES[id], by = strong() ? 1 : 0.5, side = (n, text) => `<button data-quiet tabindex="-1" data-do="nudge" data-id="${id}" data-v="${(n ? 1 : -1) * (left ? -1 : 1) * by}">${text}</button>`;
+    return `<div class="wiersz linia kier ${id}" role="group" aria-label="${name}"><span>${side(0, less)}<i>/</i>${side(1, more)}</span>${track(id, true, left)}</div>`;
   };
-  const line = (id) => `<label class="linia ${id}"><span>${set[id].name}</span>${track(id)}</label>`;
+  const line = (id) => `<label class="wiersz linia ${id}"><span>${set[id].name}</span>${track(id)}</label>`;
   const row = (act, v, label, wind, on) => `<button data-do="${act}" data-v="${esc(v)}" aria-pressed="${on}"><span>${esc(label)}</span>${wind ? glyph(wind) : ''}</button>`;
 
   function lists() {
@@ -79,14 +78,14 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
   function load(next, focus) { Object.assign(w, joined(next), { on: true }); model.selected = 0; refresh(focus); }
 
   const switches = () => {
-    const top = $('.wynik h2'), page = $('.pogoda'); top.className = w.on ? 'wlasny' : 'cichy'; top.textContent = w.on ? 'Własny wiatr' : 'Pogoda skoczni'; page.classList.toggle('ostry', w.on && strong()); page.classList.toggle('wylaczony', !w.on); $('#w-trzecia').textContent = strong() ? 'Kominy' : 'Na stoku';
-    $('#w-sila').innerHTML = `<button data-do="off" aria-pressed="${!w.on}"><span>Pogoda skoczni</span></button>${STRENGTHS.map(([id, name, top]) => `<button class="moja ${id === 'zwykly' ? 'lagodny' : 'ostry'}" data-do="range" data-v="${id}" aria-pressed="${w.on && strength() === id}"><span>${name}</span><small>do ${top} m/s</small></button>`).join('')}`;
+    const top = $('.wynik h2'), page = $('.pogoda'); top.className = w.on ? 'wlasny' : ''; top.textContent = w.on ? 'Własny wiatr' : 'Pogoda skoczni'; page.classList.toggle('ostry', w.on && strong()); page.classList.toggle('wylaczony', !w.on); $('#w-trzecia').textContent = strong() ? 'Kominy' : 'Na stoku';
+    $('#w-sila').innerHTML = `<button data-do="off" aria-pressed="${!w.on}">Pogoda skoczni</button>${STRENGTHS.map(([id, name]) => `<button data-do="range" data-v="${id}" aria-pressed="${w.on && strength() === id}">${name}</button>`).join('')}`;
   };
   function places() {
     if (!w.on) return '';
-    if (!strong()) return '<p>Strzałki na stoku możesz ciągnąć. Każda zmienia wiatr w jednym miejscu.</p>';
+    if (!strong()) return '<p>Strzałki na obrazie możesz ciągnąć. Każda zmienia wiatr w jednym miejscu.</p>';
     const { spots } = w.wild, big = strength() === 'ultra' ? 60 : 25, more = spots.length < limits().spots;
-    return `<div class="linia kominy">${spots.map((s, i) => `<button data-do="spot" data-v="${i}">${i + 1}${grot(s.power >= 0 ? 270 : 90)}</button>`).join('')}${more ? `<button data-do="add" data-v="${big}" aria-label="Dodaj w górę">+${grot(270)}</button><button data-do="add" data-v="${-big}" aria-label="Dodaj w dół">+${grot(90)}</button>` : ''}${spot() ? '<button data-do="drop">Usuń</button>' : ''}</div>${spot() ? ['at', 'power', 'width', 'reach'].map(line).join('') : '<p>Słup powietrza, który podbija albo wgniata skoczka w jednym miejscu.</p>'}`;
+    return `<div class="kominy">${spots.map((s, i) => `<button data-do="spot" data-v="${i}">${i + 1}${grot(s.power >= 0 ? 270 : 90)}</button>`).join('')}${more ? `<button data-do="add" data-v="${big}" aria-label="Dodaj w górę">+${grot(270)}</button><button data-do="add" data-v="${-big}" aria-label="Dodaj w dół">+${grot(90)}</button>` : ''}${spot() ? '<button data-do="drop">Usuń</button>' : ''}</div>${spot() ? ['at', 'power', 'width', 'reach'].map(line).join('') : '<p>Komin to słup powietrza, który podbija albo wgniata skoczka w jednym miejscu.</p>'}`;
   }
   function refresh(focus) {
     store(); set = table(); switches(); lists(); seen = picture();
@@ -94,7 +93,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     // suwak bierze strzalki w bok dla siebie, wiec w gore i w dol idzie sie po kolei przez obie kolumny
     const chain = [...screen.root.querySelectorAll('#w-osie input')], first = $('#w-miejsca button'), after = [...screen.root.querySelectorAll('#w-miejsca input')];
     chain.forEach((el, i) => { el.dataset.gora = i ? `#${chain[i - 1].id}` : '#w-sila [aria-pressed=true]'; if (chain[i + 1]) el.dataset.dol = `#${chain[i + 1].id}`; });
-    if (chain.length) chain.at(-1).dataset.dol = first ? '#w-miejsca button' : '#w-name'; if (first) screen.root.querySelectorAll('#w-miejsca .kominy button').forEach((b) => { if (b.offsetTop === first.offsetTop) b.dataset.gora = `#${chain.at(-1).id}`; });
+    if (chain.length) chain.at(-1).dataset.dol = first ? '#w-miejsca button' : '[data-do=back]'; if (first) screen.root.querySelectorAll('#w-miejsca .kominy button').forEach((b) => { if (b.offsetTop === first.offsetTop) b.dataset.gora = `#${chain.at(-1).id}`; });
     after.forEach((el, i) => { el.dataset.gora = i ? `#${after[i - 1].id}` : '[data-do=drop]'; if (after[i + 1]) el.dataset.dol = `#${after[i + 1].id}`; });
     for (const id in set) $(`#w-${id}`).addEventListener('input', (e) => {
       const { hi, put } = set[id]; let v = +e.target.value; if (dragged && AXES[id] && Math.abs(v) < hi * SNAP) e.target.value = v = 0;
@@ -116,8 +115,10 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     w.on = true; model.selected = Math.min(model.selected, Math.max(0, w.wild.spots.length - 1)); refresh(`[data-do=range][data-v=${v}]`);
   }
 
+  /** Pole na nazwe albo na kod wychodzi dopiero po nacisnieciu przycisku. */
+  const drawer = (id, open) => { const box = $(`#w-${id}`).parentElement; box.hidden = !open; box.previousElementSibling.hidden = open; }, shut = () => { for (const id of ['name', 'code']) drawer(id, false); };
   const on = {
-    back, jump, range: blow,
+    back, jump, range: blow, pole: (id) => { shut(); drawer(id, true); const f = $(`#w-${id}`); f.focus({ preventScroll: true }); f.select(); },
     off: () => { w.on = false; refresh('[data-do=off]'); },
     nudge: (by, b) => { const { id } = b.dataset, { lo, hi, get, put } = set[id]; put(Math.max(lo, Math.min(hi, Math.round((get() + +by) * 10) / 10))); $(`#w-${id}`).value = get(); changed(); screen.pick($(`#w-${id}`)); },
     ready: (n) => load(readyWinds(strength()).find(([name]) => name === n)[1], `[data-do=ready][data-v="${n}"]`),
@@ -129,23 +130,25 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
     keep: () => {
       const label = $('#w-name').value.trim() || `Zestaw ${save.windSets.length + 1}`, one = { name: label, wind: cleanWind(w) }, i = save.windSets.findIndex((s) => s.name === label);
       if (i >= 0) save.windSets[i] = one; else if (save.windSets.length >= MAX_SETS) return toast(`Najwyżej ${MAX_SETS} zestawów`); else save.windSets.push(one);
-      $('#w-name').value = ''; refresh('[data-do=keep]'); toast(`Zapisane: ${label}`);
+      $('#w-name').value = ''; shut(); refresh('[data-do=pole][data-v=name]'); toast(`Zapisane: ${label}`);
     },
-    copy: async () => { const f = $('#w-code'); try { await navigator.clipboard.writeText(f.value); toast('Kod skopiowany'); } catch { f.focus(); f.select(); toast('Skopiuj zaznaczony kod'); } },
+    copy: async () => { const f = $('#w-code'); try { await navigator.clipboard.writeText(f.value); toast('Kod skopiowany'); } catch { on.pole('code'); toast('Skopiuj zaznaczony kod'); } },
   };
 
-  screen.show(`<section class="gra pogoda" data-pelny><header class="wynik"><h2 class="wlasny">Własny wiatr</h2><p id="w-path"></p><p id="w-more"></p></header><div class="widok"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i lotem dobrego skoczka"></canvas>
+  screen.show(`<section class="gra plakat pogoda" data-pelny><header class="wynik"><h2 class="wlasny">Własny wiatr</h2><p id="w-path"></p><p id="w-more"></p></header><div class="widok"><canvas id="windview" aria-label="Przekrój skoczni z wiatrem i lotem dobrego skoczka"></canvas>
       ${MASTS.map((m, i) => `<input type="range" class="maszt" id="w-p${i}" data-name="${m}" aria-label="Wiatr: ${m}" min="${WIND_LIMITS.point[0]}" max="${WIND_LIMITS.point[1]}" step="0.1" dir="rtl" value="${w.profile[i]}" ${i ? `data-gora="#w-p${i - 1}"` : ''} data-dol="${i < 4 ? `#w-p${i + 1}` : '#w-sila [aria-pressed=true]'}">`).join('')}</div>
-    <div class="sila" id="w-sila" role="group" aria-label="Siła wiatru"></div>
-    <div class="snieg"><div class="kol gotowe"><h3 class="gdy">Gotowe wiatry</h3><div class="lista" id="w-gotowe"></div><div id="w-moje"></div></div><div class="kol gdy"><h3>Kierunek</h3><div class="stroje" id="w-osie"></div></div><div class="kol gdy"><h3 id="w-trzecia"></h3><div class="stroje" id="w-miejsca"></div></div><p class="cisza">Wieje tak, jak danego dnia na skoczni. Wybierz siłę, żeby ustawić wiatr samemu. Rekordy z własnym wiatrem liczą się osobno.</p></div>
-    <footer><div class="zapis gdy"><input type="text" id="w-name" data-dol="[data-do=keep]" maxlength="24" placeholder="Nazwa" aria-label="Nazwa zestawu"><button data-do="keep" data-prawo="#w-code">Zapisz</button></div><div class="zapis"><input type="text" id="w-code" data-dol="[data-do=copy]" spellcheck="false" placeholder="Wklej kod wiatru" aria-label="Kod wiatru, wklej tu kod od kogoś"><button class="gdy" data-do="copy" data-prawo="[data-do=back]">Kopiuj kod</button></div>
-      <p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> zmiana</p><div class="koniec"><button data-do="back">Gotowe</button><button class="skocz" data-do="jump">Skocz</button></div></footer></section>`, on, back, () => view?.stop());
+    <nav class="zakladki sila" id="w-sila" aria-label="Siła wiatru"></nav>
+    <div class="kolumny"><div class="kol gotowe"><h3 class="gdy">Gotowe wiatry</h3><div class="lista" id="w-gotowe"></div><div id="w-moje"></div></div><div class="kol gdy"><h3>Kierunek</h3><div id="w-osie"></div></div><div class="kol gdy"><h3 id="w-trzecia"></h3><div id="w-miejsca"></div></div><p class="cisza">Wieje tak, jak danego dnia na skoczni. Wybierz siłę, żeby ustawić wiatr samemu. Rekordy z własnym wiatrem liczą się osobno.</p></div>
+    <footer><button class="cichy wroc" data-do="back"><i>‹</i>${key('Esc')}<span>Wróć</span></button>
+      <div class="zapis gdy"><button class="cichy" data-do="pole" data-v="name">Zapisz ten wiatr</button><span class="pole" hidden><input type="text" id="w-name" data-dol="[data-do=keep]" maxlength="24" placeholder="Nazwa" aria-label="Nazwa wiatru"><button class="cichy" data-do="keep">Zapisz</button></span></div>
+      <button class="cichy gdy" data-do="copy">Kopiuj kod</button><div class="zapis"><button class="cichy" data-do="pole" data-v="code">Wklej kod</button><span class="pole" hidden><input type="text" id="w-code" data-gora="[data-do=copy]" data-dol="[data-do=jump]" spellcheck="false" placeholder="Wklej kod" aria-label="Kod wiatru, wklej tu kod od kogoś"></span></div>
+      <button class="skacz" data-do="jump"><span>Skacz</span><kbd>Enter</kbd></button></footer></section>`, on, back, () => view?.stop());
   const masts = [...screen.root.querySelectorAll('.maszt')], page = $('.pogoda', screen.root);
   masts.forEach((m, i) => m.addEventListener('input', () => { w.profile[i] = +m.value; changed(); }));
   page.addEventListener('keydown', (e) => { dragged = false; if (e.code === 'Enter' && e.target.type === 'range') { e.preventDefault(); e.stopPropagation(); jump(); } }); page.addEventListener('pointerdown', () => { dragged = true; }, true);
   $('#w-code').addEventListener('input', (e) => { const next = windFromCode(e.target.value); if (next) { load(next); toast('Wiatr wczytany'); } });
   view = createWindView($('#windview'), hill, model, masts, {
-    path: (s) => { $('#w-path').textContent = `Próbny skok ${num(s.distance)} m`; $('#w-more').textContent = s.fall ? FALL[s.fall] : `Najwyżej ${num(s.maxHeight, 0)} m nad zeskokiem`; },
+    path: (s) => { $('#w-path').innerHTML = `Próbny skok <b class="nazwa">${num(s.distance)} m</b>`; $('#w-more').textContent = s.fall ? FALL[s.fall] : `Najwyżej ${num(s.maxHeight, 0)} m nad zeskokiem`; },
     mast: (i, v) => { const [lo, hi] = WIND_LIMITS.point; w.profile[i] = Math.max(lo, Math.min(hi, Math.round(v * 10) / 10)); masts[i].value = w.profile[i]; changed(); },
     pick: (i) => { if (i !== model.selected) { model.selected = i; refresh(`[data-do=spot][data-v="${i}"]`); } },
     move: (i, at) => { w.wild.spots[i].at = at; $('#w-at').value = at; changed(); },

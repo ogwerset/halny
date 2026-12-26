@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 
 const o = args(), w = +(o.w ?? 640), h = +(o.h ?? 480), views = String(o.views ?? '90:30:9:lej;60:50:14:srodek;90:60:7:lej').split(';'), out = o.out ?? 'out/slad/a';
 const g = await openGame({ save: { hill: o.hill ?? 'krucza-gran', quality: o.quality ?? 'high', camera: 'side', ...(o.wind ? { wind: { on: true, ...wildWind(o.wind) } } : {}) }, width: w, height: h }), { page } = g;
-await page.evaluate(() => __halny.setSeed(7)); await g.click('[data-do=train]'); await g.tick(30); await g.bot(o.bot ? JSON.parse(o.bot) : {});
+await page.evaluate(() => __halny.setSeed(7)); await g.play(); await g.tick(30); await g.bot(o.bot ? JSON.parse(o.bot) : {});
 await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important } canvas { visibility: visible !important }' });
 await g.tick(9000, "j.fall && j.phase !== 'flight'"); await page.evaluate(() => { const f = __halny.frame; window.__hit = [f.x, f.y, f.z ?? 0]; }); await g.tick(+(o.at ?? 90));
 await page.evaluate(() => { const v = __halny.view, own = v.__real; v.__real = (...x) => { const c = x.find((a) => a?.isCamera), s = x.find((a) => a?.isScene), n = window.__near; if (n && c && s) {

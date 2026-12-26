@@ -8,6 +8,7 @@ import './ui/pasek.css';
 import './ui/start.css';
 import './ui/tv.css';
 import './ui/plansze.css';
+import './ui/plakat.css';
 import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';

@@ -1,6 +1,6 @@
 # Makiety nowego menu (26.12.2026)
 
-Adam o menu z granatowych pasów: „wygląda mega slopowe, to nie jest intuicyjne”. Trzy układy do wyboru, makiety, jeszcze nie działają w grze.
+Adam o menu z granatowych pasów: „wygląda mega slopowe, to nie jest intuicyjne”. Trzy układy do wyboru. Adam wybrał pierwszy i ten działa w grze ([raport](../raporty/35.md)); makiety zostają jako ślad po wyborze.
 
 1. **Skocznia na pierwszym planie** (`a`, `u`, `w`, `t`): jeden ekran, dwa wybory (co i gdzie), jeden zielony przycisk. Polecany.
 2. **Dwa kroki** (`b`): najpierw co, potem gdzie.

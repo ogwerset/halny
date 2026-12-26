@@ -12,9 +12,9 @@ await game.page.evaluate(() => {
 });
 await game.tick(150);
 if (o.konkurs) { // prosto na belke gracza: spacja przytrzymana przy rywalach
-  await game.click('[data-do=comp]'); await game.tick(2); for (let i = 0; i < 2; i++) { await game.page.keyboard.press('Enter'); await game.tick(20); }
+  await game.play('comp'); await game.tick(2); for (let i = 0; i < 2; i++) { await game.page.keyboard.press('Enter'); await game.tick(20); }
   await game.page.keyboard.down('Space'); await game.tick(60); await game.page.keyboard.up('Space'); await game.page.evaluate(() => { window.__tape.length = 0; });
-} else await game.click('[data-do=train]');
+} else await game.play();
  await game.tick(60 * Number(o.gate ?? 6)); // menu ma milczec, potem slychac skocznie z belki
 await game.bot(o.bot ? JSON.parse(o.bot) : {}); await game.tick(9000, "j.phase==='outrun'||j.phase==='crash'"); await game.tick(60 * Number(o.after ?? 9));
 if (o.menu) { await game.click('[data-do=menu]'); await game.tick(240); }

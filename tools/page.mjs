@@ -29,6 +29,8 @@ export async function openGame({ save = null, width = 960, height = 540, scale =
     tick: (n = 1, until = null) => page.evaluate(([n, until]) => window.__tick(n, until && new Function('const j = __halny.jump, m = __halny.mode; return ' + until)), [n, until]),
     bot: (options = {}) => page.evaluate((o) => { if (window.__B) window.__B.on = false; window.__bot(o); }, options),
     click: (selector) => page.evaluate((s) => document.querySelector(s).click(), selector),
+    /** Zielony przycisk w menu: trening, konkurs (comp) albo puchar (cup). */
+    play: (tab = 'train') => page.evaluate((t) => { document.querySelector(`.menu [data-do=tryb][data-v=${t}]`).click(); document.querySelector('.menu [data-do=go]').click(); }, tab),
     async shot(path) { mkdirSync(dirname(path), { recursive: true }); await page.evaluate(() => window.__paint()); await page.screenshot({ path }); },
     async reload() { await page.reload(); await boot(); },
     async close() { await browser.close(); await server.close(); },
