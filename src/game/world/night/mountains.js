@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later } from './build.js';
+import { flatten, okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
+import { PLAN, planOf } from './okolica.js';
 
 const TURN = 560, RINGS = 148, NEAR = 120, FAR = 3300, ROW = TURN + 1; // na niskiej jakosci co drugi wierzcholek
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -29,7 +31,8 @@ function ridges(noise, x, y, rough) {
 }
 
 /** Generator: siatka i cienie grani to najdluzsze liczenie w calej scenie, wiec co kilka pierscieni oddaje sterowanie. */
-export function* createNightMountains({ hill, rng, ground, look, masts, assets, quality }) {
+export function* createNightMountains(ctx) {
+  const { hill, ground, look, masts, assets, quality } = ctx, town = okolicaOf(hill).far;
   const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY, { water, valley } = siteOf(hill), sea = water === null ? null : floor + water;
   const nearEnd = hill.xAt(hill.HS * 2.2 + 250) - 30, nearTop = hill.inrunAt(hill.maxU).x - 70;
   /** Ile metrow od terenu, po ktorym da sie jezdzic. */
@@ -38,7 +41,7 @@ export function* createNightMountains({ hill, rng, ground, look, masts, assets, 
     const side = Math.max(-420, Math.min(420, z)), d = away(x, z), beyond = smooth(0, 700, x - nearEnd), base = ground.groundHeight(hill, Math.max(x, -900), side) * (1 - beyond) + (floor + valley) * beyond;
     // przed skocznia lezy dolina, wiec granie w kierunku skoku stoja dalej i nizej
     const ahead = smooth(0.35, 0.95, (x - cx) / (Math.hypot(x - cx, z) + 1)), from = 140 + ahead * 620, rise = smooth(from, from + 1500, d);
-    const y = base - 3 - drop * smooth(60, 620, d) + rise * high * (0.1 + 1.05 * ridges(noise, x / 1500, z / 1500, rough) ** 1.2) * (1 - 0.55 * ahead) + smooth(0, 240, d) * (noise(x / 95, z / 95) * 16 - 8);
+    const y = flatten(town, floor + valley, x, z, base - 3 - drop * smooth(60, 620, d) + rise * high * (0.1 + 1.05 * ridges(noise, x / 1500, z / 1500, rough) ** 1.2) * (1 - 0.55 * ahead) + smooth(0, 240, d) * (noise(x / 95, z / 95) * 16 - 8));
     if (sea !== null) return Math.max(y, sea);
     return clouds === null ? y : Math.max(y, floor + clouds + noise(x / 260 + 40, z / 260) * 46 + noise(x / 90, z / 90 + 9) * 18);
   };
@@ -47,7 +50,7 @@ export function* createNightMountains({ hill, rng, ground, look, masts, assets, 
   const half = (nearEnd - nearTop) / 2, mid = (nearEnd + nearTop) / 2;
   for (let r = 0, p = 0; r <= RINGS; r++) for (let a = 0; a <= TURN; a++, p += 3) {
     if (a === 0 && r % 14 === 13) yield;
-    const t = r / RINGS, k = NEAR + (FAR - NEAR) * t ** 2.1, w = (a / TURN) * Math.PI * 2, x = mid + Math.cos(w) * (half * (1 - t) * 0.94 + k), z = Math.sin(w) * k;
+    const t = r / RINGS, k = NEAR + (FAR - NEAR) * t ** 2.1, w = (a / TURN) * Math.PI * 2, x = mid + Math.cos(w) * (half * (1 - t) * 0.94 + k - 110 * (1 - t) ** 6), z = Math.sin(w) * k;
     pos[p] = x; pos[p + 1] = height(x, z); pos[p + 2] = z;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(mesh(1)); g.computeVertexNormals();
@@ -66,10 +69,10 @@ export function* createNightMountains({ hill, rng, ground, look, masts, assets, 
   g.setAttribute('open', new THREE.BufferAttribute(open, 2));
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { tField: later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), uSun: { value: sun }, uSunColor: { value: new THREE.Vector3(...look.sun.color) }, uLight: { value: new THREE.Vector3(...light) }, uLine: { value: floor + trees }, uSea: { value: sea === null ? -1e5 : sea + 0.4 }, uCliff: { value: new THREE.Vector3(...siteOf(hill).cliff.map((v) => v * (siteOf(hill).ice ? 0.45 : 0.95))) }, uSky: { value: new THREE.Vector3(...look.sky.horizon) }, uCloud: { value: clouds === null ? -1e5 : floor + clouds + 52 }, uCloudColor: { value: new THREE.Vector3(...(look.peaks.sea ?? look.sky.cloud)) } },
+    uniforms: { ...planOf(ctx).uniforms, tField: later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), uSun: { value: sun }, uSunColor: { value: new THREE.Vector3(...look.sun.color) }, uLight: { value: new THREE.Vector3(...light) }, uLine: { value: floor + trees }, uSea: { value: sea === null ? -1e5 : sea + 0.4 }, uCliff: { value: new THREE.Vector3(...siteOf(hill).cliff.map((v) => v * (siteOf(hill).ice ? 0.45 : 0.95))) }, uSky: { value: new THREE.Vector3(...look.sky.horizon) }, uCloud: { value: clouds === null ? -1e5 : floor + clouds + 52 }, uCloudColor: { value: new THREE.Vector3(...(look.peaks.sea ?? look.sky.cloud)) } },
     vertexShader: 'attribute vec2 open; varying vec3 at, n; varying vec2 vOpen; void main(){ at = position; n = normal; vOpen = open; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */`
-      varying vec3 at, n; varying vec2 vOpen; uniform sampler2D tField; uniform vec3 uSun, uSunColor, uLight, uCloudColor; uniform float uLine, uCloud, uSea; uniform vec3 uSky, uCliff;
+      varying vec3 at, n; varying vec2 vOpen; uniform sampler2D tField; uniform vec3 uSun, uSunColor, uLight, uCloudColor; uniform float uLine, uCloud, uSea; uniform vec3 uSky, uCliff; ${PLAN}
       float spread(vec3 p, vec3 w){ return texture2D(tField, p.zy).r * w.x + texture2D(tField, p.xz).r * w.y + texture2D(tField, p.xy).r * w.z - .62; }
       // smugi w dol sciany (dlugosc t) albo wzdluz niej (szerokosc s): zleby, zebra, polki
       float streak(vec3 p, vec2 w, float s, float t){ return texture2D(tField, vec2(p.z / s, p.y / t)).r * w.x + texture2D(tField, vec2(p.x / s, p.y / t)).r * w.y - .62; }
@@ -90,7 +93,8 @@ export function* createNightMountains({ hill, rng, ground, look, masts, assets, 
         float wood = smoothstep(uLine + 60. + 260. * big, uLine - 60. + 260. * big, at.y) * smoothstep(.62, .40, steep) * smoothstep(-.10, .02, mid * .7 + big * .5 + .06);
         c = mix(c, vec3(.085, .105, .095) * (1. + 1.5 * mid), wood * mix(.96, .5, smoothstep(-.02, .10, fine)));
         vec3 light = uSunColor * max(dot(N, uSun), 0.) * smoothstep(.05, .95, vOpen.x) + uLight * 3.1416 * (.5 + .45 * N.y + .3 * dot(N, vec3(-uSun.z, 0., uSun.x)) + .12 * dot(N, uSun)) * vOpen.y;
-        c *= light * .3183;
+        vec3 plan_ = plan(at.xz); if (at.y < uLine) c = paved(c, plan_.r, mid);
+        c *= light * .3183 + lampLight(plan_);
         // morze chmur: miekka gora, jasniejsza od strony slonca
         float sea = smoothstep(uCloud + 16., uCloud - 14., at.y + 30. * mid);
         c = mix(c, uCloudColor * (.62 + .5 * max(dot(normalize(normalize(n) + vec3(big, 0., mid) * 1.3), uSun), 0.) + .5 * mid), sea);
@@ -105,17 +109,5 @@ export function* createNightMountains({ hill, rng, ground, look, masts, assets, 
   });
   const land = new THREE.Mesh(g, material), fineMesh = g.index, coarse = mesh(2); object.add(land);
   const setQuality = (q) => g.setIndex(q === 'low' ? coarse : fineMesh); setQuality(quality);
-
-  // miasteczko w dolinie, w kierunku skoku
-  if (look.town) {
-    const at = [], tint = [];
-    for (let i = 0; i < 170; i++) {
-      const a = 0.29 + (rng.next() + rng.next() - 1) * 0.55, d = rng.range(560, 860), warm = rng.next() < 0.8, x = hill.n + Math.cos(a) * d, z = Math.sin(a) * d;
-      at.push(x, height(x, z) + 3 + rng.next() * 5, z);
-      const k = rng.range(0.5, 2.4) * look.town; tint.push(k, k * (warm ? 0.72 : 0.95), k * (warm ? 0.4 : 0.9));
-    }
-    const p = new THREE.BufferGeometry(); p.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); p.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-    object.add(new THREE.Points(p, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, toneMapped: false })));
-  }
   return { object, ready: Promise.all(jobs), setQuality, dispose() { disposeTree(object); } };
 }

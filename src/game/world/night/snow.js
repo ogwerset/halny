@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { later, relief } from './build.js';
 import { lit, UNDER, UNDER_HEAD, UNDER_TURN } from './lit.js';
+import { PLAN, planOf } from './okolica.js';
 import { siteOf } from '../../sites.js';
 
 const OUTSIDE = [0.35, 0.8, 1.4, 2.2, 3.4, 5, 7, 9.5, 12.5, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98, 118, 142, 170];
@@ -70,7 +71,8 @@ const COLOR = /* glsl */`
   gSlope = slope;
   snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka
-  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2) * uWoods;
+  vec3 plan_ = out_ > .5 ? plan(p) : vec3(0.);
+  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2) * uWoods * (1. - smoothstep(.01, .05, plan_.r));
   snowColor = mix(snowColor, vec3(.10, .095, .085), woods * .55);
   // na stromiznie snieg sie nie trzyma: skala w warstwach albo lod splywajacy w dol
   float steepness = smoothstep(.86, .56, vWorldN.y);
@@ -105,6 +107,8 @@ const COLOR = /* glsl */`
   // cien drzew: w dzien zabiera slonce (SHADE), a pod sama korona takze niebo
   gShade = texture2D(tShade, (p - uShade.xy) * uShade.zw).r;
   snowColor *= 1. - gShade * mix(.42, .22, step(.5, uOpen));
+  // drogi i place wokol skoczni; blask latarni dochodzi osobno (glow)
+  snowColor = paved(snowColor, plan_.r, field + field2); gRough = mix(gRough, .55, smoothstep(.6, .9, plan_.r)); vec3 lamps_ = snowColor * lampLight(plan_);
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
   snowColor *= mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
@@ -130,7 +134,8 @@ const SHADE = /* glsl */`
   }
 `;
 
-export function createNightSnow({ hill, ground, masts, assets, look, shade, quality }) {
+export function createNightSnow(ctx) {
+  const { hill, ground, masts, assets, look, shade, quality } = ctx;
   const x0 = hill.inrunAt(hill.maxU).x - 90, x1 = hill.endX + 60, xs = [], jobs = [];
   for (let x = x0; x < -1.5; x += 3) xs.push(x);
   // rzedy tak geste, zeby luk stoku nie odstawal od siatki o wiecej niz 3 mm: na gigantach wystarcza znacznie rzadsze
@@ -156,10 +161,10 @@ export function createNightSnow({ hill, ground, masts, assets, look, shade, qual
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
       tCliff: wall('skala'), tFall: siteOf(hill).ice ? wall('naciek') : { value: null },
-      ...shade.uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
+      ...shade.uniforms, ...planOf(ctx).uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
       uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close,
     },
-    head: `${HEAD}\n${UNDER_HEAD}`, color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true, matte: true,
+    head: `${HEAD}\n${UNDER_HEAD}\n${PLAN}`, glow: 'totalEmissiveRadiance += lamps_;', color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true, matte: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true; setQuality(quality);

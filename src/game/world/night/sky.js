@@ -37,7 +37,7 @@ export function createNightSky({ look }) {
         #endif
         #ifdef AURORA
           // trzy zaslony: ostry dol, dlugie promienie w gore, powoli faluja
-          float az = atan(v.z, v.x);
+          float az = abs(atan(v.z, v.x)) + .8 * v.z / max(length(v.xz), 1e-4); // bez szwu za skocznia: kat wraca plynnie, a sinus psuje symetrie
           for (int i = 0; i < 3; i++) {
             float f = float(i), wave = sin(az * (1.7 + f * .6) + time * .05 + f * 2.1) * .5 + sin(az * 4.3 - time * .08 + f) * .22;
             float low = .16 + .13 * f + .10 * wave, up = (y - low) / (.26 + .08 * f), ray = cl(vec2(az * 3.4 + f * 3. + wave * .8, 1.3 + f * 1.7 + time * .01)), fold = cl(vec2(az * .9 + f * 2., 4. + time * .006));

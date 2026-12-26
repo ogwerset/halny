@@ -32,8 +32,8 @@ function place(h) {
     },
     /** Rzad samochodow albo autokarow pod sciana placu. */
     line(kind, x0, x1, z, step, yaw = HALF, full = 0.8) { for (let x = x0; x <= x1; x += step) if (rng.next() < full) api.put(kind, x, z + rng.range(-0.4, 0.4), yaw + rng.range(-0.04, 0.04) + (rng.next() < 0.5 ? Math.PI : 0), { seed: rng.next() }); return api; },
-    /** Swiatla dalekiego miasta: { x, z, l, w, up, n: ile lamp, houses } za krancem terenu skoczni */
-    city(x, z, l, w, up, more = {}) { out.far.push({ x, z, l, w, up, tilt: 0, soft: 160, lamps: 260, houses: 60, style: 'podhale', ...more }); return api; },
+    /** Swiatla dalekiego miasta (climb: o ile rosnie na metr w dal, wtedy z gory widac siatke ulic): { x, z, l, w, up, n: ile lamp, houses } za krancem terenu skoczni */
+    city(x, z, l, w, up, more = {}) { out.far.push({ x, z, l, w, up, tilt: 0, climb: 0, soft: 160, lamps: 260, houses: 60, style: 'podhale', ...more }); return api; },
   };
   return api;
 }
@@ -100,7 +100,7 @@ const PLACES = {
     p.yard((F + E) / 2 + 8, 68, 66, 22, { kind: 'parking', lamps: 3 }).line('autokar', F + 26, F + 70, 78, 4.4, HALF, 0.9).line('auto', F + 22, E - 8, 60, 3.1, HALF, 0.8);
     p.road([[F + 4, 86], [E + 30, 88], [E + 42, 40], [E + 40, -40], [E + 60, -76], [E + 176, -74]], { lamps: 26, warm: 0.25 }).road([[E + 42, 66], [E + 176, 70]], { lamps: 28, warm: 0.25 });
     for (const [x, z, floors] of [[70, 48, 5], [104, 46, 7], [140, 50, 6], [70, 92, 4], [118, 94, 6], [158, 92, 8], [86, -54, 4], [122, -52, 6], [156, -54, 5], [100, -98, 5], [144, -98, 7]]) p.put('wiezowiec', E + x, z, 0, { floors, seed: p.rng.next() });
-    p.city(1250, 0, 620, 1150, 0, { style: 'miasto', lamps: 2600, houses: 900, soft: 260, grid: true }); stairs(p);
+    p.city(1250, 0, 620, 1150, 34, { style: 'miasto', lamps: 3000, houses: 620, soft: 260, grid: true, climb: 0.075 }); stairs(p);
   },
   // miasteczko w kotlinie: drewniane domy, kosciol w swietle, hotel, oswietlona trasa z wyciagiem, zaplecze telewizji
   'krucza-gran'(p) {
@@ -186,7 +186,7 @@ const smooth = (t) => { const v = t < 0 ? 0 : t > 1 ? 1 : t; return v * v * (3 -
 export function flatten(zones, floor, x, z, y) {
   for (const o of zones) {
     const dx = Math.abs(x - o.x) - o.l, dz = Math.abs(z - o.z) - o.w; if (dx >= o.soft || dz >= o.soft) continue;
-    const k = (dx <= 0 ? 1 : 1 - smooth(dx / o.soft)) * (dz <= 0 ? 1 : 1 - smooth(dz / o.soft)); y += (floor + o.up + o.tilt * (Math.abs(z) - Math.abs(o.z)) - y) * k;
+    const climb = o.climb ? o.climb * (x - o.x) : 0, k = (dx <= 0 ? 1 : 1 - smooth(dx / o.soft)) * (dz <= 0 ? 1 : 1 - smooth(dz / o.soft)); y += (floor + o.up + o.tilt * (Math.abs(z) - Math.abs(o.z)) + climb - y) * k;
   }
   return y;
 }

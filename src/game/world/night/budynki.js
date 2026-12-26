@@ -10,20 +10,21 @@ const inks = new Map(), ink = (hex) => { let c = inks.get(hex); if (!c) { const 
 
 /** Zbiera czworokaty. at ustawia miejsce i obrot, dalej wspolrzedne sa wlasne bryly: x wzdluz, y w gore, z w poprzek. */
 export function pile() {
-  let room = 6000, n = 0, pos = new Float32Array(room * 3), nor = new Int8Array(room * 4), col = new Uint8Array(room * 4), wal = new Float32Array(room * 4), X = 0, Y = 0, Z = 0, c = 1, s = 0, glow = 0;
-  const grow = () => { room *= 2; const more = (A, a) => { const b = new A(a.length * 2); b.set(a); return b; }; pos = more(Float32Array, pos); nor = more(Int8Array, nor); col = more(Uint8Array, col); wal = more(Float32Array, wal); };
+  let room = 6000, n = 0, pos = new Float32Array(room * 3), nor = new Int8Array(room * 4), col = new Uint8Array(room * 4), own = new Uint8Array(room * 4), wal = new Float32Array(room * 4), X = 0, Y = 0, Z = 0, c = 1, s = 0, glow = 0;
+  const grow = () => { room *= 2; const more = (A, a) => { const b = new A(a.length * 2); b.set(a); return b; }; pos = more(Float32Array, pos); nor = more(Int8Array, nor); col = more(Uint8Array, col); own = more(Uint8Array, own); wal = more(Float32Array, wal); };
   const P = {
     at(x, y, z, yaw = 0) { X = x; Y = y; Z = z; c = Math.cos(yaw); s = Math.sin(yaw); return P; },
     /** Swiatlo wlasne nastepnych bryl: 0 nic, 1 pelne (iluminacja, lampa, neon). */
-    glow(v) { glow = Math.round(v * 127); return P; },
+    glow(v) { glow = Math.round(v * 255); return P; },
     /** Czworokat a b c d. w: [u0, v0, u1, v1, ziarno, uklad okien + 16 * pietra] w komorkach okien; a jest w (u0, v0), c w (u1, v1). */
     quad(a, b, d, e, hex, w = null) {
       if (n + 4 > room) grow();
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx *= 127 / len; ny *= 127 / len; nz *= 127 / len;
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], q = e[0] === a[0] && e[1] === a[1] && e[2] === a[2] ? d : e, vx = q[0] - a[0], vy = q[1] - a[1], vz = q[2] - a[2]; // trojkat ma dwa narozniki w jednym miejscu
+       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx *= 127 / len; ny *= 127 / len; nz *= 127 / len;
       const rgb = ink(hex), nX = nx * c + nz * s, nZ = nz * c - nx * s;
       for (let i = 0; i < 4; i++) {
         const p = i === 0 ? a : i === 1 ? b : i === 2 ? d : e, j = n + i; pos[j * 3] = X + p[0] * c + p[2] * s; pos[j * 3 + 1] = Y + p[1]; pos[j * 3 + 2] = Z + p[2] * c - p[0] * s;
-        nor[j * 4] = nX; nor[j * 4 + 1] = ny; nor[j * 4 + 2] = nZ; nor[j * 4 + 3] = glow; col[j * 4] = rgb[0]; col[j * 4 + 1] = rgb[1]; col[j * 4 + 2] = rgb[2]; col[j * 4 + 3] = 255;
+        nor[j * 4] = nX; nor[j * 4 + 1] = ny; nor[j * 4 + 2] = nZ; col[j * 4] = rgb[0]; col[j * 4 + 1] = rgb[1]; col[j * 4 + 2] = rgb[2]; own[j * 4] = Math.min(255, Math.max(0, p[1] * 8)); own[j * 4 + 1] = glow;
         if (w) { wal[j * 4] = i === 0 || i === 3 ? w[0] : w[2]; wal[j * 4 + 1] = i < 2 ? w[1] : w[3]; wal[j * 4 + 2] = w[4]; wal[j * 4 + 3] = w[5]; }
       }
       n += 4; return P;
@@ -76,7 +77,8 @@ export function pile() {
     get count() { return n; },
     geometry() {
       const g = new THREE.BufferGeometry(), idx = new Uint32Array((n / 4) * 6); for (let i = 0, k = 0; i < n; i += 4) { idx[k++] = i; idx[k++] = i + 1; idx[k++] = i + 2; idx[k++] = i; idx[k++] = i + 2; idx[k++] = i + 3; }
-      g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, n * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col.slice(0, n * 4), 4, true)); g.setAttribute('wall', new THREE.BufferAttribute(wal.slice(0, n * 4), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, n * 3), 3)); const part = (array) => new THREE.InterleavedBuffer(array.slice(0, n * 4), 4), field = (name, buffer, many, from = 0) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, many, from, true)), rest = part(own);
+      field('normal', part(nor), 3); field('color', part(col), 3); field('tall', rest, 1); field('glow_', rest, 1, 1); g.setAttribute('wall', new THREE.BufferAttribute(wal.slice(0, n * 4), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
       return g;
     },
   };
@@ -95,10 +97,10 @@ const HOUSES = {
   miasto: { walls: ['#c9c6c0', '#aeb2b6', '#d8d4cc', '#8f979e', '#bfae9c'], gable: null, base: '#8a8a88', size: [[18, 14], [24, 15], [15, 15]], floors: [4, 7, 5], pitch: 0, eave: 0 },
 };
 
-function house(P, { style = 'podhale', seed = 0, plain = false }) {
+function house(P, { style = 'podhale', seed = 0, plain = false, dark = false }) {
   const o = HOUSES[style] ?? HOUSES.podhale, r = (k) => { const v = Math.sin((seed + 0.13) * 91.7 * k + k * 7.3) * 43758.5; return v - Math.floor(v); }, pick = (list, k) => list[Math.floor(r(k) * list.length)], i = Math.floor(r(1) * o.size.length), [l, w] = o.size[i], many = o.floors[i], h = many * 2.8 + 0.35, hex = pick(o.walls, 2), gable = o.gable ? pick(o.gable, 3) : hex;
   if (!o.pitch) { // kamienica z plaskim dachem
-    const tall = many * (0.8 + 0.7 * r(5)) * 3.2 + 1; P.walls(l, w, tall, hex, r(6) < 0.5 ? PANES.biuro : PANES.blok, seed).box(0, tall - 0.02, 0, l, 0.02, w, hex, { top: ROOFTOP }); if (!plain) P.box(l * 0.2, tall, 0, 4, 2.6, 4, hex, { top: SNOW }); return tall;
+    const tall = many * (0.8 + 0.7 * r(5)) * 3.2 + 1; P.walls(l, w, tall, hex, dark ? 0 : r(6) < 0.5 ? PANES.biuro : PANES.blok, seed).box(0, tall - 0.02, 0, l, 0.02, w, hex, { top: ROOFTOP }); if (!plain) P.box(l * 0.2, tall, 0, 4, 2.6, 4, hex, { top: SNOW }); return tall;
   }
   if (plain) { P.walls(l, w, h, hex, PANES.dom, seed, many); P.roof(l, w, h, o.pitch, { eave: o.eave, gable, hex: o.roof ?? SNOW, hip: 0 }); return h; }
   P.walls(l + 0.16, w + 0.16, 0.75, o.base); P.walls(l, w, h, many > 1 && o.gable ? pick([o.walls.at(-2), '#ded3c0', hex], 4) : hex, PANES.dom, seed, many);
@@ -207,7 +209,7 @@ export const BUILD = {
   lampa(P, { high = 7.5, reach = 1.2, white = false }, { night }) { P.turn(0, 0, [[-1, 0.11], [high, 0.07]], 3, '#6a7278').rod([0, high, 0], [0, high + 0.35, reach], 0.05, '#6a7278').glow(night ? 1 : 0).box(0, high + 0.22, reach, 0.3, 0.12, 0.6, night ? (white ? '#eef6ff' : '#ffc27a') : '#8d9499').glow(0); },
 };
 const smoothstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Tylko sciany i dach, dla domow w dali. */
+/** Tylko sciany i dach, dla domow w dali. dark: bez okien, bo z kilometra swieca tylko punkty (okolica.js). */
 export const farHouse = (P, o) => house(P, { ...o, plain: true });
 /** Wymiary jednej wielkiej plyty okien w stylu, zeby shader wiedzial, jaka czesc komorki to szyba. */
 export const STYLES = [[0, 0, 0], [0.4, 0.46, 0.52], [0.56, 0.52, 0.5], [0.62, 0.66, 0.5], [0.7, 0.5, 0.52], [0.22, 0.15, 0.13], [0.9, 0.8, 0.46], [0.98, 0.98, 0.5]];
