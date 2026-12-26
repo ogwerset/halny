@@ -1,0 +1,663 @@
+# Tryb online Halnego
+
+Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: **[źródło]** przeczytane w dokumentacji dostawcy, **[wyszukiwarka]** z wyników wyszukiwania, bo strony nie dało się otworzyć, **[pomiar]** policzone na kodzie gry, **[założenie]** moje, do poprawienia.
+
+## 1. Decyzja w skrócie
+
+- **Co budujemy:** „Ze znajomymi”. Wysyłasz link, wchodzi 2-8 osób, skaczecie po kolei i oglądacie się na żywo. Dwie serie, wspólna tabela.
+- **Od czego zaczynamy:** od „wyzwania w linku”. Znajomy otwiera link, widzi twojego ducha i skacze w tym samym wietrze. Działa bez serwera, a buduje dokładnie to, czego potrzebuje konkurs na żywo.
+- **Gdzie stoi:** Cloudflare, które już masz. Do pokazania znajomym 0 USD, od publicznego startu 5 USD miesięcznie.
+- **Konto:** niepotrzebne do gry. Pytamy dopiero, gdy ktoś chce zachować rekordy.
+- **Pieniądze:** dopiero gdy ludzie wracają. Teraz zostawiamy tylko miejsce w budowie.
+
+## 2. Co w pomyśle nie gra i jak to naprawiam
+
+- **Puste pokoje.** Przy 100 graczach dziennie online jest średnio 1-2 osoby naraz, w szczycie około 6 [założenie: 20 minut na osobę]. Publiczna lista pokoi świeciłaby pustkami. **Lepiej:** wejście tylko z linku, a wolne miejsca zajmuje komputer, więc jedna osoba też gra od razu. Losowi rywale dopiero od około 1000 graczy dziennie.
+- **Czekanie.** Przy 4 osobach 3/4 czasu patrzysz, przy 8 osobach 7/8. **Lepiej:** domyślnie 4 miejsca, 25 s na skok, oglądanie na żywo i reakcje jednym stuknięciem (trąbka, brawa, „ooo”). Bez czatu.
+- **Telefon w kieszeni.** Kto czeka 2 minuty, blokuje ekran i zrywa połączenie. **Lepiej:** gra nie pozwala ekranowi zgasnąć, a powrót do pokoju trwa jedno stuknięcie.
+- **Jeden ranking z pokoi nie będzie uczciwy.** Każdy pokój ma inny wiatr. **Lepiej:** pokój rozstrzyga konkurs między wami, a wspólną tabelę świata daje później „Skok dnia”, gdzie wszyscy mają ten sam wiatr.
+- **Reklamy na start.** Bez graczy nie zarobią, a okno zgody psuje pierwsze wejście. **Lepiej:** od progu z sekcji 8.
+- **Nazwiska podobne do prawdziwych.** W grze dla znajomych to żart, przy publicznym linku i pieniądzach realne ryzyko. Szczegóły w sekcji 9.
+
+## 3. Rywalizacja: trzy warianty
+
+| | Skok dnia | Pojedynek z duchem | Konkurs na żywo |
+|---|---|---|---|
+| Emocje | średnie | duże | największe |
+| Budowa | tania | najtańsza | najdroższa |
+| Puste pokoje | nie | nie | tak |
+| Uczciwość | najwyższa | wysoka | wysoka |
+| Zerwania | bez znaczenia | bez znaczenia | trudne |
+
+- **Skok dnia:** jedna skocznia i jeden wiatr dziennie dla wszystkich, trzy próby, tabela świata.
+- **Pojedynek z duchem:** skaczesz przeciwko zapisanemu skokowi znajomego, kiedy chcesz.
+- **Konkurs na żywo:** pokój, kolejka, oglądanie, tabela.
+
+**Na start konkurs na żywo, tak wybrałeś.** Ja polecałem Skok dnia, bo nie potrzebuje ludzi o tej samej porze. Godzę to tak: pojedynek z duchem jest etapem 1, konkurs na żywo etapami 2-3, a Skok dnia dochodzi w etapie 8 z tych samych klocków.
+
+**Jak przebiega konkurs:**
+
+- **Pokój:** 2-8 osób z linku, bez konta. Domyślnie 4 miejsca i Krucza Grań. Zakładający wybiera skocznię, liczbę miejsc i sterowanie.
+- **Komputer:** wypełnia wolne miejsca. Jego skoki to tylko wpis w tabeli, nikt na nie nie czeka.
+- **Dwie serie:** pierwsza w losowej kolejności, druga od ostatniego do prowadzącego. Wszyscy ludzie skaczą dwa razy, bez odpadania.
+- **Czas [założenie: 25 s na skok]:** 4 osoby około 3,5 minuty, 8 osób niecałe 7 minut.
+- **Skocznie:** wszystkie oprócz Końca Świata, gdzie jeden skok trwa 51 s [pomiar].
+- **Po konkursie:** podium i „Rewanż” w tym samym pokoju.
+- **Duch:** we własnej kolejce jednym przyciskiem włączasz ducha prowadzącego albo wybranej osoby, która już skoczyła.
+
+## 4. Uczciwość
+
+**Warunki:**
+
+- **Ten sam wiatr w serii.** Dziś zegar wiatru chodzi, gdy siedzisz na belce, i samo czekanie zmienia skok z 120,5 na 133 m [pomiar]. Online wiatr rusza dopiero z chwilą odbicia się od belki, dla każdego od tego samego miejsca.
+- **Ta sama belka** przez całą serię.
+- **Ta sama asysta:** stałe 0,12, suwak w pokoju nie działa.
+- **Tylko zwykła fizyka,** bez arcade, własnego wiatru i zniszczeń zmieniających skok.
+- **Sędziowie:** odchylenia not losowane raz na serię, takie same dla wszystkich.
+- **Jedno sterowanie w pokoju:** całe proste albo całe trudne. Rekordy też osobno.
+
+**Różne urządzenia:**
+
+- **Klatki nie mogą kosztować metrów.** Wybicie 33 ms za wcześnie zabiera na K122 11 m [pomiar]. Bierzemy dokładny czas zdarzenia z przeglądarki, a nie klatkę, w której gra je zauważyła.
+- **Bez zwalniania.** Dziś poniżej 10 FPS gra zwalnia i daje więcej czasu. Online czas płynie zawsze tak samo, najwyżej rwie się obraz.
+- **Klawiatura, mysz i palec** sterują inaczej, a przewaga nie jest zmierzona. Przy wyniku stoi mała ikona urządzenia, a po 500 skokach porównujemy mediany. Dopiero wtedy decydujemy o osobnych tabelach.
+- **Kto skacze później, widział, co robi wiatr.** Tak samo jest w prawdziwym konkursie. Odwrócona druga seria to częściowo wyrównuje.
+
+**Sprawdzanie na serwerze:**
+
+- Gra wysyła **zapis ruchów**, nie wynik. Serwer liczy ten sam skok od nowa i to jego wynik jest oficjalny.
+- **To działa [pomiar]:** 180 z 180 skoków odtworzonych co do bitu, jeden skok to 0,6-3 kB. Serwerowi zajmuje to 3-27 ms.
+- **Różne przeglądarki:** przy sztucznie zaburzonej ostatniej cyfrze obliczeń 0 z 180 skoków zmieniło odległość, notę albo upadek [pomiar]. Prawdziwe Safari i Firefox sprawdza etap 1.
+- **Zegar:** ruchy płyną do serwera w trakcie skoku. Skok, który trwa dłużej, niż powinien, był zwolniony i dostaje 0 pkt.
+
+**Oszustwa, wprost:** wpisany z palca wynik, zwolniona gra i zmieniona fizyka odpadają. Programu, który sam steruje za człowieka, nie zatrzyma nikt. Dlatego tabela świata jest tylko dla kont i nie ma nagród pieniężnych.
+
+**Zerwane połączenie:**
+
+- **Przed startem:** 20 s na powrót, potem raz przesunięcie na koniec kolejki, potem 0 pkt.
+- **W trakcie skoku:** skok kończy się u ciebie normalnie, a gra ma 30 s na dosłanie reszty ruchów. Muszą pasować do tego, co serwer już dostał. Inaczej 0 pkt, żeby zerwanie nie dawało powtórki.
+- **Brak startu:** dwa zielone światła bez ruszenia to 0 pkt.
+- **Pauzy w locie nie ma.**
+- **Gospodarz wyszedł:** pokój żyje na serwerze, rolę przejmuje następna osoba.
+- **Wszyscy wyszli:** pokój znika po 10 minutach.
+
+**Rankingi:** rekordy skoczni osobno dla prostego i trudnego sterowania, z wiatrem podanym przy wyniku. Tabela na punkty tylko ze Skoku dnia.
+
+## 5. Ekrany
+
+W menu dochodzi **jeden pas: „Ze znajomymi”**. Do tego trzy nowe widoki: zaproszenie, samouczek i pokój. Reszta to istniejące plansze i zegary. Nowy gracz widzi na początku trzy pozycje (Ze znajomymi, Trening, Konkurs), pozostałe są pod „Więcej” [założenie, bo menu wybierałeś sam].
+
+**1. Pierwsze wejście z linku**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ HALNY                                    │
+│                                          │
+│ ▌KUBA ZAPRASZA NA KONKURS                │
+│  Krucza Grań K122 · 2 serie · 3 z 4 osób │
+│                                          │
+│  Twoje imię  [ Ola            ]          │
+│                                          │
+│  [ WCHODZĘ ]     [ najpierw poćwiczę ]   │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ HALNY                │
+│                      │
+│ KUBA ZAPRASZA        │
+│ Krucza Grań K122     │
+│ 2 serie · 3 z 4 osób │
+│                      │
+│ [ Ola              ] │
+│ [     WCHODZĘ      ] │
+│  najpierw poćwiczę   │
+└──────────────────────┘
+```
+
+Kto wchodzi pierwszy raz, dostaje „najpierw poćwiczę” jako główny przycisk.
+
+**2. Samouczek: trzy skoki, około minuty, zawsze do pominięcia**
+
+Resztę skoku robi za ciebie komputer, więc uczysz się jednej rzeczy naraz.
+
+1. **Wybicie:** ty tylko puszczasz na progu.
+2. **Lot:** dochodzi pochylenie.
+3. **Lądowanie:** cały skok jest twój.
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│          ● 1 z 3: WYBICIE        pomiń ›  │
+│                                          │
+│                [ skok ]                  │
+│                                          │
+│  Trzymaj SPACJĘ, puść na końcu progu     │
+│  ░░░░░░░░░░░░░░█▌░░                      │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ ● 1 z 3      pomiń › │
+│                      │
+│                      │
+│       [ skok ]       │
+│                      │
+│ Trzymaj palec, puść  │
+│ na końcu progu       │
+│ ░░░░░░░░░░█▌░░       │
+└──────────────────────┘
+```
+
+Po skoku jedno zdanie: „40 ms za wcześnie, to kosztowało 13 m. Jeszcze raz?”. Wiatr, noty i belkę wyjaśnia dotknięcie liczby na planszy wyniku, a nie osobny ekran.
+
+**3. Pokój**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ KONKURS KUBY              Krucza Grań    │
+│ 1  Kuba     ⌨  gotowy                    │
+│ 2  Ola      ☝  gotowa                    │
+│ 3  Marek    ⌨  ćwiczy...                 │
+│ 4  Komputer                              │
+│                                          │
+│ [ KOPIUJ LINK ]            [ START ]     │
+│ Sterowanie: proste · wiatr ten sam       │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ KONKURS KUBY         │
+│ Krucza Grań · proste │
+│ 1 Kuba  ⌨ gotowy     │
+│ 2 Ola   ☝ gotowa     │
+│ 3 Marek ⌨ ćwiczy     │
+│ 4 Komputer           │
+│                      │
+│ [   WYŚLIJ LINK    ] │
+│ [      START       ] │
+└──────────────────────┘
+```
+
+**4. Twoja kolej**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ TWOJA KOLEJ        ● zielone        ↗ 1,2│
+│ Prowadzi Kuba 131,5 m. Potrzebujesz 133  │
+│                                          │
+│            [ skok + duch Kuby ]          │
+│                                          │
+│ [ duch: Kuba ▾ ]                         │
+│ ═══════════ zegary jak dziś ════════════ │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ TWOJA KOLEJ  ●  ↗1,2 │
+│ Potrzebujesz 133 m   │
+│                      │
+│    [ skok + duch ]   │
+│                      │
+│        [ duch: Kuba ]│
+│ ═══ zegary jak dziś ═│
+└──────────────────────┘
+```
+
+Przed kolejką dźwięk i „Skaczesz następny”, żeby nikt nie przegapił.
+
+**5. Oglądasz**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ SKACZE MAREK  3/4        1 Kuba   128,4  │
+│                          2 Ola    121,0  │
+│              [ jego skok ]               │
+│                                          │
+│ [ trąbka ] [ brawa ] [ ooo ]   ty za 1   │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ SKACZE MAREK  3/4    │
+│                      │
+│     [ jego skok ]    │
+│                      │
+│ 1 Kuba 128,4         │
+│ 2 Ola  121,0         │
+│ [trąbka][brawa][ooo] │
+│ ty za 1 skok         │
+└──────────────────────┘
+```
+
+**6. Wynik**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ KONIEC KONKURSU           Krucza Grań    │
+│ 1  Kuba    131,5   129,0      251,3      │
+│ 2  Ola     124,0   133,5      248,9  -2,4│
+│ 3  Marek   118,5   122,0      220,1 -31,2│
+│                                          │
+│ Do wygranej zabrakło ci 1,5 m            │
+│ [ REWANŻ ]  [ zobacz skok ]  [ wyjdź ]   │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ KONIEC KONKURSU      │
+│ 1 Kuba         251,3 │
+│ 2 Ola          248,9 │
+│ 3 Marek        220,1 │
+│                      │
+│ Zabrakło ci 1,5 m    │
+│ [      REWANŻ      ] │
+│ zobacz skok · wyjdź  │
+└──────────────────────┘
+```
+
+**Zasady wyników:** na planszy zawsze liczba z serwera, do jej przyjścia „liczymy”. Na telefonie w tabeli tylko miejsce, imię i suma, reszta po dotknięciu wiersza. Długie imię skracamy, tabela nigdy nie przewija się w bok. Remis to to samo miejsce.
+
+## 6. Infrastruktura
+
+**Co już masz podłączone (sprawdzone 26.12.2026):**
+
+- **Cloudflare:** działa, 9 programów (m.in. `smakuwa-proxy`, `smakuwa-fe`). Bazy D1 i magazyn KV puste, R2 niewłączone.
+- **Supabase:** plan darmowy, 3 projekty, wszystkie uśpione.
+- **Vercel:** podłączony, ale bez dostępu do twojego zespołu. Domen nie widać.
+- **Gra dziś:** prywatny link na claude.ai, bez własnego adresu.
+
+**Warianty, koszt miesięcznie:**
+
+| Graczy dziennie | A: Cloudflare | B: Supabase | C: własny serwer |
+|---|---|---|---|
+| 100 | 5 USD | 25 USD | 7 EUR |
+| 1000 | 5-18 USD | 133 USD | 7 EUR |
+| 10 000 | 6-81 USD | 1220 USD | 14 EUR |
+
+**Polecam A.** Pokój z pamięcią i połączeniami jest tam gotowym elementem (Durable Objects), pliki gry są wysyłane za darmo, a konto już masz. B jest drogi, bo liczy każdą wiadomość osobno dla każdego widza, i i tak potrzebuje osobnego sędziego. C jest najtańszy na papierze, ale aktualizacje, awarie i kopie są na twojej głowie.
+
+**Skąd te liczby [założenie]:** 4 skoki online na osobę dziennie, 4 osoby w pokoju, 100 wiadomości na skok, pokój 5,5 minuty. W A dolna liczba to pokój usypiany między wiadomościami, górna to pokój liczony przez cały czas. W C jeden serwer z kopią, przy 10 000 dwa. Bez domeny i podatku.
+
+**Ceny u źródła, 26.12.2026:**
+
+- **Cloudflare [źródło]:** plan płatny od 5 USD, w nim 10 mln zapytań. Pliki gry i transfer bez opłat ([Workers](https://developers.cloudflare.com/workers/platform/pricing/)). Pokoje: 1 mln zapytań i 400 tys. GB-s w cenie, dalej 0,15 i 12,50 USD za milion, 20 wiadomości liczy się jak 1 zapytanie ([Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)). Baza: 5 GB w cenie ([D1](https://developers.cloudflare.com/d1/platform/pricing/)). Maile: 3000 miesięcznie w cenie, dalej 0,35 USD za 1000, usługa jest jeszcze w becie ([Email](https://developers.cloudflare.com/email-service/platform/pricing/)).
+- **Cloudflare za darmo [źródło]:** 100 tys. zapytań dziennie i 10 ms procesora na zapytanie ([limity](https://developers.cloudflare.com/workers/platform/limits/)). Na testy ze znajomymi starczy, ale przeliczenie skoku na dużych skoczniach zajmuje do 27 ms [pomiar], więc przed publicznym startem i tak trzeba planu płatnego.
+- **Supabase [źródło]:** Pro 25 USD, 5 mln wiadomości i 500 połączeń w cenie, dalej 2,50 USD za milion i 10 USD za 1000 ([Realtime](https://supabase.com/docs/guides/realtime/pricing), [plany](https://supabase.com/docs/guides/platform/billing-on-supabase)). Darmowe projekty usypiają po tygodniu bez ruchu [wyszukiwarka, [cennik](https://supabase.com/pricing)].
+- **Hetzner [wyszukiwarka]:** CX23 5,49 EUR plus adres 0,50 EUR netto po podwyżce z 15.06.2026 ([zestawienie](https://webfin.org/hetzner-review/)). Hetzner potwierdza samą [podwyżkę](https://www.hetzner.com/pressroom/standardization-and-price-adjustment-of-our-server-products/), kwoty sprawdź w cenniku. Kopie doliczam jako 20% [założenie].
+- **Vercel odpada:** plan Hobby jest tylko do użytku niekomercyjnego, reklamy i płatności to już komercja ([zasady](https://vercel.com/docs/limits/fair-use-guidelines)) [wyszukiwarka].
+
+**Uwaga na smakuwę:** darmowe limity są wspólne dla całego konta. Gdyby Halny je wyczerpał, stanęłyby też przekierowania smakuwa.com. Na testy to bez znaczenia, przed publicznym startem plan płatny znosi dzienny limit. Zamiast twardego limitu wydatków ustawiamy alert mailowy, bo limit potrafi zatrzymać wszystkie programy na koncie.
+
+**Jak to stoi:**
+
+- **Adres:** na start `halny.smakuwa.com`, ukryty przed wyszukiwarkami. Własna domena przed publicznym startem. Dostępności i ceny nie udało się sprawdzić.
+- **Pliki gry** i **serwer** w jednym programie Cloudflare, wydawane razem. Serwer używa tego samego `src/core` co gra.
+- **Dane w UE:** pokoje i baza dostają obszar „eu” ([źródło](https://developers.cloudflare.com/durable-objects/reference/data-location/)). W bazie ustawia się to tylko przy zakładaniu, potem już nie ([źródło](https://developers.cloudflare.com/changelog/post/2025-11-05-d1-jurisdiction/)).
+- **Testowe środowisko:** każda gałąź dostaje własny link z osobnymi pokojami ([podglądy](https://developers.cloudflare.com/workers/previews/get-started/)), do tego osobna baza testowa.
+- **Wydanie:** po scaleniu na `main` i przejściu testów. Powrót do poprzedniej wersji jednym kliknięciem.
+- **Numer fizyki:** każdy zapis ruchów nosi numer wersji `src/core`. Zmiana fizyki oznacza nowe duchy i nowe rekordy, stare zostają w archiwum. Pokój ze starą wersją prosi o odświeżenie.
+- **Kopie:** baza cofa się do dowolnej minuty z 30 dni na planie płatnym, z 7 na darmowym ([źródło](https://developers.cloudflare.com/d1/reference/time-travel/)). Do tego co tydzień eksport w osobne miejsce.
+- **Monitoring:** co 15 minut sztuczny gracz rozgrywa konkurs, przy błędzie mail do ciebie. Błędy z przeglądarek i liczba zerwanych pokoi w jednym widoku.
+
+## 7. Konta i dane
+
+- **Bez konta:** cała gra dla jednej osoby, wyzwania z linku, pokoje, duch, samouczek.
+- **Z kontem:** rekordy na wszystkich urządzeniach, tabela świata, później kupione rzeczy.
+- **Kiedy pytamy:** raz, po pobiciu rekordu albo wygranym konkursie: „Zapisać na stałe?”. Nigdy przed pierwszym skokiem.
+- **Jak:** kod na maila albo Google. Bez haseł. Logowanie Apple dopiero z aplikacją w App Store.
+- **Przeniesienie zapisu:** przy zakładaniu konta gra bierze obecny zapis z przeglądarki, pokazuje, co przenosi, i zostawia kopię lokalną. Stare rekordy dostają oznaczenie „sprzed online”, bo nie ma do nich zapisu ruchów, więc do tabeli świata nie wchodzą.
+- **Dwa urządzenia z różnym zapisem:** rekordy wygrywa lepszy, ustawienia nowszy.
+
+**RODO:**
+
+- **Zbieramy:** mail, imię w grze, skoki, urządzenie jako „klawiatura, mysz albo palec”. Nic więcej.
+- **Gracz sam** pobiera swoje dane i usuwa konto w ustawieniach.
+- **Pokoje bez konta:** imiona i ruchy znikają po 24 godzinach, chyba że ktoś wysłał powtórkę.
+- **Ciasteczka:** dopóki nie ma reklam i obcej analityki, wystarczy zapis potrzebny do działania i okno zgody nie jest potrzebne [założenie, do potwierdzenia z prawnikiem].
+
+**Niepełnoletni:** w Polsce samodzielna zgoda na dane online jest od 16 lat, bo nie obniżyliśmy progu z RODO [wyszukiwarka, [omówienie](https://rodoradar.pl/zgoda-dziecka-przetwarzanie-danych/); tekstu ustawy nie dało się otworzyć]. Konto jest więc od 16 lat, z pytaniem o ukończony wiek, bez daty urodzenia. Młodsi grają bez konta, bez reklam pod profil i bez zakupów. Brak czatu usuwa największy kłopot z dziećmi w sieci.
+
+**Do ustalenia przez ciebie przed etapem 6:** kto jest administratorem danych, ty prywatnie czy firma.
+
+## 8. Zarabianie
+
+**Próg wejścia [założenie]:** 1000 graczy dziennie przez dwa tygodnie i co piąty wraca w ciągu 7 dni. Wcześniej reklamy i sklep to koszt bez przychodu.
+
+**Teraz przygotowujemy tylko trzy rzeczy:**
+
+- Konto ma stały numer, do którego da się dopisać kupione rzeczy.
+- Lista posiadanych rzeczy jest na serwerze, a nie w przeglądarce.
+- W kodzie jest jedno miejsce na reklamę: po zakończonym konkursie, nigdzie indziej.
+
+**Zakupy:**
+
+- **Co:** nowe kaski, gogle, narty i stroje. To, co dziś jest za darmo, zostaje za darmo. Online wszyscy skaczą na tym samym sprzęcie.
+- **Bez monet i skrzynek.** Cena w złotówkach przy rzeczy. Unijne organy od marca 2025 wymagają pokazywania realnej ceny i ochrony dzieci, a we wrześniu 2026 ruszyły na firmy z grami ([Komisja](https://ec.europa.eu/commission/presscorner/detail/en/ip_25_831), [omówienie](https://pitch.law/academy/news/2026-11-in-game-virtual-currencies)) [wyszukiwarka].
+- **Nie taniej niż około 15-19 zł.** Stałe opłaty zjadają małe kwoty: przy 5 zł pośrednik bierze około 25-40%, przy 19 zł około 10-15% [policzone z cenników niżej, przy założonym kursie 3,6 zł za dolara].
+- **Płatności przez pośrednika, który sam jest sprzedawcą.** Rozlicza VAT w całej Unii i obsługuje zwroty. **Stripe Managed Payments:** 3,5% ponad zwykłą opłatę ([cennik](https://stripe.com/managed-payments/pricing)), karta 1,5% + 1 zł, BLIK 1,6% + 1 zł ([cennik](https://stripe.com/en-pl/pricing)). **Paddle:** 5% + 0,50 USD ([cennik](https://www.paddle.com/pricing)). Polecam Stripe ze względu na BLIK [wyszukiwarka, przed wyborem sprawdź, czy przyjmują gry].
+- **Zwroty:** 14 dni bez pytania, zwrot zabiera rzecz. Prosto i z zapasem wobec przepisów. Unijny przycisk „odstąp od umowy” obowiązuje od 19.06.2026, ale polskiej ustawy jeszcze nie ma ([prawo.pl](https://www.prawo.pl/biznes/zwrot-jednym-kliknieciem-kto-i-kiedy-musi-wdrozyc,1546214.html)) [wyszukiwarka]. Budujemy go od razu.
+
+**Reklamy w sieci:**
+
+- **Google H5 Games Ads:** na wniosek, wymaga zatwierdzonego AdSense, bez gwarancji przyjęcia ([zasady](https://support.google.com/adsense/answer/9959170?hl=en)) [wyszukiwarka].
+- **Okno zgody:** do reklam spersonalizowanych w Unii Google wymaga certyfikowanego narzędzia ([zasady](https://support.google.com/adsense/answer/13554116?hl=en)) [wyszukiwarka].
+- **Ile zarobią:** nie mam wiarygodnej stawki, więc nie podaję kwoty. Policzymy z pierwszego miesiąca.
+
+**Portale z grami to raczej źródło graczy niż pieniędzy:**
+
+- **CrazyGames:** do 50 MB na start, do 20 MB na telefonową stronę główną, tylko ich reklamy, bez linków do sklepów ([wymagania](https://docs.crazygames.com/requirements/technical/)) [wyszukiwarka]. Halny ma 12,3 MB, więc się mieści.
+- **Poki:** domyślnie wyłączność w sieci ([warunki](https://sdk.poki.com/deals)) [wyszukiwarka]. Nie na start, bo odbiera własny adres.
+
+**Telefon: strona, sklepy później.** Link i ikona na ekranie głównym. Wymagania na przyszłość:
+
+- **App Store [źródło]:** 99 USD rocznie ([program](https://developer.apple.com/programs/)), 15% prowizji do 1 mln USD ([program dla małych](https://developer.apple.com/app-store/small-business-program/)). Aplikacja musi być czymś więcej niż opakowaną stroną, zakupy cyfrowe idą przez Apple, konto da się usunąć w aplikacji, a przy logowaniu Google potrzebna jest druga, prywatna opcja ([zasady z 16.10.2026](https://developer.apple.com/app-store/review/guidelines/)).
+- **Google Play [wyszukiwarka]:** 25 USD jednorazowo ([konto](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en)), nowe konto osobiste potrzebuje 12 testerów przez 14 dni ([test](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). Prowizja w Unii 10% do 1 mln USD i 5% za ich płatności ([opłaty](https://support.google.com/googleplay/android-developer/answer/16954621?hl=en)).
+- **Rzeczy kupione na stronie** mogą działać w aplikacji, jeśli da się je kupić też w niej.
+
+## 9. Ryzyka prawne
+
+To nie jest porada prawna. Punkty 1-3 pokaż prawnikowi przed etapem 7.
+
+1. **Nazwiska zawodników, ryzyko wysokie przy publicznej grze.** „Domen Prelec”, „Ryota Kobayakawa”, „Stefan Krafner” czy „Piotr Żyłka” z flagą kraju wskazują konkretne osoby. Nazwisko chroni art. 23 i 24 k.c., a wykorzystanie w produkcie zarabiającym pogarsza sprawę. Wyroku o podobnym nazwisku w grze nie znalazłem, jest linia o komercyjnym użyciu nazwiska i wizerunku ([SN III CSK 134/18](https://www.sn.pl/sites/orzecznictwo/OrzeczeniaHTML/iii%20csk%20134-18-1.docx.html)). Sklepy też odrzucają aplikacje za cudzą własność. **Polecam** wyraźnie zmyślone nazwiska przed publicznym startem, flagi zostają. To zmienia twoją decyzję z 25.12, więc czeka na ciebie w etapie 7.
+2. **Dane i dzieci:** sekcja 7. Potrzebna polityka prywatności i regulamin przed publicznym startem.
+3. **Sprzedaż:** kto sprzedaje, regulamin, zwroty. Dopiero przy etapie 9.
+4. **Nazwa HALNY:** nie sprawdziłem, czy ktoś ma znak towarowy dla gier. Przed kupnem domeny zajrzyj do wyszukiwarek UPRP i EUIPO.
+5. **Bandy sponsorów:** marki są zmyślone, ale mają wyglądać prawdziwie. Przed publicznym startem jedno sprawdzenie, czy któraś nie istnieje.
+6. **Imiona graczy:** ktoś wpisze wulgaryzm. Filtr słów, przycisk „zgłoś” i mail kontaktowy.
+7. **Nagrody:** żadnych konkursów z nagrodami bez prawnika.
+
+## 10. Co wykorzystujemy z gry, a co dochodzi
+
+**Zostaje i pracuje dalej:**
+
+- `src/core/physics.js`, `scoring.js`, `wind.js`, `start.js`, `rng.js`: serwer liczy na tych samych plikach.
+- `src/core/pilot.js` i `playRival` w `competition.js`: komputer w pokoju i samouczek.
+- `watch()` w `src/game/flow.js`: dziś pokazuje rywala, przyjmie skok na żywo i ducha.
+- `FORFEIT` w `competition.js`: 0 pkt za przerwany skok.
+- `src/game/ui/plansze.js`, `result.js`, `menu.js`: wyniki i menu w tej samej grafice.
+- `src/game/jumper/lod.js`: lżejszy skoczek na ducha.
+- `upgrade()` i `load()` w `src/game/store.js`: przeniesienie zapisu na konto.
+
+**Do zmiany:**
+
+- `src/game/input.js`: czas zdarzenia zamiast klatki.
+- `keyLean()` z `src/game/keys.js` do `src/core`, bo serwer musi ją znać.
+- `src/game/main.js`: online bez zwalniania poniżej 10 FPS.
+- `src/game/contest.js`: zakłada jednego gracza, więc pokój dostaje własny plik.
+
+**Nowe:** `src/core/tape.js` (zapis ruchów), `src/online/` (pokój po stronie gry), `server/` (pokój, sędzia, baza).
+
+## 11. Płynność
+
+- **Cel:** 60 FPS na Macu i zwykłym laptopie, 30 FPS bez zacięć na telefonie i słabym laptopie.
+- **Dziś wiadomo tylko:** iPhone 17-30 FPS, przed ostatnimi poprawkami. Maca, Androida i słabego laptopa nikt nie mierzył.
+- **Zrób przed etapem 1:** Ustawienia, Zmierz płynność, na iPhonie i Macu. Jeśli telefon ma mniej niż 30 FPS, etap 4 idzie przed etapem 2.
+- **Po etapie 1** słaba płynność psuje przyjemność, ale nie zabiera już metrów.
+- **Waga:** do menu 12,3 MB, cel 8 MB. Kto wchodzi z linku, najpierw dostaje pokój, a skocznia dociąga się w tle.
+
+## 12. Etapy
+
+**Zasady dla każdego etapu:**
+
+- Jedna rozmowa, własna gałąź, na koniec raport w `docs/raporty/` i prompt następnego etapu w `NASTEPNA-ROZMOWA.md`.
+- Sprawdzenie okiem gracza na komputerze i telefonie w pionie, zanim cokolwiek pokażesz Adamowi. Testów nie wyłączamy.
+- Bez nowych ekranów ponad ten plan.
+- Zakupy, zakładanie usług i publikacja tylko za wyraźną zgodą w prompcie.
+- Fizyka i wygląd dla jednego gracza są odebrane i się nie zmieniają.
+
+### Etap 1. Wyzwanie w linku
+
+**Efekt:** skaczesz, klikasz „Wyzwij”, wysyłasz link. Znajomy widzi twojego ducha i skacze w tym samym wietrze. Skok mieści się w samym linku, więc serwer i baza są niepotrzebne.
+
+**Odbiór:**
+
+- Link otwarty na innym telefonie pokazuje twój skok z tą samą odległością i notą.
+- Czekanie na belce 0 i 30 s daje ten sam wiatr.
+- Ducha włączasz i wyłączasz jednym przyciskiem.
+- Po skoku widać oba wyniki obok siebie i przycisk „Odeślij”.
+
+**Twój ruch:** w panelu Cloudflare podłączasz repozytorium do nowego programu, kilka kliknięć według instrukcji z rozmowy.
+
+```text
+Halny online, etap 1: wyzwanie w linku (repo ogwerset/halny).
+
+Jeśli na main nie ma docs/PLAN-ONLINE.md, zacznij od: git fetch origin ogserwer/upbeat-sagan-33wq7h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (całość, zwłaszcza sekcje 4, 10 i 12) i docs/PULAPKI.md.
+
+Zbuduj:
+1. src/core/tape.js: zapis ruchów skoku (ster 60 razy na sekundę, akcje z numerem kroku, ziarno wiatru, belka, sterowanie, numer fizyki) i odtworzenie, które daje ten sam wynik.
+2. Uczciwe warunki dla wyzwania: zegar wiatru rusza przy odbiciu od belki, asysta 0,12, zwykła fizyka, bez pauzy w locie i bez zwalniania poniżej 10 FPS. Wejście liczone z czasu zdarzenia, a nie z klatki.
+3. Ducha: lżejszy, półprzezroczysty skoczek z zapisu, włączany jednym przyciskiem.
+4. „Wyzwij” na planszy wyniku po treningu: link z zapisem w adresie. Otwarcie linku pokazuje, kto wyzywa i ile skoczył, potem skok i porównanie obu wyników.
+5. Sprawdzenie, czy telefon, Safari, Firefox i Node liczą to samo: różnice pokaż w trybie testowym.
+
+Gra dla jednej osoby ma działać dokładnie jak dotąd. Zgadzam się na hosting pod halny.smakuwa.com w moim Cloudflare, ukryty przed wyszukiwarkami, na darmowym planie: przeprowadź mnie przez kliknięcia. Nic nie kupuj.
+
+Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie w pionie, zanim mi pokażesz.
+```
+
+### Etap 2. Pokój na żywo
+
+**Efekt:** 2-8 osób w pokoju, dwie serie, oglądacie się na żywo, serwer liczy wynik.
+
+**Odbiór:**
+
+- Mac i iPhone w jednym pokoju kończą cały konkurs.
+- Skok drugiej osoby widzisz w trakcie, najwyżej z sekundą opóźnienia.
+- Tabela na obu ekranach jest identyczna.
+- Miejsca bez ludzi zajmuje komputer.
+
+```text
+Halny online, etap 2: pokój na żywo. Przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), raport z etapu 1 i docs/PULAPKI.md.
+
+Zbuduj „Ze znajomymi”: pokój z linku na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów, wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami. Ekrany według szkiców 1, 3, 5 i 6, na istniejących planszach.
+
+Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju. Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs. Zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie.
+
+Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie.
+```
+
+### Etap 3. Pokój, który się nie sypie
+
+**Efekt:** zerwania, powroty, duch w konkursie, reakcje, rewanż.
+
+**Odbiór:**
+
+- Tryb samolotowy w locie: skok się kończy i wynik dochodzi po powrocie sieci.
+- Zablokowany telefon i zamknięta karta: wracasz do tego samego pokoju.
+- Gospodarz wychodzi, konkurs trwa.
+- We własnej kolejce włączasz ducha prowadzącego.
+- „Rewanż” startuje bez nowego linku.
+
+```text
+Halny online, etap 3: pokój odporny na życie. Przeczytaj docs/PLAN-ONLINE.md (sekcje 2-5, 12) i raporty z etapów 1-2.
+
+Zbuduj: powrót po zerwaniu według zasad z sekcji 4 (20 s przed startem, 30 s na dosłanie ruchów, dwa zielone światła), przejęcie roli gospodarza, sprawdzanie zegara skoku, ducha prowadzącego albo wybranej osoby we własnej kolejce, trzy reakcje bez czatu, „Skaczesz następny” z dźwiękiem, niegasnący ekran, rewanż w tym samym pokoju.
+
+Napisz testy na każdy przypadek zerwania, także z opóźnioną i gubiącą siecią. Zgadzam się na wydanie pod halny.smakuwa.com.
+
+Odbiór: punkty z etapu 3 w planie. Przygotuj mi krótką listę, co mam zrobić na telefonie, żeby to sprawdzić.
+```
+
+### Etap 4. Płynność i waga
+
+**Efekt:** gra rusza szybciej i trzyma płynność na telefonie i słabym laptopie.
+
+**Odbiór:**
+
+- „Zmierz płynność”: iPhone co najmniej 30 FPS, Mac 60.
+- Do menu najwyżej 8 MB.
+- Na Macu obraz wygląda tak samo jak przedtem.
+
+```text
+Halny online, etap 4: płynność i waga. Przeczytaj docs/PLAN-ONLINE.md (sekcja 11), docs/POMIAR.md, docs/STAN.md i docs/PULAPKI.md. Moje pomiary: [wklej wyniki z iPhone'a, Maca i innych urządzeń].
+
+Zejdź z pobieraniem do menu z 12,3 do 8 MB i popraw płynność tam, gdzie pomiary pokazują problem. Najpierw pokaż, co ile kosztuje, potem tnij od najdroższego. W pokoju na telefonie sprawdź osobno oglądanie i skok z duchem. Komputer jest ważniejszy niż telefon: wyglądu na Macu nie pogarszaj, porównaj zrzuty przed i po.
+
+Odbiór: punkty z etapu 4 w planie. Napisz wprost, czego nie da się sprawdzić bez mojego sprzętu.
+```
+
+### Etap 5. Pierwsze wejście i samouczek
+
+**Efekt:** ktoś, kto nigdy nie grał, po minucie umie skoczyć.
+
+**Odbiór:**
+
+- Dajesz telefon komuś, kto nie zna gry, i nic nie mówisz. Po samouczku ląduje własny skok.
+- Samouczek da się pominąć i włączyć ponownie w ustawieniach.
+- Dotknięcie wiatru, not i belki na planszy wyniku wyjaśnia je jednym zdaniem.
+- Nowy gracz widzi w menu trzy pozycje i „Więcej”.
+
+```text
+Halny online, etap 5: pierwsze wejście i samouczek. Przeczytaj docs/PLAN-ONLINE.md (sekcja 5), docs/WYMAGANIA.md i raporty z poprzednich etapów.
+
+Zbuduj samouczek z trzech prawdziwych skoków (wybicie, lot, lądowanie), w których resztę robi src/core/pilot.js, osobno dla klawiatury, myszy i palca. Po każdym skoku jedno zdanie, co poszło nie tak i ile kosztowało. Do tego wyjaśnienia liczb po dotknięciu na planszy wyniku i krótsze menu dla nowego gracza. Grafika jak w reszcie gry, bez nowych stylów.
+
+Najpierw pokaż mi zrzuty menu i samouczka na komputerze i telefonie, potem dokończ.
+
+Odbiór: punkty z etapu 5 w planie.
+```
+
+### Etap 6. Konta i rekordy
+
+**Efekt:** rekordy na wszystkich urządzeniach, tabela rekordów skoczni.
+
+**Odbiór:**
+
+- Zakładasz konto kodem z maila, stary zapis się przenosi.
+- Na drugim urządzeniu widzisz te same rekordy.
+- Pobierasz swoje dane i usuwasz konto, po czym znika z tabeli.
+- Bez konta wszystko działa jak dotąd.
+
+**Twój ruch:** plan Cloudflare za 5 USD miesięcznie (bez niego maile idą tylko na twoje adresy) i decyzja, kto jest administratorem danych.
+
+```text
+Halny online, etap 6: konta i rekordy. Przeczytaj docs/PLAN-ONLINE.md (sekcje 4, 6, 7, 12) i raporty z poprzednich etapów. Administrator danych: [ja prywatnie / firma, nazwa].
+
+Zbuduj logowanie kodem z maila i przez Google, bez haseł, na sprawdzonej bibliotece zamiast własnych zabezpieczeń. Baza D1 z obszarem „eu” ustawionym przy zakładaniu, osobna baza testowa. Pytanie o konto dopiero po rekordzie albo wygranej, wiek 16+. Przeniesienie zapisu z przeglądarki z podglądem i kopią, łączenie dwóch urządzeń, pobranie danych i usunięcie konta. Rekordy skoczni tylko ze skoków sprawdzonych na serwerze, osobno dla prostego i trudnego sterowania, z wiatrem przy wyniku. Lista posiadanych rzeczy na serwerze, na razie pusta.
+
+Zgadzam się na założenie baz i na plan płatny za 5 USD miesięcznie, resztę wydatków uzgodnij ze mną. Na koniec przejrzyj całość pod kątem bezpieczeństwa.
+
+Odbiór: punkty z etapu 6 w planie.
+```
+
+### Etap 7. Publiczny start
+
+**Efekt:** link, który możesz wrzucić publicznie.
+
+**Odbiór:**
+
+- Gra działa pod własną domeną, link w komunikatorze ma obrazek i opis.
+- Regulamin i polityka prywatności są w stopce menu.
+- Wyłączasz serwer testowy i w 15 minut dostajesz maila.
+- 200 sztucznych graczy naraz nie psuje pokoi.
+- Nazwiska zawodników są takie, jak zdecydowałeś.
+
+**Twój ruch:** domena, decyzja o nazwiskach, prawnik do punktów 1-3 z sekcji 9.
+
+```text
+Halny online, etap 7: publiczny start. Przeczytaj docs/PLAN-ONLINE.md (sekcje 6, 7, 9, 12) i raporty z poprzednich etapów. Domena: [adres]. Nazwiska: [zmyślone / zostają].
+
+Zrób: podpięcie domeny, 23 nowe nazwiska do mojego wyboru (sprawdź, czy nie należą do prawdziwych skoczków), sprawdzenie marek na bandach, projekt regulaminu i polityki prywatności dla prawnika, filtr imion i „zgłoś”, obrazek i opis linku, monitoring ze sztucznym graczem i mailem, alert kosztów, cotygodniową kopię bazy z próbą odtworzenia, test obciążenia na 200 graczy i instrukcję „co robić, gdy padnie” na jedną stronę.
+
+Pokaż mi listę wszystkiego, co czeka na moją decyzję, zanim wydasz publicznie.
+
+Odbiór: punkty z etapu 7 w planie.
+```
+
+### Etap 8. Skok dnia
+
+**Kiedy:** po publicznym starcie, niezależnie od liczby graczy. To powód, żeby wracać, gdy znajomych nie ma.
+
+**Odbiór:**
+
+- Codziennie nowa skocznia i wiatr, te same dla wszystkich, trzy próby.
+- W tabeli widzisz swoje miejsce i osobę tuż przed tobą, z duchem do włączenia.
+- Czwarta próba nie przechodzi, także po odświeżeniu strony.
+
+```text
+Halny online, etap 8: Skok dnia. Przeczytaj docs/PLAN-ONLINE.md (sekcje 3, 4, 12) i raporty z poprzednich etapów.
+
+Zbuduj Skok dnia z istniejących klocków: jedna skocznia i jeden wiatr na dobę czasu polskiego, trzy próby na konto, osobna tabela dla prostego i trudnego sterowania, duch osoby tuż nad tobą, wczorajsze podium. Próba liczy się od ruszenia z belki, także gdy ktoś zerwie połączenie. Skoki sprawdza serwer. W menu jeden pas, bez nowych stylów.
+
+Odbiór: punkty z etapu 8 w planie. Policz też różnicę median między klawiaturą, myszą i palcem i powiedz, czy trzeba dzielić tabele.
+```
+
+### Etap 9. Sklep z wyglądem
+
+**Kiedy:** po przekroczeniu progu z sekcji 8.
+
+**Odbiór:**
+
+- Kupujesz kask BLIK-iem w trybie testowym, widać go u innych w pokoju.
+- Zwrot jednym przyciskiem zabiera rzecz i oddaje pieniądze.
+- Ten sam zapis ruchów daje ten sam wynik w darmowym i płatnym stroju.
+
+```text
+Halny online, etap 9: sklep z wyglądem. Przeczytaj docs/PLAN-ONLINE.md (sekcje 7-9, 12) i raporty z poprzednich etapów. Sprzedawca: [kto]. Pośrednik: [Stripe Managed Payments / Paddle].
+
+Najpierw sprawdź u źródła aktualne opłaty, czy pośrednik przyjmuje gry i co dziś mówi polskie prawo o odstąpieniu od umowy. Potem zbuduj zakup kasków, gogli, nart i strojów za złotówki, bez monet i losowania, od 16 lat, ze zwrotem w 14 dni jednym przyciskiem. Zakup potwierdza serwer, nie przeglądarka. To, co dziś darmowe, zostaje darmowe. Test ma pilnować, że żadna rzecz nie zmienia skoku.
+
+Wszystko w trybie testowym. Prawdziwe płatności włączam sam.
+
+Odbiór: punkty z etapu 9 w planie.
+```
+
+### Etap 10. Reklamy
+
+**Kiedy:** razem ze sklepem albo po nim, gdy Google przyjmie wniosek.
+
+**Odbiór:**
+
+- Reklama pojawia się tylko po konkursie, najwyżej raz na 5 minut, nigdy przed pierwszym skokiem.
+- Odmowa zgody nie blokuje gry.
+- Kto coś kupił, reklam nie widzi.
+
+```text
+Halny online, etap 10: reklamy. Przeczytaj docs/PLAN-ONLINE.md (sekcje 8, 9, 12). Stan wniosku do Google: [przyjęty / odrzucony / w toku].
+
+Sprawdź u źródła aktualne zasady H5 Games Ads i okna zgody. Zbuduj jedno miejsce na reklamę po zakończonym konkursie, z limitem raz na 5 minut, certyfikowanym oknem zgody i wyłączeniem dla kupujących. Reklama nie może spowolnić skoku ani zatrzymać pokoju innym. Jeśli Google odmówił, porównaj CrazyGames i inne portale i zaproponuj jeden.
+
+Odbiór: punkty z etapu 10 w planie.
+```
+
+### Etap 11. Aplikacje w sklepach
+
+**Kiedy:** gdy ludzie wracają na telefonie i sklep działa.
+
+**Odbiór:** aplikacja z TestFlight i z testów Google Play loguje na to samo konto i gra w tym samym pokoju co strona.
+
+```text
+Halny online, etap 11: aplikacje na telefon. Przeczytaj docs/PLAN-ONLINE.md (sekcje 8, 9, 12) i raporty z poprzednich etapów.
+
+Sprawdź u źródła aktualne zasady App Store i Google Play. Zaproponuj, co aplikacja daje ponad stronę (powiadomienie o konkursie, gra bez sieci, wibracje), żeby Apple nie odrzucił jej jako opakowanej strony. Po mojej zgodzie zbuduj obie wersje z zakupami przez sklepy, logowaniem Apple i usuwaniem konta. Opłaty 99 USD rocznie i 25 USD jednorazowo płacę sam.
+
+Odbiór: punkty z etapu 11 w planie.
+```
+
+## 13. Czego świadomie nie robimy na start
+
+- Publicznej listy pokoi, losowych rywali i lig.
+- Czatu tekstowego i głosowego.
+- Skakania wszystkich naraz.
+- Pucharu online i więcej niż dwóch serii.
+- Arcade, własnego wiatru i Końca Świata w pokojach.
+- Haseł, logowania przez Facebooka i listy znajomych.
+- Metrów za pieniądze, monet, skrzynek, karnetów i abonamentu.
+- Reklam, sklepu i aplikacji przed progiem z sekcji 8.
+- Nagród pieniężnych.
+- Tłumaczeń. Angielski ma sens dopiero przy portalach z grami.
+
+## 14. Założenia do poprawienia
+
+- 20 minut gry i 4 skoki online na osobę dziennie.
+- Domyślnie 4 miejsca i Krucza Grań.
+- Próg zarabiania: 1000 graczy dziennie przez dwa tygodnie, co piąty wraca w ciągu 7 dni.
+- Konto od 16 lat.
+- Na start `halny.smakuwa.com`.
+- Nazwiska zmieniamy przed publicznym startem.

@@ -4,12 +4,21 @@ Stan na 26.12.2026. Wersja 1.0 dla jednego gracza jest odebrana, dźwięk zrobio
 
 ## Co dalej, po kolei
 
-1. **Plan** (następna rozmowa, bez kodu): hosting, infrastruktura, tryb online, konta, reklamy i zakupy. Wynik to `docs/PLAN-ONLINE.md` do akceptacji Adama. [Prompt](NASTEPNA-ROZMOWA.md).
-2. **Budowa** (kolejne rozmowy): etapami z przyjętego planu, każdy z własnym odbiorem.
+Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa idzie etapami, jeden na rozmowę, a prompt najbliższego jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
+
+1. **Wyzwanie w linku:** duch znajomego w tym samym wietrze, bez serwera.
+2. **Pokój na żywo:** konkurs dla 2-8 osób z linku.
+3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż.
+4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
+5. **Pierwsze wejście i samouczek.**
+6. **Konta i rekordy.**
+7. **Publiczny start:** domena, nazwiska, regulamin, monitoring.
+8. **Skok dnia.**
+9. **Sklep z wyglądem, reklamy, aplikacje** (etapy 9-11): dopiero gdy będą gracze.
 
 Wymagania Adama: [WYMAGANIA.md, punkty 36-43](WYMAGANIA.md#tryb-online-i-zarabianie-26122026).
 
-## Co już wiadomo do planu
+## Co już wiadomo o trybie online
 
 Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 
@@ -29,14 +38,14 @@ Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 - **Klawiatura, mysz i palec** sterują inaczej. Nie zmierzone, czy któreś daje przewagę.
 - **Suwak asysty** zmienia fizykę. W rankingu musi być jeden, wspólny.
 - **Powtórka zapisuje klatki, a nie ruchy.** Do ducha i sprawdzania na serwerze trzeba dodać zapis ruchów.
-- **Nie sprawdzone:** czy Chrome, Safari, Firefox i Node liczą ten sam skok co do cyfry. Od tego zależy sposób sprawdzania wyników. To pierwsza rzecz do zmierzenia po akceptacji planu.
+- **Prawdziwe Safari i Firefox** niesprawdzone. Przy sztucznie zaburzonej ostatniej cyfrze obliczeń 0 z 180 skoków zmieniło wynik, a z zapisu ruchów odtwarza się 180 na 180. Przeglądarki sprawdza etap 1.
 - **Do menu gra pobiera 12,3 MB,** z dźwiękiem 13,8 MB. Cel to 8 MB, najwięcej ważą tekstury (6,9 MB) i skoczek (3,7 MB).
 - **Płynność na prawdziwym sprzęcie:** jedyny pomiar to iPhone Adama, 17-30 FPS przed ostatnimi poprawkami. Androida, Maca i słabego laptopa nikt nie mierzył.
 - **Zapis gry** jest tylko w przeglądarce, bez konta i bez kopii.
 - **Samouczka nie ma.** Są podpowiedzi w trakcie skoku i ściąga sterowania w menu.
 - **Nazwiska zawodników** celowo przypominają prawdziwe. Przy reklamach i zakupach to ryzyko prawne, trzeba je rozstrzygnąć przed zarabianiem.
 
-**Do decyzji Adama:** czy płatny sprzęt ma dawać metry. Rekomendacja: sprzedawać wygląd, a lepsze narty i smary dawać za granie. Kupione metry psują uczciwy konkurs.
+**Decyzje Adama z 26.12.2026:** na start konkurs na żywo, zakupy tylko na wygląd, telefon jako strona, sklepy z aplikacjami później.
 
 ## Zostaje bez zmian
 
