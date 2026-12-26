@@ -1,6 +1,6 @@
 # Stan na 26.12.2026, wersja 1.0
 
-Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Czekają na uwagi Adama po testach, Cloudflare i iPhone'a.
+Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Gra stoi na [halny.smakuwa.com](https://halny.smakuwa.com), sprawdzona na iPhonie Adama. Teraz 17 uwag Adama po testach, potem pokój na żywo: [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
 ## Co działa
 

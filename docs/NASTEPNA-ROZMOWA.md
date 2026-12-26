@@ -68,7 +68,6 @@ Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, 
 
 ## Czeka na Adama
 
-- **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
 - **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)). Jeśli telefon ma mniej niż 30 FPS, etap 4 (płynność) idzie przed etapem 2.
 
@@ -76,6 +75,7 @@ Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, 
 
 - **Adres:** [halny.smakuwa.com](https://halny.smakuwa.com), Worker `halny` podłączony do repozytorium. Każda zmiana na `main` wydaje nową wersję.
 - **Sprawdzone po wydaniu:** strona, kod i model skoczka się pobierają, nagłówek `noindex` jest, `?liczby=1` w Chromium daje „ZGADZA SIĘ”, 15 z 15 skoków.
+- **iPhone Adama** (Safari 26.5, 26.12.2026): „ZGADZA SIĘ”, 15 z 15 skoków, przeliczenie jednego skoku trwa 38 ms.
 - **Statystyki Cloudflare:** do strony samo dokleja się `static.cloudflareinsights.com/beacon.min.js`. Przed publicznym startem trzeba zdecydować, czy zostaje, i wpisać to do polityki prywatności.
 
 ## Zasady przy budowie, na kolejne rozmowy
