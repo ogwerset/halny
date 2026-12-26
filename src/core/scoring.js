@@ -14,7 +14,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
  */
 const SHEET = {
   'mglawy-zleb': [6, 5.2], sorholm: [8.7, 6.7], 'krucza-gran': [11.4, 7.2], 'monte-ceniza': [13.5, 5.9], 'wielki-orlik': [12.6, 5.4], przepasc: [5.6, 1.5], lodospad: [6.4, 1.6], 'koniec-swiata': [2.1, 0.5],
-  'zajecza-gorka': [5.6, 6.1], 'hutniczy-garb': [6.7, 3.7], yukimine: [14.4, 5.4], 'velika-senca': [14.6, 5.9],
+  'zajecza-gorka': [5.6, 6.1], 'hutniczy-garb': [6.7, 3.7], yukimine: [14.4, 5.4], 'velika-senca': [14.6, 5.9], 'hala-serowina': [15.7, 6.4],
 };
 const MOST = 5; // m/s: przy wietrze ponad limit przelicznik konczy sie tutaj, inaczej upadek w orkanie wygrywalby konkurs
 const TAIL = 1.5; // wiatr w plecy liczy sie poltora raza mocniej, tak jest na kazdym arkuszu

@@ -119,7 +119,7 @@ const CHAIRS = {
 };
 const HANG = { krzeslo: [9, 2.2], orczyk: [5.4, 1.4], gondola: [12, 2.8], wagon: [26, 3.4] }; // wysokosc liny, ile w bok od slupa
 /** Drobiazgi leza na koncu siatki, za domami w dali. */
-const SMALL = new Set(['auto', 'plot', 'murek', 'lodz', 'armatka', 'lawina', 'kontener', 'ostrewka']);
+const SMALL = new Set(['auto', 'owca', 'dostawczak', 'plot', 'murek', 'lodz', 'armatka', 'lawina', 'kontener', 'ostrewka']);
 
 /** Generator: po kazdej porcji bryl oddaje sterowanie, zeby zmiana skoczni w menu nie zacinala obrazu. */
 export function* createNightSurroundings(ctx) {
@@ -136,6 +136,7 @@ export function* createNightSurroundings(ctx) {
   for (const i of o.items) if (!SMALL.has(i.kind)) {
     if (pause()) yield; const y = build(i);
     if (i.kind === 'dom' && rng.next() < 0.3) smokes.push([i.x + 2, y + 11, i.z, 0.12, 0.34]); if (i.kind === 'komin') { smokes.push([i.x, y + i.high, i.z, 1, 0.62]); glows.push(i.x, y + i.high + 0.5, i.z, 1.6, 0.1, 0.05, 4); } if (i.kind === 'piec') smokes.push([i.x, y + 34, i.z, 0.6, 0.5]);
+    if (i.kind === 'bacowka') smokes.push([i.x, y + 7.4, i.z, 0.12, 0.42]);
     if (i.kind === 'latarnia') spark(i.x, y + 18.4, i.z, 16, 0.8, 3); if (i.kind === 'maszt') glows.push(i.x, y + i.high + 0.3, i.z, 1.6, 0.1, 0.05, 3); if (i.kind === 'ratrak') spark(i.x, y + 3.1, i.z, 6, 0.3, 1.2);
   }
   for (const y of o.yards) if (y.kind === 'lodowisko') { P.at(y.x, grass(y.x, y.z) + 0.14, y.z).quad([-y.l / 2, 0, y.w / 2], [y.l / 2, 0, y.w / 2], [y.l / 2, 0, -y.w / 2], [-y.l / 2, 0, -y.w / 2], '#b9cfdc'); for (const s of [-1, 1]) P.box(0, -0.6, s * y.w / 2, y.l, 1.7, 0.14, '#f1f4f6').box(s * y.l / 2, -0.6, 0, 0.14, 1.7, y.w, '#f1f4f6').box(0, 1.1, s * y.w / 2, y.l, 0.12, 0.2, '#c4252b'); }

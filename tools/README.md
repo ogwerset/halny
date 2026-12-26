@@ -29,6 +29,8 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 - **`ekrany.mjs`:** wszystkie ekrany interfejsu, komputer i telefon
 - **`kamery.mjs`:** wszystkie kamery przez jeden skok i co zasłania skoczka
 - **`miejsce.mjs`:** okolica skoczni z kamer gracza
+- **`oko.mjs`:** dowolne ujęcie skoczni
+- **`maskotka.mjs`:** maskotka Serowiny po skoku, klatka po klatce
 - **`npm run ruch`** (`ruch.mjs`), **`film.mjs`:** ruch skoczka jako klatki albo film
 - **`zblizenie.mjs`, `blisko.mjs`:** skoczek z bliska, z materiałami z gry albo sam kształt
 - **`przymiarka.mjs`:** wszystkie kaski i gogle

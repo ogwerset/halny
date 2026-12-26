@@ -28,7 +28,7 @@ function canvas(w, h, draw) {
  * wiec litery maja na ciele te same proporcje co tutaj. Na dole cztery naszywki na kombinezon.
  * yellow: zolty plastron lidera pucharu.
  */
-const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, country = 'POL', sponsors = sponsorsOf(), ground = yellow ? '#ffd21c' : WHITE, color = yellow ? '#ffb400' : '#1d6fb0', deep = yellow ? '#f39a00' : '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
+const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, country = 'POL', sponsors = sponsorsOf(), title: main = TITLE, ground = yellow ? '#ffd21c' : WHITE, color = yellow ? '#ffb400' : '#1d6fb0', deep = yellow ? '#f39a00' : '#12325c' } = {}) => canvas(1024, 1024, (g, w, H) => {
   const h = H * 0.75, q = w / 4, mm = [w / 2 / 560, h / 560];
   for (const back of [0, 1]) {
     g.save(); g.beginPath(); g.rect((back * w) / 2, 0, w / 2, h); g.clip(); g.translate((back * w) / 2 + w / 4, 0); g.scale(...mm);
@@ -36,8 +36,8 @@ const bibTexture = ({ number = 1, place = 'Krucza Grań', yellow = false, countr
     // barki w barwie zawodow, pod nimi szeroki pas sponsora tytularnego przez cala piers, pod pasem numer
     const fade = g.createLinearGradient(0, 40, 0, 176); fade.addColorStop(0, deep); fade.addColorStop(1, color); g.fillStyle = fade; g.fillRect(-280, 0, 560, 176);
     logo(g, 0, back ? 118 : 134, back ? 104 : 84, WHITE);
-    const title = MARKI[TITLE]; g.fillStyle = WHITE; g.fillRect(-280, 162, 560, 78); g.fillStyle = title.back; g.fillRect(-280, 166, 560, 70);
-    brand(g, TITLE, 0, 201, back ? 226 : 236, 44, { squeeze: 1.7 });
+    const title = MARKI[main]; g.fillStyle = WHITE; g.fillRect(-280, 162, 560, 78); g.fillStyle = title.back; g.fillRect(-280, 166, 560, 70);
+    brand(g, main, 0, 201, back ? 226 : 236, 44, { squeeze: 1.7 });
     text(g, String(number), 0, 332, back ? 184 : 172, INK, { track: -4 });
     text(g, place.toUpperCase(), 0, 428, 25, INK, { weight: 700, most: 210, track: 1.5 });
     g.fillStyle = color; g.fillRect(-280, 458, 560, 102); g.fillStyle = WHITE; g.fillRect(-280, 452, 560, 4);
@@ -63,8 +63,8 @@ const helmetTexture = ({ art = KASKI[0], goggles = GOGLE[0], color = '#b92d1c', 
  * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy kraju i odbicia nieba. env: skyLight() z render.js, reflect: ich sila. sheets: mapy zagniecen.
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
-export function dress(model, { number = 47, place, suit, trim, env = null, reflect = 0.6 } = {}, sheets) {
-  const maps = { bib: bibTexture({ number, place }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+export function dress(model, { number = 47, place, title, suit, trim, env = null, reflect = 0.6 } = {}, sheets) {
+  const maps = { bib: bibTexture({ number, place, title }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -81,11 +81,11 @@ export function dress(model, { number = 47, place, suit, trim, env = null, refle
   });
   const pairs = {}; let helmet = '', skis = NARTY[0].id, print = `${number}|${place}|POL|player`;
   const recolor = (look) => {
-    cloth.dye(look.suit, look.trim);
+    cloth.dye(look.suit, look.suitArt);
     const country = look.country ?? 'POL', id = look.id ?? 'player', next = `${look.number ?? number}|${look.place ?? place}|${country}|${id}${look.yellow ? '|lider' : ''}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();
-      const map = bibTexture({ number: look.number ?? number, place: look.place ?? place, yellow: look.yellow, country, sponsors: sponsorsOf(id) });
+      const map = bibTexture({ number: look.number ?? number, place: look.place ?? place, yellow: look.yellow, country, title: look.title, sponsors: sponsorsOf(id) });
       for (const m of mats.bib) m.map = map;
     }
     cloth.face(id === 'player' ? -1 : Number(id.slice(1)), country);

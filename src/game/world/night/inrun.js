@@ -11,6 +11,7 @@ import { NOISE } from './snow.js';
 import { createGlacier } from './glacier.js';
 import { createSemaphore } from './semaphore.js';
 import { HOUSES, RUNS } from './towers.js';
+import { napisy } from './ser.js';
 import { siteOf } from '../../sites.js';
 
 const HALF = 1.62, LED = { z: -1.8, up: 1.32 }; // listwa po lewej: z boku widac ja za skoczkiem, a nie na nim
@@ -79,7 +80,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   const grooves = fuse([groove(-a), groove(a)]); object.add(grooves);
 
   // wszystko, co stoi, trafia do kilku zbiorow wedlug materialu; paint ma barwe w wierzcholkach
-  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: batch(), window: batch(null, true) }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
+  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: batch(), window: batch(null, true), napisy: [] }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
   const at = (u, up, z) => { const p = hill.inrunAt(u); return [p.x + Math.sin(p.angle) * up, p.y + Math.cos(p.angle) * up, z]; }, tilt = (u) => hill.inrunAt(u).angle, max = hill.maxU;
   // scianki: lewa wyzsza, prawa niska, zeby z boku bylo widac narty. Na nich oblodzony wierzch
   // jedna plaszczyzna scianki; down: czy profil idzie od gory
@@ -125,6 +126,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
     tint(); wall.put(o); k.paint.ink('#eef2f6').box([0.2, 0.09, 2 * (W + T)], -0.09, -0.022, 0).ink('#15181c').box([0.05, 0.05, 2 * (W + T) + 0.02], -0.005, -0.11, 0);
   }
   HOUSES[site.house](k, { x: bx, y: crown.y, floor: ground.groundHeight(hill, bx, 0) - 2 });
+  if (k.napisy.length) object.add(napisy(k.napisy, (params) => lit(new THREE.MeshStandardMaterial(params), masts)));
 
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });
   for (const [set, material] of [[k.concrete, concrete], [k.wood, wood], [k.paint, paint], ...(k.ice.empty ? [] : [[k.ice, createGlacier({ assets, masts, jobs, glow: glowAt('.75') })]]), [k.window, createGlass(look, 1.4)], [lamps, lamp]]) if (!set.empty) object.add(set.mesh(material));

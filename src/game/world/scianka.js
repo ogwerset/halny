@@ -8,16 +8,16 @@ import { batch, canvasTexture } from './night/build.js';
 const BEHIND = 0.92, LOW = 0.34, TALL = 2.06, W = 1536, HEAD = 0.2; // m za belka, m od lodu do dolu tablicy, m, px, jaka czesc wysokosci zajmuje nazwa
 const TITLE = 'termavik'; // sponsor tytularny zawodow, ten sam co na plastronach
 
-function print(g, w, h, hill, brands, [back, ink]) {
+function print(g, w, h, hill, brands, [back, ink], { title = TITLE, tones }) {
   const top = h * HEAD, cols = 4, rows = 4, cw = w / cols, ch = (h - top) / rows;
   g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, w, h); g.fillStyle = back; g.fillRect(0, 0, w, top);
   text(g, hill.name.toUpperCase(), w * 0.5, top * 0.52, top * 0.62, ink, { most: w * 0.5, track: 5 });
   logo(g, w * 0.115, top * 0.52, w * 0.15, ink); text(g, `HS ${hill.HS}`, w * 0.89, top * 0.52, top * 0.46, ink, { track: 2 });
   // co drugi rzad przesuniety o pol pola, jak na prawdziwych sciankach: za skoczkiem nigdy nie stoi pusta kolumna. Sponsor tytularny jest w co drugim polu
   for (let r = 0; r < rows; r++) for (let c = -1; c < cols; c++) {
-    const x = (c + (r % 2 ? 1 : 0.5)) * cw, y = top + (r + 0.5) * ch, k = r * cols + c + 1, id = (c + r) % 2 ? brands[(k >> 1) % brands.length] : TITLE, m = MARKI[id];
+    const x = (c + (r % 2 ? 1 : 0.5)) * cw, y = top + (r + 0.5) * ch, k = r * cols + c + 1, id = (c + r) % 2 ? brands[(k >> 1) % brands.length] : title, m = MARKI[id], [field, one] = tones?.[(c + 1 + r) % tones.length] ?? [m.back];
     if (x < cw * 0.4 || x > w - cw * 0.4) continue;
-    g.fillStyle = m.back; g.fillRect(x - cw * 0.44, y - ch * 0.35, cw * 0.88, ch * 0.7); brand(g, id, x, y, cw * 0.74, ch * 0.4);
+    g.fillStyle = field; g.fillRect(x - cw * 0.44, y - ch * 0.35, cw * 0.88, ch * 0.7); brand(g, id, x, y, cw * 0.74, ch * 0.4, { ink: one && one !== m.ink ? one : undefined });
   }
 }
 
@@ -29,7 +29,7 @@ export function createWall({ hill, half, material, glow }) {
   frame.ink(strong).box([0.05, 0.07, wide + 0.07], 0, LOW + TALL, 0).box([0.05, 0.07, wide + 0.07], 0, LOW, 0); for (const s of [-1, 1]) frame.box([0.05, TALL, 0.07], 0, mid, (s * wide) / 2);
   frame.ink('#dfe3e6').box([0.02, TALL, wide], -0.012, mid, 0); // blacha od tylu
   for (const z of [-wide * 0.36, wide * 0.36]) frame.ink('#8d969e').tube([-0.04, 0.02, z], [-0.04, LOW + 0.1, z], 0.028, 8).tube([-0.05, LOW + TALL * 0.62, z], [-0.72, 0.52, z], 0.022, 8).box([0.95, 0.045, 0.09], -0.34, 0.24, z, -0.5);
-  const map = canvasTexture(W, H, (g, w, h) => print(g, w, h, hill, brands, [strong, '#ffffff']), { written: true });
+  const map = canvasTexture(W, H, (g, w, h) => print(g, w, h, hill, brands, [strong, boards.title ? inks.find((c) => c !== strong) : '#ffffff'], boards), { written: true });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(wide, TALL).rotateY(Math.PI / 2).translate(0.004, mid, 0), material({ map, roughness: 0.72, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow }));
   object.add(frame.mesh(material({ vertexColors: true, roughness: 0.5, metalness: 0.3 })), face); for (const o of object.children) o.castShadow = o.receiveShadow = true;
   return {

@@ -1,4 +1,5 @@
 // Zycie poza sama technika: co skoczek robi na belce i jak cieszy sie albo zlosci po skoku. Same przesuniecia celu, sprezyny z motion.js robia z tego ruch.
+import { SPOTKANIE } from '../maskotka.js';
 import { pose } from './poses.js';
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
@@ -97,15 +98,25 @@ function rest(t, calm, out) {
   for (const key of ['arm', 'fore', 'out', 'flare']) out[`${key}R`] += (JOY.macha[`${key}R`] - out[`${key}R`]) * up;
   out.flareR += wave(k, 1.3) * 10 * up; out.foreR += wave(k, 1.3, 0.6) * 15 * up; out.yaw -= 50 * up; out.head += 4 * up; out.open = Math.max(out.open, up);
 }
+// maskotka sponsora: skoczek ja obejmuje albo stoi oblany serem i nie wierzy
+const TULI = pose({ ...up, torso: 92, bend: 2, head: 94, arm: [58, 60], fore: [52, 34], out: [44, -12], flare: [0, -20], yaw: 34, open: 1 }), OBLANY = pose({ ...up, hipY: 0.96, torso: 80, bend: -6, head: 62, arm: [16, 14], fore: [34, 38], out: [46, 44], flare: [10, 10], open: 1 });
+function meet(out) {
+  const { hug, wet, age } = SPOTKANIE; if (hug > 0) { for (const key of UP) out[key] += (TULI[key] - out[key]) * hug; out.foreL -= Math.max(0, wave(age + SPOTKANIE.t, 1.7)) * 16 * hug; out.roll += 2.5 * wave(SPOTKANIE.t, 0.9) * hug; }
+  if (wet > 0) {
+    const k = wet * (1 - smooth((age - 6.5) / 1.2)), shock = Math.exp(-age * 2.2), shake = window(age, 1.5, 3.1, 0.25); for (const key of UP) out[key] += (OBLANY[key] - out[key]) * k;
+    out.torso += 12 * shock * k; out.head += 30 * shock * k; out.roll += 7 * shock * k; pair(out, 'out', 26 * shock * k); pair(out, 'fore', shake * wave(age, 4.4) * 16 * k); out.yaw += 24 * wave(age, 0.32) * k * (1 - shock);
+  }
+  return out;
+}
 const FROM = 0.25, TO = 3.9, UP = ['arm', 'fore', 'out', 'flare'].flatMap((n) => [`${n}L`, `${n}R`]).concat('torso', 'bend', 'head', 'yaw', 'eyesL', 'eyesR', 'waistL', 'waistR', 'open', 'legR', 'legA');
 /** t: s, odkad przejechal linie upadku. Najpierw reakcja, potem stoi, oddycha i patrzy na tablice wynikow. */
 export function cheer(t, f, hill, out, mood) {
   const after = smooth((t - TO) / 0.9), calm = after * smooth((3 - f.speed) / 3), tired = 1 + 1.4 * Math.exp(-Math.max(0, t - TO) / 9), breath = wave(t, 0.42) * tired;
   out.yaw += after * (34 + 5 * wave(t, 0.09)); out.head += after * 4;
   out.torso += calm * breath * 1.8; out.bend += calm * breath * 1.6; out.outL += calm * breath * 1.5; out.outR += calm * breath * 1.5; rest(t - TO + (mood?.turn ?? 0) * 6.3 % WAIT, calm, out);
-  const k = smooth((t - FROM) / 0.45) * (1 - smooth((t - TO) / 0.7)); if (k <= 0) return out;
+  const k = smooth((t - FROM) / 0.45) * (1 - smooth((t - TO) / 0.7)); if (k <= 0) return meet(out);
   const name = moodOf(f, hill, mood), to = JOY[name];
   for (const key of UP) out[key] += (to[key] - out[key]) * k;
   PLAY[name](t, k, out);
-  return out;
+  return meet(out);
 }

@@ -17,6 +17,7 @@ import { createNightPeople, placePeople } from './night/people.js';
 import { createNightScreen } from './night/screen.js';
 import { createNightSurroundings } from './night/okolica.js';
 import { createStreams } from './streams.js';
+import { createNightMascot } from './night/maskotka.js';
 import { createNightMountains } from './night/mountains.js';
 import { DECK, FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
 
@@ -24,7 +25,7 @@ import { DECK, FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
  * Trzecia liczba to kolejnosc rysowania: najpierw to, co zaslania. Snieg pod lasem i niebo za gorami nie licza wtedy pikseli, ktorych nie widac.
  */
-const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightCrater, 'lej', -4], [createJodelki, 'jodełki', 0], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightSurroundings, 'okolica', 1], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3], [createStreams, 'linie wiatru', 5]];
+const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [createNightSnow, 'śnieg', 2], [createNightCrater, 'lej', -4], [createJodelki, 'jodełki', 0], [createNightInrun, 'rozbieg', 0], [createNightArena, 'stadion', 0], [createNightSurroundings, 'okolica', 1], [createNightForest, 'las', 1], [createNightPeople, 'ludzie', 0], [createNightMascot, 'maskotka', 0], [createNightScreen, 'telebim', 0], [createNightMountains, 'góry', 3], [createStreams, 'linie wiatru', 5]];
 const FIRST = -5; // skoczek
 function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = o.userData.place ?? place; }); }
 

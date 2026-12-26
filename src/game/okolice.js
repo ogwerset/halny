@@ -10,7 +10,7 @@ const LEFT = -1, RIGHT = 1, HALF = Math.PI / 2;
  * road: { pts, w, kind, lamps: co ile m latarnia (0: bez), warm: 0 biale, 1 sodowe }
  */
 function place(h) {
-  const F = h.flatX, E = h.endX, out = { zones: [], roads: [], yards: [], items: [], lifts: [], wires: [], clear: [], far: [] }, rng = createRng(h.K * 733 + 11);
+  const F = h.flatX, E = h.endX, out = { zones: [], roads: [], yards: [], items: [], lifts: [], wires: [], clear: [], far: [], signs: [], blown: [] }, rng = createRng(h.K * 733 + 11);
   const api = {
     F, E, N: h.n, rng, out,
     zone(x0, x1, z0, z1, up = 2, tilt = 0.04, soft = 20) { out.zones.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, l: Math.abs(x1 - x0) / 2, w: Math.abs(z1 - z0) / 2, up, tilt, soft }); return api; },
@@ -18,6 +18,10 @@ function place(h) {
     yard(x, z, l, w, more = {}) { out.yards.push({ x, z, l, w, yaw: 0, kind: 'plac', ...more }); return api; },
     put(kind, x, z, yaw = 0, more = {}) { out.items.push({ kind, x, z, yaw, ...more }); return api; },
     lift(from, to, more = {}) { out.lifts.push({ from, to, gap: 38, chairs: 26, kind: 'krzeslo', ...more }); return api; },
+    /** Wielkie litery sponsora. w: szerokosc napisu, up: ile m nad gruntem, slope: pochylone razem ze stokiem */
+    sign(x, z, w, more = {}) { out.signs.push({ x, z, w, yaw: 0, up: 0, slope: false, ...more }); return api; },
+    /** Dmuchana reklama na linach; rysuje ja world/night/maskotka.js. */
+    blow(x, z, yaw = 0) { out.blown.push({ x, z, yaw }); return api; },
     clear(x0, x1, z0, z1) { out.clear.push([x0, x1, z0, z1]); return api; },
     /** Domy po obu stronach ulicy wzdluz x. rows: ulice, na ktorych z. */
     village(x0, x1, rows, { style, gap = 22, off = 13, miss = 0.16, lamps = 32, kinds = ['dom'], warm = 1, free = [] }) {
@@ -164,6 +168,20 @@ const PLACES = {
     p.road([[F + 34, 48], [E + 30, 48], [E + 44, 48], [E + 226, 46]], { lamps: 18, warm: 0.5, w: 4, kind: 'snieg' }).road([[E + 44, 48], [E + 42, -44], [E + 226, -46]], { lamps: 20, warm: 0.5, w: 4, kind: 'snieg' });
     p.put('ratrak', F + 40, 80, 0.4).put('ratrak', F + 40, 88, 0.5).put('maszt', F + 176, 92, 0, { high: 34 }).put('kontener', F + 186, 66, 0).put('kontener', F + 186, 72, 0).put('stacja', E + 200, -84, 0); stairs(p, RIGHT);
   },
+  // hala pod serownia: zaklad z napisem na dachu i silosami, stragany z serem przy wybiegu, bacowki z dymem, owce w koszarze
+  'hala-serowina'(p) {
+    const { F, E, N } = p, mid = (F + E) / 2;
+    p.zone(F + 6, E + 14, -112, -34, 4, 0.1, 15).zone(F, E + 14, 46, 104, 3, 0.05, 24).zone(E + 30, E + 200, -126, -32, 5, 0.13, 29).zone(E + 30, E + 200, 32, 126, 4, 0.09, 29);
+    p.put('serownia', mid + 4, -72, 0).sign(mid - 6, -61.6, 34, { up: 9.4 }).yard(mid + 4, -52, 74, 13, { kind: 'plac', lamps: 3 }).line('dostawczak', mid - 22, mid + 34, -56, 5.2, HALF, 0.6);
+    for (let i = 0; i < 4; i++) p.put('stragan', F + 24 + i * 9, -40, 0, { seed: i / 5 }); p.put('krag', F + 13, -42, -1.25, { r: 4.6 }).blow(F + 68, -29, 0.12).clear(F + 58, F + 80, -40, -18);
+    for (const [x, z, yaw, seed] of [[E + 4, -35, 0.25, 0.2], [E + 22, -36, -0.2, 0.7], [E + 14, -62, 0.1, 0.45], [E + 52, -78, 2.9, 0.1], [E + 74, -84, 0.3, 0.8], [E + 60, 44, 2.8, 0.3], [E + 82, 42, 3.3, 0.6]]) p.put('serdom', x, z, yaw, { seed });
+    p.sign(N * 0.6, -47, 40, { up: 1.2, slope: true }).clear(N * 0.6 - 50, N * 0.6 + 38, -66, -12);
+    p.put('bacowka', E + 58, -52, 0.3, { seed: 0.4 }).put('bacowka', E + 84, -66, -0.15, { seed: 0.9 }).put('stodola', E + 112, -56, 0.1, { seed: 0.4 }).put('plot', E + 72, -40, 0, { long: 48 }).put('plot', E + 48, -46, HALF, { long: 12 });
+    for (let i = 0; i < 11; i++) p.put('owca', E + 52 + p.rng.range(0, 40), -43 - p.rng.range(0, 4), p.rng.range(0, 6.28), { seed: p.rng.next() });
+    p.road([[E + 40, -130], [E + 34, 0], [E + 40, 128]], { lamps: 30 }).road([[F - 4, -47], [E + 38, -48]], { lamps: 28 }).village(E + 46, E + 196, [60, 94], { style: 'podhale', gap: 24 }).village(E + 60, E + 196, [-92], { style: 'bale', gap: 26, kinds: ['dom', 'serdom'] }).put('kosciol', E + 158, 116, Math.PI, { style: 'iglica' });
+    p.yard(mid + 6, 74, 78, 26, { kind: 'parking', lamps: 3 }).line('auto', F + 14, E - 10, 66, 3.1, HALF, 0.75).line('autokar', F + 20, F + 66, 82, 4.4, HALF, 0.9).put('tv', F + 78, 90, 0).put('tv', F + 93, 90, 0);
+    p.lift([F - 14, 38], [-60, 38], { gap: 38, chairs: 28 }).city(760, 20, 180, 280, 8, { lamps: 160, houses: 130 }); stairs(p);
+  },
   // stacja na grani: kopula radaru, maszty, kolej linowa znikajaca w chmurach
   'koniec-swiata'(p) {
     const { F, E } = p;
@@ -192,9 +210,9 @@ export function flatten(zones, floor, x, z, y) {
 }
 
 /** Bryly, ktorym warto policzyc cien na sniegu: [dlugosc, szerokosc, wysokosc]. */
-export const SOLID = { dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7] };
+export const SOLID = { serownia: [58, 20, 10], krag: [9, 9, 5], stragan: [6, 4, 3.6], bacowka: [11, 9, 8], serdom: [10, 8, 6], dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7] };
 /** Ile m od srodka zajmuje rzecz, na tyle nie rosna przy niej drzewa. */
-const ROOM = { hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15 };
+const ROOM = { serownia: 36, krag: 8, stragan: 5, bacowka: 11, serdom: 10, owca: 3, hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15 };
 const near = (x, z, pts, wide) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide) return true; } return false; };
 /** Czy w tym miejscu cos stoi, wiec drzewo nie moze tu rosnac. */
 export function taken(hill, x, z) {

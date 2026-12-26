@@ -1,5 +1,6 @@
 // Kamery to czyste funkcje: migawka skoku -> pozycja, cel, kat widzenia. Prowadzi je jeden operator (createCameraRig): ma mase, wiec niczego nie szarpie.
 // Ustawienie kamer wedlug planu FIS dla realizatorow (docs/ZRODLA.md): przy progu z boku, glowna na 2/3 drogi do K, z ziemi na zeskoku, dzwig naprzeciw rozbiegu, na linie wzdluz torow.
+import { goscie } from './maskotka.js';
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/hill.js';
 import { INDEX } from '../core/ragdoll.js';
@@ -79,8 +80,8 @@ export const CAMERAS = [
     // na wybiegu operator odchodzi i zbliza obiektywem: skoczek zostaje tej samej wielkosci, a trybuna za nim robi sie nieostra
     const long = f.phase === 'outrun' ? clamp((f.x - h.flatX) / 30, 0, 1) : 0, off = 1 + long * 0.42;
     // gdy staje, obiektyw dochodzi: cala sylwetka od kasku po narty, nad paskiem z wynikiem
-    const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), X = x - near * (ahead - 0.45);
-    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - Math.min(low * 0.14, z * 0.09) - run * 0.1 + near * 0.3, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16 };
+    const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), guest = goscie(f, h), X = x - near * (ahead - 0.45) + guest * 0.5;
+    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - Math.min(low * 0.14, z * 0.09) - run * 0.1 + near * 0.3, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near + 0.17 * guest) / off), wide: 5.2 - 2.7 * near + 0.9 * guest, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16 };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 8, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;

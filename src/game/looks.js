@@ -86,6 +86,14 @@ const OWN = {
     fog: { color: [0.6, 0.62, 0.66], density: 0.0031, sun: [0.06, 0.05, 0.04] }, haze: 0, exposure: 0.8, veil: 0, led: 0.4, window: [1.1, 0.72, 0.36],
     lights: 0.4, peaks: { high: 340, rough: 0.4, trees: 330, light: [0.56, 0.59, 0.64] }, forest: { tone: 1.5, dense: 0.85 }, flakes: 380,
   },
+  // zimowe popoludnie na hali: niskie, miodowe slonce, dlugie cienie, w bacowkach juz pala
+  'hala-serowina': {
+    masts: false, sun: { dir: [0.46, 0.4, 0.79], color: [5.5, 4.35, 2.95] },
+    sky: { zenith: [0.12, 0.27, 0.6], horizon: [0.94, 0.93, 0.9], cloud: [1.5, 1.3, 1.05], cover: 0.4, glow: [1.15, 0.78, 0.36], glowDir: [0.46, 0.4, 0.79], disk: 1 },
+    open: 1, ambient: [0.84, 0.9, 1.06], around: { sky: [0.36, 0.44, 0.6], low: [0.86, 0.76, 0.62], snow: [1.1, 1.03, 0.96] },
+    fog: { color: [0.6, 0.71, 0.86], density: 0.0009, sun: [0.62, 0.42, 0.2] }, haze: 0, exposure: 0.56, veil: 0, led: 0.2, window: [0.9, 0.6, 0.3],
+    lights: 0.2, peaks: { high: 520, rough: 0.5, trees: 300, light: [0.47, 0.57, 0.75] }, forest: { dense: 0.34, tone: 2.3 }, flakes: 30,
+  },
   // bezchmurna noc nad wielkim miastem: luna od dolu, na dole tysiace swiatel
   yukimine: {
     sun: { dir: [-0.4, 0.55, -0.7], color: [0.035, 0.045, 0.07] },

@@ -37,6 +37,7 @@ src/game/
   contest.js      przebieg konkursu i pucharu na ekranie
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
   sceny.js        sceny skoczni budowane w tle i kilka gotowych w zapasie
+  maskotka.js     maskotka sponsora: co i kiedy zrobi po skoku (bez rysowania)
   okolice.js      co stoi wokół każdej skoczni (dane)
   replay.js       odtwarzanie nagranych migawek
   render.js       renderer, postprocess, poziomy jakości
@@ -53,6 +54,7 @@ src/game/
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
             snow, jodelki (metry na zeskoku), inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
+            ser (sery i napisy Serowiny), maskotka (maskotka, chlust i dmuchany ser),
             towers (rozbieg, domek, wieża sędziów), socks (rękawy wiatrowe), semaphore (światło startowe), build (wiele brył w jednym wywołaniu)
   proba/    liczby.js (czy przeglądarka liczy skok jak Node, ?test=1&liczby=1)  okno.js  tasmy.json (z tools/tasmy.mjs)
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
@@ -211,7 +213,7 @@ createJumper(assets, look) -> {
   root,                    // THREE.Group; punkt zerowy: pod stopami, w połowie między nartami, na ślizgu
   head,                    // obiekt, z którego patrzy kamera oczami skoczka
   sockets,                 // tipL tailL tipR tailR footL footR mouth: Object3D dla efektów
-  setLook({ suit, trim, helmet, helmetArt, goggles, number, place, yellow, country, id }),   // barwy stroju, kraj na naszywce, id zawodnika (od niego sponsorzy i kolor nart), numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
+  setLook({ suit, suitArt, trim, helmet, helmetArt, goggles, number, place, yellow, country, id }),   // barwy stroju, kraj na naszywce, id zawodnika (od niego sponsorzy i kolor nart), numer startowy, nazwa skoczni na plastronie, żółty plastron lidera
   ready,                   // Promise: model wczytany; wcześniej skoczka nie widać, ale API działa
   setHeadVisible(bool),
   setHill(hill),           // stok i rozmiar skoczni dla reakcji
@@ -241,11 +243,13 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 **Narty do wyboru.** `src/game/narty.js`: `NARTY` to lista modeli jako dane (producent z `marki.js`, barwy, skośne pola, naklejki partnerów), `drawSki(g, w, h, model, top)` rysuje ślizg albo wierzch. Gracz wybiera w Ustawieniach (`save.skis`), rywalom rozdaje `nartyRywala(n)`. Nowy model to jeden wpis.
 
-**Kaski i gogle.** `kaski.js` ma 14 wzorów kasku (`save.helmetArt`), `gogle.js` 10 modeli gogli (`save.goggles`), oba jako dane. Rywale dostają własne. `fitting()` w przymiarce zna kadry `'glowa'` i `'gogle'`.
+**Kaski i gogle.** `kaski.js` ma 15 wzorów kasku (`save.helmetArt`, wzór z `own` jest tylko dla gracza), `kombinezony.js` wzory stroju (`save.suitArt`, rysuje je `cloth.js`), `gogle.js` 10 modeli gogli (`save.goggles`), oba jako dane. Rywale dostają własne. `fitting()` w przymiarce zna kadry `'glowa'` i `'gogle'`.
 
 ## Świat
 
 **Sceny w tle.** `createScenes({ prepare, keep, jumper })` z `sceny.js`: `want(hill)` buduje skocznię po kawałku na klatkę, `arrived` mówi, że jest gotowa, `take(hill)` oddaje ją na ekran (brakującą kończy od razu), `spare(lista)` robi zapas, `work()` to krok na klatkę. `buildWorld` i każda ciężka część są generatorami: `yield` co kilka-kilkanaście ms pracy. Canvas 2D maluje dopiero przy odczycie, dlatego porcja w `shade.js` kończy się małym `getImageData`. `render.prepare(scene, camera)` składa programy i wysyła siatki po trochu, a `jumper.twin()` podstawia na ten czas kopię skoczka. W pucharze następna skocznia (`contest.ahead`) szykuje się przy tabeli.
+
+**Maskotka.** Skocznia z `mascot: true` w `sites.js` ma maskotkę. `zamiar(frame, hill)` mówi, czy przytuli, obleje, czy zmartwi się upadkiem, a `zegar(frame)` ile sekund trwa spotkanie (2 to chwila, gdy skoczek staje). Liczy się z samej migawki, więc powtórka i pokój pokazują to samo. `SPOTKANIE` czytają `moods.js` i `cloth.js`, `goscie()` rozszerza kadr, a `postoj()` i `dogrywka()` dopisują do nagrania 9 s po zatrzymaniu. Podgląd: `tools/maskotka.mjs`.
 
 **Okolica.** `okolice.js` opisuje miejscowość, drogi i zabudowę każdej skoczni, `world/night/okolica.js` i `budynki.js` je stawiają. `taken(hill, x, z)` mówi drzewom, gdzie nie rosnąć, `shade.solid()` rzuca cień budynku. Kadry: `tools/miejsce.mjs`, koszt: `tools/miejsce-koszt.mjs`.
 

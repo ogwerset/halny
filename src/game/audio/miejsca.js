@@ -62,6 +62,11 @@ const OWN = {
     echo: { tail: 3.2, back: [[0.29, 0.4], [0.58, 0.3], [0.9, 0.22]], wet: 0.55, bright: 0.9 }, run: { joint: 9, knock: 0.3, tone: 1.3, cut: 1.8 },
     beds: [{ name: 'wicher', vol: 0.11, rate: 1.3, cut: 3600, wind: 1 }], calls: [['lod', 4, 13, 0.3, 0.62, 1.15], ['lod', 11, 30, 0.42, 0.36, 0.5]], fans: { horns: 0.2, bells: 0.6, drum: 0, claps: 0.3, whistles: 0.4 },
   },
+  // hala: owcze dzwonki, pies pasterski, dzwon z wioski, a trybuny ciagna z dzwonkami i bebnem
+  'hala-serowina': {
+    echo: { tail: 1.2, back: [[0.31, 0.35], [0.66, 0.2]], wet: 0.28, bright: 0.2 }, run: { joint: 3.5, knock: 0.6, tone: 0.97, cut: 1.1 },
+    beds: [{ name: 'wicher', vol: 0.05, rate: 0.9, cut: 1100, wind: 0.8 }], calls: [['dzwonek', 1.6, 5, 0.1, 0.5, 0.72], ['pies', 13, 32, 0.12, 0.8, 0.9], ['dzwon', 30, 60, 0.1, 0.9, 0.95]], fans: { horns: 0.7, bells: 1.4, drum: 0.7, claps: 0.7, whistles: 0.7, pitch: 0.98, pulse: ['beben', 0.7], fire: true },
+  },
   // ponad chmurami: rzadkie powietrze, sam wiatr i wlasny oddech, bez echa
   'koniec-swiata': {
     echo: { tail: 0.6, back: [], wet: 0.05, bright: 0.1 }, run: { joint: 6, knock: 0.7, tone: 0.8, cut: 0.8 },

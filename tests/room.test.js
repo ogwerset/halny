@@ -10,7 +10,7 @@ import { followTape, judgeTape, playTape, ranked } from '../src/core/tape.js';
 import { CODE, ROOM_HILLS, TIMES, act, cleanCode, createRoom, currentId, entryOf, headOf, join, leave, newCode, tick, viewOf, wakeAt, windOfRoom } from '../src/core/room.js';
 import { roomJump } from '../tools/gracze.mjs';
 
-const KEY = (n) => `klucz-przegladarki-${n}`, look = { suit: '#c9401b', trim: '#15263d', helmet: '#c9401b', helmetArt: 'fala', goggles: 'zar', skis: 'r1' };
+const KEY = (n) => `klucz-przegladarki-${n}`, look = { suit: '#c9401b', suitArt: 'gladki', trim: '#15263d', helmet: '#c9401b', helmetArt: 'fala', goggles: 'zar', skis: 'r1' };
 const who = (n, more) => ({ key: KEY(n), physics: PHYSICS, name: `Gracz ${n}`, country: 'POL', by: 'key', look, ...more });
 /** Pokoj z n osobami, wszystko przechodzi przez JSON jak przez siec. */
 function open(n, set = {}, seed = 5) {
@@ -72,6 +72,10 @@ test('ogladajacy widzi co do bitu ten sam skok, takze gdy wszedl w polowie', () 
   const whole = playTape(tape), a = seen(log), b = seen([...late, ...log.slice(log.findIndex((m) => m.t === 'mv' && m.n > 600))]); assert.equal(a.n, steps); assert.equal(b.n, steps);
   for (const f of [a, b]) { assert.equal(f.jump.distance, whole.distance); assert.equal(f.jump.x, whole.x); assert.equal(judgeTape(tape, f.jump).total, entryOf(g.room, id).total); }
 });
+test('na Hali Serowinie noty stoja dluzej, bo do skoczka podbiega maskotka, ale nie po skoku, ktorego nie bylo', () => {
+  const g = open(2, { seats: 2, hill: 'hala-serowina' }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); jump(g, currentId(g.room)); assert.equal(g.room.stage, 'verdict'); assert.equal(g.room.due - g.now, TIMES.verdict + 7000);
+  g.wait(TIMES.verdict + 7000); g.wait(TIMES.gate); assert.equal(g.room.stage, 'verdict'); assert.equal(g.room.due - g.now, TIMES.verdict);
+});
 test('cudzy skok na zywo idzie najwyzej o sekunde z tylu, a po przestoju sieci szybko nadrabia', () => {
   const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const view = viewOf(g.room, g.now), { moves, hands, steps } = roomJump(view, { seed: 4 }), live = createLive(headOf(view, null)); live.start(hands);
   // kawalek co 0,1 s dochodzi po 0,05-0,2 s, a miedzy 4. i 5. sekunda siec stoi. Obraz ma 60 klatek na sekunde
@@ -94,7 +98,7 @@ test('wejscie do pokoju: kod, komplet, trwajacy konkurs, inna wersja gry i dlugi
   g.say('p1', { t: 'set', seats: 2 }); assert.equal(g.room.seats, 4, 'miejsc nie moze byc mniej niz ludzi');
   g.say('p2', { t: 'me', name: `  <b>${'Bardzo dlugie imie'.repeat(3)}`, country: 'zle', look: { suit: 'x'.repeat(500) } }); const p = g.room.people[1]; assert.ok(p.name.length <= 16 && !p.name.includes('<')); assert.equal(p.country, 'POL'); assert.ok(p.look.suit.length <= 12);
   for (const look of [undefined, null, 5, { suit: null, skis: {} }]) g.say('p2', { t: 'me', name: null, country: 3, look, by: 'x' }); assert.equal(g.room.people[1].look.skis, 'r1');
-  g.say('p1', { t: 'start' }); assert.equal(why(who(9)), 'trwa'); assert.equal(ROOM_HILLS.length, 11); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
+  g.say('p1', { t: 'start' }); assert.equal(why(who(9)), 'trwa'); assert.equal(ROOM_HILLS.length, 12); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
 });
 test('po konkursie gospodarz zaczyna nastepny w tym samym pokoju', () => {
   const g = open(2, { seats: 2 }); play(g); const before = g.room.seed; g.say('p2', { t: 'again' }); assert.equal(g.room.stage, 'done'); g.say('p1', { t: 'again' }); assert.equal(g.room.stage, 'lobby'); assert.notEqual(g.room.seed, before); play(g); assert.equal(g.room.stage, 'done');

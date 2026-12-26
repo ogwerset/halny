@@ -1,5 +1,6 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
 import { BY_SIZE as HILLS, hillById } from '../core/hills.js'; // ta sama kolejnosc co w menu, bo wedlug niej czekaja gotowe sasiednie skocznie
+import { siteOf } from './sites.js';
 import { DT, TUNING, createJump, load, release, step, timeToGround } from '../core/physics.js';
 import { nextPose } from '../core/arcade.js';
 import { createSki, stepSki } from '../core/ski.js';
@@ -25,6 +26,7 @@ import { createRoomShow } from '../online/konkurs.js';
 import { barred, createRecords } from '../online/rekordy.js';
 import { T } from '../online/teksty.js';
 import { MOST, airOf, createJumps, framesOf, hillOf, jumpOf, termsOf } from './skoki.js';
+import { REST, czeka, dogrywka, postoj } from './maskotka.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
 const SKIP_FROM = 0.4; // s od ladowania albo od poczatku upadku: od tej chwili jedno klikniecie pokazuje noty. Wczesniej to jeszcze ta sama spacja, ktora ladowala
@@ -84,11 +86,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- skok ---
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
-  function stage(next, gate, { suit, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
+  function stage(next, gate, { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
+    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; grip = early = false; excitement = rest_ = 0; paused = false; rival = null;
     gateNow = gate; slide.stop(); world.setGate(gate); aim(null);
-    jumper.setLook({ suit, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
+    jumper.setLook({ suit, suitArt, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name, title: siteOf(hill).boards.title }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
   /** Belka przyjezdza z miejsca from, razem ze skoczkiem. */
@@ -187,6 +189,12 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
   }
+  /** Skoczek juz stoi, a na niektorych skoczniach dopiero teraz ktos do niego podbiega: czas migawki plynie dalej i trafia do powtorki. */
+  let rest_ = 0;
+  function linger(dt) {
+    if (!czeka(hill) || jump.phase !== 'outrun') return;
+    rest_ += dt; frame = postoj(frameOf(jump, ski), rest_); if (rest_ < REST && frames.at(-1)?.t < frame.t) frames.push(frame);
+  }
   /** Zielone minelo, a gracz nie ruszyl: 0 punktow i od razu dalej. */
   function timeout() {
     if (contest.online) return void contest.forfeit(cutOff);
@@ -262,7 +270,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   function playLive(dt) {
     const { live } = rival; for (let left = live.due(dt); left > 0; left--) { if (left === 1) prev = frameOf(jump, ski); if (!live.step()) break; stepSki(ski, jump, DT); }
-    frame = mixFrames(prev, frameOf(jump, ski), live.part); tell(); settle(dt); contest.seen(jump, wait);
+    frame = mixFrames(prev, frameOf(jump, ski), live.part); if (jump.done && jump.phase === 'outrun' && czeka(hill)) frame = postoj(frame, rest_ += dt); tell(); settle(dt); contest.seen(jump, wait);
   }
   function playRival(dt) {
     if (rival.live) return playLive(dt);
@@ -298,13 +306,13 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- menu, pauza, powtorka ---
   /** Stroj, sprzet i kraj gracza. */
-  const outfit = () => { const { suit, trim, helmet, helmetArt, goggles, skis, country } = save; return { suit, trim, helmet, helmetArt, goggles, skis, country }; };
+  const outfit = () => { const { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country } = save; return { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country }; };
   /** Pusta skocznia w tle menu: skoczek siedzi na belce. */
   function backdrop() {
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
     gateNow = gate; slide.stop(); world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook({ ...outfit(), number: BIB, yellow: false, id: undefined, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ ...outfit(), number: BIB, yellow: false, id: undefined, place: hill.name, title: siteOf(hill).boards.title }); jumper.snap(frame);
   }
   /** Tlo wyboru trybu i menu: nikt nie skacze, a uczciwe warunki sie koncza. */
   function rest() { mode = 'menu'; mine = from = null; if (filming) { filming = null; film.drop(); } wants = fair = tape = chase = null; input.hold(false); paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
@@ -347,7 +355,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   function startReplay() {
     if (coast && mine && !settled(jump)) { const done = framesOf(mine.tape); ({ jump, ski, frames } = done); acc = 0; } // skok na ekranie jeszcze jechal, a powtorka ma miec caly
-    mode = 'replay'; replay = createReplay(frames, { tv: true }); frame = replay.first;
+    if (czeka(hill) && jump.phase === 'outrun' && !jump.fall) for (let i = 1; !jump.done && i < 6000; i++) { step(jump, 0); stepSki(ski, jump, DT); if (i % 4 === 0 || jump.done) frames.push(frameOf(jump, ski)); } // spotkanie z maskotka zaczyna sie, gdy skoczek stanie
+    mode = 'replay'; replay = createReplay(dogrywka(frames, hill), { tv: true }); frame = replay.first;
     jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); rig.tape = { land: replay.land }; winding = 0;
     openDeck();
   }
@@ -516,6 +525,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (leaving && !--leaving) loading.hide(); // pierwszy obraz nowej skoczni juz jest
       if (mode === 'play' && !paused) play(dt, now);
       else if (mode === 'watch' && !paused) playRival(dt);
+      else if (mode === 'result' && jump.done) linger(dt);
       else if (mode === 'result' && !jump.done && jump.phase !== 'gate') { simulate(dt, coast ? null : () => 0); if (frames.at(-1).t < frame.t) frames.push(frame); } // odpiete narty jeszcze spadaja
       else if (mode === 'replay') playReplay(dt);
       else if (mode === 'menu') browse(dt);

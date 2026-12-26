@@ -80,6 +80,13 @@ const OWN = {
     run: { style: 'klejonka', wall: 'wood', tint: '#c49a6a', left: 0.7, skirt: 1.1, steel: '#3e464d', print: null }, house: 'latarnia', judges: 'stal', stands: [16, 14],
     boards: { inks: [['#1c5a38', '#f4efe2'], ['#f4efe2', '#1c5a38'], ['#d6b25a', '#20302a'], ['#f4efe2', '#a3231b']], planks: false, brands: ['oknovar', 'helvard', 'linjar', 'termavik', 'serowina'] },
   },
+  // hala sponsora: rozbieg na klinie sera z dziurami, na gorze gomolka w czerwonym wosku, a na bandach tylko jedna marka
+  'hala-serowina': {
+    lean: 0.2, back: 0.24, left: { off: 12, span: 38, rise: 6, grow: 0.17 }, right: { off: 14, span: 34, rise: 1.5, grow: 0.09 }, bumps: 1.2, valley: 6, bowl: 5, cliff: [0.24, 0.22, 0.19],
+    mascot: true, run: { style: 'klin', wall: 'paint', tint: '#f0b02a', left: 0.66, skirt: 0.62, steel: '#9a2616', print: '#7a1f12' }, house: 'gomolka', judges: 'wieza', stands: [0, 13],
+    // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, slogan: napis na jednym polu
+    boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], slogan: 'CIĄGNIE SIĘ DALEKO' },
+  },
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {
     lean: -0.16, back: -0.5, left: { off: 14, rise: -3, grow: -0.12, drop: 0.9, reach: 210 }, right: { off: 22, rise: -3, grow: -0.12, drop: 0.9, reach: 230 }, bowl: 0, crag: 17, cliff: [0.25, 0.24, 0.29],

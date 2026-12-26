@@ -14,6 +14,8 @@ import { JUDGES } from './towers.js';
 import { MARKI } from '../../marki.js';
 import { brand, logo, text } from '../../pismo.js';
 import { metreSpan, metreStep, signScale } from './snow.js';
+import { litery, napisy } from './ser.js';
+import { okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 
 const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
@@ -22,13 +24,13 @@ const FIELDS = [0, 0, 1, 1, 'halny', 2, 4, null];
 
 /** Nadruk band w barwach sponsorow skoczni, a na malej skoczni miedzy nimi zwykle deski. */
 const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory obrazu, pod nim material na scianie trybun
-const print = (place, { inks, planks, brands }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
+const print = (place, { inks, planks, brands, tones, slogan }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
   const h = ROW, n = FIELDS.length, q = w / n;
   FIELDS.forEach((what, i) => {
-    const id = brands[what], x = i * q + q / 2, [back, ink] = id ? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], bare = planks && i % 2;
+    const id = brands[what], x = i * q + q / 2, [back, ink] = id ? tones?.[i % tones.length] ?? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
+    else if (slogan && what === 4) text(g, slogan, x, h * 0.5, 60, ink, { most: q * 0.92, track: 1 }); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
     g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 2; k++) g.fillRect(i * q + (k * q) / 2, 0, 1.5, h); // tablica ma 3 m
   });
   // brud i sol od dolu
@@ -53,7 +55,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   // --- bandy ---
   const sheet = print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
   net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.uniforms.uBreach = BREACH; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform vec4 uFront;\n${GONE}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')} || gone(vAt)) discard;`); };
-  const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true) }, poles = k.paint, boards = [], nets = [];
+  const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true), napisy: [] }, poles = k.paint, boards = [], nets = [];
   for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
     for (let x = 2.5; x <= hill.endX; x += 1.5) {
@@ -122,6 +124,10 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   // podest trenerow przy progu
   { const { x, y, z } = anchors.coach; k.wood.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const o of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + o], [x + e, y + 4.3, z + o], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
   object.add(k.wood.mesh(wood), k.window.mesh(createGlass(look, 1.1)), clad.mesh(tin)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
+
+  // --- wielkie litery sponsora na stoku i na dachach ---
+  for (const s of okolicaOf(hill).signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, { ...s, y: y + s.up, turn }); }
+  if (k.napisy.length) object.add(napisy(k.napisy, (params) => lit(new THREE.MeshStandardMaterial(params), masts, front)));
 
   // --- rekawy wiatrowe: kazdy z czterech czlonow, wiec przy slabym wietrze zwisa, a przy mocnym sztywnieje ---
   const socks = [], sock = new THREE.Object3D(), cloth = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, vertexColors: true }), cones = [];

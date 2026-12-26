@@ -23,7 +23,7 @@ export const newCode = (random) => Array.from({ length: CODE }, () => LETTERS[Ma
 export function cleanCode(text) { const code = String(text ?? '').toUpperCase().replace(/[\s-]/g, ''); return code.length === CODE && [...code].every((c) => LETTERS.includes(c)) ? code : null; }
 
 const text = (v, most) => [...String(v ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, most).join('');
-const LOOK = { suit: '#c9401b', trim: '#15263d', helmet: '#c9401b', helmetArt: 'fala', goggles: 'zar', skis: 'r1' }; // stroj, gdy ktos przyslal cos innego niz barwe albo nazwe wzoru
+const LOOK = { suit: '#c9401b', suitArt: 'gladki', trim: '#15263d', helmet: '#c9401b', helmetArt: 'fala', goggles: 'zar', skis: 'r1' }; // stroj, gdy ktos przyslal cos innego niz barwe albo nazwe wzoru
 /** Kto wchodzi: tylko to, co pokazujemy innym, przyciete do rozsadnych rozmiarow. */
 export const cleanPerson = (p) => ({ name: text(p?.name, 16) || 'Gracz', country: /^[A-Z]{3}$/.test(p?.country) ? p.country : 'POL', by: ['key', 'mouse', 'touch'].includes(p?.by) ? p.by : 'key', look: Object.fromEntries(Object.entries(LOOK).map(([k, usual]) => [k, typeof p?.look?.[k] === 'string' && (usual[0] === '#' ? /^#[0-9a-f]{6}$/i : /^[a-z0-9-]{1,16}$/).test(p?.look?.[k]) ? p.look[k] : usual])) });
 
@@ -168,7 +168,7 @@ export function judged(room, tape, now) {
 }
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 function verdict(room, r, now) {
-  const e = entryOf(room, room.order[room.index]); keep(e, r); room.stage = 'verdict'; room.live = null; room.due = now + TIMES.verdict;
+  const e = entryOf(room, room.order[room.index]); keep(e, r); room.stage = 'verdict'; room.live = null; room.due = now + TIMES.verdict + (r.fall || r.void ? 0 : (hillById(room.hill).after ?? 0) * 1000);
   return [{ t: 'jump', ...whose(room), r }, state(room, now)];
 }
 

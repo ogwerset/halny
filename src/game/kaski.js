@@ -23,10 +23,12 @@ export const KASKI = [
   { id: 'karbon', name: 'Karbon', ground: 'K', finish: 'karbon', ink: 'W', layers: [['side', 'A', [[0, 0], [30, 0], [84, 0.33], [180, 0.4], [180, 0.36], [88, 0.27], [44, 0]]], ['strip', 'A', 0.3, 0.34]] },
   { id: 'lod', name: 'Lód', ground: ['A', 'W'], layers: [['shards', ['a', 'W', 'A', 'G']]] },
   { id: 'raster', name: 'Raster', ground: 'A', ink: 'W', layers: [['side', 'B', [[0, 0], [180, 0], [180, 0.3], [0, 0.3]]], ['dots', 'B']] },
+  { id: 'serowina', name: 'Serowina', ground: 'ser', front: 'serowina', mark: 'serowina', own: true, layers: [['holes'], ['wax']] }, // kask sponsora: wlasne barwy, tylko dla gracza
 ];
 export const kaskOf = (id) => KASKI.find((m) => m.id === id) ?? KASKI[0];
 /** Rywale maja rozne wzory, a sasiad na liscie zawsze inny. n: numer z id zawodnika. */
-export const kaskRywala = (n) => KASKI[(n * 5 + 3) % KASKI.length];
+const RYWALE = KASKI.filter((m) => !m.own);
+export const kaskRywala = (n) => RYWALE[(n * 5 + 3) % RYWALE.length];
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), hexOf = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
 const mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return hexOf(p.map((v, i) => v + (q[i] - v) * k)); }, light = (c) => { const [r, g, b] = rgb(c); return (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
@@ -34,7 +36,7 @@ const far = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(...p.map
 /** Paleta wzoru. Gdy obie barwy gracza sa prawie takie same, druga robi sie jasniejsza albo ciemniejsza, zeby wzor bylo widac. */
 export function paleta(top, trim) {
   const W = '#edf0f2', K = '#16191e', A = top, B = far(top, trim) > 60 ? trim : light(top) > 0.45 ? mix(top, K, 0.62) : mix(top, W, 0.62);
-  return { W, K, A, B, a: mix(A, W, 0.42), b: mix(B, W, 0.42), D: mix(A, K, 0.55), E: mix(B, K, 0.5), G: far(A, W) > 90 ? W : B };
+  return { W, K, A, B, a: mix(A, W, 0.42), b: mix(B, W, 0.42), D: mix(A, K, 0.55), E: mix(B, K, 0.5), G: far(A, W) > 90 ? W : B, ser: '#efae28', wosk: '#a3281a' };
 }
 
 // los zawsze taki sam, zeby ten sam wzor wygladal identycznie w kazdym skoku
@@ -110,6 +112,17 @@ const DRAW = {
     for (let i = 0; i < 74; i++) { const a = rand(i) * Math.PI, r = Math.sqrt(rand(i + 0.4)) * 1.6, x = Math.cos(a) * r, y = Math.sin(a) * r, s = 0.16 + 0.3 * rand(i + 0.8), t = rand(i + 0.2) * 6; g.globalAlpha = 0.16 + 0.34 * rand(i + 0.6); top([0, 2.3, 3.6].map((k) => [x + Math.cos(t + k) * s, Math.max(0, y + Math.sin(t + k) * s)]), c[colors[i % colors.length]]); }
     g.globalAlpha = 1;
   },
+  /** Dziury w serze: ciemniejszy srodek, cien pod gorna krawedzia i jasny brzeg u dolu. */
+  holes({ g, at, both }) {
+    both(() => { for (const [deg, v, r] of [[28, 0.12, 15], [50, 0.3, 24], [78, 0.13, 30], [96, 0.42, 21], [118, 0.24, 36], [142, 0.46, 20], [150, 0.09, 22], [172, 0.3, 30], [62, 0.52, 13], [104, 0.03, 14], [134, 0.34, 9], [82, 0.31, 9], [160, 0.52, 11], [40, 0.05, 11]]) {
+      const [x, y] = at(deg, v), k = g.createRadialGradient(x, y - r * 0.24, r * 0.2, x, y, r); k.addColorStop(0, '#d18d1c'); k.addColorStop(0.7, '#b8730f'); k.addColorStop(1, '#8a5209'); g.fillStyle = '#ffd670'; g.beginPath(); g.ellipse(x, y - 2.5, r * 0.94, r + 1.5, 0, 0, 7); g.fill(); g.fillStyle = k; g.beginPath(); g.ellipse(x, y, r * 0.92, r, 0, 0, 7); g.fill();
+    } });
+  },
+  /** Czerwony wosk splywa z czubka jezorami, ku karkowi coraz nizej. */
+  wax({ g, w, h, c, both }) {
+    const edge = (off) => { const p = new Path2D(); p.moveTo(0, h); p.lineTo(0, h * 0.86 + off); let x = 0; for (const [wide, low] of [[0.05, 0.02], [0.035, 0.12], [0.05, 0.03], [0.04, 0.2], [0.055, 0.05], [0.035, 0.14], [0.05, 0.04], [0.045, 0.24], [0.05, 0.06], [0.04, 0.17], [0.05, 0.05]]) { const base = 0.86 - 0.14 * (x / 0.5), a = x * w, b = (x + wide) * w, y = (base - low) * h + off, up = (base - 0.015) * h + off; p.bezierCurveTo(a + (b - a) * 0.12, up, a + (b - a) * 0.08, y, (a + b) / 2, y); p.bezierCurveTo(b - (b - a) * 0.08, y, b - (b - a) * 0.12, up, b, up); x += wide; } p.lineTo(w * 0.51, h); p.closePath(); return p; };
+    both(() => { g.fillStyle = 'rgba(90,48,4,.55)'; g.fill(edge(-5)); g.fillStyle = c.wosk; g.fill(edge(0)); });
+  },
   /** Raster: kropki malejace od karku ku gorze. */
   dots({ g, c, at, both }, color) {
     both(() => { g.fillStyle = c[color]; for (let r = 0; r < 11; r++) for (let i = 0; i < 33; i++) { const [x, y] = at((i + (r % 2) * 0.5) * 5.6, 0.31 + r * 0.043); g.beginPath(); g.arc(x, y, 9.4 * (1 - r / 11.5), 0, 7); g.fill(); } });
@@ -124,7 +137,7 @@ export function zGory(x, y) {
 }
 /** Skorupa kasku na calej teksturze: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). front: sponsor na czole, null to znak gry; mark: sponsor nad paskiem gogli. */
 export function drawKask(g, w, h, art, { top, trim, country = 'POL', front = null, mark = null }) {
-  const c = paleta(top, trim), ground = art.ground;
+  const c = paleta(top, trim), ground = art.ground; front ??= art.front ?? null; mark ??= art.mark ?? null;
   g.save(); g.translate(0, h); g.scale(1, -1);
   if (Array.isArray(ground)) { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.1, c[ground[0]]); k.addColorStop(0.95, c[ground[1]]); g.fillStyle = k; } else g.fillStyle = c[ground];
   g.fillRect(0, 0, w, h);
