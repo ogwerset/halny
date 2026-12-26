@@ -32,20 +32,21 @@ export function planOf(ctx) {
   if (plans.has(ctx)) return plans.get(ctx);
   const { hill, look, ground } = ctx, o = okolicaOf(hill), lights = look.lights, x0 = Math.min(hill.inrunAt(hill.maxU).x - 90, -190), long = hill.endX + 440 - x0, W = Math.min(MOST, Math.ceil(long * PX)), H = SIDE * 2 * PX, sx = W / long, sz = H / (2 * SIDE), lamps = [], rng = createRng(hill.K * 41 + 9);
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const g = canvas.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
-  const px = (x) => (x - x0) * sx, pz = (z) => (z + SIDE) * sz, blobs = [0, 1].map((cold) => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), k = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [t, v] of [[0, 255], [0.12, 205], [0.3, 105], [0.55, 36], [0.8, 8], [1, 0]]) k.addColorStop(t, cold ? `rgb(0,0,${v})` : `rgb(0,${v},0)`); q.fillStyle = k; q.fillRect(0, 0, 64, 64); return c; });
+  const px = (x) => (x - x0) * sx, pz = (z) => (z + SIDE) * sz, blobs = [0, 1].map((cold) => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), k = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [t, v] of [[0, 255], [0.09, 228], [0.18, 160], [0.29, 92], [0.42, 48], [0.58, 23], [0.8, 7], [1, 0]]) k.addColorStop(t, cold ? `rgb(0,0,${v})` : `rgb(0,${v},0)`); q.fillStyle = k; q.fillRect(0, 0, 64, 64); return c; });
   const pool = (x, z, r, power, warm) => { if (!lights || x > hill.endX + 440 || Math.abs(z) > SIDE + r) return; for (const [k, v] of [[0, warm], [1, 1 - warm]]) if (v > 0.02) { g.globalAlpha = Math.min(1, power * v); g.drawImage(blobs[k], px(x - r), pz(z - r), 2 * r * sx, 2 * r * sz); } g.globalAlpha = 1; };
-  const post = (x, z, dx, dz, warm, high = 7.5, r = 15) => { if (Math.abs(z) < wide(hill, x) + 9 && x < hill.endX + 26 && x > -60) return; lamps.push({ x, z, y: ground.groundHeight(hill, x, z), dx, dz, warm, high }); pool(x + dx * 1.2, z + dz * 1.2, r, 0.85, warm); };
+  const post = (x, z, dx, dz, warm, high = 7.5, r = 27) => { if (Math.abs(z) < wide(hill, x) + 9 && x < hill.endX + 26 && x > -60) return; lamps.push({ x, z, y: ground.groundHeight(hill, x, z), dx, dz, warm, high }); pool(x + dx * 1.2, z + dz * 1.2, r, 0.9, warm); };
   const paint = (pts, w, red) => { g.strokeStyle = `rgb(${red},0,0)`; g.lineWidth = w * sz; g.beginPath(); for (const [x, z] of pts) g.lineTo(px(x), pz(z)); g.stroke(); };
+  for (const z of o.zones) { g.fillStyle = 'rgb(14,0,0)'; g.fillRect(px(z.x - z.l), pz(z.z - z.w), 2 * z.l * sx, 2 * z.w * sz); } // wyrownany grunt: bez sciolki z lasu
   for (const r of o.roads) {
     const pts = curve(r.pts.map(([x, z, far]) => [x, z === 'banda' ? Math.sign(far) * (wide(hill, x) + Math.abs(far)) : z])), rails = (gap, w, red) => { for (const s of [-gap, gap]) paint(pts.map(([x, z]) => [x, z + s]), w, red); };
     if (r.kind === 'droga') { paint(pts, r.w + 3, 90); paint(pts, r.w, 150); } else if (r.kind === 'tory') { paint(pts, r.w, 70); rails(0.75, 0.5, 170); } else if (r.kind === 'biegi') { paint(pts, r.w, 80); rails(1.6, 0.5, 40); } else paint(pts, r.w, r.kind === 'snieg' ? 130 : r.kind === 'schody' ? 150 : 95);
     if (!r.lamps) continue; let left = r.lamps * 0.4, side = 1; // latarnie na zmiane po obu stronach
-    for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], d = Math.hypot(bx - ax, bz - az); left -= d; if (left > 0) continue; left += r.lamps; const nx = -(bz - az) / d, nz = (bx - ax) / d, k = side * (r.w / 2 + 1), piste = r.kind === 'trasa'; side = -side; post(bx + nx * k, bz + nz * k, -nx * Math.sign(k), -nz * Math.sign(k), r.warm, piste ? 11 : 7.5, piste ? 26 : 15); }
+    for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], d = Math.hypot(bx - ax, bz - az); left -= d; if (left > 0) continue; left += r.lamps; const nx = -(bz - az) / d, nz = (bx - ax) / d, k = side * (r.w / 2 + 1), piste = r.kind === 'trasa'; side = -side; post(bx + nx * k, bz + nz * k, -nx * Math.sign(k), -nz * Math.sign(k), r.warm, piste ? 11 : 7.5, piste ? 42 : 27); }
   }
   for (const y of o.yards) {
     g.fillStyle = `rgb(${{ parking: 150, plac: 120, stadion: 85, lodowisko: 100 }[y.kind]},0,0)`; g.fillRect(px(y.x - y.l / 2), pz(y.z - y.w / 2), y.l * sx, y.w * sz);
     if (y.kind === 'parking') { g.fillStyle = 'rgb(60,0,0)'; for (let x = y.x - y.l / 2 + 3; x < y.x + y.l / 2; x += 3.1) g.fillRect(px(x), pz(y.z - y.w / 2 + 2), 1, (y.w - 4) * sz); }
-    if (y.lamps) for (let i = 0; i < y.lamps; i++) for (const s of [-1, 1]) post(y.x + ((i + 0.5) / y.lamps - 0.5) * y.l, y.z + s * (y.w / 2 + 0.8), 0, -s, y.kind === 'lodowisko' ? 0 : 0.35, 10, 24);
+    if (y.lamps) for (let i = 0; i < y.lamps; i++) for (const s of [-1, 1]) post(y.x + ((i + 0.5) / y.lamps - 0.5) * y.l, y.z + s * (y.w / 2 + 0.8), 0, -s, y.kind === 'lodowisko' ? 0 : 0.35, 10, 38);
   }
   /** Blask z okien na sniegu przy scianach: [promien, sila, cieplo, przesuniecia wzdluz]. */
   const SPILL = { dom: [13, 0.22, 1, [0]], rorbu: [13, 0.22, 1, [0]], familok: [15, 0.22, 1, [-9, 9]], hotel: [22, 0.5, 0.9, [-16, 0, 16]], muzeum: [22, 0.5, 0.9, [-16, 0, 16]], szkola: [22, 0.4, 0.7, [-16, 0, 32]], kosciol: [24, 0.6, 0.85, [0]], stacja: [18, 0.6, 0.8, [0]], szklana: [18, 0.6, 0.8, [0]], blok: [20, 0.22, 0.8, [-12, 12]], wiezowiec: [20, 0.22, 0.8, [-8, 8]], hala: [20, 0.22, 0.8, [-20, 20]], ratrak: [9, 0.35, 0.3, [3]], tv: [9, 0.3, 0.3, [2]] };
@@ -94,7 +95,7 @@ const FRAGMENT = /* glsl */`
         lit = mix(lit, mix(frame, glass * (1. - burn * .6) + warm * burn * soft * uPane.y, pane), on);
       }
     }
-    lit += vGlow * vTint * uPane.z;
+    lit += vGlow > .7 ? vGlow * vTint * uPane.z : vGlow * c * vec3(1.05, .82, .56) * uPane.z * (.35 + 1.1 * exp(-vHigh / 9.)) * (1. - .55 * abs(N.y)); // lampy i neony; nizej iluminacja z reflektorow przy ziemi
     gl_FragColor = vec4(lit, 1.);
   }`;
 
@@ -150,20 +151,20 @@ export function createNightSurroundings(ctx) {
     const at = w.pts.map(([x, z], i) => { const a = w.pts[Math.max(0, i - 1)], b = w.pts[Math.min(w.pts.length - 1, i + 1)], yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]), y = grass(x, z); P.at(x, y, z, yaw); BUILD.slup(P, w); return [x, y, z, yaw]; });
     for (let i = 1; i < at.length; i++) for (const [h, l] of [[0.72, 1], [0.86, 0.72]]) for (const s of [-1, 1]) { const end = ([x, y, z, a]) => [x + Math.sin(a) * s * w.high * 0.24 * l, y + w.high * h - 1.4, z + Math.cos(a) * s * w.high * 0.24 * l], a = end(at[i - 1]), b = end(at[i]); for (let k = 0; k < 10; k++) for (const t of [k / 10, (k + 1) / 10]) cables.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 21 * t * (1 - t), a[2] + (b[2] - a[2]) * t); }
   }
-  for (const m of plan.lamps) { P.at(m.x, m.y, m.z, Math.atan2(m.dx, m.dz)); BUILD.lampa(P, { high: m.high, white: m.warm < 0.4 }, { night }); if (night) spark(m.x + m.dx * 1.2, m.y + m.high + 0.2, m.z + m.dz * 1.2, m.high > 9 ? 7 : 5, m.warm, 1.5); }
+  for (const m of plan.lamps) { P.at(m.x, m.y, m.z, Math.atan2(m.dx, m.dz)); BUILD.lampa(P, { high: m.high, white: m.warm < 0.4 }, { night }); if (night) spark(m.x + m.dx * 1.2, m.y + m.high + 0.2, m.z + m.dz * 1.2, m.high > 9 ? 9 : 7, m.warm, 2.6); }
   // dalekie miasto: male domy bez drobiazgow i swiatla ulic
   for (const f of o.far) {
     const roads = 9, spot = () => { if (f.grid) return [f.x + rng.range(-f.l, f.l), f.z + rng.range(-f.w, f.w)]; const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()); return [f.x + Math.cos(a) * r * f.l, f.z + Math.sin(a) * r * f.w]; }, snap = (v, by) => Math.round(v / by) * by;
     for (let i = 0; i < f.houses; i++) { let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next() }); }
     if (look.lights > 0) for (let i = 0; i < f.lamps; i++) { // latarnie wzdluz ulic, reszta rozsypana
       let [x, z] = spot(); if (f.grid) { if (i % 3) x = snap(x, 74) - 37; else z = snap(z, 60) - 30; } else if (i % 4) { const k = i % roads; z = f.z + ((k / (roads - 1)) * 2 - 1) * f.w * 0.92 + Math.sin(x * 0.011 + k) * 14; x = f.x + (x - f.x) * Math.sqrt(Math.max(0.08, 1 - ((z - f.z) / f.w) ** 2)); }
-      spark(x, far(x, z) + 7, z, 4.4, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.5, 1.5));
+      spark(x, far(x, z) + 7, z, 6, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.9, 2.6));
     }
   }
   const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) build(i);
 
   const field = later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), light = look.peaks.light.map((v, i) => Math.max(v * 1.1, look.ambient[i] * 0.42)), V = (list) => ({ value: new THREE.Vector3(...list) });
-  const uniforms = { tField: field, ...plan.uniforms, uSun: { value: masts.sun ?? V(look.sun.dir).value.normalize() }, uSunColor: V(look.sun.color), uLight: V(light), uSky: V(look.sky.horizon), uStage: { value: new THREE.Vector4((hill.flatX + hill.endX) / 2, 0, (hill.endX - hill.flatX) / 2, look.masts ? 0.55 : 0) }, uPane: V([night ? 0.5 : 0.16, 0.12 + 1.5 * look.lights, 1.6 * Math.max(0.25, look.lights)]) }; // jaka czesc okien sie swieci, jak mocno, iluminacja
+  const uniforms = { tField: field, ...plan.uniforms, uSun: { value: masts.sun ?? V(look.sun.dir).value.normalize() }, uSunColor: V(look.sun.color), uLight: V(light), uSky: V(look.sky.horizon), uStage: { value: new THREE.Vector4((hill.flatX + hill.endX) / 2, 0, (hill.endX - hill.flatX) / 2, look.masts ? 0.55 : 0) }, uPane: V([night ? 0.5 : 0.16, 0.12 + 2.4 * look.lights, 1.6 * Math.max(0.25, look.lights)]) }; // jaka czesc okien sie swieci, jak mocno, iluminacja
   const material = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT }), homes = new THREE.Mesh(P.geometry(), material); object.add(homes);
   const size = new THREE.Vector2(), high = { value: 720 }, points = (attributes, options) => {
     const g = new THREE.BufferGeometry(); for (const [name, list, n] of attributes) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));

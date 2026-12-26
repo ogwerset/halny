@@ -6,7 +6,7 @@ const BASE = {
   masts: true,
   /** dir: skad swieci (z ujemne = z lewej strony skoczka), color: barwa razem z moca */
   sun: { dir: [0.2, 0.62, -0.76], color: [0, 0, 0] },
-  sky: { zenith: [0.0105, 0.0125, 0.0175], horizon: [0.03, 0.034, 0.041], cloud: [0.055, 0.058, 0.062], cover: 0.45, glow: [0.03, 0.021, 0.013], glowDir: [0.96, 0, 0.28], stars: 0, aurora: 0, disk: 0 },
+  sky: { zenith: [0.011, 0.0135, 0.02], horizon: [0.042, 0.04, 0.043], cloud: [0.055, 0.058, 0.062], cover: 0.45, glow: [0.03, 0.021, 0.013], glowDir: [0.96, 0, 0.28], stars: 0, aurora: 0, disk: 0 },
   /** Ile swiatla nieba dochodzi tam, gdzie nie siegaja lampy: 0,04 noc, 1 dzien */
   open: 0.04,
   /** Swiatlo nieba na drzewach i ludziach */
@@ -20,7 +20,7 @@ const BASE = {
   /** Listwa na rozbiegu i swiatlo w oknach */
   led: 1, window: [0.95, 0.68, 0.42],
   /** high: wysokosc szczytow w m, rough: poszarpanie, trees: do jakiej wysokosci siega las, clouds: poziom morza chmur nad dnem doliny, sea: jego barwa */
-  peaks: { high: 420, rough: 0.55, trees: 220, light: [0.012, 0.013, 0.017], drop: 0, clouds: null },
+  peaks: { high: 420, rough: 0.55, trees: 220, light: [0.021, 0.025, 0.034], drop: 0, clouds: null },
   /** Latarnie, okna i iluminacja w okolicy: 0 dzien, 1 wieczor */
   lights: 1,
   forest: { dense: 1, tone: 1 },

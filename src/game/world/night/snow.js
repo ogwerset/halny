@@ -71,7 +71,8 @@ const COLOR = /* glsl */`
   gSlope = slope;
   snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka
-  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2) * uWoods;
+  vec3 plan_ = out_ > .5 ? plan(p) : vec3(0.);
+  float woods = smoothstep(7., 20., out_ + 30. * field) * smoothstep(-.12, .14, field2) * uWoods * (1. - smoothstep(.01, .05, plan_.r));
   snowColor = mix(snowColor, vec3(.10, .095, .085), woods * .55);
   // na stromiznie snieg sie nie trzyma: skala w warstwach albo lod splywajacy w dol
   float steepness = smoothstep(.86, .56, vWorldN.y);
@@ -107,7 +108,7 @@ const COLOR = /* glsl */`
   gShade = texture2D(tShade, (p - uShade.xy) * uShade.zw).r;
   snowColor *= 1. - gShade * mix(.42, .22, step(.5, uOpen));
   // drogi i place wokol skoczni; blask latarni dochodzi osobno (glow)
-  vec3 plan_ = out_ > .5 ? plan(p) : vec3(0.); snowColor = paved(snowColor, plan_.r, field + field2); gRough = mix(gRough, .55, smoothstep(.6, .9, plan_.r)); vec3 lamps_ = snowColor * lampLight(plan_);
+  snowColor = paved(snowColor, plan_.r, field + field2); gRough = mix(gRough, .55, smoothstep(.6, .9, plan_.r)); vec3 lamps_ = snowColor * lampLight(plan_);
   // za bandami swiatlo masztow odcinaja oslony i las
   float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
   snowColor *= mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
