@@ -18,7 +18,8 @@ const halves = (rows, line, heads, at = Math.ceil(rows.length / 2)) => table(row
 function board(screen, kind, { hill, state, title, sub }, body, buttons, on) {
   screen.show(`<section class="tabela zegar ${kind}"><header class="gora"><span class="nazwisko">${esc(hill)}</span><span class="stan">${esc(state)}</span></header><div class="wiersze">${body}</div>
     <footer class="sheet"><h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p></footer>${choices(buttons)}</section>`, on, on.menu, null, { ArrowUp: () => scroll(-1), ArrowDown: () => scroll(1) });
-  const list = $('.wiersze', screen.root), long = () => list.scrollHeight > list.clientHeight + 2, scroll = (by) => (long() ? list.scrollBy({ top: by * list.clientHeight * 0.5 }) : false);
+  const list = $('.wiersze', screen.root); list.style.setProperty('--ciasno', Math.min(1, 12 / Math.max(...[...list.querySelectorAll('tbody')].map((b) => b.rows.length)))); // przy remisie na 12. miejscu dalej idzie wiecej niz 12, a wszyscy maja byc widoczni
+  const long = () => list.scrollHeight > list.clientHeight + 2, scroll = (by) => (long() ? list.scrollBy({ top: by * list.clientHeight * 0.5 }) : false);
   const me = $('tr.me', list); if (me && long()) list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
 }
 const choices = (buttons) => `<div class="dalsze gra">${buttons.map(([act, name], i) => `<button data-do="${act}" ${i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${key('Enter')} dalej</p></div>`;
