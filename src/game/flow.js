@@ -401,6 +401,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Skok palcem: czy lezy na ekranie. Przy klawiaturze i myszy null. */
     get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
+    /** Numer belki, z ktorej ruszy skoczek. */
+    get gate() { return jump?.gate ?? 0; },
     get light() {
       if (jump?.phase !== 'gate') return RED;
       if (mode === 'watch') return GREEN;

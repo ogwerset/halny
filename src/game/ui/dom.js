@@ -13,8 +13,8 @@ const ARROWS = { '←': 180, '→': 0, '↑': 270, '↓': 90 };
 /** Klawisz narysowany jak klawisz. Strzalki rysujemy, bo kroj ich nie ma. */
 export const key = (k) => `<kbd>${k in ARROWS ? `<svg viewBox="0 0 12 12" role="img" aria-label="${k}"><path transform="rotate(${ARROWS[k]} 6 6)" d="M1.5 6H10M6.5 2.5 10 6 6.5 9.5"/></svg>` : k}</kbd>`;
 
-/** Zielony przycisk, ktory rusza: swiatla startowe z belki, napis i klawisz. Zablokowany ma czerwone. */
-export const goButton = (act, name = '', attr = '') => `<button class="skacz" data-do="${act}" ${attr}><b class="lampy" aria-hidden="true"><i></i><i></i><i></i></b><span>${name}</span><kbd>Enter</kbd></button>`;
+/** Zielony przycisk, ktory rusza: napis i klawisz. Zablokowany jest szary. */
+export const goButton = (act, name = '', attr = '') => `<button class="skacz" data-do="${act}" ${attr}><span>${name}</span><kbd>Enter</kbd></button>`;
 const about = (more) => (more ? `data-opis="${esc(more)}"` : '');
 /** Wiersz listy: nazwa po lewej, wartosc po prawej. more: opis, ktory pokazuje sie pod lista, zawsze w tym samym miejscu, wiec nic sie nie rozsuwa. */
 export const strip = (act, name, { value = '', more = '', attr = '' } = {}) => `<button class="wiersz" data-do="${act}" ${about(more)} ${attr}><span>${name}</span>${value && `<em>${value}</em>`}</button>`;

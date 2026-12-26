@@ -37,7 +37,7 @@ export function createHud(root) {
   };
   function hint(f, light, touching) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
-    if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
+    if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`;
     if (!hints) return '';
     if (f.fall) return f.phase === 'inrun' && noteLeft > 0 ? note : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
     if (f.phase === 'inrun') {
@@ -68,10 +68,11 @@ export function createHud(root) {
         <div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="dobre"></b><i class="kres"></i><i class="kres"></i></div><div class="bieg"><i class="pin"></i></div><span>przód</span><span>tył</span></div>
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
-        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button class="lad" data-t="main">${SKIS.telemark}Telemark</button><button class="lad" data-t="parallel">${SKIS.parallel}Dwie nogi</button></div>${watching ? '' : `<div class="ujecie"><button data-camera="-1" aria-label="Poprzednia kamera">‹</button><b class="kamera"></b><button data-camera="1" aria-label="Następna kamera">›</button>${touch ? '' : key('C')}<i></i><button data-zoom="-1" aria-label="Oddal">−</button><b class="skala"></b><button data-zoom="1" aria-label="Przybliż">+</button></div>`}`;
+        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button class="lad" data-t="main">${SKIS.telemark}Telemark</button><button class="lad" data-t="parallel">${SKIS.parallel}Dwie nogi</button></div>${watching ? '' : `<div class="ujecie"><p><button data-camera="-1" aria-label="Poprzednia kamera">‹</button><b class="kamera"></b><button data-camera="1" aria-label="Następna kamera">›</button>${touch ? '' : key('C')}</p>${training ? `<p><button data-gate="1" aria-label="Niższa belka">−</button><b class="belki"></b><button data-gate="-1" aria-label="Wyższa belka">+</button>${touch ? '' : key('←') + key('→')}</p>` : ''}<p><button data-zoom="-1" aria-label="Oddal">−</button><b class="skala"></b><button data-zoom="1" aria-label="Przybliż">+</button></p></div>`}`;
       const press = (b, run) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); run(e); }); b.addEventListener('mousedown', (e) => e.preventDefault()); }; // bez zaznaczenia, bo spacja ma ruszac z belki, a nie klikac
       root.querySelectorAll('[data-camera]').forEach((b) => press(b, (e) => act(e, 'camera', picked + +b.dataset.camera)));
       root.querySelectorAll('[data-zoom]').forEach((b) => press(b, (e) => act(e, 'zoom', ZOOM.step ** (2 * b.dataset.zoom))));
+      root.querySelectorAll('[data-gate]').forEach((b) => press(b, (e) => act(e, 'gate', +b.dataset.gate)));
       root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(e, b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
     },
     hide() { root.hidden = true; },
@@ -96,11 +97,11 @@ export function createHud(root) {
       const gauge = $('#h-gauge'), was = gauge.hidden; gauge.hidden = false; const box = gauge.getBoundingClientRect(), rail = $('.rail', gauge).getBoundingClientRect(); gauge.hidden = was;
       return { rad: (rail.height * AIR) / 100, side: (rail.width * SCALE) / 100, x: rail.left + rail.width / 2, y: rail.top + rail.height * (0.5 + (AIR * REST) / 100), box: was ? new DOMRect(-1e4, 0, 0, 0) : box };
     },
-    update(dt, f, { paused, grip: holding = true, light = null, touching = null, shot = 0, name = '', zoom = 1 }) {
+    update(dt, f, { paused, grip: holding = true, light = null, touching = null, shot = 0, name = '', zoom = 1, gate: stand = 0, gates = 0 }) {
       if (root.hidden) return;
       noteLeft -= dt; grip = holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
       say(paused ? '' : hint(f, light, touching));
-      picked = shot; if (!watching && f.phase === 'gate') { put($('.kamera', root), name); put($('.skala', root), `${num(zoom)}×`); } root.classList.toggle('jedzie', f.phase !== 'gate'); // kamere i zoom wybiera sie na belce, potem wybierak zjezdza
+      picked = shot; if (!watching && f.phase === 'gate') { put($('.kamera', root), name); put($('.skala', root), `Zoom ${num(zoom)}×`); if (training) { put($('.belki', root), `Belka ${stand}`); for (const b of root.querySelectorAll('[data-gate]')) b.disabled = stand === (b.dataset.gate > 0 ? 1 : gates); } } root.classList.toggle('jedzie', f.phase !== 'gate'); // kamere i zoom wybiera sie na belce, potem wybierak zjezdza
       const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching); near = flight && (near || arcade || f.ttg < BUTTONS); root.classList.toggle('wysoko', !near);
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu
