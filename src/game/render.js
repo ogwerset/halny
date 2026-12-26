@@ -20,13 +20,14 @@ export function createRender(canvas) {
   const drawn = (scene) => { const list = []; scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) list.push(o); }); return list; };
   /** Rysuje do malego celu tylko te rzeczy z listy, za to na pewno: takze ukryte, za kadrem i puste gromady, ktore kiedys sie zapelnia. */
   function trial(scene, camera, small, only) {
-    const mine = new Set(only), changed = [];
+    const mine = new Set(only), changed = [], groups = []; for (const o of only) for (let up = o.parent; up; up = up.parent) if (!up.visible) { up.visible = true; groups.push(up); } // takze to, co siedzi w ukrytej grupie
     for (const o of drawn(scene)) {
       const on = mine.has(o), g = o.geometry, empty = on && o.isInstancedMesh && !o.count, none = on && g.isInstancedBufferGeometry && !g.instanceCount;
       changed.push([o, o.visible, o.frustumCulled, empty, none]); o.visible = on; if (on) o.frustumCulled = false; if (empty) o.count = 1; if (none) g.instanceCount = 1;
     }
     try { renderer.setRenderTarget(small); renderer.render(scene, camera); } finally {
       renderer.setRenderTarget(null);
+      for (const g of groups) g.visible = false;
       for (const [o, visible, culled, empty, none] of changed) { o.visible = visible; o.frustumCulled = culled; if (empty) o.count = 0; if (none) o.geometry.instanceCount = 0; }
     }
   }

@@ -105,19 +105,22 @@ const splinters = (at, color) => { const g = new THREE.BufferGeometry(); g.setAt
 /** Kopia materialu skoczka. Tkanina ma w dodatkach tekstury, wiec nie moze isc przez zwykla kopie. */
 export function copyOf(m) { const { userData, onBeforeCompile } = m; m.userData = {}; const c = m.clone(); m.userData = userData; c.userData = { cloth: userData.cloth }; c.onBeforeCompile = onBeforeCompile; return c; }
 
+// Zanim narta peknie, kawalki maja po jednym zerowym trojkacie z tymi samymi atrybutami: karta sklada dla nich program przed skokiem (render.js, warm), a nie w klatce uderzenia
+const NOTHING = splinters(Array(9).fill(0), Array(9).fill(1)), seed = (g) => { const s = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) s.setAttribute(name, new a.constructor(a.array.slice(0, 3 * a.itemSize), a.itemSize, a.normalized)); s.setIndex([0, 0, 0]); return s; };
+
 /** scene: wczytany model po pack(), rig: kosci. Kawalki musza istniec od razu, bo swiat ubiera materialy przy wczytaniu. */
 export function createBreakage(scene, rig) {
   const object = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), made = new Map(); // made: gotowe czesci, klucz: narta i oba konce
   const skis = SKIS.map(([S, s]) => {
     const meshes = []; scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton.bones[0].name.startsWith(`ski_${S}`)) meshes.push(o); });
-    const stubs = new THREE.Mesh(new THREE.BufferGeometry(), wood); stubs.visible = false; stubs.frustumCulled = false; stubs.receiveShadow = true;
+    const stubs = new THREE.Mesh(NOTHING, wood); stubs.visible = false; stubs.frustumCulled = false; stubs.receiveShadow = true;
     const rest = rig.bones.get(`ski_${S}_3`); // drzazgi siedza na narcie: uklad kosci sprowadzony do pozy stojacej
     stubs.matrixAutoUpdate = false; stubs.matrix.compose(rest.at, rest.q, new THREE.Vector3(1, 1, 1)).invert(); rest.bone.add(stubs);
     return { s, meshes, whole: meshes.map((m) => m.geometry), stubs };
   });
   const pieces = BITS.map((name, i) => {
     const ski = skis[i > 3 ? i - 4 : i >> 1], group = new THREE.Group(), body = new THREE.Group(); body.position.set(-CENTRE[0], -CENTRE[1], -CENTRE[2] * ski.s); group.add(body); group.visible = false; object.add(group);
-    const parts = [...ski.meshes, null].map((m) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m ? copyOf(m.material) : wood); if (m) o.name = m.material.name; o.castShadow = !!m && m.castShadow; o.receiveShadow = true; o.frustumCulled = false; body.add(o); return o; });
+    const parts = [...ski.meshes, null].map((m) => { const o = new THREE.Mesh(m ? seed(m.geometry) : NOTHING, m ? copyOf(m.material) : wood); if (m) o.name = m.material.name; o.castShadow = !!m && m.castShadow; o.receiveShadow = true; o.frustumCulled = false; body.add(o); return o; });
     return { group, parts, ski };
   });
   const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wood, CHIPS), tint = new THREE.Color(); chips.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(chips.geometry.attributes.position.count * 3).fill(1), 3)); chips.visible = false; chips.frustumCulled = false; object.add(chips);
