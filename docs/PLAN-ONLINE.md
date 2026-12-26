@@ -37,7 +37,8 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 
 **Jak przebiega konkurs:**
 
-- **Pokój:** 2-8 osób, bez konta. Wchodzisz z linku albo wpisujesz w menu krótki kod. Domyślnie 4 miejsca i Krucza Grań. Zakładający wybiera skocznię, liczbę miejsc i sterowanie.
+- **Pokój:** 2-8 osób, bez konta. Wchodzisz z linku albo wpisujesz w menu krótki kod. Domyślnie 4 miejsca i Krucza Grań. Zakładający wybiera skocznię, liczbę miejsc, sterowanie i wiatr.
+- **Wiatr (decyzja Adama z 26.12.2026):** taki sam dla wszystkich. Ustala go automat albo autor pokoju, w tym samym edytorze co w grze solo.
 - **Komputer:** wypełnia wolne miejsca. Jego skoki to tylko wpis w tabeli, nikt na nie nie czeka.
 - **Dwie serie:** pierwsza w losowej kolejności, druga od ostatniego do prowadzącego. Wszyscy ludzie skaczą dwa razy, bez odpadania.
 - **Czas [założenie: 25 s na skok]:** 4 osoby około 3,5 minuty, 8 osób niecałe 7 minut.
@@ -52,7 +53,7 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 - **Ten sam wiatr w serii.** Dziś zegar wiatru chodzi, gdy siedzisz na belce, i samo czekanie zmienia skok z 120,5 na 133 m [pomiar]. Online wiatr rusza dopiero z chwilą odbicia się od belki, dla każdego od tego samego miejsca.
 - **Ta sama belka** przez całą serię.
 - **Ta sama asysta:** stałe 0,12, suwak w pokoju nie działa.
-- **Tylko zwykła fizyka,** bez arcade, własnego wiatru i zniszczeń zmieniających skok.
+- **Tylko zwykła fizyka,** bez arcade i zniszczeń zmieniających skok. Wiatr ustawiony przez autora pokoju jest dozwolony, bo wszyscy skaczą w tym samym, ale takie skoki nie wchodzą do rekordów globalnych.
 - **Sędziowie:** odchylenia not losowane raz na serię, takie same dla wszystkich.
 - **Jedno sterowanie w pokoju:** całe proste albo całe trudne. Rekordy też osobno.
 
@@ -82,7 +83,7 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 - **Gospodarz wyszedł:** pokój żyje na serwerze, rolę przejmuje następna osoba.
 - **Wszyscy wyszli:** pokój znika po 10 minutach.
 
-**Rankingi:** rekordy skoczni osobno dla prostego i trudnego sterowania, z wiatrem podanym przy wyniku. Tabela na punkty tylko ze Skoku dnia.
+**Rankingi:** rekordy skoczni są globalne od etapu 2, bez konta (decyzja Adama z 26.12.2026), osobno dla prostego i trudnego sterowania, z wiatrem podanym przy wyniku. Liczą się tylko skoki sprawdzone na serwerze, w uczciwych warunkach i w pogodzie skoczni. Tabela na punkty tylko ze Skoku dnia.
 
 ## 5. Ekrany
 
@@ -480,9 +481,9 @@ Skoki na klawiaturze i myszy mają działać dokładnie jak dotąd. Zgadzam się
 Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie w pionie, zanim mi pokażesz.
 ```
 
-### Etap 2. Pokój na żywo
+### Etap 2. Uwagi po testach, pokój na żywo i rekordy globalne
 
-**Efekt:** 2-8 osób w pokoju, dwie serie, oglądacie się na żywo, serwer liczy wynik.
+**Efekt:** poprawki Adama do nowego menu, 2-8 osób w pokoju na żywo z wynikiem liczonym na serwerze i tabela rekordów wszystkich graczy.
 
 **Odbiór:**
 
@@ -491,21 +492,43 @@ Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie
 - Skok drugiej osoby widzisz w trakcie, najwyżej z sekundą opóźnienia.
 - Tabela na obu ekranach jest identyczna.
 - Miejsca bez ludzi zajmuje komputer.
+- Wiatr w pokoju jest ten sam dla wszystkich, z automatu albo ustawiony przez autora.
+- Rekord ustanowiony na jednym urządzeniu widać w tabeli skoczni na drugim, także w multiplayerze.
+- Punkty z części A promptu są poprawione i pokazane na zrzutach.
 
 ```text
-Halny online, etap 2: pokój na żywo (repo ogwerset/halny). Zacznij od: git fetch origin ogserwer/hopeful-pasteur-divw1h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), docs/raporty/34.md i 35.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Halny: moje uwagi po testach i etap 2 online, pokój na żywo z rekordami globalnymi (repo ogwerset/halny). Zacznij od: git fetch origin ogserwer/hopeful-pasteur-divw1h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), docs/raporty/34.md i 35.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
-Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów (src/core/tape.js), wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami.
+Kolejność: A, B, C. Po A pokaż mi zrzuty z komputera i telefonu w pionie i rób dalej, nie czekaj na odpowiedź. Tam, gdzie piszę „pokaż wersje”, wstaw do gry tę, którą uważasz za najlepszą, a resztę pokaż obok.
 
-Wygląd: szkice 1, 3, 5 i 6 z planu mówią, co jest na ekranie, a nie jak wygląda. Wejście do pokoju i pokój robisz w stylu nowego menu (src/game/ui/plakat.css: skocznia w tle, duże pochylone napisy, jeden zielony przycisk), a oglądanie, tabelę i podium na istniejących zegarach i planszach. Zacznij od serwera i zasad. Ekran pokoju pokaż mi po drodze na zrzutach z komputera i telefonu w pionie, ale nie czekaj z resztą na odpowiedź.
+A. MOJE UWAGI PO TESTACH. Nowy wygląd jest śliczny i zostaje, do poprawy są szczegóły:
+1. Kropka przy wybranej rzeczy jest żółta i wygląda, jakby coś było w trakcie. Ma być zwykła biała, wszędzie tak samo (--lampa w src/game/style.css, plakat.css, start.css, wind-editor.css). Uważaj, żeby „tu trafi Enter” dało się dalej odróżnić od „wybrane”, które też jest białe.
+2. Zmiana kasku: kamera przeskakuje ze skoczka na głowę. Ma płynnie dojeżdżać i wracać (mirror() w src/game/main.js zmienia ujęcie w jednej klatce). Do tego chcę złapać skoczka myszą albo palcem i obracać go, żeby obejrzeć strój i kask z każdej strony. Gdy trzymam, samo kołysanie kamery staje.
+3. Wybór kraju skoczka w ustawieniach, z flagą. Dziś POL jest wpisane na sztywno (src/core/competition.js w dwóch miejscach, src/game/flow.js). Kraj ma być na stroju, zegarach, planszach i w pokoju. Flagi są w src/game/flagi.js.
+4. Ramiona skoczka są dziwnie spłaszczone. Widać to z boku i pod kątem 45 stopni: góra ramienia przy barku to szeroka, płaska płyta, bez okrągłego mięśnia, a od połowy w dół jest już dobrze. Szybki pomiar siatki: przy barku ok. 18 cm przód-tył na 9-10 cm w bok (przy pasze może zaniżać), przy łokciu prawie koło. Sprawdź tools/blender/skoczek/cialo.py i faldy.py oraz kości delt i shoulder w src/game/jumper/body.js. Porównaj ze zdjęciami zawodników na belce, w najeździe i w locie, zrzuty przed i po: node tools/blisko.mjs --set belka,korpusLot.
+5. Kominy i dociski: zniknęło ich dodawanie i usuwanie. W kodzie są, ale tylko przy sile Mocny i Ultra, jako same plusy ze strzałkami bez słów, więc nie da się ich znaleźć. Mają być widoczne i podpisane („Dodaj komin”, „Dodaj docisk”, „Usuń”), także w sile Zwykłej, albo z jasnym przejściem do Mocnego, jeśli Zwykły ma ich nie mieć.
+6. Oznaczenia wiatru: pogoda skoczni bez koloru, własny zwykły żółty, własny mocny pomarańczowy, własny ultra czerwony. Dziś mocny i ultra mają ten sam pomarańczowy. Tak samo w menu, pauzie, edytorze, na zegarach i w wynikach.
+7. Wybór skoczni do pucharu jest nieczytelny. Ułóż go od nowa: ma być od razu widać, które skocznie są w pucharze, w jakiej kolejności i jak je dodać, usunąć albo przestawić. Pokaż 2-3 wersje.
+8. Przyciski „Skacz” wyglądają jak z generatora AI. Zostają zielone i jeden na ekranie, ale mają mieć charakter tej gry i transmisji. Pokaż 2-3 wersje.
 
-Języki robimy na końcu, więc nowe ekrany są po polsku. Wszystkie ich napisy trzymaj w jednym pliku, a serwer niech wysyła id, nie gotowe zdania.
+B. POKÓJ NA ŻYWO. Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów (src/core/tape.js), wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli.
+- Wiatr jest taki sam dla wszystkich. Autor pokoju wybiera: automat albo jego własny wiatr z edytora. Dziś tape.js odrzuca własny wiatr w uczciwych warunkach, więc trzeba to zmienić.
+- Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami.
+- Wygląd: szkice 1, 3, 5 i 6 z planu mówią, co jest na ekranie, a nie jak wygląda. Wejście i pokój w stylu nowego menu (src/game/ui/plakat.css), oglądanie, tabela i podium na istniejących zegarach i planszach. Zacznij od serwera i zasad, ekran pokoju pokaż mi po drodze.
+- Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju.
+- Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs.
 
-Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju. Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs. Tryb „Jeden gracz”, fizyka, klawiatura i mysz zostają bez zmian.
+C. REKORDY GLOBALNE. Rekordy zapisują się na serwerze, żeby można się było porównać z innymi graczami. Tabela skoczni jest w obu trybach: w multiplayerze i u jednego gracza.
+- Bez konta: imię, kraj i losowy klucz w przeglądarce. Konta dochodzą w etapie 6 i przejmą te rekordy.
+- Liczą się tylko skoki sprawdzone na serwerze, w uczciwych warunkach i w pogodzie skoczni, osobno dla prostego i trudnego sterowania, z wiatrem przy wyniku. Ziarno wiatru wydaje serwer. Arcade, własny wiatr i zmieniona pomoc zostają rekordami lokalnymi, a gra mówi to wprost.
+- Skoki z pokoju z automatycznym wiatrem też liczą się do tabeli.
+- Baza D1 z obszarem „eu” ustawionym przy zakładaniu, osobna testowa. Zgadzam się na ich założenie na darmowym planie.
 
-Zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie, nic nie kupuj. Sprawdź najpierw, czy Cloudflare jest już podłączony do repozytorium. Jeśli nie, buduj i testuj lokalnie, a mnie przeprowadź przez kliknięcia. Na main wrzucasz po moim ok.
+Cloudflare: zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie, nic nie kupuj. Sprawdź najpierw, czy repozytorium jest już podłączone. Jeśli nie, buduj i testuj lokalnie, a mnie przeprowadź przez kliknięcia. Dwie rzeczy do sprawdzenia na początku:
+- Czy przeliczenie skoku (do 27 ms) mieści się w darmowym planie w Durable Object. Zwykły Worker ma tam 10 ms.
+- Czy ruch gry nie idzie przez smakuwa-proxy. Trasa *.smakuwa.com/* miałaby pierwszeństwo i zjadała wspólny limit 100 tys. zapytań dziennie. Jeśli tak, zaproponuj mi wyjątek, sam tras smakuwy nie ruszaj.
 
-Moje uwagi po testach nowego menu wpadną w trakcie, osobną wiadomością.
+Zasady: języki robimy na końcu, więc nowe ekrany są po polsku, ich napisy trzymaj w jednym pliku, a serwer niech wysyła id, nie gotowe zdania. Fizyka, klawiatura i mysz w skoku zostają bez zmian. Na main wrzucasz po moim ok. Jeśli wszystkiego będzie za dużo na jedną rozmowę, skończ A i B, a C zostaw na następną z gotowym promptem.
 
 Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie.
 ```
@@ -570,9 +593,9 @@ Najpierw pokaż mi zrzuty samouczka na komputerze i telefonie, potem dokończ.
 Odbiór: punkty z etapu 5 w planie.
 ```
 
-### Etap 6. Konta i rekordy
+### Etap 6. Konta
 
-**Efekt:** rekordy na wszystkich urządzeniach, tabela rekordów skoczni.
+**Efekt:** te same rekordy i ustawienia na wszystkich urządzeniach. Sama tabela rekordów działa od etapu 2, tu dostaje właścicieli.
 
 **Odbiór:**
 
@@ -586,7 +609,7 @@ Odbiór: punkty z etapu 5 w planie.
 ```text
 Halny online, etap 6: konta i rekordy. Przeczytaj docs/PLAN-ONLINE.md (sekcje 4, 6, 7, 12) i raporty z poprzednich etapów. Administrator danych: [ja prywatnie / firma, nazwa].
 
-Zbuduj logowanie kodem z maila i przez Google, bez haseł, na sprawdzonej bibliotece zamiast własnych zabezpieczeń. Baza D1 z obszarem „eu” ustawionym przy zakładaniu, osobna baza testowa. Pytanie o konto dopiero po rekordzie albo wygranej, wiek 16+. Przeniesienie zapisu z przeglądarki z podglądem i kopią, łączenie dwóch urządzeń, pobranie danych i usunięcie konta. Rekordy skoczni tylko ze skoków sprawdzonych na serwerze, osobno dla prostego i trudnego sterowania, z wiatrem przy wyniku. Lista posiadanych rzeczy na serwerze, na razie pusta.
+Zbuduj logowanie kodem z maila i przez Google, bez haseł, na sprawdzonej bibliotece zamiast własnych zabezpieczeń. Baza D1 z obszarem „eu” ustawionym przy zakładaniu, osobna baza testowa. Pytanie o konto dopiero po rekordzie albo wygranej, wiek 16+. Przeniesienie zapisu z przeglądarki z podglądem i kopią, łączenie dwóch urządzeń, pobranie danych i usunięcie konta. Rekordy globalne z etapu 2, dotąd przypięte do przeglądarki, przechodzą na konto. Lista posiadanych rzeczy na serwerze, na razie pusta.
 
 Zgadzam się na założenie baz i na plan płatny za 5 USD miesięcznie, resztę wydatków uzgodnij ze mną. Na koniec przejrzyj całość pod kątem bezpieczeństwa.
 
@@ -726,7 +749,7 @@ Odbiór: punkty z etapu 11 w planie.
 - Czatu tekstowego i głosowego.
 - Skakania wszystkich naraz.
 - Pucharu online i więcej niż dwóch serii.
-- Arcade, własnego wiatru i Końca Świata w pokojach.
+- Arcade i Końca Świata w pokojach.
 - Haseł, logowania przez Facebooka i listy znajomych.
 - Metrów za pieniądze, monet, skrzynek, karnetów i abonamentu.
 - Reklam, sklepu i aplikacji przed progiem z sekcji 8.
