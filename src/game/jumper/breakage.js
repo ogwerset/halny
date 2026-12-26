@@ -127,18 +127,22 @@ export function createBreakage(scene, rig) {
   for (let i = 0; i < CHIPS; i++) chips.setColorAt(i, tint.setRGB(...(i % 3 ? WOOD : GLASS).map((v) => v * (0.8 + 0.5 * hash(i + 3)))));
   let shown = '', plan = null, queue = []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), axis = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3();
   const keyOf = (k, lo, hi) => `${k}|${lo?.toFixed(3) ?? ''}|${hi?.toFixed(3) ?? ''}`, drop = () => { for (const list of made.values()) for (const g of list) g.dispose(); made.clear(); };
-  /** Czesc narty k od lo do hi: siatki w kolejnosci materialow i drzazgi na koncu. Raz zbudowana czeka na nastepne uzycie. */
-  function part(k, lo, hi) {
-    const key = keyOf(k, lo, hi), had = made.get(key); if (had) return had; const { s, whole, meshes } = skis[k], base = meshes.findIndex((o) => o.material.name !== 'ski_top'), ends = [[lo, -1], [hi, 1]].filter(([cut]) => cut !== null), bits = [[], []];
-    const list = whole.map((g, i) => { const d = slice(g, lo, hi, s); if (i !== base) for (const [cut, way] of ends) { const cross = section(whole[base], cut); if (cross) peel(d, g, cut, way, s, cross); } return close(d); });
-    for (const [cut, way] of ends) core(whole[base], cut, way, s, ...bits); list.push(splinters(...bits)); made.set(key, list); return list;
+  /** Czesc narty k od lo do hi: siatki w kolejnosci materialow i drzazgi na koncu. Po jednej siatce na krok, bo cala czesc naraz to kilka ms. */
+  function* carve(k, lo, hi) {
+    const { s, whole, meshes } = skis[k], base = meshes.findIndex((o) => o.material.name !== 'ski_top'), ends = [[lo, -1], [hi, 1]].filter(([cut]) => cut !== null), bits = [[], []];
+    const list = []; for (const [i, g] of whole.entries()) { const d = slice(g, lo, hi, s); if (i !== base) for (const [cut, way] of ends) { const cross = section(whole[base], cut); if (cross) peel(d, g, cut, way, s, cross); } list.push(close(d)); yield; }
+    for (const [cut, way] of ends) { core(whole[base], cut, way, s, ...bits); } list.push(splinters(...bits)); return list;
   }
+  let job = null; // czesc w trakcie robienia
+  const begin = (p) => { job = { key: keyOf(...p), work: carve(...p) }; }, advance = () => { const { done, value } = job.work.next(); if (done) { made.set(job.key, value); job = null; } };
+  /** Gotowa czesc, teraz. Raz zbudowana czeka na nastepne uzycie. */
+  function part(...p) { const key = keyOf(...p); if (!made.has(key)) { if (job?.key !== key) begin(p); while (job) advance(); } return made.get(key); }
   /** Czego trzeba, gdy narta k peknie tak, jak mowi broken: [czesc przy bucie, przod, tyl, dziob]. */
   const partsOf = (k, broken) => { const [tip, tail, nose] = [broken[k * 2], broken[k * 2 + 1], broken[4 + k]]; return [[tail || null, tip || null], tip && [tip, nose || null], tail && [null, tail], nose && [nose, null]]; };
-  /** Nowy plan: przycinanie rozklada sie po jednej czesci na klatke, wiec w chwili uderzenia nic juz nie powstaje. */
+  /** Nowy plan: przycinanie rozklada sie na klatki, po jednej siatce, wiec w chwili uderzenia nic juz nie powstaje. */
   function ready(cracks) {
-    if (cracks === plan) { const next = queue.shift(); if (next) part(...next); return; }
-    plan = cracks; if (!shown.length) drop(); queue = []; if (!cracks) return;
+    if (cracks === plan) { while (!job && queue.length) { const next = queue.shift(); if (!made.has(keyOf(...next))) begin(next); } if (job) advance(); return; }
+    plan = cracks; job = null; if (!shown.length) drop(); queue = []; if (!cracks) return;
     for (const k of [0, 1]) { const c = cracks.cut, seen = new Set(); for (const way of [[1, 0, 0], [1, 0, 1], [1, 1, 1]]) { const broken = c.map((v, i) => v * way[i > 3 ? 2 : i % 2]); for (const p of partsOf(k, broken)) if (p && !seen.has(keyOf(k, ...p))) { seen.add(keyOf(k, ...p)); queue.push([k, ...p]); } } }
   }
   function build(broken) {
