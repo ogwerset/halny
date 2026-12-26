@@ -38,7 +38,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Okolica w locie z boku:** domy, trasa i światła za przerzedzonym lasem, bo dziś tło to prawie sam las. To najbardziej widoczna luka.
 - **Miasta nocą:** więcej świateł pod Yukimine, więcej rodzajów domów i aut.
 - **Spiker i trybuny,** które wiedzą, o co toczy się skok (zadanie 42).
-- **Plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów, flagi na wietrze.
+- **Plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów.
 - **Teleobiektyw** przy najmocniejszych uderzeniach i dźwig na gigantach.
 - **Strój w ruchu:** zagniecenia przy kolanie i w pachwinie na rozbiegu, drżenie materiału od pędu.
 - **Trybuny z bliska:** dziś to płaskie obrazki.

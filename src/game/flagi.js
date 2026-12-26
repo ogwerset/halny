@@ -21,6 +21,10 @@ export const FLAGI = {
 };
 export const flaga = (code) => `<svg class="flaga" viewBox="0 0 30 20" preserveAspectRatio="none" role="img" aria-label="${FLAGI[code][0]}">${FLAGI[code][1]}</svg>`;
 
+const PASY = 30;
+/** Flaga na maszcie: pionowe paski tego samego rysunku, kazdy faluje chwile po poprzednim i tym mocniej, im dalej od drzewca (ruch w ui/plansze.css). */
+export const powiewa = (code) => `<span class="flaga plotno" role="img" aria-label="${FLAGI[code][0]}">${Array.from({ length: PASY }, (_, i) => `<i style="--k:${((i + 0.5) / PASY).toFixed(3)}"><svg viewBox="${((30 / PASY) * i).toFixed(3)} 0 ${(30 / PASY).toFixed(3)} 20" preserveAspectRatio="none" aria-hidden="true">${FLAGI[code][1]}</svg></i>`).join('')}</span>`;
+
 /** Ta sama flaga na canvas, w prostokacie x, y, w, h. */
 export function drawFlag(g, code, x, y, w, h) {
   g.save(); g.translate(x, y); g.scale(w / 30, h / 20); g.beginPath(); g.rect(0, 0, 30, 20); g.clip();

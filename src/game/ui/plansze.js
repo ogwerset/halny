@@ -2,6 +2,7 @@
 // Kazda jest jednym ekranem, ktory Enter posuwa dalej. Wiersze sa w <table>, zeby czytnik ekranu i narzedzia widzialy miejsce i punkty.
 import { $, esc, key, num } from './dom.js';
 import { nation } from './tv.js';
+import { powiewa } from '../flagi.js';
 
 const cell = (html, type = '') => `<td${type && ` class="${type}"`}>${html}</td>`;
 /** Skok w tabeli: odleglosc i drobniej miejsce w tej serii, jak w wynikach z 2001 roku. */
@@ -26,7 +27,7 @@ const choices = (buttons) => `<div class="dalsze gra">${buttons.map(([act, name]
 
 /** Konkursy pucharu: kto wygral, ktory byl gracz i co jeszcze zostalo. days: [{ name, size, now, first, mine }] */
 const calendar = (days) => `<div class="kalendarz"><h3>Kalendarz pucharu</h3>${table(days, (d, i) => `<tr class="${d.now ? 'teraz' : ''} ${d.first || d.now ? '' : 'potem'}">${cell(i + 1, 'r')}${cell(`${esc(d.name)}<small>${d.size}</small>`, 'imie')}${d.first ? cell(esc(d.first.name), 'kto1') + cell(nation(d.first.country), 'kto') : cell(d.now ? 'teraz' : '', 'kto1') + cell('')}${cell(d.mine ? `${d.mine}.` : '', 'r')}</tr>`, [[''], ['Skocznia'], ['Zwycięzca', 2], ['Ty', 1, 1]])}</div>`;
-const podium = (rows, rest) => `<table class="podium"><tbody>${rows.map((e, i) => row(e, `${cell(e.place, 'stopien')}${cell(nation(e.country), 'drzewce')}${cell(esc(e.name), 'imie')}${cell(e.detail, 'skoki')}${cell(e.score, 'suma')}`, `m${i + 1}`)).join('')}</tbody></table>${rest ? `<table class="dalszy"><tbody>${row(rest, place(rest) + who(rest) + cell(rest.detail, 'r skoki') + cell(rest.score, 'r suma'))}</tbody></table>` : ''}`;
+const podium = (rows, rest) => `<table class="podium"><tbody>${rows.map((e, i) => row(e, `${cell(e.place, 'stopien')}${cell(`<span class="kraj"><b>${e.country}</b>${powiewa(e.country)}</span>`, 'drzewce')}${cell(esc(e.name), 'imie')}${cell(e.detail, 'skoki')}${cell(e.score, 'suma')}`, `m${i + 1}`)).join('')}</tbody></table>${rest ? `<table class="dalszy"><tbody>${row(rest, place(rest) + who(rest) + cell(rest.detail, 'r skoki') + cell(rest.score, 'r suma'))}</tbody></table>` : ''}`;
 
 export const boards = {
   /** Czolowka: skocznia z daleka, pas z nazwa i pogoda, a w pucharze kalendarz (days). */
