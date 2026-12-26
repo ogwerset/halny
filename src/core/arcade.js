@@ -46,7 +46,7 @@ export function trick(s, kind) {
   const now = s.trick;
   if (!now) { if (beginTrick(s, kind)) emit(s, 'trick', { kind, linked: s.trick.linked }); return; }
   if (s.fall || !TRICKS[kind]) return;
-  if (TRICKS[kind].pose && !TRICKS[now.kind].pose) return grab(s);
+  if (TRICKS[kind].pose && !TRICKS[now.kind].pose && grab(s)) return; // w obrocie poza to najpierw chwyt, a kto juz trzyma, dostanie ja po obrocie
   const both = JOIN[now.kind]?.[kind];
   if (both && now.t < timeOf(now.kind) * A.joinBy) { now.kind = both; plan(s, timeOf(both) - now.t); emit(s, 'joined', { kind: both }); } else now.next = kind;
 }

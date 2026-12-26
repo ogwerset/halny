@@ -111,6 +111,7 @@ test('chwyt daje punkty i wydluza obrot, a pozy sa bez obrotu i bez podmuchu', (
   const plain = flying(), held = flying(); trick(plain, 'back'); trick(held, 'back'); for (let i = 0; i < 40; i++) { step(plain); step(held); } assert.equal(grab(held), true); assert.equal(grab(held), false, 'drugi raz juz nie'); let a = 0, b = 0;
   while (plain.trick) { step(plain); a++; } while (held.trick) { step(held); b++; } assert.ok(b > a + 20, `${a} ${b}`); assert.deepEqual(held.tricks, ['back*']); assert.ok(trickPoints(['back*']) > trickPoints(['back']));
   const s = flying(), { turn, gusts } = s; trick(s, nextPose(s)); const first = s.trick.kind; while (s.trick) step(s); assert.ok(TRICKS[first].pose); assert.equal(s.turn, turn); assert.equal(s.gusts, gusts); assert.notEqual(nextPose(s), first);
+  const late = flying(); trick(late, 'back'); for (let i = 0; i < 200; i++) step(late); trick(late, 'daffy'); assert.equal(late.trick.next, 'daffy', 'poza pod koniec obrotu czeka'); while (late.tricks.length < 2) step(late); assert.deepEqual(late.tricks, ['back', '+daffy']);
 });
 test('mnoznik kombo ma granice, a kazda figura ma nazwe', () => {
   const six = ['back', '+left', '+heliR', '+corkL', '+daffy', '+spread', '+front2']; assert.equal(Math.max(...trickList(six).map((t) => t.times)), 2);
