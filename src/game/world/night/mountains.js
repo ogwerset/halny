@@ -6,7 +6,7 @@ import { flatten, okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 import { PLAN, planOf } from './okolica.js';
 
-const TURN = 560, RINGS = 148, NEAR = 120, FAR = 3300, ROW = TURN + 1; // na niskiej jakosci co drugi wierzcholek
+const TURN = 560, RINGS = 148, NEAR = 120, FAR = 3300, ROW = TURN + 1, SLICES = 28; // na niskiej jakosci co drugi wierzcholek; SLICES: wycinki kola, z ktorych rysuja sie tylko te przed kamera
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Szum wartosci o gladkich przejsciach, zawsze taki sam dla tego samego ziarna. */
@@ -30,6 +30,23 @@ function ridges(noise, x, y, rough) {
   return Math.min(1.1, sum * 1.25);
 }
 
+/**
+ * Ktore wycinki kola widzi kamera: [od ktorego, ile kolejnych]. slices: [min y, max y, x, z, x, z...] obrysu kazdego wycinka, m: elementy macierzy z ukladu swiata na ekran.
+ * Wycinek znika, gdy caly jego obrys lezy za jednym bokiem kadru. Przed kamera zawsze jest jeden ciagly luk, wiec wystarcza jedno rysowanie.
+ */
+export function seenSlices(slices, m) {
+  const n = slices.length, seen = slices.map(([low, high, ...at]) => {
+    let left = true, right = true, over = true, under = true, back = true;
+    for (let i = 0; i < at.length; i += 2) for (const y of [low, high]) {
+      const x = at[i], z = at[i + 1], w = m[3] * x + m[7] * y + m[11] * z + m[15], sx = m[0] * x + m[4] * y + m[8] * z + m[12], sy = m[1] * x + m[5] * y + m[9] * z + m[13];
+      if (sx > -w) left = false; if (sx < w) right = false; if (sy > -w) under = false; if (sy < w) over = false; if (w > 0) back = false;
+    }
+    return !(left || right || over || under || back);
+  });
+  let gap = 0, end = 0; for (let from = 0; from < n; from++) { let k = 0; while (k < n && !seen[(from + k) % n]) k++; if (k > gap) { gap = k; end = (from + k) % n; } }
+  return [end, n - gap];
+}
+
 /** Generator: siatka i cienie grani to najdluzsze liczenie w calej scenie, wiec co kilka pierscieni oddaje sterowanie. */
 export function* createNightMountains(ctx) {
   const { hill, ground, look, masts, assets, quality } = ctx, town = okolicaOf(hill).far;
@@ -45,7 +62,10 @@ export function* createNightMountains(ctx) {
     if (sea !== null) return Math.max(y, sea);
     return clouds === null ? y : Math.max(y, floor + clouds + noise(x / 260 + 40, z / 260) * 46 + noise(x / 90, z / 90 + 9) * 18);
   };
-  const pos = new Float32Array(ROW * (RINGS + 1) * 3), mesh = (step) => { const idx = []; for (let r = step; r <= RINGS; r += step) for (let a = step; a <= TURN; a += step) { const i = r * ROW + a, j = i - step * ROW; idx.push(j - step, j, i - step, j, i, i - step); } return new THREE.BufferAttribute(new Uint32Array(idx), 1); };
+  const pos = new Float32Array(ROW * (RINGS + 1) * 3), mesh = (step) => { // wycinek za wycinkiem i jeszcze raz to samo, zeby luk przez poczatek kola tez byl jednym kawalkiem listy
+    const idx = [], wide = TURN / SLICES; for (let s = 0; s < SLICES; s++) for (let r = step; r <= RINGS; r += step) for (let a = s * wide + step; a <= (s + 1) * wide; a += step) { const i = r * ROW + a, j = i - step * ROW; idx.push(j - step, j, i - step, j, i, i - step); }
+    const all = new Uint32Array(idx.length * 2); all.set(idx); all.set(idx, idx.length); return new THREE.BufferAttribute(all, 1);
+  };
   // pierscienie zaczynaja sie pod terenem skoczni i gestnieja przy niej; srodek jest elipsa wzdluz stoku
   const half = (nearEnd - nearTop) / 2, mid = (nearEnd + nearTop) / 2;
   for (let r = 0, p = 0; r <= RINGS; r++) for (let a = 0; a <= TURN; a++, p += 3) {
@@ -108,6 +128,11 @@ export function* createNightMountains(ctx) {
       }`,
   });
   const land = new THREE.Mesh(g, material), fineMesh = g.index, coarse = mesh(2); object.add(land);
-  const setQuality = (q) => g.setIndex(q === 'low' ? coarse : fineMesh); setQuality(quality);
+  const slices = Array.from({ length: SLICES }, (_, s) => {
+    const wide = TURN / SLICES, out = [Infinity, -Infinity]; for (let r = 0; r <= RINGS; r++) for (let a = s * wide; a <= (s + 1) * wide; a++) { const y = pos[(r * ROW + a) * 3 + 1]; out[0] = Math.min(out[0], y); out[1] = Math.max(out[1], y); }
+    for (const r of [0, 20, 60, 100, RINGS]) for (const a of [s * wide, (s + 0.5) * wide, (s + 1) * wide]) out.push(pos[(r * ROW + a) * 3], pos[(r * ROW + a) * 3 + 2]); return out;
+  }), screen = new THREE.Matrix4();
+  land.frustumCulled = false; land.onBeforeRender = (renderer, scene, camera) => { const [from, many] = seenSlices(slices, screen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements), size = g.index.count / 2 / SLICES; g.setDrawRange(from * size, many * size); };
+  const setQuality = (q) => { g.setIndex(q === 'low' ? coarse : fineMesh); g.setDrawRange(0, g.index.count / 2); }; setQuality(quality);
   return { object, ready: Promise.all(jobs), setQuality, dispose() { disposeTree(object); } };
 }
