@@ -452,7 +452,7 @@ To nie jest porada prawna. Punkty 1-3 pokaż prawnikowi przed etapem 7.
 - Przesuwasz palec i trzymasz: znacznik idzie za nim i tam zostaje.
 - Przycisk „Kamera” zmienia ujęcie w trakcie skoku i pamięta wybór.
 - Na komputerze skacze się dokładnie tak jak przedtem.
-- iPhone w trybie testowym pokazuje ten sam wynik skoku co serwer.
+- iPhone w trybie testowym pokazuje ten sam wynik skoku co komputer.
 
 **Twój ruch:** wybór menu i paska ze zrzutów oraz podłączenie repozytorium w panelu Cloudflare, kilka kliknięć według instrukcji z rozmowy.
 
