@@ -129,7 +129,7 @@ if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get(
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
-    flow,
+    flow, save,
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(loading.hide); },
     get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };

@@ -43,7 +43,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
 
   function message(m) {
     if (m.t === 'you') { me = m.id; return; }
-    if (m.t === 'room') return apply(m.room);
+    if (m.t === 'room') return apply(m.room); if (m.t === 'record') return void ui.toast(T.roomRecord(m.place), 3);
     if (!room || m.id === me || `${m.round}` !== `${room.round}`) return;
     if (m.t === 'go') { if (live?.id !== m.id || live.slot !== slot()) watchTurn(); live?.tape.start(m.hands); }
     if (m.t === 'mv' && live?.id === m.id && !live.tape.feed(m.n, m.at, m.m)) live.torn = true;
@@ -124,7 +124,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   const set = (what) => net.send({ t: 'set', ...what }), own = () => { const { on, ...w } = save.wind; return cleanWind(w); };
   function lobby(fresh) {
     if (fresh) flow.lobby(comp.hill); else flow.stand(comp.hill);
-    ui.room(room, { me, host: host(), force: room.wind ? forceOf(createCustomWind(comp.hill, room.wind, 1)) : null }, fresh, { set, own: () => set({ wind: own() }), start: () => net.send({ t: 'start' }), leave, editor: () => { asking = true; flow.editor(() => { asking = false; set({ wind: own() }); show(true); }); } });
+    ui.room(room, { me, host: host(), force: room.wind ? forceOf(createCustomWind(comp.hill, room.wind, 1)) : null }, fresh, { set, own: () => set({ wind: own() }), start: () => net.send({ t: 'start' }), leave, records: (control) => { asking = true; flow.records(() => { asking = false; show(true); }, control); }, editor: () => { asking = true; flow.editor(() => { asking = false; set({ wind: own() }); show(true); }); } });
   }
   function leave() { close(); flow.leave(); }
   /** W trakcie konkursu wyjscie kosztuje, wiec gra pyta. Konkurs na to nie czeka. */

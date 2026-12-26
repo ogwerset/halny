@@ -1,8 +1,8 @@
 // Ekrany multiplayera: wejscie, zaproszenie z linku, poczekalnia i pytanie o wyjscie. Wyglad jak w menu (ui/plakat.css), napisy w teksty.js.
 import { CODE, ROOM_HILLS, SEATS, cleanCode } from '../core/room.js';
-import { hillById } from '../core/hills.js';
+import { HILLS, hillById } from '../core/hills.js';
 import { FLAGI, flaga } from '../game/flagi.js';
-import { $, esc, flagRow, goButton, key, option, redraw, strip, windClass } from '../game/ui/dom.js';
+import { $, esc, field, flagRow, goButton, key, num, option, signed, redraw, strip, windClass } from '../game/ui/dom.js';
 import { NAPIS } from '../game/ui/znak.js';
 import { peek } from './polaczenie.js';
 import { T } from './teksty.js';
@@ -79,8 +79,30 @@ export function showRoom(screen, room, info, fresh, on, toast) {
   const copy = async () => { try { if (matchMedia('(pointer: coarse)').matches && navigator.share) return void await navigator.share({ title: 'Halny', text: T.invite(room.code), url: link }); await navigator.clipboard.writeText(link); toast(T.copied); } catch (e) { if (e?.name !== 'AbortError') toast(T.copyFail(link), 8); } };
   screen.show(`<main class="plakat panel pokoj strona gra">${logo}<section class="lewa"><p class="nad">${T.room}</p><div class="kod"><h2 class="nazwa">${room.code}</h2><button class="zapros" data-do="copy">${matchMedia('(pointer: coarse)').matches && navigator.share ? T.send : T.copy}</button></div>
     <h3>${T.people}<small class="zawodnicy">${room.people.length}/${room.seats}</small></h3><ol class="osoby">${seats(room, info.me)}</ol><button class="cichy wroc" data-do="leave"><i>‹</i>${key('Esc')}<span>${T.leave}</span></button></section>
-    <section class="prawa"><h3>${T.terms}</h3><div class="lista warunki">${conditions(room, info)}</div><p class="podpis"></p><ul class="zasady">${T.rules.map((r) => `<li>${r}</li>`).join('')}</ul>${info.host ? goButton('start', T.start, 'autofocus') : `<p class="czeka">${wait()}</p>`}</section></main>`,
-  { copy, leave: on.leave, start: () => on.start(), editor: on.editor, ...Object.fromEntries(Object.keys(ROWS).map((what) => [`set-${what}`, (v, el, way) => turn(what, way)])) }, on.leave, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+    <section class="prawa"><h3>${T.terms}</h3><div class="lista warunki">${conditions(room, info)}</div><p class="podpis"></p><button class="cichy tabele" data-do="records">${T.recordsOpen}<i>›</i></button><ul class="zasady">${T.rules.map((r) => `<li>${r}</li>`).join('')}</ul>${info.host ? goButton('start', T.start, 'autofocus') : `<p class="czeka">${wait()}</p>`}</section></main>`,
+  { copy, leave: on.leave, start: () => on.start(), editor: on.editor, records: () => on.records(now.room.control), ...Object.fromEntries(Object.keys(ROWS).map((what) => [`set-${what}`, (v, el, way) => turn(what, way)])) }, on.leave, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+}
+
+const DAY = { day: 'numeric', month: 'short' };
+const recordRow = (r) => `<li class="${r.me ? 'ja' : ''}"><b class="ktory">${r.place}</b>${flaga(Object.hasOwn(FLAGI, r.country) ? r.country : 'POL')}<span class="kto"><b>${esc(r.name)}</b><small>${T.windNow(signed(r.wind))}, ${T.gate(r.gate)}<span class="dnia">, ${new Date(r.at).toLocaleDateString('pl-PL', DAY)}</span></small></span>${deviceIcon(r.by)}<em>${num(r.distance)} m</em></li>`;
+/** Rekordy wszystkich graczy na jednej skoczni. on: { table(skocznia, sterowanie) -> tabela albo null, sign(), back() } */
+export function showRecords(screen, save, { hill, control }, on) {
+  const { root } = screen, el = (s) => $(s, root); let asked = 0;
+  const rows = () => option('set-hill', T.hill, HILLS.map((h) => [h.id, h.name]), hill, 'autofocus') + option('set-control', T.control, ['simple', 'hard'].map((v) => [v, T.controls[v]]), control);
+  async function load() {
+    const n = ++asked, box = el('.rekordzisci'); el('.ile').textContent = ''; box.innerHTML = `<li class="pusto">${T.loading}</li>`;
+    const t = await on.table(hill, control); if (n !== asked || !box.isConnected) return; const far = t?.mine && t.mine.place > t.rows.length;
+    el('.ile').textContent = t ? T.players(t.count) : ''; box.innerHTML = !t ? `<li class="pusto">${T.noTable}</li>` : t.rows.length ? t.rows.map(recordRow).join('') + (far ? recordRow({ ...t.mine, me: true }) : '') : `<li class="pusto">${T.empty}</li>`; el('.podpisz').hidden = !(t?.mine && save.name === 'Ty'); box.scrollTop = 0;
+  }
+  function turn(what, way = 1) {
+    if (!+way) return; const at = HILLS.findIndex((h) => h.id === hill); if (what === 'hill') hill = HILLS[(at + +way + HILLS.length) % HILLS.length].id; else control = control === 'hard' ? 'simple' : 'hard';
+    el('.nazwa span').textContent = hillById(hill).name; el('.warunki').innerHTML = rows(); screen.pick(el(`[data-do=set-${what}]`)); load();
+  }
+  const side = (way) => (b) => (b?.dataset.do?.startsWith('set-') ? turn(b.dataset.do.slice(4), way) : false);
+  screen.show(`<main class="plakat panel rekordy strona gra">${logo}<section class="lewa"><p class="nad">${T.recordsOpen}</p><h2 class="nazwa"><span>${hillById(hill).name}</span></h2><div class="lista warunki">${rows()}</div><div class="podpisz" hidden>${field(T.sign, `<input type="text" id="imie" maxlength="16" spellcheck="false" autocomplete="nickname" placeholder="${T.namePlace}">`)}<p class="opis">${T.signHint}</p></div><p class="opis zasada">${T.recordsRule}</p>${wroc}</section><section class="prawa"><h3>${T.records}<small class="ile"></small></h3><ol class="rekordzisci" tabindex="-1"></ol></section></main>`,
+    { back: on.back, 'set-hill': (v, b, way) => turn('hill', way), 'set-control': (v, b, way) => turn('control', way) }, on.back, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+  el('#imie').addEventListener('change', (e) => { const name = e.target.value.trim(); if (!name) return; save.name = name; Promise.resolve(on.sign()).then(load); });
+  load();
 }
 
 /** Pytanie o wyjscie w trakcie konkursu. on: { stay, go } */

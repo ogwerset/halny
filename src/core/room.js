@@ -8,6 +8,7 @@ import { createRng } from './rng.js';
 import { judgeJump, noJump } from './scoring.js';
 import { FAIR, judgeTape, playTape } from './tape.js';
 import { RIVALS, ranking } from './competition.js';
+import { goodHands } from './ranked.js';
 
 export const SEATS = { min: 2, max: 8, usual: 4 };
 /** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, air: najdluzsza cisza w trakcie skoku, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok */
@@ -24,7 +25,7 @@ export function cleanCode(text) { const code = String(text ?? '').toUpperCase().
 const text = (v, most) => [...String(v ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, most).join('');
 const LOOK = { suit: '#c9401b', trim: '#15263d', helmet: '#c9401b', helmetArt: 'fala', goggles: 'zar', skis: 'r1' }; // stroj, gdy ktos przyslal cos innego niz barwe albo nazwe wzoru
 /** Kto wchodzi: tylko to, co pokazujemy innym, przyciete do rozsadnych rozmiarow. */
-const cleanPerson = (p) => ({ name: text(p?.name, 16) || 'Gracz', country: /^[A-Z]{3}$/.test(p?.country) ? p.country : 'POL', by: ['key', 'mouse', 'touch'].includes(p?.by) ? p.by : 'key', look: Object.fromEntries(Object.entries(LOOK).map(([k, usual]) => [k, typeof p?.look?.[k] === 'string' && (usual[0] === '#' ? /^#[0-9a-f]{6}$/i : /^[a-z0-9-]{1,16}$/).test(p?.look?.[k]) ? p.look[k] : usual])) });
+export const cleanPerson = (p) => ({ name: text(p?.name, 16) || 'Gracz', country: /^[A-Z]{3}$/.test(p?.country) ? p.country : 'POL', by: ['key', 'mouse', 'touch'].includes(p?.by) ? p.by : 'key', look: Object.fromEntries(Object.entries(LOOK).map(([k, usual]) => [k, typeof p?.look?.[k] === 'string' && (usual[0] === '#' ? /^#[0-9a-f]{6}$/i : /^[a-z0-9-]{1,16}$/).test(p?.look?.[k]) ? p.look[k] : usual])) });
 
 /** seed: ziarno konkursu, losuje je serwer. */
 export const createRoom = (code, seed) => ({ code, seed: seed >>> 0, physics: PHYSICS, stage: 'lobby', host: null, count: 0, people: [], hill: 'krucza-gran', seats: SEATS.usual, control: 'simple', wind: null, entries: [], order: [], index: 0, round: 0, gate: 0, due: null, live: null });
@@ -159,7 +160,7 @@ export function judged(room, tape, now) {
   try {
     const { steps, moves, ...head } = tape, want = headOf(room, head.hands, head.by);
     if (JSON.stringify(sorted(head)) !== JSON.stringify(sorted(want))) return noJump('bad');
-    if (!(Array.isArray(head.hands) && head.hands.length === 2 && head.hands.every((a) => Array.isArray(a) && a.length === 3 && Math.abs(a[0]) <= 1 && [-1, 0, 1].includes(a[1]) && a[2] >= 0))) return noJump('bad');
+    if (!goodHands(head.hands)) return noJump('bad');
     if (!live.torn && live.moves.length && JSON.stringify(moves.slice(0, live.moves.length)) !== JSON.stringify(live.moves)) return noJump('bad');
     if (Math.min(...(live.lag.length ? live.lag : [now - live.from - steps * DT * 1000])) > TIMES.slow) return noJump('slow');
     return slim(judgeTape(tape, playTape(tape)));

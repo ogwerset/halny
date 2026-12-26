@@ -1,5 +1,8 @@
 // Jeden pokoj to jeden Durable Object: trzyma polaczenia, zapisuje stan i budzi sie na terminy. Zasady sa w src/core/room.js.
 import { DurableObject } from 'cloudflare:workers';
+import { ranked } from '../src/core/tape.js';
+import { counts } from '../src/core/ranked.js';
+import { idOf, saveRecord } from './rekordy.js';
 import { act, createRoom, join, leave, tick, wakeAt } from '../src/core/room.js';
 
 const MOST = 400_000; // znakow w jednej wiadomosci: caly skok palcem zajmuje do 60 kB
@@ -13,7 +16,7 @@ export class Pokoj extends DurableObject {
   }
   async fetch(request) {
     const url = new URL(request.url), code = url.pathname.slice(1), fresh = url.searchParams.has('nowy');
-    if (request.headers.get('Upgrade') !== 'websocket') return this.room ? Response.json(this.card()) : Response.json({ why: 'brak' }, { status: 404 });
+    if (request.headers.get('Upgrade') !== 'websocket') return Response.json(this.room ? this.card() : { why: 'brak' }, { status: this.room ? 200 : 404, headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
     if (fresh && this.room) return new Response(null, { status: 409 });
     const [client, server] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(server);
     if (fresh) { this.room = createRoom(code, crypto.getRandomValues(new Uint32Array(1))[0]); await this.save(); }
@@ -36,7 +39,12 @@ export class Pokoj extends DurableObject {
       for (const other of this.ctx.getWebSockets()) if (other !== ws && other.deserializeAttachment()?.id === r.id) { other.serializeAttachment({}); other.close(4009, 'drugie okno'); }
       ws.serializeAttachment({ id: r.id }); return this.tell(r.out, now);
     }
-    await this.tell(act(this.room, id, m, now), now); if (m.t === 'bye') { ws.serializeAttachment({}); ws.close(1000, 'bye'); }
+    const out = act(this.room, id, m, now); await this.tell(out, now); if (m.t === 'end') this.ctx.waitUntil(this.record(id, m.tape, out.find((x) => x.t === 'jump')?.r)); if (m.t === 'bye') { ws.serializeAttachment({}); ws.close(1000, 'bye'); }
+  }
+  /** Skok z pokoju w pogodzie skoczni tez jest rekordem. Klopot z baza nie zatrzymuje konkursu. */
+  async record(id, tape, r) {
+    if (!this.env.REKORDY || !counts(r) || !ranked(tape)) return; const p = this.room.people.find((q) => q.id === id); if (!p) return;
+    try { const done = await saveRecord(this.env, { id: await idOf(p.key), who: p, tape, r, from: 'pokoj', now: Date.now() }); if (done.better) for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment()?.id === id) ws.send(JSON.stringify({ t: 'record', place: done.place, distance: done.distance })); } catch (e) { console.error('rekord', e?.stack ?? e); }
   }
   async webSocketClose(ws) { await this.gone(ws); }
   async webSocketError(ws) { await this.gone(ws); }

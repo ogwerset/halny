@@ -44,7 +44,7 @@ const possible = (k, v) => Object.hasOwn(IDLE, k) && (k === 'by' ? ['key', 'mous
 /** Zly zapis (inna fizyka, nieznana skocznia, ruchy nie po kolei) nie jest skokiem. */
 export function checkTape(t) {
   if (t?.physics !== PHYSICS) return 'inna wersja fizyki';
-  if (hillById(t.hill)?.id !== t.hill) return 'nieznana skocznia';
+  if (hillById(t.hill)?.id !== t.hill) return 'nieznana skocznia'; if (!Number.isInteger(t.gate) || t.gate < 1 || t.gate > hillById(t.hill).gates) return 'nieznana belka';
   if (!Number.isInteger(t.wind?.seed) || (t.wind.day && !(Number.isInteger(t.wind.day.seed) && Number.isFinite(t.wind.day.time)))) return 'nieznany wiatr';
   if (!Number.isInteger(t.steps) || t.steps < 1 || t.steps > MOST || !Array.isArray(t.moves)) return 'zla dlugosc';
   let at = 0; for (const [n, what, value] of t.moves) { if (!Number.isInteger(n) || n < at || n > t.steps || !(what === 'to' || what === 'center' || Object.hasOwn(DO, what)) || (what === 'to' && !Object.entries(value ?? {}).every(([k, v]) => possible(k, v)))) return 'zly ruch'; at = n; }

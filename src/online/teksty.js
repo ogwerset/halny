@@ -19,5 +19,13 @@ export const T = {
   ask: 'Wyjść z pokoju?', askSub: 'Za skoki, których nie oddasz, będzie 0 punktów. Reszta skacze dalej.', stay: 'Zostaję', go: 'Wychodzę',
   lostJump: 'Ten skok przepadł razem z połączeniem', newHost: 'Teraz Ty prowadzisz pokój',
   why: { brak: 'Nie ma takiego pokoju. Sprawdź kod.', kod: 'Kod ma 5 znaków, bez O, I, Q, V, zera i jedynki.', pelny: 'W tym pokoju nie ma już wolnych miejsc.', trwa: 'Ten konkurs już trwa. Poproś o zaproszenie na następny.', wersja: 'Pokój gra na innej wersji Halnego. Odśwież stronę.', siec: 'Nie ma połączenia z serwerem. Sprawdź internet.', poza: 'Multiplayer działa na halny.smakuwa.com', okno: 'Ten pokój otworzył się w drugim oknie.', zajete: 'Nie udało się założyć pokoju. Spróbuj jeszcze raz.', koniec: 'Pokój został zamknięty.', klucz: 'Przeglądarka nie zapisuje danych gry. Wyłącz tryb prywatny.' },
+  // rekordy wszystkich graczy
+  records: 'Rekordy', recordsOpen: 'Rekordy graczy', players: (n) => (n ? `${n} ${much(n, 'gracz', 'graczy', 'graczy')}` : ''), loading: 'Wczytuję tabelę', noTable: 'Nie ma połączenia z tabelą rekordów.', empty: 'Nikt tu jeszcze nie skakał. Pierwszy ustany skok w treningu prowadzi.', sign: 'Podpisz się', signHint: 'Bez imienia inni widzą „Gracz”.', gate: (n) => `belka ${n}`, windNow: (v) => `wiatr ${v} m/s`,
+  recordsRule: 'Do tabeli wchodzą ustane skoki z treningu i z pokoju, w pogodzie skoczni i ze zwykłą fizyką. Każdy skok przelicza serwer.', roomRecord: (n) => `Twój rekord w tabeli graczy, ${n}. miejsce`,
+  world: {
+    checking: 'Sprawdzam skok w tabeli graczy', place: (n) => `${n}. miejsce w tabeli graczy`, best: (d, n) => `Twój najlepszy w tabeli graczy: ${d} m, ${n}. miejsce`,
+    local: { wiatr: 'Własny wiatr: rekord tylko u Ciebie', arcade: 'Fizyka arcade: rekord tylko u Ciebie', pomoc: 'Zmieniona pomoc: rekord tylko u Ciebie', siec: 'Bez połączenia: rekord tylko u Ciebie', pauza: 'Skok z pauzą: rekord tylko u Ciebie' },
+    no: { wolno: 'Gra szła wolniej niż zegar, skok nie wchodzi do tabeli graczy', wersja: 'Odśwież stronę, tabela graczy liczy już na nowszej wersji gry', zle: 'Skok nie wchodzi do tabeli graczy' },
+  },
   voids: { bad: ['Skok nieuznany, 0 punktów', 'Zapis ruchów nie zgadza się z tym, co przyszło na żywo.'], slow: ['Skok nieuznany, 0 punktów', 'Gra szła wolniej niż zegar. Zmniejsz jakość obrazu w ustawieniach.'], quit: ['Skok przerwany, 0 punktów', 'Połączenie zniknęło w trakcie skoku.'], late: ['Czas minął, 0 punktów', 'Zielone świeci 10 sekund. Rusz, zanim zgaśnie.'] },
 };

@@ -3,6 +3,7 @@ import { BY_SIZE as HILLS, CUP_CLASSIC } from '../../core/hills.js';
 import { FIELD } from '../../core/competition.js';
 import { strengthOf, windName } from '../../core/wind.js';
 import { modeOf, recordKey } from '../store.js';
+import { T } from '../../online/teksty.js';
 import { $, digits, goButton, key, num, sure, windClass } from './dom.js';
 import { styleTag } from './opcje.js';
 import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js';
@@ -36,7 +37,8 @@ export const showMenu = (screen, save, hill, on) => {
     const size = (x) => `<b>K ${x.K}</b><b>HS ${x.HS}</b>`;
     all('[data-do=tryb]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === tab)); el('main').classList.toggle('puchar', tab === 'cup');
     el('#m-hill').textContent = cup ? (cup.next ? `Konkurs ${cup.round + 1} z ${cup.hills.length}` : 'Podium') : list ? howMany(list) : h.name;
-    el('#m-size').innerHTML = cup ? (cup.next ? `<span>${cup.next.name}</span>${size(cup.next)}` : '<span>Wszystkie konkursy za Tobą</span>') : `${size(h)}<span class="gdzie">${h.place}</span><span>${best ? `${save.wind.on ? 'Rekord z własnym wiatrem' : 'Twój rekord'} <b>${num(best)} m</b>` : 'Jeszcze bez rekordu'}</span>`;
+    const atTable = document.activeElement?.dataset.do === 'records'; el('#m-size').innerHTML = cup ? (cup.next ? `<span>${cup.next.name}</span>${size(cup.next)}` : '<span>Wszystkie konkursy za Tobą</span>') : `${size(h)}<span class="gdzie">${h.place}</span><span>${best ? `${save.wind.on ? 'Rekord z własnym wiatrem' : 'Twój rekord'} <b>${num(best)} m</b>` : 'Jeszcze bez rekordu'}</span><button class="cichy tabele" data-do="records" ${focus('records')} data-gora="${TAB}" data-dol="[data-do=go]">${T.recordsOpen}<i>›</i></button>`;
+    if (atTable) screen.pick(el('[data-do=records]'));
     el('.zestawy').hidden = !picks(); el('#m-size').hidden = picks(); all('[data-do=zestaw]').forEach((b) => b.setAttribute('aria-pressed', setOf(save.cupHills) === b.dataset.v));
     const go = el('[data-do=go]'), ready = !picks() || enough(save.cupHills); el('[data-do=nowy]').hidden = !goes();
     $('span', go).textContent = !ready ? 'Wybierz co najmniej 2' : cup ? (cup.next ? 'Wróć do pucharu' : 'Zobacz podium') : start; go.setAttribute('aria-disabled', !ready); delete go.dataset.pewny;
@@ -98,7 +100,7 @@ export const showMenu = (screen, save, hill, on) => {
     <section class="akcja"><p id="m-co"></p><button class="cichy" data-do="nowy" data-gora="${TAB}">Nowy puchar</button>${goButton('go', '', focus('go'))}</section>
     <nav class="skocznie" aria-label="Skocznie"></nav></main>`,
   {
-    tryb: open, go: start, wind: leave('wind', 'wind'), settings: leave('settings', 'settings'), jumps: leave('jumps', 'jumps'), back: leave('back'),
+    tryb: open, go: start, wind: leave('wind', 'wind'), settings: leave('settings', 'settings'), jumps: leave('jumps', 'jumps'), records: leave('records', 'records'), back: leave('back'),
     sk: (id) => show(HILLS.findIndex((h) => h.id === id)),
     kon: (id) => { if (performance.now() - dropped < 80) return; held = held === id ? null : id; draw(); }, dodaj: add, zdejmij: off, wczesniej: () => carry(-1), pozniej: () => carry(1),
     zestaw: (id) => { held = null; put([...SETS.find(([v]) => v === id)[2]]); },
