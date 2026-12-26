@@ -11,7 +11,7 @@ for (const hill of o.hill ? o.hill.split(',') : BY_SIZE.map((h) => h.id)) {
   const shot = async (name, camera = null) => { if (only && !only.includes(name)) return; if (camera) await page.evaluate((c) => __halny.rig.select(c), camera); await g.tick(camera ? 3 : 1); await g.shot(`${out}/${hill}-${name}.png`); };
   await g.tick(20); await shot('menu'); if (!only || only.includes('menu2')) { await g.tick(1500); await shot('menu2'); }
   /** Kamera z gory, ktorej gracz nie ma: do sprawdzania ukladu. */
-  if (o.dron || only?.some((n) => n.startsWith('dron'))) for (const [name, eye, at] of [['dron1', [-70, 62, 10], [150, 0, -10]], ['dron2', [290, 70, 95], [-20, 20, -10]], ['dron3', [70, 26, -5], [70, 8, -90]]]) {
+  if (o.dron || only?.some((n) => n.startsWith('dron'))) for (const [name, eye, at] of [['dron1', [-70, 62, 10], [150, 0, -10]], ['dron2', [290, 70, 95], [-20, 20, -10]], ['dron3', [70, 26, -5], [70, 8, -90]], ['dron4', [-10, 30, -10], [-60, 8, -70]]]) {
     await page.evaluate(([eye, at]) => { const { rig: { camera }, world, view, jump } = __halny, h = __halny.HILLS.find((x) => x.id === JSON.parse(localStorage['halny-save-v1']).hill), s = h.endX; camera.position.set(s + eye[0], h.flatY + eye[1], eye[2]); camera.fov = 55; camera.lookAt(s + at[0], h.flatY + at[1], at[2]); camera.updateProjectionMatrix(); view.follow(camera, true); view.__real(world.scene, camera, 0.016); }, [eye, at]);
     await page.screenshot({ path: `${out}/${hill}-${name}.png` });
   }

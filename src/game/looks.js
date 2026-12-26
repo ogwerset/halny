@@ -91,8 +91,8 @@ const OWN = {
     sun: { dir: [-0.4, 0.55, -0.7], color: [0.035, 0.045, 0.07] },
     sky: { zenith: [0.007, 0.009, 0.02], horizon: [0.075, 0.056, 0.05], cloud: [0.05, 0.04, 0.04], cover: 0.25, glow: [0.2, 0.115, 0.055], glowDir: [1, 0, 0.05], stars: 0.45 },
     ambient: [0.13, 0.12, 0.135], around: { sky: [0.03, 0.03, 0.045], low: [0.12, 0.085, 0.07], snow: [0.55, 0.54, 0.56] },
-    fog: { color: [0.05, 0.04, 0.042], density: 0.0009 }, open: 0.07,
-    peaks: { high: 560, rough: 0.6, trees: 260, light: [0.024, 0.022, 0.028] }, flakes: 90, forest: { dense: 0.8 },
+    fog: { color: [0.05, 0.042, 0.05], density: 0.00055 }, open: 0.07,
+    peaks: { high: 560, rough: 0.6, trees: 260, light: [0.036, 0.035, 0.046] }, flakes: 90, forest: { dense: 0.8 },
   },
   // mrozny poranek w cieniu wielkiej sciany: slonce na szczytach i na zeskoku, dolina jeszcze niebieska
   'velika-senca': {

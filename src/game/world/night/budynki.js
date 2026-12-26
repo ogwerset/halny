@@ -19,7 +19,8 @@ export function pile() {
     /** Czworokat a b c d. w: [u0, v0, u1, v1, ziarno, uklad okien + 16 * pietra] w komorkach okien; a jest w (u0, v0), c w (u1, v1). */
     quad(a, b, d, e, hex, w = null) {
       if (n + 4 > room) grow();
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx *= 127 / len; ny *= 127 / len; nz *= 127 / len;
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], q = e[0] === a[0] && e[1] === a[1] && e[2] === a[2] ? d : e, vx = q[0] - a[0], vy = q[1] - a[1], vz = q[2] - a[2]; // trojkat ma dwa narozniki w jednym miejscu
+       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx *= 127 / len; ny *= 127 / len; nz *= 127 / len;
       const rgb = ink(hex), nX = nx * c + nz * s, nZ = nz * c - nx * s;
       for (let i = 0; i < 4; i++) {
         const p = i === 0 ? a : i === 1 ? b : i === 2 ? d : e, j = n + i; pos[j * 3] = X + p[0] * c + p[2] * s; pos[j * 3 + 1] = Y + p[1]; pos[j * 3 + 2] = Z + p[2] * c - p[0] * s;

@@ -88,7 +88,7 @@ const FRAGMENT = /* glsl */`
       vec2 m = mix(clamp(d / w + .5, 0., 1.), vPane.xy, far), edge = clamp((d - vec2(.035, .03)) / w + .5, 0., 1.), rows = step(vec2(0.), vCell) * step(vCell, vMany); float on = m.x * m.y * rows.x * rows.y, blur = max(far.x, far.y);
       if (on > .002) {
         float bar = clamp((abs(f.x - .5) - .012) / w.x + .5, 0., 1.) * clamp((abs(f.y - vPane.z - .06) - .010) / w.y + .5, 0., 1.), pane = mix(edge.x * edge.y * mix(1., bar, step(vPane.x, .75)), .72, blur);
-        vec2 key = id + vec2(vKey, vKey * .37); float r = hash(key), q = hash(key + 17.3), share = uPane.x, burn = mix(step(r, share), share, blur) * mix(.45 + .9 * q, .8, blur);
+        vec2 key = id + floor(vKey + .5) * vec2(1., .5); float r = hash(key), q = hash(key + 17.3), share = uPane.x, burn = mix(step(r, share), share, blur) * mix(.45 + .9 * q, .8, blur);
         vec3 warm = mix(vec3(1., .50, .17), vec3(1., .72, .42), q); warm = mix(warm, vec3(.62, .78, 1.), step(.93, q) * (1. - blur));
         float soft = .55 + .45 * smoothstep(-.5, .5, (f.y - vPane.z) / vPane.y); // u gory jasniej, bo tam wisi lampa
         float fres = pow(1. - max(dot(N, eye), 0.), 3.); vec3 glass = vec3(.018, .022, .027) + uSky * (.10 + .6 * fres), frame = lit * mix(1.5, .8, smoothstep(.3, .6, vTint.r));
@@ -160,7 +160,7 @@ export function* createNightSurroundings(ctx) {
     for (let i = 0; i < f.houses; i++) { if (pause()) yield; let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next() }); }
     if (look.lights > 0) for (let i = 0; i < f.lamps; i++) { // latarnie wzdluz ulic, reszta rozsypana
       let [x, z] = spot(); if (f.grid) { if (i % 3) x = snap(x, 74) - 37; else z = snap(z, 60) - 30; } else if (i % 4) { const k = i % roads; z = f.z + ((k / (roads - 1)) * 2 - 1) * f.w * 0.92 + Math.sin(x * 0.011 + k) * 14; x = f.x + (x - f.x) * Math.sqrt(Math.max(0.08, 1 - ((z - f.z) / f.w) ** 2)); }
-      spark(x, far(x, z) + 7, z, 6, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.9, 2.6));
+      spark(x, far(x, z) + 7, z, 6, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.9, 2.6) * (f.grid ? 2.4 : 1.3));
     }
   }
   const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) { if (pause()) yield; build(i); }
