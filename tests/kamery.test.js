@@ -9,7 +9,7 @@ import { groundHeight } from '../src/game/world/ground.js';
 import { CROWN, HOLD, SEEN } from '../src/game/world/night/planting.js';
 import { anchorsOf, forest, FPS, jerks, record, ride } from './kamery-kit.js';
 
-const WAYS = [['side'], ['chase'], ['tower'], ['runout'], ['director', 0], ['director', 1], ['director', 2], ['tape', 0], ['tape', 1]];
+const WAYS = [['side'], ['chase'], ['tower'], ['runout'], ['director', 0], ['director', 1], ['director', 2], ['director', 3], ['director', 4], ['tape', 0], ['tape', 1], ['tape', 2], ['tape', 3], ['tape', 4]];
 const jumps = new Map(), jump = (h) => jumps.get(h.id) ?? jumps.set(h.id, record(h)).get(h.id);
 const hitOf = (frames) => frames.findIndex(({ f }) => f.phase === 'crash' || f.phase === 'outrun');
 /** Przejazd wskazana droga: kamera gracza, zestaw ujec Rezysera albo powtorka. */
@@ -41,7 +41,7 @@ for (const h of HILLS) test(`${h.id}: przez caly skok widac skoczka od kolan w g
 // Drzewo na linie wzroku sprites.js chowa. Skoro zadne na niej nie stoi, to zadne nie zaslania ani nie znika na oczach gracza, takze przy oddalonej kamerze, ktora stoi najblizej lasu.
 for (const h of HILLS) test(`${h.id}: z zadnej kamery, blisko i daleko, drzewo nie wchodzi przed skoczka i nie znika`, () => {
   const frames = jump(h), { trees } = forest(h), bad = new Set();
-  for (const way of [['side'], ['tower'], ['runout'], ['director', 0], ['director', 1], ['director', 2]]) for (const zoom of [1, 0.6, 0.35]) film(h, frames, way, { zoom }).forEach((r, i) => {
+  for (const way of [['side'], ['tower'], ['runout'], ...[0, 1, 2, 3, 4].map((n) => ['director', n])]) for (const zoom of [1, 0.6, 0.35]) film(h, frames, way, { zoom }).forEach((r, i) => {
     if (i % 12) return; const a = r.pos, dx = r.f.x - a.x, dy = r.f.y - a.y, dz = -a.z, long = dx * dx + dz * dz || 1;
     for (const { x, z, top, high, wide } of trees) { const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / long, 0, 1); if (t > 0 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) - wide * CROWN - SEEN * t < HOLD && a.y + dy * t - SEEN * t - top < 0.7) bad.add(`${way.join(':')} zoom ${zoom}, x ${Math.round(r.f.x / 5) * 5}`); }
   });

@@ -6,13 +6,13 @@ import { createWind } from '../src/core/wind.js';
 
 const run = (s, sec, steady = true) => { for (let t = 0; t < sec; t += 0.05) s.step(0.05, steady); };
 
-test('swiatlo: zolte, zielone na 10 s, czerwone i jeszcze raz', () => {
+test('swiatlo: zolte, zielone na 10 s i czerwone na dobre: kto nie ruszyl, nie dostaje drugiej szansy', () => {
   const s = createStart();
   assert.equal(s.light, 'yellow'); assert.equal(s.go(), false);
   run(s, LIGHT.yellow + 0.1); assert.equal(s.light, 'green'); assert.equal(s.go(), true); assert.equal(s.left, 10);
   run(s, 5); assert.ok(s.left === 5 || s.left === 4, `${s.left}`);
-  run(s, 5.1); assert.equal(s.light, 'red'); assert.equal(s.go(), false); assert.equal(s.missed, 1); assert.equal(s.left, null);
-  run(s, LIGHT.red + LIGHT.yellow + 0.2); assert.equal(s.light, 'green');
+  run(s, 5.1); assert.equal(s.light, 'red'); assert.equal(s.go(), false); assert.equal(s.late, true); assert.equal(s.left, null);
+  run(s, 30); assert.equal(s.light, 'red'); assert.equal(s.go(), false);
 });
 test('zolte czeka na spokojny wiatr, ale nie bez konca', () => {
   const s = createStart();

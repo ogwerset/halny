@@ -2,9 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkTape, judgeTape, playTape } from '../src/core/tape.js';
+import { checkTape, finishTape, judgeTape, playTape } from '../src/core/tape.js';
+import { settled } from '../src/core/coast.js';
+import { judgeJump } from '../src/core/scoring.js';
+import { hillById } from '../src/core/hills.js';
+import { chooseGate } from '../src/core/pilot.js';
+import { createRng } from '../src/core/rng.js';
+import { playJump } from '../tools/players.mjs';
 import { PHYSICS } from '../src/core/tuning.js';
-import { WIND_PRESETS } from '../src/core/wind.js';
+import { WIND_PRESETS, createWind } from '../src/core/wind.js';
 import { compare } from '../src/game/proba/liczby.js';
 import { human } from '../tools/tasmy.mjs';
 
@@ -34,4 +40,20 @@ test('numer fizyki: zestaw do porownania przegladarek daje te same liczby', () =
   // Nie przeszlo po zmianie fizyki? Podnies PHYSICS w core/tuning.js i uruchom node tools/tasmy.mjs.
   const { tapes, answers } = JSON.parse(readFileSync(new URL('../src/game/proba/tasmy.json', import.meta.url))), r = compare(tapes, answers);
   assert.deepEqual(r.wrong, []); assert.equal(r.exact, r.all); assert.equal(tapes[0].physics, PHYSICS);
+});
+
+test('klikniecie po ladowaniu: reszte skoku dojezdza gra, a caly zapis daje potem ten sam skok', () => {
+  let shaky = 0;
+  for (const id of ['zajecza-gorka', 'krucza-gran']) for (const control of ['simple', 'hard']) for (let seed = 1; seed <= 6; seed++) {
+    const { tape } = human(id, seed, { by: 'key', control, fair: true }); let down = 0; playTape(tape, (s, n) => { if (!down && s.phase === 'outrun' && s.landedT > 0.4) down = n; }); if (!down) continue;
+    const cut = { ...structuredClone(tape), steps: down, moves: tape.moves.filter(([n]) => n <= down) }, { tape: whole, jump } = finishTape(cut);
+    assert.ok(settled(jump) && whole.steps > down); assert.equal(checkTape(whole), null); assert.equal(numbers(again(whole)), numbers(jump), `${id} ${control} ${seed}`); shaky += !!jump.fall;
+  }
+  assert.ok(shaky < 4, `${shaky} upadkow`);
+});
+test('wybicie na najezdzie to 0 punktow, a zwykle spoznienie albo pospiech tylko skraca skok', () => {
+  for (const id of ['mglawy-zleb', 'krucza-gran', 'lodospad']) for (const [tau, zero] of [[0.7, true], [1.5, true], [0.4, false], [0.26, false], [0.1, false]]) {
+    const hill = hillById(id), s = playJump(hill, createWind(hill, 3), { gate: chooseGate(hill, 0), tau, perfect: true }), r = judgeJump(s, createRng(1));
+    assert.equal(r.void === 'early', zero, `${id} ${tau}`); if (zero) assert.equal(r.total, 0); else assert.ok(r.total > 0, `${id} ${tau}`); if (zero) assert.deepEqual([r.distance, r.style], [0, 0]);
+  }
 });

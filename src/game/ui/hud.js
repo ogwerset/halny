@@ -31,21 +31,23 @@ export function createHud(root) {
   const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
   /** Na belce: w konkursie rusza sie dopiero na zielonym. */
-  const gate = ({ on, windy, missed, left }) => {
+  const gate = ({ on, windy, left }) => {
     if (on === 'green') return `${left !== null && left <= 5 ? `Zostało ${left} s! ` : ''}${onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')}`}`;
-    return on === 'red' && missed ? 'Czas minął, jury powtarza start' : windy ? 'Wiatr poza korytarzem, jury czeka' : 'Czekaj na zielone';
+    return windy ? 'Wiatr poza korytarzem, jury czeka' : 'Czekaj na zielone';
   };
+  /** Po ladowaniu i w upadku nic juz nie trzeba robic: jedno klikniecie pokazuje noty. */
+  const skip = () => (onTouch ? 'Dotknij: noty' : `${key('Spacja')} noty`);
   function hint(f, light, touching) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
     if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`;
     if (!hints) return '';
-    if (f.fall) return f.phase === 'inrun' && noteLeft > 0 ? note : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
+    if (f.fall) return noteLeft > 0 && f.fall.cause === 'early' ? note : f.fall.t > 0.4 ? skip() : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
     if (f.phase === 'inrun') {
       if (f.pushed) return '';
       if (noteLeft > 0) return note;
       return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : onTouch ? 'Dotknij' : 'Wciśnij') : '';
     }
-    if (f.phase === 'outrun') return f.safe || Math.abs(f.balance) < 0.3 ? '' : f.balance > 0 ? `${onTouch ? 'W przód' : `${key('↑')} w przód`}` : `${onTouch ? 'W tył' : `${key('↓')} w tył`}`;
+    if (f.phase === 'outrun') return f.safe || Math.abs(f.balance) < 0.3 ? (f.landedT > 0.4 ? skip() : '') : f.balance > 0 ? `${onTouch ? 'W przód' : `${key('↑')} w przód`}` : `${onTouch ? 'W tył' : `${key('↓')} w tył`}`;
     if (touching === false && f.air > LOOSE && !f.landing && !f.trick && f.ttg > LANDING.span) return 'Połóż palec i prowadź';
     if (!arcade && !f.landing && f.ttg > LANDING.span && Math.abs(f.balance) > WARN) return save(f);
     if (noteLeft > 0) return note;
@@ -77,7 +79,7 @@ export function createHud(root) {
     },
     hide() { root.hidden = true; },
     /** Wybicie duzo za wczesnie: skoczek stracil rownowage i spada z progu. */
-    early() { note = 'Za wcześnie! Wypadł z torów'; noteLeft = TAKEOFF_NOTE; },
+    early() { note = 'Za wcześnie! 0 punktów'; noteLeft = TAKEOFF_NOTE; },
     /** Zaraz po progu: o ile ms wybicie bylo obok. */
     takeoff({ tau, takeoff, gusts }) {
       const off = tau === null ? null : tau - TUNING.pushIdeal;

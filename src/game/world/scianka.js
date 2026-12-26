@@ -34,10 +34,10 @@ export function createWall({ hill, half, material, glow }) {
   object.add(frame.mesh(material({ vertexColors: true, roughness: 0.5, metalness: 0.3 })), face); for (const o of object.children) o.castShadow = o.receiveShadow = true;
   return {
     object,
-    /** Stoi pionowo na lodzie za belka. gate: { x, y, tilt } to miejsce stop skoczka. Kamera zza plecow i z gory patrzy przez nia, wiec wtedy jej nie ma. */
+    /** Stoi pionowo na lodzie za belka. gate: { x, y, tilt } to miejsce stop skoczka. Widac ja tylko w ujeciu z przodu (wall w cameras.js), gdzie jest calym tlem. */
     place({ x, y, tilt }, camera) {
       const back = BEHIND + 0.51; object.position.set(x - back * Math.cos(tilt), y + back * Math.sin(tilt), 0);
-      object.visible = !camera || camera.position.x > object.position.x + 0.05;
+      object.visible = !!camera?.userData.wall;
     },
   };
 }

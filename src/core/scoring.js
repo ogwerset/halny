@@ -35,6 +35,10 @@ export function distanceFor(hill, total, { wind = 0, gates = 0, style = FAIR_STY
   return Math.max(0, Math.ceil((hill.K + (total - base(hill) - style - windPts - gatePts) / meterValue(hill.K)) * 2) / 2);
 }
 
+/** Skok bez punktow: 'late' nie ruszyl na zielonym, 'quit' wyszedl z gry w trakcie, 'early' wybil sie jeszcze na najezdzie. */
+export const noJump = (why) => ({ distance: 0, notes: [0, 0, 0, 0, 0], dropped: [0, 4], style: 0, distancePts: 0, windPts: 0, gatePts: 0, total: 0, fall: null, void: why });
+
+/** Kto wybil sie tak wczesnie, ze wypadl z torow (0,56 s przed progiem, czyli 11-18 m zaleznie od skoczni), ma 0 punktow i 0 metrow. Mniejszy blad tylko skraca skok. */
 export function judgeJump(s, rng, baseGate = s.gate) {
   const { hill, tricks = [] } = s;
   // chwianie liczy sie na sekunde lotu, wiec dlugi lot nie kosztuje wiecej tylko dlatego, ze trwa dluzej
@@ -50,7 +54,7 @@ export function judgeJump(s, rng, baseGate = s.gate) {
   const sorted = [...notes].sort((a, b) => a - b), style = sorted[1] + sorted[2] + sorted[3];
   const wind = averageWind(s), p = points(hill, { distance: s.distance, wind: s.wind?.mad ? clamp(wind, -MOST, MOST) : wind, gates: baseGate - s.gate });
   const trickPts = s.fall ? 0 : trickPoints(tricks);
-  return {
+  const out = {
     distance: s.distance, notes, dropped: [notes.indexOf(sorted[0]), notes.lastIndexOf(sorted[4])],
     style, ...p, wind,
     speed: s.takeoffSpeed * 3.6, takeoff: s.takeoff, tau: s.tau, landing: s.landing, fall: s.fall,
@@ -58,4 +62,5 @@ export function judgeJump(s, rng, baseGate = s.gate) {
     ...(tricks.length ? { tricks: [...tricks], trickPts } : {}),
     total: r1(Math.max(0, p.distancePts + style + p.windPts + p.gatePts + trickPts)),
   };
+  return s.fall === 'early' ? { ...out, ...noJump('early'), fall: 'early' } : out;
 }

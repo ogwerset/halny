@@ -1,6 +1,6 @@
 // Zegary: grafika transmisji z sezonu 2001/02 nad scena. Czyta migawke skoku i wynik, niczego sie w niej nie klika.
 import { flaga } from '../flagi.js';
-import { $, esc, lay, num, put, signed, windClass } from './dom.js';
+import { $, esc, lay, num, put, signed, VOID, windClass } from './dom.js';
 import { createWindArrow, sideways } from './wind-arrow.js';
 import { judgesOf, LOGO } from './znak.js';
 
@@ -36,7 +36,7 @@ export function createTv(root) {
   /** Imie osobno, bo na waskim ekranie zostaje samo nazwisko. */
   const surname = (name) => { const at = name.indexOf(' ') + 1; return at ? `<span class="imie">${esc(name.slice(0, at))}</span>${esc(name.slice(at))}` : esc(name); };
   /** Skok na pasie: odleglosc i miejsce, jakie daje w swojej serii. */
-  const leap = ({ distance, quit, place }) => (quit ? '<span>brak skoku</span>' : `<span>${num(distance)} m<small>${place}.</small></span>`);
+  const leap = ({ distance, void: why, place }) => (why ? `<span>${VOID[why]}</span>` : `<span>${num(distance)} m<small>${place}.</small></span>`);
   /** Trzech najlepszych po tym skoku, ten, kto wlasnie skoczyl, i gracz, jesli sa dalej. */
   const table = (rows) => { $('.czolowka', root).innerHTML = rows.map((e) => `<li class="${e.now ? 'teraz' : e.me ? 'gracz' : ''}"><b class="ktory">${e.place}</b><span class="nazwisko">${surname(e.name)}</span>${nation(e.country)}<b class="ile">${num(e.total)}</b></li>`).join(''); };
   /** Odslania kolejne kroki po skoku: 1 odleglosc, 2 noty, 3 miejsce. */
@@ -45,10 +45,10 @@ export function createTv(root) {
     set('schowana', false);
     const speed = who.speed ? pair('Próg', `${num(who.speed)} km/h`) : '', fell = r.fall || who.fallen;
     // rekompensaty i predkosc na progu mieszcza sie tylko na szerokim ekranie; punkty za skok i miejsce sa zawsze
-    if (n > 2) second(info.leaps ? info.leaps.map(leap).join('') : `<span>${num(r.distance)} m</span><span>${num(r.total)} pkt</span>`, `${fell ? '<span>Upadek</span>' : ''}<span class="szeroko">Wiatr ${signed(r.windPts)}</span><span class="szeroko">Belka ${signed(r.gatePts)}</span>${r.trickPts ? pair('Figury', signed(r.trickPts)) : ''}`);
+    if (n > 2) second(info.leaps ? info.leaps.map(leap).join('') : r.void ? `<span>${VOID[r.void]}</span><span>0 pkt</span>` : `<span>${num(r.distance)} m</span><span>${num(r.total)} pkt</span>`, `${r.void ? '' : `${fell ? '<span>Upadek</span>' : ''}<span class="szeroko">Wiatr ${signed(r.windPts)}</span><span class="szeroko">Belka ${signed(r.gatePts)}</span>${r.trickPts ? pair('Figury', signed(r.trickPts)) : ''}`}`);
     else second(`<span>${num(r.distance)} m</span>`, fell ? '<span>Upadek</span>' : speed);
     if (n > 2 && info.top) table(info.top);
-    const notes = $('.noty', root), was = notes.childElementCount; if (n < 2 || !was || !steps) notes.innerHTML = n > 1 ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
+    const notes = $('.noty', root), was = notes.childElementCount; if (n < 2 || !was || !steps) notes.innerHTML = n > 1 && !r.void ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
     if (n > 2 && info.place) panel(`<strong class="miejsce">${info.place}</strong><b>${num(info.total)}</b>`);
     else if (n > 2 && info.record) panel('<b>Nowy rekord</b>');
     else if (!info.round && info.best) panel(`<span>Rekord</span><b>${num(info.best)}<span class="szeroko"> m</span></b>`);

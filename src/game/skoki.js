@@ -21,7 +21,7 @@ export const hillOf = (it) => hillById(it.tape.hill);
 export function framesOf(tape) {
   const ski = createSki(), frames = []; let n = 0;
   const jump = playTape(tape, (s) => { stepSki(ski, s, DT); if (++n % SHOW === 0 || n === tape.steps) frames.push(frameOf(s, ski)); });
-  return { jump, frames };
+  return { jump, ski, frames };
 }
 
 export function createJumps() {

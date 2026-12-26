@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HILLS } from '../src/core/hills.js';
-import { createCompetition, advance, current, distanceToLead, finishRound, isHighlight, leader, placeOf, playRival, restoreCompetition, rivalPilot, saveCompetition, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS } from '../src/core/competition.js';
-import { pilotJump, settled } from '../src/core/pilot.js';
+import { HILLS, hillById } from '../src/core/hills.js';
+import { createCompetition, advance, current, distanceToLead, finishRound, forfeit, isHighlight, leader, placeOf, playRival, restoreCompetition, rivalPilot, saveCompetition, submitPlayer, ranking, startTime, scoreCup, cupRanking, CUP_POINTS, FINALISTS, windSource } from '../src/core/competition.js';
+import { createPilot, flyOut, pilotJump, settled } from '../src/core/pilot.js';
 import { step } from '../src/core/physics.js';
-import { createWind } from '../src/core/wind.js';
+import { WIND_PRESETS, createWind } from '../src/core/wind.js';
 import { distanceFor, judgeJump, FAIR_STYLE } from '../src/core/scoring.js';
 
 const play = (hill, seed, skill) => {
@@ -110,7 +110,7 @@ test('wyjscie z pucharu po ruszeniu z belki daje 0 punktow, a nie powtorke skoku
   assert.equal(current(restoreCompetition(hill, { name: 'Test' }, wire(saveCompetition(c)))) !== null, true, 'przed startem nic nie przepada');
   assert.equal(saveCompetition(c).started, undefined);
   const back = restoreCompetition(hill, { name: 'Test' }, wire(saveCompetition(c, true))), me = back.entries.at(-1);
-  assert.deepEqual([me.jumps.length, me.jumps[0].quit, me.total, back.round], [1, true, 0, 2]);
+  assert.deepEqual([me.jumps.length, me.jumps[0].void, me.total, back.round], [1, 'quit', 0, 2]);
   assert.equal(placeOf(back, me), 50);
   assert.equal(advance(back).finished, true);
   assert.equal(saveCompetition(back).started, undefined);
@@ -194,4 +194,13 @@ test('w pucharze skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zo
   submitPlayer(c, pilotJump(hill, c.wind, { gate: c.gate, startTime: startTime(c) })); finishRound(c, 1);
   const back = restoreCompetition(hill, { name: 'Test' }, JSON.parse(JSON.stringify(saveCompetition(c))), points);
   assert.deepEqual(ranking(back).map((e) => [e.id, e.total]), ranking(c).map((e) => [e.id, e.total]));
+});
+test('wlasny wiatr w pucharze: ten sam dla calej stawki i po powrocie do przerwanego konkursu', () => {
+  const hill = hillById('krucza-gran'), custom = { ...WIND_PRESETS.Halny, wild: { on: false } }, comp = createCompetition(hill, { name: 'A' }, 5, { custom, cup: {} }), { wind } = comp;
+  advance(comp); assert.equal(comp.wind, wind); assert.ok(comp.wind.custom); assert.deepEqual(windSource(comp), { seed: 5, custom }); submitPlayer(comp, flyOut(createPilot(hill, comp.wind, { gate: comp.gate })));
+  const back = restoreCompetition(hill, { name: 'A' }, JSON.parse(JSON.stringify(saveCompetition(comp))), {}); finishRound(comp, 1);
+  assert.deepEqual(back.entries.map((e) => e.total), comp.entries.map((e) => e.total)); assert.ok(back.wind.custom);
+});
+test('kto nie ruszy na zielonym, ma 0 punktow, a konkurs idzie dalej', () => {
+  const comp = advance(createCompetition(hillById('krucza-gran'), { name: 'A' }, 5)), at = comp.index, r = forfeit(comp); assert.deepEqual([r.total, r.void, comp.index], [0, 'late', at + 1]); finishRound(comp, 1); assert.equal(comp.round, 2); assert.throws(() => forfeit(comp));
 });

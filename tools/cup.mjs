@@ -7,7 +7,7 @@ const cupHills = o.hills?.split(','), many = cupHills?.length ?? 5;
 const g = await openGame({ save: { hill, ...(cupHills ? { cupHills } : {}), ...(wind ? { wind } : {}) }, width: 640, height: 360 }), { page } = g, log = [], bad = [];
 const state = () => page.evaluate(() => {
   const q = (s) => document.querySelector(s)?.innerText ?? '';
-  const rows = [...document.querySelectorAll('tbody tr')].filter((r) => !r.closest('.kalendarz')).map((r) => ({ me: r.classList.contains('me'), place: +r.children[0].innerText, points: +r.lastElementChild.innerText.replace(',', '.') }));
+  const rows = [...document.querySelectorAll('tbody tr')].filter((r) => !r.closest('.kalendarz')).map((r) => ({ me: r.classList.contains('me'), place: +r.children[0].innerText, points: +((r.querySelector('.suma') ?? r.lastElementChild).firstChild?.textContent ?? '').replace(',', '.') }));
   return { mode: __halny.mode, title: q('.sheet h2'), sub: `${q('.tabela .gora')} ${q('.sheet .dim')}`.replace(/\s+/g, ' '), card: q('.tvbar').replace(/\s+/g, ' '), focus: document.activeElement?.innerText ?? '', rows, opening: q('.pasek').replace(/\s+/g, ' '), days: [...document.querySelectorAll('.czolo .kalendarz tbody tr')].map((r) => (r.classList.contains('teraz') ? 'teraz' : r.classList.contains('potem') ? 'potem' : 'byl')).join() };
 });
 /** Przytrzymana spacja przewija do kolejki gracza, chyba ze ogladamy wszystko. */

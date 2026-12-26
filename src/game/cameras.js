@@ -15,10 +15,10 @@ const BULGE = [3, 29]; // m od progu: na tym odcinku rozbiegu pokazuje skoczka k
 /** front: ile metrow od linii wzroku sprzatac sprzed kamery (FRONT w lit.js); jedna liczba na cale ujecie, bo zmiana w srodku to miganie. */
 /** Ujecia, ktorych nie wybiera sie z menu. lens: srednica zrenicy obiektywu w metrach, od niej zalezy, jak nieostre jest tlo. */
 const SHOTS = {
-  // belka od przodu, jak pokazuja ja transmisje: twarz, numer, a za plecami scianka sponsorow na cale tlo
+  // belka od przodu, jak pokazuja ja transmisje: twarz, numer, a za plecami scianka sponsorow na cale tlo. Kamera wisi na wysokosci piersi skoczka i patrzy poziomo, inaczej scianka wychodzi krzywo.
+  // wall: tylko w tym ujeciu scianka stoi na rozbiegu; w szerszych kadrach wygladalaby jak bilbord posrodku toru
   gate(f) {
-    const down = Math.tan(f.slope ?? 0.6), x = f.x + 4.4;
-    return { pos: V(x, f.y - 4.4 * down + 2.15, 0.85), look: V(f.x + 0.12, f.y + 0.78, 0.1), fov: 23, wide: 1.9, lead: 0, lens: 0.05, cut: 'belka' };
+    return { pos: V(f.x + 7.2, f.y + 1.02, 0.34), look: V(f.x + 0.1, f.y + 0.86, 0.02), fov: 14.4, wide: 1.5, lead: 0, lens: 0.09, wall: true, cut: 'belka' };
   },
   // zza bandy na buli, w strone progu: skoczek wyjezdza z rozbiegu prosto na kamere i przelatuje obok. Kamera stoi tak wysoko, zeby zza krawedzi progu bylo widac ostatnie 20 m rozbiegu
   bulge(f, h) {
@@ -35,12 +35,26 @@ const SHOTS = {
     const [dx, dy] = dirOf(f), k = smooth(0.12, 0.75, f.x / h.n), far = 3.9 + 3.4 * k, off = f.fall?.z ?? 0, z = off + 2.7 + 1.3 * k;
     return { pos: V(f.x - dx * far, f.y - dy * far * 0.6 + 1.35 + 0.8 * k, z), look: V(f.x + dx * 1.5, f.y + dy * 1.5 + 0.35, off), fov: 52, wide: 3, lead: 0, bank: 0.05, near: 0.5, cut: 'dron' };
   },
-  // dzwig za wieza: caly rozbieg i zeskok pod skoczkiem
+  // dzwig pod dachem domku startowego: caly rozbieg pod skoczkiem, a na dole prog
   crane(f, h) {
-    const top = h.inrunAt(h.maxU), pos = V(top.x - 16, top.y + 17, -5), look = V(f.x + 2, f.y + 0.4, 0);
-    return { pos, look, fov: lens(9, pos.distanceTo(look)), fixed: true, track: true, wide: 6, lead: 0, lens: 0.05, cut: 'dzwig' };
+    const top = h.inrunAt(h.maxU), pos = V(top.x + 1.5, top.y + 5.6, -1.6), look = V(f.x + 0.6, f.y + 0.4, 0);
+    return { pos, look, fov: lens(5.2, pos.distanceTo(look)), fixed: true, track: true, wide: 4, lead: 0, lens: 0.05, cut: 'dzwig' };
   },
+  // z boku na wysokosci progu: samo wybicie z bliska
+  edge(f) { return still(V(2.2, 1.55, 8.6), V(f.x + 0.35, f.y + 0.6, f.fall?.z ?? 0), 3.1, 2.9, 0.07, 'prog'); },
+  // z buli w gore: skoczek wychodzi znad krawedzi na tle nieba i przelatuje nad glowa operatora
+  under(f, h) { const x = clamp(h.n * 0.2, 11, 30), z = 7.4; return still(V(x, Math.max(Math.max(h.surface(x), groundHeight(h, x, z)) + 1.15, overLip(h, x, z, [0, 1])), z), V(f.x + 0.3, f.y + 0.6, f.fall?.z ?? 0), 3.3, 3.2, 0.06, 'dol'); },
+  // szeroko znad wybiegu, na osi: skoczek maly, a za nim cala skocznia
+  wide(f, h) { const x = h.flatX + 34; return still(V(x, Math.max(h.flatY + 21, h.surface(h.n * 0.5) + 4), 9), V(f.x, f.y - 1.2, f.fall?.z ?? 0), 8.6, 7, 0.03, 'szeroko'); },
+  // na linie przed skoczkiem: najazd na twarz
+  face(f) { const [dx, dy] = dirOf(f), z = f.fall?.z ?? 0; return { pos: V(f.x + dx * 6 - dy * 0.7, f.y + dy * 6 + dx * 0.7, z + 3.6), look: V(f.x + 0.2, f.y + 0.3, z), fov: 28, wide: 3.4, lead: 0, lens: 0.05, cut: 'twarz' }; },
+  // prosto z gory: litera V i to, jak szybko ucieka pod nia zeskok
+  bird(f) { const z = f.fall?.z ?? 0; return { pos: V(f.x - 3.4, f.y + 6.4, z + 1.1), look: V(f.x + 0.9, f.y + 0.1, z), fov: 34, wide: 3.6, lead: 0, lens: 0.04, cut: 'gora' }; },
+  // znad samego sniegu, naprzeciw miejsca ladowania
+  snow(f, h, { land }) { const x = land.x + 5.5, z = 6.2; return still(V(x, groundHeight(h, x, z) + 0.62, z), V(f.x + 0.2, f.y + 0.52, f.fall?.z ?? 0), 3.3, 3.3, 0.06, 'snieg'); },
 };
+/** Kamera, ktora stoi i tylko obraca sie za skoczkiem. */
+function still(pos, look, m, wide, glass, cut) { return { pos, look, fov: lens(m, pos.distanceTo(look)), fixed: true, track: true, wide, lead: 0, lens: glass, cut }; }
 
 /** Jak wysoko musi wisiec kamera naprzeciw rozbiegu, zeby prawa scianka ani prog nie zaslanialy skoczka od kolan w gore. along: odcinek rozbiegu [od, do] w metrach od progu. */
 function overLip(h, x, z, along) {
@@ -76,6 +90,7 @@ export const CAMERAS = [
     return { pos: V(f.x - dx * back, f.y - dy * (back - air * 1.2) + 1.85 + air * 0.45, 0), look: V(f.x + dx * 7, f.y + dy * 7 + 0.5, 0), fov: 56 + clamp(Math.hypot(f.vx, f.vy) - 15, 0, 18) * 0.7 + (f.boost || 0) * 9, near: 0.5 };
   } },
   { id: 'tower', name: 'Wieża TV', stiff: 7, view(f, h, { tv }) {
+    if (f.phase === 'gate') return SHOTS.gate(f);
     const i = tv.findLastIndex((c) => f.x >= c.from), c = tv[i], pos = V(c.x, c.y, c.z), look = V(f.x + 0.45, f.y + (f.phase === 'inrun' ? 0.45 : 0.6), f.fall?.z ?? 0);
     return { pos, look, fov: lens(c.size, pos.distanceTo(look)), fixed: true, track: true, wide: 3.3, lead: 0, lens: 0.07, iris: lerp(c.iris, c.edge ?? c.iris, clamp((f.x + 34) / 28, 0, 1)), front: i ? 3.2 : 0, cut: `t${i}` };
   } },
@@ -94,31 +109,37 @@ export const CAMERAS = [
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
     if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) { const z = f.fall?.z ?? 0; return { pos: V(f.x - 7, f.y + 4.5, z + 6), look: V(f.x + 5, f.y - 2.6, z), fov: 62, wide: 7, lead: 4.6, cut: 'high' }; }
     if (f.phase === 'gate') return SHOTS.gate(f);
-    const lying = f.phase === 'crash' && f.landedT > LIE; // w chwili uderzenia zadnego ciecia: operator zostaje przy ciele, realizator zmienia ujecie dopiero, gdy ono sunie
-    if (f.x < -26) return take % 3 === 1 ? SHOTS.cable(f) : take % 3 === 2 && f.x < -44 ? SHOTS.crane(f, h) : named('tower', f, h, anchors, head, across);
-    if (f.x < Math.min(h.n * 0.25, 46) && !lying) return SHOTS.bulge(f, h);
-    if (take % 3 === 1 && f.phase === 'flight' && !f.fall && f.x < h.n * 0.68) return SHOTS.drone(f, h);
-    return named(lying || f.x > anchors.outrun.x - 40 || f.x < h.n * 0.5 ? 'side' : f.x < h.n * 0.72 ? 'tower' : 'runout', f, h, anchors, head, across);
+    const by = (id) => named(id, f, h, anchors, head, across), shot = (id) => (id in SHOTS ? SHOTS[id](f, h, anchors) : by(id)), lying = f.phase === 'crash' && f.landedT > LIE; // w chwili uderzenia zadnego ciecia: operator zostaje przy ciele, realizator zmienia ujecie dopiero, gdy ono sunie
+    const edge = turn(LIVE.edge, take), [from, to] = edgeOf(edge, h);
+    if (f.x < from) return shot(turn(LIVE.run, take));
+    if (f.x < to && !lying) return shot(edge);
+    if (lying || f.phase === 'outrun' && f.x > anchors.outrun.x - 40) return by('side');
+    const [first, then] = f.fall ? ['side', 'tower'] : turn(LIVE.air, take), k = f.x / h.n;
+    return shot(k < 0.5 ? first : k < 0.72 ? then : f.x > anchors.outrun.x - 40 ? 'side' : 'runout');
   } },
 ];
 
 const LIE = 0.9; // s sunięcia po sniegu, po ktorych Rezyser zmienia ujecie
+/**
+ * Zestawy ujec Rezysera. Kazda czesc skoku ma liste o innej dlugosci, wiec to samo zestawienie wraca dopiero po 60 skokach, a dwa skoki z rzedu nigdy nie wygladaja tak samo.
+ * run: rozbieg, edge: prog, air: [pierwsza polowa lotu, druga], land: ladowanie. Nazwa to ujecie z SHOTS albo zwykla kamera.
+ */
+const LIVE = { run: ['tower', 'cable', 'crane', 'side'], edge: ['bulge', 'edge', 'under'], air: [['side', 'tower'], ['drone', 'drone'], ['wide', 'tower'], ['side', 'side'], ['tower', 'drone']] };
+const TAPE_SETS = { run: ['cable', 'tower', 'side', 'crane'], edge: ['edge', 'under', 'bulge'], air: ['face', 'drone', 'bird', 'wide', 'tower'], land: ['snow', 'snow', 'runout'] };
+const turn = (list, n) => list[((n % list.length) + list.length) % list.length];
+/** Na jakim odcinku (m od progu) pokazuje sie ujecie progu. */
+const edgeOf = (edge, h) => (edge === 'under' ? [-0.7, Math.min(h.n * 0.17, 24)] : edge === 'edge' ? [-22, 9] : [-26, Math.min(h.n * 0.25, 46)]);
 /** Zwykla kamera jako ujecie Rezysera. */
-const named = (id, f, h, anchors, head, across, cut) => { const v = byId(id).view(f, h, anchors, head, null, across); return { ...v, cut: `${cut ?? id}${v.cut ?? ''}` }; };
+const named = (id, f, h, anchors, head, across, cut) => { const v = byId(id).view(f, h, anchors, head, null, across); return { ...v, wall: false, cut: `${cut ?? id}${v.cut ?? ''}` }; };
 
 /** Realizacja powtorki w miejsce Rezysera: krawedz progu z bliska, najazd na twarz albo dron w locie, ladowanie znad samego sniegu. tape: { land } z createReplay(). */
 const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, { land }, across, take = 0) {
-  const by = (id, cut) => named(id, f, h, anchors, head, across, cut), still = (pos, look, m, wide, glass, cut) => ({ pos, look, fov: lens(m, pos.distanceTo(look)), fixed: true, track: true, wide, lead: 0, lens: glass, cut });
-  if (f.x < -26) return take % 2 ? SHOTS.cable(f) : by('tower', 'w');
-  if (f.x < 8 && !(f.fall && f.phase === 'crash')) return still(V(2.2, 1.55, 8.6), V(f.x + 0.35, f.y + 0.6, f.fall?.z ?? 0), 3.1, 2.9, 0.07, 'prog');
-  if (land && f.x > land.x - Math.max(7, Math.hypot(f.vx, f.vy) * 0.5) && f.x < land.x + 15) { const x = land.x + 5.5, z = 6.2; return still(V(x, groundHeight(h, x, z) + 0.62, z), V(f.x + 0.2, f.y + 0.52, f.fall?.z ?? 0), 3.3, 3.3, 0.06, 'snieg'); }
-  if (f.phase === 'flight') {
-    const [dx, dy] = dirOf(f), z = f.fall?.z ?? 0, far = Math.max(60, (land?.x ?? h.n) * 0.62);
-    if (f.x > far) return by('tower', 'wieza');
-    if (take % 2) return SHOTS.drone(f, h);
-    return { pos: V(f.x + dx * 6 - dy * 0.7, f.y + dy * 6 + dx * 0.7, z + 3.6), look: V(f.x + 0.2, f.y + 0.3, z), fov: 28, wide: 3.4, lead: 0, lens: 0.05, cut: 'twarz' };
-  }
-  return by('side', 'odjazd');
+  const by = (id) => named(id, f, h, anchors, head, across, `p${id}`), shot = (id) => (id in SHOTS ? SHOTS[id](f, h, { ...anchors, land }) : by(id)), edge = turn(TAPE_SETS.edge, take), [from, to] = edgeOf(edge, h);
+  if (f.x < from) return shot(turn(TAPE_SETS.run, take));
+  if (f.x < Math.min(to, 26) && !(f.fall && f.phase === 'crash')) return shot(edge);
+  const near = turn(TAPE_SETS.land, take); if (land && f.x > land.x - (near === 'snow' ? Math.max(7, Math.hypot(f.vx, f.vy) * 0.5) : Math.max(16, Math.hypot(f.vx, f.vy) * 1.1)) && f.x < land.x + 15) return shot(near);
+  if (f.phase === 'flight') return shot(f.fall ? 'drone' : f.x > Math.max(60, (land?.x ?? h.n) * 0.62) ? 'tower' : turn(TAPE_SETS.air, take));
+  return by('side');
 } };
 
 const byId = (id) => CAMERAS.find((c) => c.id === id) ?? CAMERAS[0];
@@ -180,7 +201,7 @@ export function createCameraRig(aspect, zoom = {}) {
   const camera = new THREE.PerspectiveCamera(60, aspect, 1, 4000);
   // skoczek: gdzie byl, gdzie widzi go operator i z jaka predkoscia go prowadzi; kamera i cel licza sie od niego
   const at = V(0, 0, 0), held = V(0, 0, 0), pace = V(0, 0, 0), from = V(0, 0, 0), fromV = V(0, 0, 0), look = V(0, 0, 0), lookV = V(0, 0, 0), to = V(0, 0, 0), aim = V(0, 0, 0), across = V(0, 0, 0), gap = V(0, 0, 0);
-  let index = 0, turned = false, lastCut = null, snap = true, cut = true, near = 1, clock = 0, tape = null, take = 0, wide = 0, wideV = 0, bank = 0;
+  let index = 0, turned = false, lastCut = null, snap = true, cut = true, near = 1, clock = 0, tape = null, take = 0, shown = 0, wide = 0, wideV = 0, bank = 0;
   let last = null, bumped = -9, force = 0, dip = 0, dipV = 0; // dip: o ile polowek kadru drgnal obraz
   /** strong 0-1. Wczesniejsze, mocniejsze drgniecie nie dostaje dokladki. */
   function bump(strong) {
@@ -198,10 +219,10 @@ export function createCameraRig(aspect, zoom = {}) {
     get zoom() { return clamp(+zoom[CAMERAS[index].id] || 1, ZOOM.min, ZOOM.max); },
     /** factor: ile razy blizej niz teraz; null wraca do zwyklego kadru. */
     zoomBy(factor) { const z = factor === null ? 1 : clamp(this.zoom * factor, ZOOM.min, ZOOM.max); return (zoom[CAMERAS[index].id] = Math.abs(z - 1) < 0.04 ? 1 : z); },
-    /** Nagranie do odtworzenia ({ land }) albo null: z nim Rezyser pokazuje ujecia powtorki. */
-    set tape(v) { tape = v; snap = true; },
-    /** Ktory zestaw ujec Rezysera: zmienia sie z kazdym skokiem, a powtorka dostaje ten sam numer co skok. */
-    set take(n) { take = n; },
+    /** Nagranie do odtworzenia ({ land }) albo null: z nim Rezyser pokazuje ujecia powtorki, za kazdym wlaczeniem inne. */
+    set tape(v) { tape = v; snap = true; if (v) shown++; },
+    /** Ktory zestaw ujec Rezysera: zmienia sie z kazdym skokiem i z kazda powtorka. */
+    set take(n) { take = n; shown = 0; },
     snap() { snap = true; },
     /** Drgniecie obrazu, 0-1. */
     kick(v) { bump(v); },
@@ -219,7 +240,7 @@ export function createCameraRig(aspect, zoom = {}) {
       }
       const own = CAMERAS[index], c = tape && own.id === TAPE.id ? TAPE : own;
       turned = !!f.fall && (turned || f.fall.z > 4);
-      const seen = c.view(f, hill, anchors, head, tape, turned, take);
+      const seen = c.view(f, hill, anchors, head, tape, turned, take + shown);
       near = snap || seen.cut !== lastCut ? this.zoom : near * (this.zoom / near) ** (1 - Math.exp(-12 * dt));
       if (f.sunk) { seen.look.y -= f.sunk * 0.8; if (!seen.fixed) seen.pos.y += f.sunk * 0.35; }
       const v = zoomed(framed(seen, camera.aspect), f, hill, near, !seen.fixed && c.id !== 'visor');
@@ -255,7 +276,7 @@ export function createCameraRig(aspect, zoom = {}) {
       if (sx || sy) { const size = c.id === 'visor' ? Math.exp(wide) * 12 : half; across.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(size * sx); aim.add(across); across.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(size * sy); aim.add(across); camera.lookAt(aim); }
       // dron kladzie sie w zakret, poza nim horyzont stoi rowno
       bank += ((v.bank ? v.bank * Math.sin(T * 0.9) + clamp((f.side || 0) * 0.12, -0.12, 0.12) : 0) - bank) * (snap ? 1 : 1 - Math.exp(-3 * dt)); if (Math.abs(bank) > 1e-4) camera.rotateZ(bank);
-      if (cut) camera.userData.front = v.front ?? 0; camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
+      if (cut) camera.userData.front = v.front ?? 0; camera.userData.wall = !!v.wall; camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
       camera.userData.focus = Math.max(0.5, camera.position.distanceTo(across.set(f.x, f.y + 0.7, f.fall?.z ?? 0))); camera.userData.lens = v.lens ?? (c.id === 'visor' ? 0 : 0.012);
       camera.near = v.near ?? 1; // im dalej zaczyna sie obraz, tym dokladniejsza glebia: nadruki leza 1 mm nad materialem, a las i gory 2 km dalej
       camera.updateProjectionMatrix();

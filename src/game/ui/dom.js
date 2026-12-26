@@ -5,6 +5,8 @@ import { toward } from './toward.js';
 export const windClass = (force) => (force ? `wlasny${{ mocny: ' ostry', ultra: ' ultra' }[force] ?? ''}` : '');
 /** Sila wiatru z edytora, ktory wieje w tym skoku; null: pogoda skoczni. */
 export const forceOf = (wind) => (wind.custom ? (wind.mad ? 'ultra' : wind.wild ? 'mocny' : 'zwykly') : null);
+/** Skok bez punktow (noJump w core/scoring.js): co stoi w tabeli zamiast odleglosci. */
+export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany' };
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');
@@ -13,6 +15,8 @@ const ARROWS = { '←': 180, '→': 0, '↑': 270, '↓': 90 };
 /** Klawisz narysowany jak klawisz. Strzalki rysujemy, bo kroj ich nie ma. */
 export const key = (k) => `<kbd>${k in ARROWS ? `<svg viewBox="0 0 12 12" role="img" aria-label="${k}"><path transform="rotate(${ARROWS[k]} 6 6)" d="M1.5 6H10M6.5 2.5 10 6 6.5 9.5"/></svg>` : k}</kbd>`;
 
+/** Klawisze 1, 2, 3... wybieraja kolejne rzeczy z ekranu, takze z klawiatury numerycznej. */
+export const digits = (runs) => Object.fromEntries(runs.flatMap((run, i) => ['Digit', 'Numpad'].map((k) => [`${k}${i + 1}`, () => { run(); }])));
 /** Zielony przycisk, ktory rusza: napis i klawisz. Zablokowany jest szary. */
 export const goButton = (act, name = '', attr = '') => `<button class="skacz" data-do="${act}" ${attr}><span>${name}</span><kbd>Enter</kbd></button>`;
 const about = (more) => (more ? `data-opis="${esc(more)}"` : '');

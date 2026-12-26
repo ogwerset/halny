@@ -1,26 +1,25 @@
-// Swiatlo startowe jak w regulaminie FIS (ICR 415.4.1): czerwone, zolte od zajecia belki, zielone 10 s, w ktorych trzeba ruszyc, i z powrotem czerwone.
+// Swiatlo startowe jak w regulaminie FIS (ICR 415.4.1): zolte od zajecia belki, zielone 10 s, w ktorych trzeba ruszyc, i czerwone. Kto nie zdazy, ma za ten skok 0 punktow.
 // Zolte czeka na wiatr w korytarzu. Prawdziwe trwa 10-60 s, u nas jest krotsze, zeby nikt nie siedzial na belce bez sensu.
-export const LIGHT = { red: 1.5, yellow: 2.2, wait: 7, green: 10, corridor: 0.5 }; // s; korytarz: jaka czesc podmuchow skoczni wolno wiatrowi odejsc od sredniej
+export const LIGHT = { yellow: 2.2, wait: 7, green: 10, corridor: 0.5 }; // s; korytarz: jaka czesc podmuchow skoczni wolno wiatrowi odejsc od sredniej
 
 /** free: trening, zielone swieci bez odliczania. */
 export function createStart({ free = false } = {}) {
-  let light = free ? 'green' : 'yellow', t = 0, missed = 0;
+  let light = free ? 'green' : 'yellow', t = 0;
   const to = (next) => { light = next; t = 0; };
   return {
     get light() { return light; },
     /** Sekundy zielonego, ktore zostaly, w gore; null, gdy nic nie odlicza. */
     get left() { return light === 'green' && !free ? Math.max(0, Math.ceil(LIGHT.green - t)) : null; },
-    /** Ile razy zielone minelo bez skoku. */
-    get missed() { return missed; },
+    /** Zielone minelo bez skoku: koniec, czerwone juz nie gasnie. */
+    get late() { return light === 'red'; },
     /** Jury trzyma zolte, bo wiatr wyszedl z korytarza. */
     get windy() { return light === 'yellow' && t > LIGHT.yellow; },
     /** steady: czy wiatr miesci sie teraz w korytarzu. */
     step(dt, steady = true) {
       if (free) return;
       t += dt;
-      if (light === 'red' && t >= LIGHT.red) to('yellow');
-      else if (light === 'yellow' && t >= LIGHT.yellow && (steady || t >= LIGHT.wait)) to('green');
-      else if (light === 'green' && t >= LIGHT.green) { missed++; to('red'); }
+      if (light === 'yellow' && t >= LIGHT.yellow && (steady || t >= LIGHT.wait)) to('green');
+      else if (light === 'green' && t >= LIGHT.green) to('red');
     },
     /** Skoczek chce ruszyc. -> czy wolno */
     go() { return light === 'green'; },

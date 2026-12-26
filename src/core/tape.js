@@ -6,6 +6,7 @@ import { createCustomWind, createWind, windDuring } from './wind.js';
 import { createRng } from './rng.js';
 import { judgeJump } from './scoring.js';
 import { IDLE, createRide } from './ride.js';
+import { createCoast, settled } from './coast.js';
 import { createJump, gust, load, prepareLanding, push, release, step, trick, grab as clutch } from './physics.js';
 
 /** Wszystko, co gracz moze zrobic ze skokiem oprocz steru. */
@@ -51,14 +52,20 @@ export function checkTape(t) {
 export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };
 
 /** Odtwarza skok. each(s, krok): po kazdym kroku. -> stan skoku po ostatnim zapisanym kroku */
-export function playTape(tape, each = null) {
+export function playTape(tape, each = null, rest = false) {
   const wrong = checkTape(tape); if (wrong) throw new Error(`Zapis skoku: ${wrong}`);
   const hill = hillById(tape.hill), s = createJump(hill, windOf(hill, tape.wind), { gate: tape.gate, assist: tape.assist, startTime: tape.clock, pro: tape.control === 'hard', arcade: tape.arcade, ruin: tape.ruin }), ride = createRide(tape.hands);
   let i = 0, now = IDLE; const due = (n) => { for (; i < tape.moves.length && tape.moves[i][0] <= n; i++) { const [, what, value] = tape.moves[i]; if (what === 'to') now = { ...now, ...value }; else if (what === 'center') ride.center(); else doTo(s, what, value); } };
   release(s); load(s);
   for (let n = 0; n < tape.steps; n++) { due(n); step(s, ...ride.read(s, now, DT)); s.events.length = 0; each?.(s, n); }
   due(tape.steps);
+  if (rest) { // gracz kliknal: reszte dojezdza coast.js, a jego ruchy trafiaja do zapisu
+    const coast = createCoast();
+    for (; !settled(s) && tape.steps < MOST; tape.steps++) { const next = coast(s); let diff = null; for (const k in IDLE) if (next[k] !== now[k]) (diff ??= {})[k] = next[k]; if (diff) { tape.moves.push([tape.steps, 'to', diff]); now = next; } step(s, ...ride.read(s, now, DT)); s.events.length = 0; }
+  }
   return s;
 }
+/** Dokancza przerwany zapis za gracza. -> { tape, jump: stan skoku, gdy wszystko jest juz rozstrzygniete } */
+export function finishTape(cut) { const tape = structuredClone(cut), jump = playTape(tape, null, true); return { tape, jump }; }
 /** Noty: w uczciwych warunkach sedziowie zaleza tylko od ziarna wiatru, wiec sa tacy sami dla calej serii. */
 export const judgeTape = (tape, s) => judgeJump(s, createRng(tape.fair ? tape.wind.seed : tape.wind.seed + s.t * 1000), tape.gate);

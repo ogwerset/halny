@@ -3,7 +3,7 @@ import { BY_SIZE as HILLS, CUP_CLASSIC } from '../../core/hills.js';
 import { FIELD } from '../../core/competition.js';
 import { strengthOf, windName } from '../../core/wind.js';
 import { modeOf, recordKey } from '../store.js';
-import { $, goButton, num, sure, windClass } from './dom.js';
+import { $, digits, goButton, key, num, sure, windClass } from './dom.js';
 import { styleTag } from './opcje.js';
 import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js';
 import { NAPIS } from './znak.js';
@@ -94,7 +94,7 @@ export const showMenu = (screen, save, hill, on) => {
   const focus = (what) => (what === last ? 'autofocus' : ''), style = styleTag(save);
   screen.show(`<main class="plakat menu gra">
     <header class="szczyt"><h1 class="logo spon">${NAPIS}</h1><button class="cichy" data-do="back"><i>‹</i>Jeden gracz</button><button class="cichy rog" data-do="jumps" aria-label="Moje skoki" ${focus('jumps')}>${ICON.jumps}<span class="slowo">Moje skoki</span></button><button class="cichy" data-do="wind" aria-label="Wiatr" ${focus('wind')}>${ICON.wind}<span class="slowo">Wiatr:</span><span class="co">${windTag(save)}</span></button><button class="cichy" data-do="settings" aria-label="Ustawienia" ${focus('settings')}>${ICON.settings}<span class="slowo">Ustawienia${style && ':'}</span>${style && `<span class="co">${style}</span>`}</button></header>
-    <section class="wybor"><nav class="zakladki" aria-label="Tryb">${TABS.map(([id, name]) => `<button data-do="tryb" data-v="${id}" data-dol="[data-do=go]">${name}</button>`).join('')}</nav><h2 class="nazwa" id="m-hill"></h2><p class="dane" id="m-size"></p><nav class="zestawy" aria-label="Gotowe zestawy">${SETS.map(([id, name]) => `<button data-do="zestaw" data-v="${id}">${name}</button>`).join('')}</nav></section>
+    <section class="wybor"><nav class="zakladki" aria-label="Tryb">${TABS.map(([id, name], i) => `<button data-do="tryb" data-v="${id}" data-dol="[data-do=go]">${key(i + 1)}${name}</button>`).join('')}</nav><h2 class="nazwa" id="m-hill"></h2><p class="dane" id="m-size"></p><nav class="zestawy" aria-label="Gotowe zestawy">${SETS.map(([id, name]) => `<button data-do="zestaw" data-v="${id}">${name}</button>`).join('')}</nav></section>
     <section class="akcja"><p id="m-co"></p><button class="cichy" data-do="nowy" data-gora="${TAB}">Nowy puchar</button>${goButton('go', '', focus('go'))}</section>
     <nav class="skocznie" aria-label="Skocznie"></nav></main>`,
   {
@@ -103,7 +103,7 @@ export const showMenu = (screen, save, hill, on) => {
     kon: (id) => { if (performance.now() - dropped < 80) return; held = held === id ? null : id; draw(); }, dodaj: add, zdejmij: off, wczesniej: () => carry(-1), pozniej: () => carry(1),
     zestaw: (id) => { held = null; put([...SETS.find(([v]) => v === id)[2]]); },
     nowy: () => { fresh = true; draw(); screen.pick(el('[data-do=go]')); },
-  }, leave('back'), () => { clearTimeout(timer); arrived = null; }, { ArrowLeft: side(-1), ArrowRight: side(1), Enter: enter, NumpadEnter: enter, Delete: strike, Backspace: strike });
+  }, leave('back'), () => { clearTimeout(timer); arrived = null; }, { ArrowLeft: side(-1), ArrowRight: side(1), ...digits(TABS.map(([id]) => () => { open(id); screen.pick(el(TAB)); })), Enter: enter, NumpadEnter: enter, Delete: strike, Backspace: strike });
   el('.skocznie').addEventListener('pointerdown', drag);
   arrived = (h) => { stage = h; draw(); }; draw(); center(false);
 };

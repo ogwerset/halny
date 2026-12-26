@@ -1,8 +1,8 @@
 // Konkurs jak w Pucharze Swiata: 50 zawodnikow, dwie serie, w drugiej 30 najlepszych w odwroconej kolejnosci.
 import { createRng } from './rng.js';
-import { createWind, windDuring } from './wind.js';
+import { createCustomWind, createWind, windDuring } from './wind.js';
 import { chooseGate, createPilot, flyOut } from './pilot.js';
-import { distanceFor, judgeJump } from './scoring.js';
+import { distanceFor, judgeJump, noJump } from './scoring.js';
 
 export const FINALISTS = 30;
 export const CUP_POINTS = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]; // dalej niz 30. miejsce nie ma punktow
@@ -31,12 +31,12 @@ export const RIVALS = [
 /** Ilu zawodnikow startuje razem z graczem. */
 export const FIELD = RIVALS.length + 1;
 
-/** cup: punkty pucharu po poprzednich konkursach { id: punkty }. Wtedy skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zoltym plastronie. */
-export function createCompetition(hill, player, seed, { wind: given, arcade = false, cup } = {}) {
-  const wind = given ?? createWind(hill, seed ^ 0x51ed), rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
+/** custom: ustawienia wiatru z edytora, wieje wtedy tak samo przez caly konkurs. cup: punkty pucharu po poprzednich konkursach { id: punkty }. Wtedy skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zoltym plastronie. */
+export function createCompetition(hill, player, seed, { wind: given, custom, arcade = false, cup } = {}) {
+  const own = given ?? (custom && createCustomWind(hill, custom, seed)), wind = own ?? createWind(hill, seed ^ 0x51ed), rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
   const entries = RIVALS.map((r) => ({ ...r, form: Math.min(0.99, r.skill + rng.gauss() * 0.03), jumps: [], total: 0 }));
   entries.push({ id: 'player', name: player.name, country: player.country ?? 'POL', player: true, jumps: [], total: 0 });
-  const comp = { hill, wind, day: given ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
+  const comp = { hill, wind, day: own ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}), ...(custom ? { custom } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
   comp.order.splice(BEFORE, 0, entries.at(-1));
   const won = (e) => cup?.[e.id] ?? 0, most = Math.max(...entries.map(won));
@@ -69,11 +69,11 @@ export const rivalPilot = (comp) => {
 
 /** Wiatr na nastepny skok. Ten z edytora jest zawsze taki, jaki ustawil gracz. */
 const weather = (comp) => { if (comp.day) comp.wind = windDuring(comp.hill, comp.day, comp.seed, startTime(comp)); };
-/** Z czego powstal wiatr biezacego skoku, dla zapisu ruchow (tape.js); null, gdy wieje ten z edytora. */
-export const windSource = (comp) => (comp.day ? { seed: comp.seed ^ 0x51ed, day: { seed: comp.seed, time: startTime(comp) } } : null);
+/** Z czego powstal wiatr biezacego skoku, dla zapisu ruchow (tape.js). */
+export const windSource = (comp) => (comp.day ? { seed: comp.seed ^ 0x51ed, day: { seed: comp.seed, time: startTime(comp) } } : comp.custom ? { seed: comp.seed, custom: comp.custom } : null);
 /** Belka na nastepny skok: nizej po skoku za HS, a gdy wiatr niesie inaczej niz przy ustawianiu, tyle stopni w dol albo w gore, zeby skoki byly tak samo dlugie. */
 function jury(comp, result) {
-  const { hill, day } = comp, from = comp.gate; comp.moved = null; if (comp.arcade) return;
+  const { hill, day } = comp, from = comp.gate; comp.moved = null; if (comp.arcade || result.void) return;
   const far = result.distance > hill.HS && comp.lowered < MAX_LOWERED; if (far) comp.lowered += LOWER_BY;
   if (day && Number.isFinite(result.wind)) {
     comp.winds.push(result.wind); if (comp.winds.length > MEASURED) comp.winds.shift();
@@ -120,8 +120,8 @@ export function submitPlayer(comp, jump) {
   if (!current(comp)?.player) throw new Error('To nie jest kolej gracza');
   return submit(comp, jump);
 }
-/** Skok przerwany po ruszeniu z belki: zero punktow, jak za brak startu. Inaczej wyjscie z gry dawaloby powtorke. */
-const FORFEIT = { distance: 0, total: 0, fall: null, quit: true };
+/** Zielone minelo, a gracz nie ruszyl: zero punktow za ten skok. */
+export function forfeit(comp) { if (!current(comp)?.player) throw new Error('To nie jest kolej gracza'); const r = noJump('late'); record(comp, current(comp), r); return r; }
 
 /** Skoki warte pokazania w calosci: dwoch przed graczem, ostatni w serii i trzech ostatnich w finale. */
 export function isHighlight(comp) {
@@ -131,11 +131,11 @@ export function isHighlight(comp) {
 
 // --- zapis w polowie konkursu ---
 /** started: gracz ruszyl z belki i jeszcze nie ma wyniku. */
-export const saveCompetition = (comp, started = false) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps, ...(comp.arcade ? { arcade: true } : {}), ...(started ? { started } : {}) });
-/** Odtwarza konkurs z ziarna, skokow gracza i punktow pucharu sprzed konkursu. Rywale wychodza tacy sami. */
-export function restoreCompetition(hill, player, { seed, jumps, started = false, arcade = false }, cup) {
-  const comp = createCompetition(hill, player, seed, { arcade, cup });
-  for (const result of started ? [...jumps, FORFEIT] : jumps) {
+export const saveCompetition = (comp, started = false) => ({ seed: comp.seed, jumps: comp.entries.at(-1).jumps, ...(comp.arcade ? { arcade: true } : {}), ...(comp.custom ? { custom: comp.custom } : {}), ...(started ? { started } : {}) });
+/** Skok przerwany po ruszeniu z belki to zero punktow, inaczej wyjscie z gry dawaloby powtorke. Odtwarza konkurs z ziarna, skokow gracza i punktow pucharu sprzed konkursu. Rywale wychodza tacy sami. */
+export function restoreCompetition(hill, player, { seed, jumps, started = false, arcade = false, custom }, cup) {
+  const comp = createCompetition(hill, player, seed, { arcade, custom, cup });
+  for (const result of started ? [...jumps, noJump('quit')] : jumps) {
     advance(comp);
     if (comp.finished) return comp;
     const { round } = comp;
