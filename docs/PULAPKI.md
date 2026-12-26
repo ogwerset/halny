@@ -37,3 +37,6 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Zmiana fizyki:** podnieś `PHYSICS` w `src/core/tuning.js` i uruchom `node tools/tasmy.mjs`. Pilnuje tego `tests/tape.test.js`.
 - **Chromium, Safari, Firefox i Node różnią się ostatnim bitem** (`Math.sin`, `exp`, `pow`), a odległość i noty mają te same. Porównuj wynik, nie bity.
 - **Zdarzenia na sztucznym zegarze:** `tools/clock.js` zatrzymuje `performance.now()`, ale nie `timeStamp` zdarzeń. Dwuklik w arcade wychodzi wtedy inaczej, jeśli wersje gry biorą czas z różnych miejsc.
+- **Przyciski w trakcie skoku słuchają `pointerdown`,** a nie `click`. W narzędziach klikaj prawdziwą myszą albo dotykiem w środek przycisku, `element.click()` nic nie zrobi.
+- **Znacznik przed ziemią przesuwa się sam** o kilkanaście pikseli, bo zmienia się pole równowagi. Czy coś go rusza, sprawdzaj, puszczając ten sam skok drugi raz bez tego czegoś.
+- **Nagrywanie filmu w Chromium z chmury** nie ma H.264, więc plik wychodzi jako mp4 z VP9 i Opusem. Zwykły Chrome wybierze co innego.

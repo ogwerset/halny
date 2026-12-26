@@ -117,9 +117,11 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
 - **Grafika transmisji (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Mają ją zegary, plansze konkursu, tabele i karta wyniku. Telegazeta odpadła jako nieczytelna.
   - **Menu, ustawienia, pauza i edytor wiatru (wybór Adama z 26.12.2026):** „skocznia na pierwszym planie”, czyli obraz skoczni, duże pochylone napisy, cienkie linie i jeden zielony przycisk. Menu z granatowych pasów odpadło jako nieintuicyjne.
-  - **Zaznaczenie:** żółta kropka to miejsce, w które trafi Enter. Na planszach leży na jasnoniebieskim pasie. Kończy się równo z ciemnym pasem i ma ten sam kształt.
+  - **Zaznaczenie:** biała kropka to miejsce, w które trafi Enter. Na planszach leży na jasnoniebieskim pasie. Kończy się równo z ciemnym pasem i ma ten sam kształt.
   - **Znak gry:** napis HALNY, czerwony na białym, Alfa Slab One pochylony o 8 stopni. Bez symbolu.
-  - **Wiatr:** strzałka w prawym górnym rogu. Własny wiatr ma żółto-czarną etykietę.
+  - **Wiatr:** mała tabliczka z transmisji z pełną strzałką, w prawym górnym rogu. Pogoda skoczni jest bez koloru, własny wiatr żółty, mocny pomarańczowy, ultra czerwony.
+  - **Na belce** gracz wybiera kamerę, belkę i zoom, a po ruszeniu wybierak się chowa.
+  - **Przycisk „Skacz”:** sam zielony, pochylony napis, bez świateł i ozdób.
   - **Na zegarach także:** prędkość na wyjściu z progu, światło startowe, czołówka po skoku, zielona linia prowadzenia na śniegu.
   - **Flagi:** prawdziwe mają tylko sędziowie. Kluby mają własne barwy.
 - **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Granatowe szkło z gradientem, pod nim jasnoniebieski pas, jasna kreska na górnej krawędzi, cień pod pismem. Belka od krawędzi do krawędzi, noty A-E w osobnych polach. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Skrót klubu i barwy podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm.

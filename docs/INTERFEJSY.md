@@ -44,6 +44,7 @@ src/game/
   flagi.js marki.js   flagi państw (SVG i canvas), logotypy zmyślonych sponsorów (plik robi tools/marki.py)
   pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
+  skoki.js film.js podpisy.js   zapisane skoki, nagranie powtórki, napisy w obrazie filmu
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js  lod.js
             cloth.js (wygląd i ruch materiału)  moods.js (belka, reakcje i czekanie na notę)
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
@@ -56,7 +57,7 @@ src/game/
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
   audio/    index.js (gra)  mix.js (pętle: co słychać w danej chwili i jak głośno)  miejsca.js (czym brzmi każda skocznia)  trybuny.js (co robią ludzie)  ucho.js (mikrofon w kamerze)
   ui/       zegary: tv.js  tv.css  wind-arrow.js  
-            interfejs gry: index.js  dom.js  menu.js  puchar.js  pauza.js  settings.js  klawisze.js  opcje.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
+            interfejs gry: index.js  dom.js  menu.js  puchar.js  pauza.js  settings.js  klawisze.js  opcje.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  skoki.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
             plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
@@ -108,6 +109,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `storm` | wiatr ponad skalę przy włączonych uszkodzeniach: drzewa się przewracają |
 | `u` | odległość do progu na rozbiegu |
 | `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |
+| `squat` | 0..1, ile z ratunkowego przysiadu przy lądowaniu za daleko; 0 przy zwykłym |
 | `front`, `back` | ile miejsca zostało do przewrotu w przód i do zerwania na plecy |
 | `held` | ile sekund trwa przysiad na rozbiegu, `null` poza nim |
 | `pro`, `steer`, `side` | trudne sterowanie: czy włączone, ster na boki, przechył |
@@ -226,7 +228,9 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 **Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `skoczek/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, pilnuje tego test. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
 
-**Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce.
+**Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce. Na dwie nogi w zwykłej fizyce `squatHold` pozwala ustać mocniejsze uderzenie w głębokim przysiadzie (`s.squat`, liczby `squat*` w `tuning.js`), a `scoring.js` odejmuje za niego noty.
+
+**Palec w locie.** `TUNING.finger` w `hands.js` to ręka palca, bez bujania, które mają klawisze i mysz. `s.touched` w locie włącza mały stały opór `TUNING.touch`, żeby palec nie latał dalej niż klawiatura.
 
 **Narty do wyboru.** `src/game/narty.js`: `NARTY` to lista modeli jako dane (producent z `marki.js`, barwy, skośne pola, naklejki partnerów), `drawSki(g, w, h, model, top)` rysuje ślizg albo wierzch. Gracz wybiera w Ustawieniach (`save.skis`), rywalom rozdaje `nartyRywala(n)`. Nowy model to jeden wpis.
 
@@ -289,7 +293,7 @@ Skocznia bez wpisu w `miejsca.js` brzmi jak zwykły stadion, nowa powinna dosta�
 
 `rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`. `menu(save, hill, on)`: `on.cup(fresh)` zaczyna nowy puchar albo wraca do trwającego, `on.change()` zapisuje wybór.
 
-Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny i ultra pomarańczową (`--ostry`). Menu, ustawienia, pauza i edytor wiatru mają klasę `.plakat` i własny wygląd z `ui/plakat.css`: bez granatowych pól, wybrane jest białe, a zielony (`.skacz`) jest na ekranie tylko jeden przycisk. Żółta kropka to na każdym ekranie miejsce, w które trafi Enter. Wiersze listy robią `strip`, `field`, `option`, `slider` i `palette` z `ui/dom.js`; opis zaznaczonego wiersza (`data-opis`) wchodzi zawsze w to samo miejsce, `.podpis`. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny pomarańczową, ultra czerwoną. Menu, ustawienia, pauza i edytor wiatru mają klasę `.plakat` i własny wygląd z `ui/plakat.css`: bez granatowych pól, wybrane jest białe, a zielony (`.skacz`) jest na ekranie tylko jeden przycisk. Biała kropka to na każdym ekranie miejsce, w które trafi Enter. Wiersze listy robią `strip`, `field`, `option`, `slider` i `palette` z `ui/dom.js`; opis zaznaczonego wiersza (`data-opis`) wchodzi zawsze w to samo miejsce, `.podpis`. Wybierak na belce (`.ujecie` w `hud.js`) ma wiersze o stałych kolumnach: kamera, belka (tylko trening) i zoom; `hud.update` dostaje do niego `shot`, `name`, `zoom`, `gate` i `gates`. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 

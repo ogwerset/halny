@@ -26,7 +26,8 @@ Zbudowana na miejscu otwiera się od razu.
 
 - `Halny/Start.swift`, `Aplikacja.swift`: okno, pełny ekran, wczytanie gry. Kto wyjdzie z pełnego ekranu, następnym razem dostanie okno.
 - `Halny/Pliki.swift`: podaje grze jej pliki pod adresem `halny://gra/`.
-- `Halny/Zapis.swift`: rekordy i ustawienia w aplikacji, osobne od przeglądarki.
+- `Halny/Zapis.swift`: rekordy, ustawienia i zapisane skoki w aplikacji, osobne od przeglądarki.
+- Film z powtórki aplikacja zapisuje przez zwykłe okno zapisu (`Aplikacja.swift`). Na Macu jeszcze nie próbowane.
 - `gra.sh`: krok budowania, który odpala `npm run build` i wkłada grę do aplikacji.
 
 ## Czego się spodziewać
