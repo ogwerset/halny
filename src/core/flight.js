@@ -1,7 +1,7 @@
 // Lot. Skoczek i narty to jedno cialo w pradzie powietrza: rownowazy je tylko to, jak mocno skoczek lezy na nartach. Nikt go nie prostuje za gracza.
 import { clamp, lerp } from './hill.js';
 import { aero, smooth } from './aero.js';
-import { spinTrick, trick, TRICKS } from './arcade.js';
+import { spinTrick, trick, trickList, TRICKS } from './arcade.js';
 import { emit, fallFrom } from './events.js';
 import { stepFall } from './fall.js';
 import { digIn, touchDown } from './landing.js';
@@ -179,7 +179,7 @@ function turnInAir(s) {
   s.pitch -= (s.attack - s.flap - idealAttack(s)) * (1 - calm);
   s.spin *= calm; s.side *= calm; s.sideSpin *= calm; s.balance *= calm; s.edgeT = 0;
   const kind = spinTrick(s);
-  if (kind) emit(s, 'tricked', { kind, count: s.tricks.length });
+  if (kind) emit(s, 'tricked', { kind, count: s.tricks.length, combo: trickList(s.tricks).at(-1).combo });
 }
 
 function land(s) {

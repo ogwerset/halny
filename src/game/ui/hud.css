@@ -21,3 +21,10 @@
 .istouch .touch, .istouch .zoom { display:flex; } .istouch:not(.lot) .touch { display:none; } .istouch.wysoko .touch { visibility:hidden; }
 @media (max-height:520px) { .gauge { top:45%; } }
 @media (max-width:620px) and (orientation:portrait) { .hint { top:calc(var(--gora) + 7em); font-size:1.1em; } .gauge { left:1.1em; } .timing { bottom:31vh; } }
+/* licznik figur: przy lewej krawedzi, jak tabliczka z transmisji; zolty mnoznik rosnie z kombo */
+.kombo { position:absolute; left:0; top:36%; min-width:15em; background:var(--granat); box-shadow:var(--kreska); border-radius:0 0 var(--r) 0; font-size:1.15em; line-height:1.3; } .kombo h3 { display:flex; justify-content:space-between; align-items:baseline; margin:0; padding:.3em .8em .34em 1em; font-size:1.15em; background:var(--zolty); color:var(--ink); text-shadow:none; } .kombo h3 b { font-size:1.5em; line-height:1; }
+.kombo ul { list-style:none; margin:0; padding:.4em 0; } .kombo li, .kombo p { display:flex; justify-content:space-between; gap:1.6em; margin:0; padding:.14em .8em .16em 1em; white-space:nowrap; } .kombo li.teraz { background:rgba(255,255,255,.16); } .kombo li.teraz b { opacity:.55; } .kombo p { padding-block:.36em .42em; background:linear-gradient(90deg,#fff,#ccd3e2); color:var(--ink); text-shadow:none; font-weight:700; }
+.kombo.gotowe li:last-child { animation:figura .35s ease-out; } @keyframes figura { from { background:var(--zolty); } } .kombo.stracone h3 { background:linear-gradient(#e2384a,#b90f25); color:#fff; } .kombo.stracone li b, .kombo.stracone p b { text-decoration:line-through; }
+.figury { display:flex; gap:.3em; flex-direction:column; } .figury button:last-child::before { border-radius:0; }
+@media (max-width:620px) and (orientation:portrait) { .kombo { top:63%; font-size:1em; min-width:12em; } }
+@media (prefers-reduced-motion:reduce) { .kombo.gotowe li:last-child { animation:none; } }

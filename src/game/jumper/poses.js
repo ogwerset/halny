@@ -51,7 +51,7 @@ export const POSES = {
   chwyt: pose({ hipX: -0.16, hipY: 0.44, torso: 22, bend: -24, head: 66, arm: [78, 96], fore: [4, 10], out: [6, 18], stance: 0.14, v: 6, edge: 6, com: 0.02 }),
   szpagat: pose({ hipX: 0, hipY: 0.74, split: -0.86, stance: 0.14, torso: 84, bend: 2, head: 92, arm: [26, -24], fore: [16, 14], out: [74, 78], flare: 6, kick: [34, -40], com: 0.02, open: 0.9 }),
   rozkrok: pose({ hipX: 0, hipY: 0.72, stance: 0.62, torso: 80, bend: 10, head: 96, arm: [8, 8], fore: [6, 6], out: [118, 118], v: 24, edge: 14, com: 0.02, open: 1 }),
-  superman: pose({ hipX: 0.08, hipY: 0.95, torso: 82, bend: 14, head: 118, arm: 158, fore: 6, out: 20, stance: 0.16, v: 8, com: 0.1, open: 1 }),
+  superman: pose({ hipX: 0.56, hipY: 0.72, torso: 16, bend: 12, head: 84, arm: 156, fore: 5, out: 18, stance: 0.16, v: 5, edge: 4, com: 0.5, open: 1 }),
 };
 /** Poza do kazdej figury z core/arcade.js; reszta to zwiniete salto. */
 export const FIGURE = { left: 'sruba', right: 'sruba', left2: 'sruba', right2: 'sruba', heliL: 'wrzeciono', heliR: 'wrzeciono', heliL2: 'wrzeciono', heliR2: 'wrzeciono', corkL: 'sruba', corkR: 'sruba', fullL: 'wrzeciono', fullR: 'wrzeciono', rodeoL: 'sruba', rodeoR: 'sruba', daffy: 'szpagat', spread: 'rozkrok', superman: 'superman', grab: 'chwyt' };

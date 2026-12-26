@@ -4,6 +4,7 @@ import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
 import { keyLean } from './keys.js';
 
+const FLICK = 0.6; // tyle drazka w bok albo w pionie to juz polecenie
 const TWICE = 280; // ms miedzy dwoma stuknieciami w jeden klawisz
 
 export function createInput(canvas, act) {
@@ -35,16 +36,19 @@ export function createInput(canvas, act) {
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return;
     if (e.code === 'Space' || e.code === 'Enter') act('main');
     else if (e.code === 'KeyX' || e.code.startsWith('Shift')) act('parallel');
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { if (e.timeStamp - up < TWICE) act('flip'); up = e.timeStamp; act('tempo', 1); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { act('tempo', 1); if (e.timeStamp - up < TWICE) act('flip'); up = e.timeStamp; }
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') act('tempo', -1);
     else if (e.code === 'KeyC') act('camera');
     else if (/^Digit[1-6]$/.test(e.code)) act('camera', +e.code.at(-1) - 1);
     else if (e.code === 'KeyR') act('restart');
     else if (e.code === 'KeyV') act('wind');
+    else if (e.code === 'KeyQ') act('heli', -1);
+    else if (e.code === 'KeyE') act('heli', 1);
+    else if (e.code === 'KeyF') act('pose');
     else if (e.code === 'KeyM') act('mute');
     else if (e.code === 'KeyP' || e.code === 'Escape') { e.stopImmediatePropagation(); act('pause'); }
-    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') act('gate', -1);
-    else if (e.code === 'ArrowRight' || e.code === 'KeyD') act('gate', 1);
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') act('gate', -1, e.repeat);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') act('gate', 1, e.repeat);
   });
   addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space' || e.code === 'Enter') act('let'); });
   addEventListener('blur', () => { held.clear(); pressed = false; act('blur'); });
@@ -69,6 +73,8 @@ export function createInput(canvas, act) {
     get winding() { return (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0); },
     /** Ster i mysz od zera: na progu, po figurze i po ladowaniu. */
     center() { stickY = stickX = 0; along.reset(); across.reset(); },
+    /** Mocny ruch myszy albo palca w trakcie figury: tempo (gora i dol) albo gate (na boki), jak strzalka. */
+    flick() { if (device === 'key' || Math.max(Math.abs(stickY), Math.abs(stickX)) < FLICK) return; const up = Math.abs(stickY) > Math.abs(stickX), way = up ? -Math.sign(stickY) : Math.sign(stickX); stickY = stickX = 0; act(up ? 'tempo' : 'gate', way); },
     lean(dt) { const key = along.read(dt); return device === 'key' ? key : stickY; },
     /** W bok: -1 lewo, 1 prawo. */
     steer(dt) { const key = across.read(dt); return device === 'key' ? key : stickX; },

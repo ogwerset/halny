@@ -1,10 +1,10 @@
 // Interfejs gry w trakcie skoku: podpowiedzi, pasek wybicia, wskaznik rownowagi, przyciski dotykowe.
 // Predkosc, wiatr i odleglosc pokazuja zegary (tv.js).
 import { ARCADE_TUNING, TUNING, takeoffQuality } from '../../core/physics.js';
-import { trickPoints } from '../../core/arcade.js';
+import { trickList } from '../../core/arcade.js';
 import { ZOOM } from '../cameras.js';
 import { $, key, lay, num, put } from './dom.js';
-import { FIGURES } from './figury.js';
+import { figureName } from './figury.js';
 
 // jeden jezyk dla wybicia i ladowania: znacznik jedzie w prawo, a dobra chwila to zielone pole. Czasy w s przed progiem albo przed ziemia
 const good = Array.from({ length: 120 }, (_, i) => i / 100).filter((tau) => takeoffQuality(tau) >= 0.9);
@@ -15,7 +15,7 @@ const BEST = [0.45, 0.15]; // najlepsze pole: ulamek drogi do przedniej i do tyl
 const SLAM = 8; // m/s wiatru z gory, od ktorego telemark przestaje trzymac
 const FAR = 0.96; // od tylu HS zeskok jest juz plaski i telemark puszcza
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
-const TRICK_NOTE = 0.9;
+const FIGURE_NOTE = 2.2; // s, tyle licznik figur stoi po ostatniej
 const BUTTONS = 2.6; // s do ziemi, od ktorych na telefonie stoja przyciski ladowania. Raz pokazane zostaja, bo podmuch potrafi odsunac ziemie
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
@@ -23,7 +23,7 @@ const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
 export function createHud(root) {
-  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, shown = null, near = false;
+  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false;
   const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
   /** Na belce: w konkursie rusza sie dopiero na zielonym. */
@@ -49,7 +49,8 @@ export function createHud(root) {
     if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return onTouch ? 'Daleko! Ląduj na dwie nogi' : `Daleko! ${key('X')} na dwie nogi`;
     if (f.ttg < LANDING.span && f.air > 0.8) return onTouch ? 'Ląduj w zielonym polu' : `${key('Spacja')} telemark ${key('X')} dwie nogi`;
     if (arcade && !f.trick && f.gusts >= 1 && f.boost === 0 && f.ttg > 1 && f.ttg < 3) return onTouch ? 'Dotknij: podmuch' : `${key('Spacja')} podmuch`;
-    if (arcade && !f.trick && f.tricks === 0 && f.ttg > 2) return onTouch ? '' : `Trzymaj ${key('↓')} salto w tył ${key('↑')}${key('↑')} w przód`;
+    if (arcade && !f.trick && f.tricks === 0 && f.ttg > 2) return onTouch ? '' : `Trzymaj ${key('↓')} salto ${key('Q')}${key('E')} helikopter ${key('F')} poza`;
+    if (arcade && f.trick && f.tricks < 2 && !f.landing) return onTouch ? 'Machnij palcem: łączysz figury' : `${key('←')}${key('→')}${key('↑')}${key('↓')} łączy figury ${key('Spacja')} chwyt`;
     if (pro && Math.abs(f.side) > 0.45) return f.side > 0 ? `${onTouch ? '' : key('←')} w lewo` : `${onTouch ? '' : key('→')} w prawo`;
     if (Math.abs(f.balance) > WARN) return save(f);
     return f.balance > BEST[1] ? (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`) : '';
@@ -57,14 +58,14 @@ export function createHud(root) {
   const say = (html) => { if (html !== shown) { shown = html; const el = $('#h-hint'); el.innerHTML = html && `<i class="lampa"></i><span>${html}</span>`; el.hidden = !html; } };
   return {
     init({ hints: showHints, touch, act, wild: sick = false, training: alone = false, watching: rival = false, pro: hard = false, arcade: loose = false, hs: size = Infinity }) {
-      root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; shown = null;
+      root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; figureLeft = Infinity; shown = null;
       root.innerHTML = `<div class="hint" id="h-hint" hidden></div>
         <div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="cel"></b><i class="gora"></i><i class="dol"></i></div><div class="pin"></div><span>przód</span><span>tył</span></div>
-        ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}
-        <div class="touch">${arcade && !pro ? '<button data-t="roll">Beczka</button>' : ''}<button data-t="main">Telemark</button><button data-t="parallel">Dwie nogi</button></div><div class="zoom"><button data-zoom="1" aria-label="Przybliż">+</button><button data-zoom="-1" aria-label="Oddal">−</button></div>`;
+        ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
+        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button data-t="main">Telemark</button><button data-t="parallel">Dwie nogi</button></div><div class="zoom"><button data-zoom="1" aria-label="Przybliż">+</button><button data-zoom="-1" aria-label="Oddal">−</button></div>`;
       root.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act('zoom', ZOOM.step ** (2 * b.dataset.zoom)); }));
-      root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (b.dataset.t === 'roll') act('gate', 1); else act(b.dataset.t === 'main' ? 'telemark' : b.dataset.t); }));
+      root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
     },
     hide() { root.hidden = true; },
     /** Wybicie duzo za wczesnie: skoczek stracil rownowage i spada z progu. */
@@ -75,14 +76,17 @@ export function createHud(root) {
       note = off === null ? 'Bez wybicia' : takeoff > 0.93 ? `Idealne wybicie${gusts ? ', masz podmuch' : ''}` : `Wybicie ${Math.round(Math.abs(off) * 1000)} ms za ${off > 0 ? 'wcześnie' : 'późno'}`;
       noteLeft = TAKEOFF_NOTE;
     },
-    /** Arcade: skonczona figura i ile jest warta. */
-    trick({ tricks }) {
-      note = `${FIGURES[tricks.at(-1)]} <b class="plus">+${num(trickPoints(tricks) - trickPoints(tricks.slice(0, -1)), 0)}</b>`;
-      noteLeft = TRICK_NOTE;
+    /** Arcade: licznik figur. Pokazuje te, ktora trwa, i wszystkie polaczone przed nia; what to zdarzenie skoku. */
+    figure({ tricks, trick }, what) {
+      const box = $('#h-kombo'); if (!box || (what === 'fall' && box.hidden)) return;
+      const lost = what === 'fall', now = trick && `${trick.linked ? '+' : ''}${trick.kind}${trick.grab ? '*' : ''}`, all = now ? [...tricks, now] : tricks, list = trickList(all); if (!list.length) return;
+      const from = list.length - list.at(-1).combo, chain = list.slice(from), { combo, times } = list.at(-1), sum = chain.reduce((n, t) => n + t.points, 0);
+      box.innerHTML = `${combo > 1 || lost ? `<h3>${lost ? 'Stracone' : `Kombo <b>×${num(times, times % 0.5 ? 2 : times % 1 ? 1 : 0)}</b>`}</h3>` : ''}<ul>${chain.slice(-4).map((t, i, a) => `<li class="${now && !lost && i === a.length - 1 ? 'teraz' : ''}"><span>${figureName(all[from + chain.length - a.length + i])}</span><b>+${num(t.points, 0)}</b></li>`).join('')}</ul>${combo > 1 ? `<p><span>Razem</span><b>+${num(sum, 0)}</b></p>` : ''}`;
+      box.className = `kombo ${lost ? 'stracone' : ''} ${what === 'tricked' ? 'gotowe' : ''}`; box.hidden = false; figureLeft = now && !lost ? Infinity : FIGURE_NOTE;
     },
     update(dt, f, { paused, grip: holding = true, light = null }) {
       if (root.hidden) return;
-      noteLeft -= dt; grip = holding;
+      noteLeft -= dt; grip = holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
       say(paused ? '' : hint(f, light));
       const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching); near = flight && (near || arcade || f.ttg < BUTTONS); root.classList.toggle('wysoko', !near);
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');

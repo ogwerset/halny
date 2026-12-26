@@ -23,6 +23,8 @@ const JOIN = {
   back2: { back: 'back3' }, front2: { front: 'front3' },
 };
 export const POSES = Object.keys(TRICKS).filter((k) => TRICKS[k].pose);
+/** Kolejna poza, ktorej w tym skoku jeszcze nie bylo. */
+export const nextPose = (s) => { const done = [...s.tricks.map((id) => readTrick(id).kind), s.trick?.kind, s.trick?.next]; return POSES.find((k) => !done.includes(k)) ?? POSES[s.tricks.length % POSES.length]; };
 const timeOf = (kind) => TRICKS[kind].time ?? A.trickTime;
 
 /** Zapis figury w wyniku: '+' z przodu: polaczona z poprzednia, '*' z tylu: z chwytem za narty. */

@@ -1,6 +1,7 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
 import { BY_SIZE as HILLS, hillById } from '../core/hills.js'; // ta sama kolejnosc co w menu, bo wedlug niej czekaja gotowe sasiednie skocznie
-import { DT, TUNING, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick } from '../core/physics.js';
+import { DT, TUNING, createJump, gust, load, release, push, prepareLanding, step, timeToGround, trick, grab as clutch } from '../core/physics.js';
+import { nextPose } from '../core/arcade.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
@@ -99,7 +100,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       // odruch tuz za progiem zmienia ocene wybicia, dlatego takze push w locie
       if (mode === 'play' && (ev.type === 'takeoff' || (ev.type === 'push' && jump.phase === 'flight'))) ui.hud.takeoff(jump);
       if (mode === 'play' && ev.type === 'fall' && ev.cause === 'early') ui.hud.early();
-      if (mode === 'play' && ev.type === 'tricked') { ui.hud.trick(jump); excitement = Math.min(1, excitement + 0.35); }
+      if (['trick', 'joined', 'tricked', 'fall'].includes(ev.type)) ui.hud.figure(jump, ev.type);
+      if (mode === 'play' && ev.type === 'tricked') excitement = Math.min(1, excitement + 0.35);
       if (mode === 'play' && ['takeoff', 'touchdown', 'trick', 'tricked'].includes(ev.type)) input.center(); // ster zaczyna od zera
       for (const m of modules()) m.event(ev);
     }
@@ -113,6 +115,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (early && !input.holding) early = false;
       if (early && start.go()) go();
     }
+    if (jump.trick) input.flick();
     // klawisz ma dwa stany, wiec tlumaczy go hands.js; mysz i palec to drazek i ida prosto do fizyki
     const typed = () => jump.phase === 'flight' && input.device === 'key';
     simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : grab(jump, stick); }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
@@ -227,7 +230,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
 
   // --- wejscie gracza ---
-  function act(what, v) {
+  /** again: powtorzenie trzymanego klawisza. */
+  function act(what, v, again = false) {
     audio.unlock();
     if (what === 'mute') return ui.toast(audio.toggle() ? 'Dźwięk wyłączony' : 'Dźwięk włączony');
     if (mode === 'still' && what !== 'zoom') return what === 'camera' ? shots.shot((v ?? 0) % 3) : what === 'pause' ? shots.close() : undefined;
@@ -266,8 +270,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (phase !== 'inrun' || jump.t > TAP) push(jump);
       return;
     }
-    if (what === 'gate' && phase === 'flight' && jump.arcade && !jump.pro) return trick(jump, v < 0 ? 'left' : 'right');
-    if (what === 'flip') return phase === 'flight' && jump.arcade ? trick(jump, 'front') : undefined;
+    if (phase === 'flight' && jump.arcade) { // w trakcie figury kazdy kierunek doklada nastepna
+      if (again) return;
+      if (what === 'gate' && (!jump.pro || jump.trick)) return trick(jump, v < 0 ? 'left' : 'right');
+      if (what === 'tempo' && jump.trick) return trick(jump, v > 0 ? 'front' : 'back');
+      if (what === 'flip' && !jump.trick) return trick(jump, 'front');
+      if (what === 'heli') return trick(jump, v < 0 ? 'heliL' : 'heliR');
+      if (what === 'pose') return trick(jump, nextPose(jump));
+      if (main && clutch(jump)) return;
+    }
     if (what === 'gate' && !contest && phase === 'gate') {
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       return startTraining(jump.wind, gate, jump.clock);

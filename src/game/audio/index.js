@@ -87,7 +87,8 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       if (ev.type === 'takeoff') { shot('wybicie', 0.75 + 0.35 * clamp(ev.quality ?? 0.5, 0, 1), { rate: 0.97 + 0.06 * Math.random() }); if (ev.quality > 0.85) tone(1320, 0.02, 0.3, 0.04); }
       if (ev.type === 'boost') { burst(0, 0.75, 0.5, 260, 1900, 1.2); tone(70, 0, 0.3, 0.6, 'sine', 120); }
       if (ev.type === 'trick') burst(0, 0.5, 0.26, 500, 1500, 1.6);
-      if (ev.type === 'tricked') { [784, 1047].forEach((n, i) => tone(n, i * 0.07, 0.26, 0.1, 'triangle')); }
+      if (ev.type === 'joined') burst(0, 0.4, 0.2, 700, 2100, 1.6);
+      if (ev.type === 'tricked') { const up = 2 ** ((2 * Math.min(4, ev.combo - 1)) / 12); [784, 1047, ...(ev.combo > 1 ? [1319] : [])].forEach((n, i) => tone(n * up, i * 0.07, 0.26, 0.1, 'triangle')); } // kazda polaczona figura brzmi wyzej
       if (ev.type === 'fall') fell = true;
       if (ev.type === 'touchdown' && !fell) { const k = clamp((ev.impact ?? 3) / 7, 0.35, 1); how = ev.landing ?? how; shot(landingOf(ev.impact ?? 3, how), 0.85 + 0.55 * k, { rate: 1.06 - 0.12 * k + 0.04 * Math.random() }); }
     },

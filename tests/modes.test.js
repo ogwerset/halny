@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { HILLS, hillById } from '../src/core/hills.js';
 import { createWind } from '../src/core/wind.js';
 import { chooseGate } from '../src/core/pilot.js';
-import { createJump, gust, load, push, release, step, trick, unload } from '../src/core/physics.js';
-import { trickPoints } from '../src/core/arcade.js';
+import { createJump, grab, gust, load, push, release, step, trick, unload } from '../src/core/physics.js';
+import { nextPose, trickList, trickPoints, TRICKS } from '../src/core/arcade.js';
 import { advance, createCompetition, current, ranking, restoreCompetition, saveCompetition, submitPlayer } from '../src/core/competition.js';
 import { modeOf, read, recordKey } from '../src/game/store.js';
-import { figuresOf } from '../src/game/ui/figury.js';
+import { FIGURES, figureName, figuresOf } from '../src/game/ui/figury.js';
 import { playJump } from '../tools/players.mjs';
 
 const K122 = hillById('krucza-gran'), gates = new Map();
@@ -90,4 +90,32 @@ test('kazda para ustawien ma wlasny rekord, a stary zapis gra po staremu', () =>
   const keys = [false, true].flatMap((wild) => [false, true].flatMap((pro) => [false, true].map((arcade) => recordKey('a', wild, { pro, arcade }))));
   assert.equal(new Set(keys).size, 8); assert.equal(recordKey('a', false, { pro: false, arcade: false }), 'a');
   assert.deepEqual(modeOf(read('{"name":"x"}')), { pro: false, arcade: false });
+});
+/** Skok w powietrzu nad gigantem, gotowy do figur. */
+function flying(o = ARCADE) { const h = hillById('przepasc'), s = createJump(h, createWind(h, 3), { gate: 20, ...o }); release(s); while (s.phase !== 'flight') { if (s.u / Math.max(s.v, 1) <= 0.12) push(s); step(s); } for (let i = 0; i < 120; i++) step(s, -0.5); return s; }
+test('kierunek w trakcie figury laczy ja z nastepna, a obrot nie szarpie', () => {
+  const joins = [['back', 'back', 'back2'], ['back', 'left', 'corkL'], ['front', 'right', 'rodeoR'], ['heliR', 'back', 'fullR'], ['left', 'left', 'left2'], ['heliL', 'front', 'mistyL']];
+  for (const [first, second, both] of joins) {
+    const s = flying(), start = [s.turn, s.barrel, s.yaw]; trick(s, first); let old = [...start], rate = [0, 0, 0], jerk = 0, top = 0;
+    for (let i = 0; i < 480 && s.trick; i++) { if (i === 90) trick(s, second); step(s); const now = [s.turn, s.barrel, s.yaw], v = now.map((a, k) => (a - old[k]) * 240); jerk = Math.max(jerk, ...v.map((a, k) => Math.abs(a - rate[k]))); top = Math.max(top, ...v.map(Math.abs)); old = now; rate = v; }
+    assert.deepEqual(s.tricks, [both], `${first} + ${second}`); assert.ok(jerk < 0.6, `${both}: szarpniecie ${jerk.toFixed(2)} rad/s na krok`); assert.ok(top < 14.5, `${both}: ${top.toFixed(1)} rad/s`);
+    const way = TRICKS[both]; for (const [k, axis] of ['turn', 'barrel', 'yaw'].entries()) assert.ok(Math.abs(s[axis] - start[k] - (way[axis] ?? 0) * 2 * Math.PI) < 1e-6, `${both} ${axis}`);
+  }
+});
+test('za pozno na polaczenie: druga figura rusza zaraz po pierwszej i robi kombo', () => {
+  const s = flying(); trick(s, 'back'); for (let i = 0; i < 200; i++) step(s); trick(s, 'left'); assert.equal(s.trick.kind, 'back'); for (let i = 0; i < 480 && (s.trick || s.tricks.length < 2); i++) step(s);
+  assert.deepEqual(s.tricks, ['back', '+left']); assert.deepEqual(trickList(s.tricks).map((t) => [t.combo, t.times, t.points]), [[1, 1, 10], [2, 1.25, 17.5]]);
+  for (let i = 0; i < 150; i++) step(s); trick(s, 'heliR'); assert.equal(s.trick.linked, false, 'po przerwie kombo zaczyna sie od nowa');
+});
+test('chwyt daje punkty i wydluza obrot, a pozy sa bez obrotu i bez podmuchu', () => {
+  const plain = flying(), held = flying(); trick(plain, 'back'); trick(held, 'back'); for (let i = 0; i < 40; i++) { step(plain); step(held); } assert.equal(grab(held), true); assert.equal(grab(held), false, 'drugi raz juz nie'); let a = 0, b = 0;
+  while (plain.trick) { step(plain); a++; } while (held.trick) { step(held); b++; } assert.ok(b > a + 20, `${a} ${b}`); assert.deepEqual(held.tricks, ['back*']); assert.ok(trickPoints(['back*']) > trickPoints(['back']));
+  const s = flying(), { turn, gusts } = s; trick(s, nextPose(s)); const first = s.trick.kind; while (s.trick) step(s); assert.ok(TRICKS[first].pose); assert.equal(s.turn, turn); assert.equal(s.gusts, gusts); assert.notEqual(nextPose(s), first);
+});
+test('mnoznik kombo ma granice, a kazda figura ma nazwe', () => {
+  const six = ['back', '+left', '+heliR', '+corkL', '+daffy', '+spread', '+front2']; assert.equal(Math.max(...trickList(six).map((t) => t.times)), 2);
+  for (const kind of Object.keys(TRICKS)) assert.ok(FIGURES[kind] && figureName(`+${kind}*`).endsWith('z chwytem') && figuresOf([kind]), kind); assert.equal(figuresOf(['back2', '+corkL*', 'daffy']), '2 salta, 1 korek, 1 poza');
+});
+test('upadek w polowie figury bierze jej obrot, a cialo jest cale', () => {
+  for (const kind of Object.keys(TRICKS)) { const s = flying(); while (s.height > 5) step(s, -0.4); trick(s, kind); let n = 0; while (!s.fall && !s.safe && n++ < 2400) step(s); assert.ok(s.fall || s.safe, kind); if (s.doll) assert.ok([...s.doll.X, ...s.doll.Q].every(Number.isFinite), kind); }
 });

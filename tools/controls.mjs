@@ -203,7 +203,13 @@ async function modes() {
     let j = await jump(g); check('idealne wybicie w arcade daje podmuch', j.gusts === 1); await press(g, 'ArrowLeft'); await g.tick(2); j = await jump(g); check('strzalka w bok robi beczke', j.trick === 'left');
     await g.tick(70); j = await jump(g); check('figura laduje podmuch', j.done === 'left' && j.gusts === 2, `${j.gusts}`); await press(g, 'Space'); j = await jump(g); check('spacja wysoko odpala podmuch, a nie laduje', j.gusts === 1 && j.landing === null); errors.push(...g.errors); await g.close();
   }
-  await Promise.all([plain(), hard(), arcade()]);
+  async function joins() { // skocznia do lotow, zeby starczylo czasu na trzy figury
+    const g = await openGame({ save: { physics: 'arcade', hill: 'przepasc' } }), k = g.page.keyboard, at = () => g.page.evaluate(() => { const j = __halny.jump, box = document.querySelector('#h-kombo'); return { kind: j.trick?.kind, held: j.trick?.grab, done: j.tricks.join(), box: box.hidden ? '' : box.innerText.replace(/\s+/g, ' ') }; });
+    await start(g); await g.tick(4000, edge(0.26)); await k.up('Space'); await g.tick(4000, 'j.airTime>0.6'); await press(g, 'KeyQ'); await g.tick(6); await press(g, 'ArrowDown'); let j = await at(); check('strzalka w dol w helikopterze robi srube', j.kind === 'fullL', j.kind);
+    await press(g, 'Space'); j = await at(); check('spacja w figurze to chwyt', j.held === true); await g.tick(50); await press(g, 'KeyF'); await g.tick(400, 'j.tricks.length === 2'); await g.tick(2); j = await at();
+    check('poza po srubie robi kombo i widac to na liczniku', /^fullL\*,\+/.test(j.done) && /Kombo ×1,25/i.test(j.box) && /Razem/i.test(j.box), `${j.done} | ${j.box}`); await g.tick(170); j = await at(); check('licznik figur znika po chwili', j.box === '' || !j.done.endsWith('daffy'), j.box); errors.push(...g.errors); await g.close();
+  }
+  await Promise.all([plain(), hard(), arcade(), joins()]);
 }
 const ALL = { keyboard, windEditor, pointer, contest, zoom, selection, modes, ruin, fresh }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
 if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); await Promise.all([ruin(), fresh()]); }

@@ -1,5 +1,6 @@
 // Komputerowy skoczek: steruje ta sama fizyka co gracz, bez zadnych ulatwien.
 import { RAD } from './tuning.js';
+import { TRICKS } from './arcade.js';
 import { TUNING, createJump, gust, load, release, push, idealAttack, leanFor, prepareLanding, step, timeToGround, trick } from './physics.js';
 import { calm } from './wind.js';
 import { clamp } from './hill.js';
@@ -9,8 +10,8 @@ const REACH = 7.5 * RAD; // o tyle kat natarcia slabszego skoczka odbiega od wzo
 const EDGE = 0.09; // tak blisko przedniej krawedzi leci najlepszy: odrobine nizej na nartach niz wzorzec niesie dalej
 const SPARE = 1.9;   // s do ziemi, od ktorych rywal w arcade odwazy sie na figure
 /** Figury rywala w arcade: im lepszy, tym wiecej, ale kazdy ma swoje. */
-const FIGURES = ['back', 'left', 'front', 'right'];
-const showFor = (skill, rng) => { const from = rng.int(0, 3); return Array.from({ length: skill > 0.92 ? 2 : skill > 0.78 ? 1 : 0 }, (_, i) => FIGURES[(from + i) % 4]); };
+const FIGURES = ['back', 'corkL', 'left', 'daffy', 'fullR', 'front', 'heliR', 'rodeoL', 'right', 'spread'];
+const showFor = (skill, rng) => { const from = rng.int(0, FIGURES.length - 1); return Array.from({ length: skill > 0.92 ? 2 : skill > 0.78 ? 1 : 0 }, (_, i) => FIGURES[(from + 3 * i) % FIGURES.length]); };
 
 /** Skok rozstrzygniety: wynik juz sie nie zmieni. */
 export const settled = (s) => s.done || s.safe || (!!s.fall && s.phase !== 'flight');
@@ -36,7 +37,7 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
       if (s.phase !== 'flight') return 0;
       if (arcade && !s.landing && s.airTime > 0.8) {
         const left = timeToGround(s), next = show[s.tricks.length];
-        if (next && !s.trick && left > SPARE) trick(s, next); else if (!s.trick && left < SPARE + 0.7 && left > 1) gust(s);
+        if (next && !s.trick && left > SPARE + (TRICKS[next].time ?? 0.95) - 0.95) trick(s, next); else if (!s.trick && left < SPARE + 0.7 && left > 1) gust(s);
       }
       if (!s.trick && timeToGround(s) < landAt) prepareLanding(s, s.distance > hill.HS * 1.02 ? 'parallel' : 'telemark');
       return leanFor(s, idealAttack(s) - (hill.giant ? 0.09 : EDGE) * s.front + off + sway * Math.sin(beat * s.airTime));
