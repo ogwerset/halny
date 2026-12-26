@@ -3,7 +3,7 @@
 Wszystkie 13 uwag z 25.12.2026 wieczorem jest zrobione, opisuje je [raport 31](raporty/31.md). Teraz Adam gra i ocenia, a 26.12.2026 to ostatni dzień pracy. Nowa wersja jest na gałęzi `ogserwer/stoic-faraday-rlf3rv`, `main` i link mają jeszcze poprzednią. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
-Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv, starsza na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
+Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf, starsza na main
 
 Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/31.md, a docs/INTERFEJSY.md przed budowaniem.
 
