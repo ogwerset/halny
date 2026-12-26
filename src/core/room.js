@@ -1,0 +1,188 @@
+// Pokoj na zywo: 2-8 osob, dwie serie, wolne miejsca zajmuje komputer. Same zasady, bez sieci i zegara: serwer (server/pokoj.js) podaje wiadomosci i czas, a tu powstaje stan i lista tego, co wyslac.
+// Stan jest zwyklym obiektem JSON, wiec pokoj moze zasnac i wstac z zapisu. Wynik kazdego skoku liczy sie z zapisu ruchow (tape.js), nigdy z tego, co przyslal gracz.
+import { PHYSICS, DT } from './tuning.js';
+import { HILLS, hillById } from './hills.js';
+import { cleanWind, createCustomWind, createWind } from './wind.js';
+import { chooseGate, createPilot, flyOut } from './pilot.js';
+import { createRng } from './rng.js';
+import { judgeJump, noJump } from './scoring.js';
+import { FAIR, judgeTape, playTape } from './tape.js';
+import { RIVALS, ranking } from './competition.js';
+
+export const SEATS = { min: 2, max: 8, usual: 4 };
+/** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, air: najdluzsza cisza w trakcie skoku, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok */
+export const TIMES = { list: 7000, gate: 18000, air: 30000, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000 };
+/** Skocznie w pokoju: wszystkie oprocz Konca Swiata, gdzie jeden skok trwa 51 s. */
+export const ROOM_HILLS = HILLS.filter((h) => h.id !== 'koniec-swiata');
+const LETTERS = 'ABCDEFGHJKLMNPRSTUWXYZ23456789'; // bez znakow, ktore myla sie przy dyktowaniu: O i 0, I i 1, Q, V
+export const CODE = 5;
+/** random: liczba 0-1, np. z crypto */
+export const newCode = (random) => Array.from({ length: CODE }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
+/** Kod wpisany z reki: wielkosc liter i odstepy nie maja znaczenia. -> kod albo null */
+export function cleanCode(text) { const code = String(text ?? '').toUpperCase().replace(/[\s-]/g, ''); return code.length === CODE && [...code].every((c) => LETTERS.includes(c)) ? code : null; }
+
+const text = (v, most) => [...String(v ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, most).join('');
+const LOOK = ['suit', 'trim', 'helmet', 'helmetArt', 'goggles', 'skis'];
+/** Kto wchodzi: tylko to, co pokazujemy innym, przyciete do rozsadnych rozmiarow. */
+const cleanPerson = (p) => ({ name: text(p?.name, 16) || 'Gracz', country: /^[A-Z]{3}$/.test(p?.country) ? p.country : 'POL', by: ['key', 'mouse', 'touch'].includes(p?.by) ? p.by : 'key', look: Object.fromEntries(LOOK.map((k) => [k, text(p?.look?.[k], 12)])) });
+
+/** seed: ziarno konkursu, losuje je serwer. */
+export const createRoom = (code, seed) => ({ code, seed: seed >>> 0, physics: PHYSICS, stage: 'lobby', host: null, count: 0, people: [], hill: 'krucza-gran', seats: SEATS.usual, control: 'simple', wind: null, entries: [], order: [], index: 0, round: 0, gate: 0, due: null, live: null });
+
+/** Wiatr i belka serii. To samo ziarno dla wszystkich, a zegar wiatru rusza ze skoczkiem, wiec kazdy skacze w tym samym. */
+export const windSourceOf = (room) => ({ seed: (room.seed + room.round * 1013) >>> 0, ...(room.wind ? { custom: room.wind } : {}) });
+export function windOfRoom(room) { const hill = hillById(room.hill), { seed, custom } = windSourceOf(room); return custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed); }
+const personOf = (room, id) => room.people.find((p) => p.id === id);
+export const entryOf = (room, id) => room.entries.find((e) => e.id === id);
+export const currentId = (room) => (['gate', 'air', 'verdict'].includes(room.stage) ? room.order[room.index] : null);
+
+/** To, co widza wszyscy: bez kluczy graczy i bez trwajacych ruchow. now: zeby kazdy odliczal od swojego zegara. */
+export const viewOf = (room, now) => { const { people, live, due, count, seed, ...rest } = room; return { ...rest, people: people.map(({ key, gone, ...p }) => p), left: due ? Math.max(0, due - now) : null, source: room.round ? windSourceOf(room) : null }; };
+
+/** Jedna wiadomosc od serwera. to: id osoby, bez niego do wszystkich. */
+const state = (room, now) => ({ t: 'room', room: viewOf(room, now) });
+const no = (why) => [{ t: 'no', why }];
+
+/** Wejscie do pokoju. key: losowy klucz z przegladarki; ten sam klucz to ta sama osoba po zerwaniu. -> { id, out }; id null: nie wpuszczamy, a powod jest w out */
+export function join(room, { key, physics, ...who }, now) {
+  if (physics !== PHYSICS) return { id: null, out: no('wersja') };
+  if (typeof key !== 'string' || key.length < 8 || key.length > 64) return { id: null, out: no('klucz') };
+  let p = room.people.find((q) => q.key === key);
+  if (!p) {
+    if (room.stage !== 'lobby') return { id: null, out: no('trwa') };
+    if (room.people.length >= room.seats) return { id: null, out: no('pelny') };
+    p = { id: `p${++room.count}`, key, ready: false }; room.people.push(p);
+  }
+  Object.assign(p, cleanPerson(who), { on: true, gone: null }); const e = entryOf(room, p.id); if (e) Object.assign(e, { on: true });
+  room.host ??= p.id;
+  return { id: p.id, out: [{ t: 'you', id: p.id, to: p.id }, state(room, now)] };
+}
+/** Zerwane polaczenie (left: wyszedl sam). W poczekalni miejsce czeka chwile, w konkursie zostaje do konca. */
+export function leave(room, id, now, left = false) {
+  const p = personOf(room, id); if (!p) return [];
+  p.on = false; p.gone = now; const e = entryOf(room, id); if (e) e.on = false;
+  if (room.stage === 'lobby' && left) room.people = room.people.filter((q) => q !== p);
+  heir(room, now, left);
+  if (left && currentId(room) === id && room.stage !== 'verdict') return verdict(room, noJump('quit'), now);
+  return [state(room, now)];
+}
+/** Gospodarz, ktory wyszedl albo nie wraca, oddaje role nastepnej osobie. */
+function heir(room, now, left = false) {
+  const host = personOf(room, room.host); if (host?.on || (host && !left && now - host.gone < TIMES.back)) return false;
+  const next = room.people.find((p) => p.on); if (!next || next.id === room.host) { if (!room.people.length) room.host = null; return false; }
+  room.host = next.id; return true;
+}
+
+// --- co moze zrobic gracz ---
+const HOST = {
+  /** Ustawienia pokoju. Kazde z osobna, a zle wartosci zostawiaja to, co bylo. */
+  set(room, m) {
+    if (ROOM_HILLS.some((h) => h.id === m.hill) && m.hill !== room.hill) { room.hill = m.hill; for (const p of room.people) p.ready = false; }
+    if (Number.isInteger(m.seats)) room.seats = Math.max(SEATS.min, room.people.length, Math.min(SEATS.max, m.seats));
+    if (['simple', 'hard'].includes(m.control)) room.control = m.control;
+    if (m.wind !== undefined) room.wind = m.wind ? cleanWind(m.wind) : null;
+  },
+};
+/** Wiadomosc od osoby id. -> co wyslac */
+export function act(room, id, m, now) {
+  const p = personOf(room, id); if (!p) return [];
+  if (m.t === 'ready') { if (p.ready || m.hill !== room.hill) return []; p.ready = true; return [state(room, now)]; }
+  if (m.t === 'me' && room.stage === 'lobby') { Object.assign(p, cleanPerson(m)); return [state(room, now)]; }
+  if (m.t === 'bye') return leave(room, id, now, true);
+  if (room.host === id) {
+    if (m.t === 'set' && room.stage === 'lobby') { HOST.set(room, m); return [state(room, now)]; }
+    if (m.t === 'start' && room.stage === 'lobby') return start(room, now);
+    if (m.t === 'next' && ['list', 'half'].includes(room.stage)) return turn(room, now);
+    if (m.t === 'again' && room.stage === 'done') { Object.assign(room, { stage: 'lobby', entries: [], order: [], index: 0, round: 0, due: null, live: null, seed: createRng(room.seed).int(1, 2 ** 31) }); room.people = room.people.filter((q) => q.on); return [state(room, now)]; }
+  }
+  if (currentId(room) !== id) return [];
+  if (m.t === 'go' && room.stage === 'gate') return go(room, m, now);
+  if (m.t === 'mv' && room.stage === 'air') return flow(room, m, now);
+  if (m.t === 'end' && room.stage === 'air') return verdict(room, judged(room, m.tape, now), now);
+  if (m.t === 'late' && room.stage === 'gate') return verdict(room, noJump('late'), now);
+  return [];
+}
+
+// --- przebieg konkursu ---
+function start(room, now) {
+  const rng = createRng(room.seed), here = room.people.filter((p) => p.on);
+  room.people = here;
+  const free = [...RIVALS], one = () => free.splice(rng.int(0, free.length - 1), 1)[0];
+  room.entries = here.map((p) => ({ id: p.id, name: p.name, country: p.country, look: p.look, on: true, jumps: [], total: 0 }));
+  while (room.entries.length < room.seats) { const { id, name, country, skill } = one(); room.entries.push({ id, name, country, bot: true, skill, jumps: [], total: 0 }); }
+  room.order = room.entries.map((e) => e.id); for (let i = room.order.length - 1; i > 0; i--) { const j = rng.int(0, i); [room.order[i], room.order[j]] = [room.order[j], room.order[i]]; }
+  room.order.forEach((id, i) => { entryOf(room, id).bib = i + 1; });
+  round(room, 1); room.stage = 'list'; room.due = now + TIMES.list; return [state(room, now)];
+}
+function round(room, n) { room.round = n; room.index = 0; const wind = windOfRoom(room); room.gate = chooseGate(hillById(room.hill), wind.gateMean ?? wind.mean); }
+/** Rusza kolejka: skoki komputera licza sie od razu, a na czlowieka czeka belka. */
+function turn(room, now) {
+  for (; room.index < room.order.length; room.index++) {
+    const e = entryOf(room, room.order[room.index]);
+    if (!e.bot) { room.stage = 'gate'; room.live = null; room.due = now + TIMES.gate; return [state(room, now)]; }
+    keep(e, robot(room, e));
+  }
+  if (room.round === 1) { const order = ranking(room).map((e) => e.id).reverse(); round(room, 2); room.order = order; room.stage = 'half'; room.due = now + TIMES.half; }
+  else { room.stage = 'done'; room.due = null; }
+  return [state(room, now)];
+}
+const keep = (e, r) => { e.jumps.push(r); e.total = Math.round((e.total + r.total) * 10) / 10; };
+/** Skok komputera: ten sam wiatr, belka i ci sami sedziowie, co u ludzi. */
+function robot(room, e) {
+  const hill = hillById(room.hill), wind = windOfRoom(room), { seed } = windSourceOf(room);
+  return slim(judgeJump(flyOut(createPilot(hill, wind, { gate: room.gate, skill: e.skill, rng: createRng((seed ^ Math.imul(e.bib, 0x9e3779b1)) >>> 0), startTime: 0 })), createRng(seed), room.gate));
+}
+/** Z wyniku zostaje to, co stoi na planszach. */
+const slim = ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, void: why }) => ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, ...(why ? { void: why } : {}) });
+
+/** Skoczek ruszyl z belki. head: naglowek zapisu, zeby inni mogli ogladac skok w trakcie. */
+function go(room, { hands, by }, now) {
+  const p = personOf(room, room.order[room.index]); if (['key', 'mouse', 'touch'].includes(by)) p.by = by;
+  room.stage = 'air'; room.due = now + TIMES.air; room.live = { from: now, n: 0, moves: [], lag: [], hands: JSON.stringify(hands ?? null).length < 2000 ? hands : null };
+  return [{ t: 'go', id: p.id, head: headOf(room, room.live.hands, p.by) }, state(room, now)];
+}
+/** Naglowek zapisu w tym pokoju. Zapis gracza musi miec dokladnie takie warunki. */
+export const headOf = (room, hands, by = 'key') => ({ physics: PHYSICS, hill: room.hill, gate: room.gate, wind: room.source ?? windSourceOf(room), clock: 0, assist: FAIR.assist, control: room.control, arcade: FAIR.arcade, ruin: { ...FAIR.ruin }, by, fair: true, hands });
+/** Kolejne ruchy w trakcie skoku: ida dalej do ogladajacych, a serwer pamieta je do porownania z calym zapisem. n: ile krokow juz minelo, at: numer pierwszego ruchu z m */
+function flow(room, { n, at, m }, now) {
+  const { live } = room; if (!Number.isInteger(n) || n < live.n || !Array.isArray(m) || m.length > 600) return [];
+  if (at === live.moves.length) live.moves.push(...m); else live.torn = true; // pokoj zasnal w trakcie i nie zna poczatku, wiec nie ma z czym porownac
+  live.n = n; live.lag = [...live.lag.slice(-4), now - live.from - n * DT * 1000]; room.due = now + TIMES.air;
+  return [{ t: 'mv', id: room.order[room.index], n, at, m, quiet: true }];
+}
+/** Zapis calego skoku na wynik. Inne warunki, inny poczatek niz ten, ktory plynal na zywo, albo zwolniona gra to skok nieuznany. */
+export function judged(room, tape, now) {
+  const { live } = room;
+  try {
+    const { steps, moves, ...head } = tape, want = headOf(room, head.hands, head.by);
+    if (JSON.stringify(sorted(head)) !== JSON.stringify(sorted(want))) return noJump('bad');
+    if (!(Array.isArray(head.hands) && head.hands.length === 2 && head.hands.every((a) => Array.isArray(a) && a.length === 3 && Math.abs(a[0]) <= 1 && [-1, 0, 1].includes(a[1]) && a[2] >= 0))) return noJump('bad');
+    if (!live.torn && live.moves.length && JSON.stringify(moves.slice(0, live.moves.length)) !== JSON.stringify(live.moves)) return noJump('bad');
+    if (Math.min(...live.lag, now - live.from - steps * DT * 1000) > TIMES.slow) return noJump('slow');
+    return slim(judgeTape(tape, playTape(tape)));
+  } catch { return noJump('bad'); }
+}
+const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+function verdict(room, r, now) {
+  const e = entryOf(room, room.order[room.index]); keep(e, r); room.stage = 'verdict'; room.live = null; room.due = now + TIMES.verdict;
+  return [{ t: 'jump', id: e.id, r }, state(room, now)];
+}
+
+/** Minal termin albo przyszla pora sprzatania. -> co wyslac; room.over: pokoj mozna skasowac */
+export function tick(room, now) {
+  const out = []; let changed = heir(room, now);
+  if (room.stage === 'lobby') { const had = room.people.length; room.people = room.people.filter((p) => p.on || now - p.gone < TIMES.back); if (room.people.length !== had) { heir(room, now); changed = true; } }
+  if (room.due && now >= room.due) {
+    if (room.stage === 'gate') return verdict(room, noJump('late'), now);
+    if (room.stage === 'air') return verdict(room, noJump('quit'), now);
+    if (room.stage === 'verdict') room.index++;
+    return turn(room, now);
+  }
+  if (!room.people.some((p) => p.on)) { room.empty ??= now; if (now - room.empty >= TIMES.empty) room.over = true; } else room.empty = null;
+  if (changed) out.push(state(room, now)); return out;
+}
+/** Kiedy obudzic pokoj: ms zegara albo null, gdy nic nie czeka. */
+export function wakeAt(room, now) {
+  const away = room.people.filter((p) => !p.on && p.gone && (room.stage === 'lobby' || p.id === room.host)).map((p) => p.gone + TIMES.back), empty = room.people.some((p) => p.on) ? [] : [(room.empty ?? now) + TIMES.empty], all = [...(room.due ? [room.due] : []), ...away.filter((t) => t > now), ...empty];
+  return all.length ? Math.max(now + 5, Math.min(...all)) : null;
+}

@@ -1,9 +1,15 @@
 {
-  // Halny na Cloudflare: sama strona z folderu dist, bez kodu na serwerze. Kazdy push na galaz produkcyjna buduje i wystawia gre (npm run build, npx wrangler deploy).
+  // Halny na Cloudflare: strona z folderu dist i serwer pokojow w folderze server. Pliki wychodza bez udzialu serwera, do niego trafia tylko /api/. Kazdy push na galaz produkcyjna buduje i wystawia calosc (npm run build, npx wrangler deploy).
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "halny",
+  "main": "server/index.js",
   "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./dist" },
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  // Jeden pokoj to jeden obiekt z wlasna pamiecia SQLite; tylko taki rodzaj jest w darmowym planie
+  "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Pokoj"] }],
+  "vars": { "OBSZAR": "eu" }, // gdzie stoja pokoje i ich pamiec
+  "observability": { "enabled": true },
   "routes": [{ "pattern": "halny.smakuwa.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false

@@ -6,3 +6,4 @@ __pycache__/
 mac/build/
 mac/Halny.app/
 xcuserdata/
+.wrangler/

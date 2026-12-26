@@ -30,6 +30,8 @@ export function createTape(s, { wind, hands, by = 'key', fair = false }) {
       if (diff) { moves.push([n, 'to', diff]); last = { ...now }; if (diff.by && !moves.some(([, what]) => what === 'push')) head.by = diff.by; }
       n++;
     },
+    /** Ruchy od numeru i, do wyslania w trakcie skoku. */
+    since: (i) => moves.slice(i), get count() { return moves.length; },
     act(what, value) { moves.push(value === undefined ? [n, what] : [n, what, value]); },
     center() { moves.push([n, 'center']); },
     cut: () => ({ ...structuredClone(head), steps: n, moves: structuredClone(moves) }),
@@ -46,8 +48,10 @@ export function checkTape(t) {
   if (!Number.isInteger(t.wind?.seed) || (t.wind.day && !(Number.isInteger(t.wind.day.seed) && Number.isFinite(t.wind.day.time)))) return 'nieznany wiatr';
   if (!Number.isInteger(t.steps) || t.steps < 1 || t.steps > MOST || !Array.isArray(t.moves)) return 'zla dlugosc';
   let at = 0; for (const [n, what, value] of t.moves) { if (!Number.isInteger(n) || n < at || n > t.steps || !(what === 'to' || what === 'center' || Object.hasOwn(DO, what)) || (what === 'to' && !Object.entries(value ?? {}).every(([k, v]) => possible(k, v)))) return 'zly ruch'; at = n; }
-  return t.fair && (t.clock !== 0 || t.assist !== FAIR.assist || t.arcade || t.wind.custom || t.wind.day) ? 'warunki nie sa uczciwe' : null;
+  return t.fair && (t.clock !== 0 || t.assist !== FAIR.assist || t.arcade || t.wind.day) ? 'warunki nie sa uczciwe' : null;
 }
+/** Do tabeli wszystkich graczy licza sie tylko uczciwe skoki w pogodzie skoczni. Wlasny wiatr jest uczciwy w pokoju, bo wszyscy skacza w tym samym, ale rekordu z niego nie ma. */
+export const ranked = (t) => !!t.fair && !t.wind.custom;
 /** Uczciwe warunki: ten sam wiatr od chwili ruszenia, ta sama asysta i zwykla fizyka dla kazdego. */
 export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };
 
