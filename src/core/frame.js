@@ -31,7 +31,7 @@ export function frameOf(s, ski = null) {
     hole: s.hole && { ...s.hole }, // lej po uderzeniu z duzej wysokosci: srodek, glebokosc, polosie, czas powstawania i wiek (wreck.js)
     u: s.u,
     // trudne sterowanie i arcade; w zwyklym skoku zera
-    pro: s.pro || !!s.wind.mad, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
+    pro: s.pro || !!s.wind.tilt, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
     front: s.front, back: s.back,
     storm: !!s.wind.mad && s.ruin.damage, // wiatr ponad skale z wlaczonymi uszkodzeniami: przewraca drzewa
     trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,

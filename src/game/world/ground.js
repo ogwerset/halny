@@ -12,6 +12,11 @@ const bumps = (x, z) => Math.sin(x * 0.031 + z * 0.047) * 2.2 + Math.sin(x * 0.0
 export { halfWidth as slopeHalfWidth } from '../../core/wreck.js';
 const slopeHalfWidth = halfWidth;
 
+/** Przecinka: ile m od osi stoi pierwszy pien. Po stronie kamery, ktora jedzie wzdluz rozbiegu (+z), jest szersza, zeby miala gdzie sie cofnac. */
+const EDGE = 5, LANE = { left: 13, right: 21 };
+export const CLEAR = 1.5; // m od pierwszego pnia, najdalej tam cofa sie kamera
+export const woodsFrom = (hill, x, side = 1) => (x < 2 ? (side > 0 ? LANE.right : LANE.left) : slopeHalfWidth(hill, x) + EDGE);
+
 const lines = new WeakMap();
 /** Grunt pod osia rozbiegu co metr od progu w tyl: prosty stok, a gdzie siegnalby toru, biegnie tuz pod nim. */
 function behind(hill, i) {

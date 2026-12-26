@@ -4,6 +4,7 @@ import { disposeTree } from '../kit.js';
 
 const SPAN = 13, SIDE = 256; // ile jednostek chmury i ile pikseli ma obrazek
 /** Chmura policzona raz przy wczytywaniu. Liczona w kazdym pikselu nieba kosztowala wiecej niz caly las. */
+let clouds = null; // wspolna dla wszystkich skoczni
 function cloudMap() {
   const data = new Uint8Array(SIDE * SIDE), fr = (v) => v - Math.floor(v), h = (x, y) => fr(Math.sin(x * 127.1 + y * 311.7) * 43758.5453), ease = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
   const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j); return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
@@ -12,13 +13,13 @@ function cloudMap() {
     for (let k = 0; k < 5; k++) { s += a * n(px, py); px = px * 2.03 + 7.1; py = py * 2.03 + 7.1; a *= 0.5; }
     data[y * SIDE + x] = s * 255;
   }
-  const t = new THREE.DataTexture(data, SIDE, SIDE, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const t = Object.assign(new THREE.DataTexture(data, SIDE, SIDE, THREE.RedFormat), { shared: true }); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
 
 export function createNightSky({ look }) {
   const { zenith, horizon, cloud, cover, glow, glowDir, stars, aurora, disk } = look.sky, v = (a) => ({ value: new THREE.Vector3(...a) });
-  const uniforms = { time: { value: 0 }, clouds: { value: cloudMap() }, uZenith: v(zenith), uHorizon: v(horizon), uCloud: v(cloud), uCover: { value: cover }, uGlow: v(glow), uGlowDir: v(glowDir), uStars: { value: stars }, uAurora: { value: aurora } };
+  const uniforms = { time: { value: 0 }, clouds: { value: clouds ??= cloudMap() }, uZenith: v(zenith), uHorizon: v(horizon), uCloud: v(cloud), uCover: { value: cover }, uGlow: v(glow), uGlowDir: v(glowDir), uStars: { value: stars }, uAurora: { value: aurora } };
   uniforms.uGlowDir.value.normalize();
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms, defines: { ...(stars && { STARS: 1 }), ...(aurora && { AURORA: 1 }), ...(disk && { DISK: 1 }) },
@@ -60,6 +61,6 @@ export function createNightSky({ look }) {
   return {
     object,
     update(dt, { time, camera }) { object.position.copy(camera.position); uniforms.time.value = time; },
-    dispose() { uniforms.clouds.value.dispose(); disposeTree(object); },
+    dispose() { disposeTree(object); },
   };
 }

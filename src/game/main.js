@@ -1,9 +1,11 @@
 // Start strony: sklada moduly i prowadzi petle klatki. Zasady gry sa w flow.js.
+import { uniformsOf } from './world/night/lit.js';
 import * as THREE from 'three';
 import './ui/pismo.css';
 import './style.css';
 import './ui/hud.css';
 import './ui/tv.css';
+import './ui/plansze.css';
 import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
@@ -39,7 +41,7 @@ function measure() {
   Object.assign(save, measureSave(save)); governor = null; perf.start();
   perf.end = () => { Object.assign(save, kept); chooseQuality(); flow.home(); };
 }
-const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
+const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure }, prepare: (scene) => view.prepare(scene, rig.camera) });
 
 /** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
@@ -75,10 +77,10 @@ function tick(now) {
   jumper.head.getWorldPosition(head);
   const moved = near !== (near = mode === 'menu' && flow.fitting);
   if (near) mirror(camera, frame, time);
-  else if (mode === 'menu') flyover(camera, hill, time);
+  else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
-  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' ? null : rig.current.id });
+  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' || mode === 'table' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
@@ -92,9 +94,10 @@ function tick(now) {
   const js = performance.now() - began;
   if (ui.covers) return;
   view.render(world.scene, camera, dt);
-  if (ready !== world) { ready = world; Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
+  if (flow.swapped) canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); // nowa skocznia wchodzi miekko
+  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
   if (perf.on) perf.frame(delta, js);
-  else governor?.frame(delta, calm);
+  else if (!flow.busy) governor?.frame(delta, calm);
 }
 function resize() {
   view.resize(innerWidth, innerHeight);
@@ -110,6 +113,6 @@ resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, as
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }

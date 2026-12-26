@@ -37,25 +37,36 @@ async function keyboard() {
 async function windEditor() {
   const g = await openGame({}), { page } = g;
   await g.click('[data-do=train]'); await g.tick(2); await press(g, 'KeyV'); await g.tick(2);
-  let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Własny wiatr');
-  await press(g, 'ArrowRight', 'Enter'); await g.tick(2); let w = (await saved(g)).wind; check('kominy i huragan wlaczaja sie z klawiatury', w.on && w.wild.on);
+  let s = await look(g); check('V otwiera edytor na belce', s.sheet === 'Własny wiatr wyłączony' && s.focus === 'off');
+  // kazda wielkosc ma jedno miejsce: te same trzy osie i ten sam uklad przy kazdej sile
+  const layout = () => page.evaluate(() => { const seen = (id) => { const el = document.getElementById(id), r = el.getBoundingClientRect(); return el.disabled ? `${id} nieczynna` : `${id} do ${el.max}`; }, at = ['w-along', 'w-up', 'w-side'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round).join(); }); return { axes: ['w-along', 'w-up', 'w-side'].map(seen).join(', '), at: at.join(' | '), all: document.querySelectorAll('.kier').length, twice: [...document.querySelectorAll('.pogoda button')].filter((b) => /^(zwykły|mocny|ultra)/i.test(b.innerText.trim())).length }; }), seenAt = [], ranges = [];
+  for (const strength of ['zwykly', 'mocny', 'ultra']) { await press(g, 'ArrowRight', 'Enter'); await g.tick(2); const l = await layout(); seenAt.push(l.at); ranges.push(l.axes); if (l.all !== 3 || l.twice !== 3) check(`edytor, ${strength}: sila i osie stoja raz`, false, JSON.stringify(l)); }
+  check('sila wiatru z klawiatury: uklad osi ten sam, zmienia sie tylko zakres', new Set(seenAt).size === 1 && ranges[0] === 'w-along do 4, w-up nieczynna, w-side nieczynna' && ranges[1] === 'w-along do 40, w-up do 30, w-side do 25' && ranges[2] === 'w-along do 90, w-up do 60, w-side do 50', ranges.join(' / '));
+  let w = (await saved(g)).wind; check('Ultra od razu wieje ponad limit', w.on && w.wild.on && w.wild.mad && Math.abs(w.wild.along) > 40, `${w.wild.along} m/s`);
+  await press(g, 'ArrowLeft', 'Enter'); await page.focus('#w-along'); await press(g, 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'); w = (await saved(g)).wind.wild; check('trzy osie z klawiatury: w dol do nastepnej, w bok zmienia', w.along === 12 && w.up === 2 && w.side === -3 && !w.mad, JSON.stringify(w));
+  await page.click('.side [data-do=nudge]:last-child'); await page.click('.up [data-do=nudge]'); w = (await saved(g)).wind.wild; check('konce osi klikniete mysza przesuwaja o krok w te strone', w.side === -2 && w.up === 1, `bok ${w.side}, pion ${w.up}`);
+  { const r = await page.locator('#w-side').boundingBox(), y = r.y + r.height / 2; await page.mouse.move(r.x + r.width / 2, y); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.9, y, { steps: 4 }); const far = (await saved(g)).wind.wild.side; await page.mouse.move(r.x + r.width * 0.51, y, { steps: 4 }); await page.mouse.up(); w = (await saved(g)).wind.wild; check('os ciagnieta mysza w prawo wieje w prawo, a przy srodku sama trafia w zero', far > 15 && !w.side, `${far}, ${w.side ?? 0}`); }
+  await g.click('[data-do=range][data-v=ultra]'); await g.click('[data-do=range][data-v=mocny]'); w = (await saved(g)).wind.wild; check('kazda sila pamieta swoj kierunek', w.along === 12 && w.up === 1 && !w.mad, JSON.stringify(w)); await g.click('[data-do=ready][data-v="Winda"]'); await g.click('[data-do=range][data-v=mocny]');
   const masts = await page.locator('#windview').boundingBox(), handle = await page.evaluate(() => { const r = document.querySelector('#w-p2').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 2]; });
   await page.mouse.move(...handle); await page.mouse.down(); await page.mouse.move(handle[0] - 40, handle[1] - 14, { steps: 5 }); await page.mouse.up(); const pulled = (await saved(g)).wind.profile; check('maszt przeciagniety w gore stoku wieje pod narty', pulled[2] > 0.5 && pulled[1] === 0 && (await look(g)).focus === 'w-p2' && masts.width > 900, pulled.join());
   await press(g, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft'); const keyed = (await saved(g)).wind.profile; check('strzalka w lewo dodaje wiatru w lewo, w dol to nastepny maszt', keyed[2] < pulled[2] && keyed[3] > 0, keyed.join());
-  await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
+  for (const id of ['#w-along', '#w-up', '#w-side']) await page.fill(id, '0'); await page.focus('[data-do=add][data-v="25"]'); await press(g, 'Enter'); s = await look(g); check('nowy komin i fokus na miejscu', s.focus === 'w-at');
   await press(g, 'PageUp', 'ArrowRight', 'ArrowDown', 'PageUp', 'ArrowLeft'); w = (await saved(g)).wind.wild.spots[0]; check('klawisze przesuwaja komin i sile', w.at > 0.31 && w.power !== 25, `miejsce ${w.at}, sila ${w.power}`);
   await page.waitForTimeout(500); check('podglad liczy lot', /Dobry skoczek \d/.test(await page.innerText('#w-path')), await page.innerText('#w-path'));
   const box = await page.locator('#windview').boundingBox(); await page.mouse.move(box.x + box.width * 0.4, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.7, box.y + 30, { steps: 4 }); await page.mouse.up();
   const moved = (await saved(g)).wind.wild.spots[0]; check('przeciaganie komina na podgladzie', moved.at > w.at + 0.1, `z ${w.at} na ${moved.at.toFixed(2)}`);
   await page.fill('#w-name', 'Test <b>'); await page.focus('[data-do=keep]'); await press(g, 'Enter'); check('zestaw zapisany', (await saved(g)).windSets[0]?.name === 'Test <b>');
-  { await g.click('[data-do=preset][data-v="Cisza"]'); await g.click('[data-do=range][data-v=ultra]'); let u = (await saved(g)).wind.wild; const top = await page.getAttribute('#w-along', 'max');
-    check('przelacznik Ultra nad suwakami od razu wieje i siega ponad limit', u.on && u.mad && (Math.abs(u.along) > 40 || u.spots.length > 0) && +top === 90, `${u.along} m/s, suwak do ${top}`);
-    await g.click('[data-do=range][data-v=zwykly]'); u = (await saved(g)).wind; check('Zwykly wraca do zwyklego wiatru', u.on && !u.wild.on); await g.click('[data-do=range][data-v=mocny]'); s = await saved(g); check('zmiana sily wiatru nie rusza zniszczen', s.wind.wild.on && !s.wind.wild.mad && s.holes && s.breaks && s.damage); }
-  const code = await page.inputValue('#w-code'); await page.focus('[data-do=sick][data-v="Winda"]'); await press(g, 'Enter'); await page.fill('#w-code', code); const back = (await saved(g)).wind; check('kod przywraca wiatr', back.wild.spots.length === 1 && back.wild.spots[0].power === moved.power);
+  { await g.click('[data-do=range][data-v=zwykly]'); await g.click('[data-do=ready][data-v="Cisza"]'); const u = await saved(g); check('zwykly wiatr nie ma kominow, a sila wiatru nie rusza zniszczen', u.wind.on && !u.wind.wild.on && !u.wind.wild.spots.length && u.holes && u.breaks && u.damage); await g.click('[data-do=range][data-v=mocny]'); check('komin czeka przy swojej sile', (await saved(g)).wind.wild.spots.length === 1); }
+  const code = await page.inputValue('#w-code'); await page.focus('[data-do=ready][data-v="Winda"]'); await press(g, 'Enter'); await page.fill('#w-code', code); const back = (await saved(g)).wind; check('kod przywraca wiatr', back.wild.spots.length === 1 && back.wild.spots[0].power === moved.power);
   await page.fill('#w-code', 'bzdura'); check('zly kod niczego nie psuje', JSON.stringify((await saved(g)).wind) === JSON.stringify(back));
-  await page.fill('#w-code', code.replace(/_-?[\d.]+(_[\d.]+)$/, '_-5$1')); await page.focus('#w-base'); await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter na suwaku od razu skacze', s.mode === 'play' && s.phase === 'gate' && s.wild);
+  await page.fill('#w-code', code.replace(/_-?[\d.]+(_[\d.]+)$/, '_-5$1')); await page.focus('#w-along'); await press(g, 'Enter'); await g.tick(2); s = await look(g); check('Enter na suwaku od razu skacze', s.mode === 'play' && s.phase === 'gate' && s.wild);
   await g.bot(); await finish(g); s = await look(g); const best = (await saved(g)).best; check('wlasny wiatr ma osobny rekord', !('krucza-gran' in best) && best['krucza-gran:wlasny'] > 0, `${s.d} m, ${s.fall ?? 'ustany'}, ${JSON.stringify(best)}`);
   errors.push(...g.errors); await g.close();
+  // telefon w pionie: sila, osie i Skocz palcem, bez przewijania w bok i z przyciskami duzymi jak palec
+  const m = await openGame({ save: { hill: 'krucza-gran' }, width: 390, height: 844, touch: true }), tap = async (sel) => { const r = await m.page.locator(sel).boundingBox(); await m.page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await m.tick(2); };
+  await m.page.locator('[data-do=wind]').scrollIntoViewIfNeeded(); await tap('[data-do=wind]'); await tap('[data-do=range][data-v=mocny]'); await tap('.side [data-do=nudge]:last-child'); await tap('.side [data-do=nudge]:last-child'); await tap('.along [data-do=nudge][data-v="1"]'); const t = (await saved(m)).wind; check('telefon: sila i osie palcem', t.on && t.wild.side === 2 && t.wild.along === 13, JSON.stringify(t.wild));
+  const fit = await m.page.evaluate(() => ({ wide: document.querySelector('.pogoda').scrollWidth - innerWidth, small: [...document.querySelectorAll('.sila button,.kier button,.lista button,.koniec button')].filter((b) => b.offsetHeight < 30).map((b) => b.innerText || b.dataset.do), axes: [...document.querySelectorAll('.kier')].every((x) => x.getBoundingClientRect().bottom < innerHeight - 40) }));
+  check('telefon: osie na pierwszym ekranie, nic nie wystaje, przyciski na palec', fit.wide <= 0 && fit.axes && !fit.small.length, JSON.stringify(fit)); await tap('[data-do=jump]'); check('telefon: Skocz palcem', (await look(m)).phase === 'gate'); errors.push(...m.errors); await m.close();
 }
 async function pointer() {
   const g = await openGame({}); await g.click('[data-do=train]'); await g.bot({ input: 'mouse' }); await finish(g);
@@ -71,7 +82,8 @@ async function pointer() {
   errors.push(...m.errors); await m.close();
 }
 async function contest() {
-  const g = await openGame({}), { page } = g; await g.click('[data-do=comp]'); await g.tick(2); check('konkurs otwiera lista startowa', (await look(g)).mode === 'table' && await g.page.locator('tbody tr.me').count() === 1); await g.click('[data-do=next]'); await g.tick(30);
+  const g = await openGame({}), { page } = g; await g.click('[data-do=comp]'); await g.tick(2); check('konkurs otwiera czolowka: skocznia, belka i wiatr', (await look(g)).mode === 'table' && /Konkurs[^]*Krucza Grań[^]*K 122[^]*Belka \d+[^]*wiatr/.test(await page.innerText('.czolo')));
+  await press(g, 'Enter'); await g.tick(2); check('po niej lista startowa', (await look(g)).mode === 'table' && await page.locator('tbody tr.me').count() === 1 && await page.locator('tbody tr').count() === 24); await press(g, 'Enter'); await g.tick(30);
   let s = await look(g); check('konkurs zaczyna rywal', s.mode === 'watch');
   await press(g, 'Escape'); const a = await look(g); await g.tick(60); const b = await look(g); check('pauza przy rywalu', a.sheet === 'Pauza' && a.t === b.t && !(await page.$('[data-do=restart]')));
   await press(g, 'Enter'); await g.tick(5); const first = await page.innerText('.tvbar'); await press(g, 'Space'); await g.tick(5); check('spacja pokazuje nastepnego', first !== await page.innerText('.tvbar'));
@@ -82,7 +94,7 @@ async function contest() {
   await press(g, 'KeyR', 'ArrowRight', 'KeyV'); const c = await look(g); check('w konkursie nie da sie zmienic belki ani wiatru', c.gate === s.gate && c.sheet === '' && c.mode === 'play');
   await page.keyboard.down('Space'); await g.tick(400); await page.keyboard.up('Space'); s = await look(g); check('trzymana spacja rusza razem z zielonym', s.phase !== 'gate');
   errors.push(...g.errors); await g.close();
-  const h = await openGame({}); await h.click('[data-do=comp]'); await h.tick(2); await h.click('[data-do=next]'); await h.tick(5); await press(h, 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowRight'); const kept = (await saved(h)).rivals; await press(h, 'Escape', 'Space'); await h.tick(5); const own = await look(h);
+  const h = await openGame({}); await h.click('[data-do=comp]'); await h.tick(2); await h.click('[data-do=jumps]'); await h.tick(5); check('z czolowki mozna od razu do skokow', (await look(h)).mode === 'watch'); await press(h, 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowRight'); const kept = (await saved(h)).rivals; await press(h, 'Escape', 'Space'); await h.tick(5); const own = await look(h);
   check('skoki rywali da sie wylaczyc pod pauza', kept === 'none' && own.mode === 'play' && own.phase === 'gate', kept); errors.push(...h.errors); await h.close();
 }
 /** Kazda kamera w obie strony: kolkiem i klawiszami. Miara to wysokosc skoczka na ekranie. */
@@ -121,14 +133,14 @@ async function selection() {
   await page.click('[data-do=quality] [data-way="1"]'); const up = await chosen(); await page.click('[data-do=quality] [data-way="-1"]'); check('strzalki przy wartosci dzialaja mysza', up === 'Średnia' && await chosen() === 'Niska', up);
   await press(g, 'Escape'); check('powrot z ustawien na to samo miejsce', await now() === 'settings');
   const reach = () => page.evaluate(() => { // czy strzalkami da sie dojsc do kazdej rzeczy na ekranie
-    const all = [...document.querySelectorAll('#screen button:not([data-quiet]),#screen input,#screen summary')].filter((x) => x.offsetParent), seen = new Set([document.activeElement]), queue = [...seen];
+    const all = [...document.querySelectorAll('#screen button:not([data-quiet]),#screen input,#screen summary')].filter((x) => x.offsetParent && !x.disabled), seen = new Set([document.activeElement]), queue = [...seen];
     while (queue.length) { const from = queue.pop(); for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { from.focus(); from.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true })); const to = document.activeElement; if (!seen.has(to)) { seen.add(to); queue.push(to); } } }
     return all.filter((x) => !seen.has(x)).map((x) => x.id || x.dataset.do + (x.dataset.v ?? ''));
   });
   check('strzalki siegaja wszedzie w menu', (await reach()).join() === ''); await page.focus('[data-do=settings]'); await press(g, 'Enter'); let missed = await reach(); check('strzalki siegaja wszedzie w ustawieniach', !missed.length, missed.join());
   await press(g, 'Escape'); await page.focus('[data-do=ruin]'); await press(g, 'Enter'); missed = await reach(); check('strzalki siegaja wszedzie w zniszczeniach', !missed.length, missed.join());
   await press(g, 'Escape'); await page.focus('[data-do=wind]'); await press(g, 'Enter'); await page.waitForTimeout(100); missed = await reach(); check('strzalki siegaja wszedzie w edytorze wiatru', !missed.length, missed.join());
-  await g.click('[data-do=sick][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z kominami', !missed.length, missed.join());
+  await g.click('[data-do=range][data-v=mocny]'); await g.click('[data-do=ready][data-v="Pralka"]'); await page.waitForTimeout(100); missed = await reach(); check('takze z kominami', !missed.length, missed.join());
   errors.push(...g.errors); await g.close();
 }
 /** Konkurs od nowa pyta raz i dopiero drugie wcisniecie kasuje skoki; barwy z ustawien trafiaja na skoczka od razu, z klawiatury i mysza. */
@@ -150,17 +162,17 @@ async function fresh() {
   check('przy nartach tez widac skoczka', await h.page.evaluate(() => document.querySelector('#screen main').matches('.przymiarka')));
   errors.push(...h.errors); await h.close();
 }
-/** Zniszczenia: cztery przelaczniki z menu dzialaja w skoku, wiatr ponad limit wraca po wylaczeniu do tego, co bylo, a pauza daje ten sam ekran. */
+/** Zniszczenia: trzy przelaczniki z menu dzialaja w skoku i nie wspominaja o wietrze, a pauza daje ten sam ekran. Ultra wlacza sie tylko w edytorze wiatru. */
 async function ruin() {
   const g = await openGame({ save: { hill: 'przepasc' } }), { page } = g, now = async () => (await look(g)).focus, got = () => page.evaluate(() => { const j = __halny.jump, d = j.doll; return { mad: !!j.wind.mad, hole: !!j.hole, bits: !!d?.bits, breach: !!d?.breach, slam: j.slam }; });
-  const pick = (want) => `document.querySelector('[data-do=mad] [data-v]')?.dataset.v===${JSON.stringify(want)}`;
-  await page.focus('[data-do=ruin]'); await press(g, 'Enter'); check('zniszczenia otwieraja sie z menu', (await look(g)).sheet === 'Zniszczenia' && await now() === 'holes');
-  await press(g, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft'); let s = await saved(g); check('wiatr ponad limit wlacza sie strzalka', await page.evaluate(pick('Orkan w plecy')) && s.wind.on && s.wind.wild.mad && s.calm.on === false, JSON.stringify(s.wind.wild));
+  await page.focus('[data-do=wind]'); await press(g, 'Enter'); await g.click('[data-do=range][data-v=ultra]'); await page.focus('[data-do=ready][data-v="Orkan w plecy"]'); await press(g, 'Enter'); let s = await saved(g); check('ultra wlacza sie w edytorze wiatru', s.wind.on && s.wind.wild.mad && s.wind.wild.along === -60, JSON.stringify(s.wind.wild));
+  await press(g, 'Escape'); { const tag = await page.innerText('[data-do=wind] .wlasny'), colour = await page.evaluate(() => getComputedStyle(document.querySelector('[data-do=wind] .wlasny')).backgroundImage); check('menu mowi, jaki to wiatr, na pomaranczowej etykiecie', /Orkan w plecy/.test(tag) && /255, 182, 50/.test(colour), `${tag}, ${colour}`); }
+  await page.focus('[data-do=ruin]'); await press(g, 'Enter'); check('zniszczenia otwieraja sie z menu i mowia tylko o zniszczeniach', (await look(g)).sheet === 'Zniszczenia' && await now() === 'holes' && !/wiatr|ultra/i.test(await page.innerText('.strona')));
   await press(g, 'Escape'); check('powrot do menu na to samo miejsce', await now() === 'ruin'); await g.click('[data-do=train]'); await g.bot({}); await finish(g); let j = await got(); check('w skoku: lej, pekniete narty i wyrwa w bandzie', j.mad && j.hole && j.bits && j.breach, JSON.stringify(j));
   await g.click('[data-do=menu]'); await page.focus('[data-do=ruin]'); await press(g, 'Enter', 'Enter', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter'); s = await saved(g); check('trzy przelaczniki wylaczaja sie z klawiatury', !s.holes && !s.breaks && !s.damage);
   await press(g, 'Escape'); await g.click('[data-do=train]'); await g.bot({}); await finish(g); j = await got(); check('po wylaczeniu nic nie peka', j.mad && !j.hole && !j.bits && !j.breach && j.slam > 5, JSON.stringify(j));
-  await page.evaluate(() => { __B.on = false; }); await g.click('[data-do=next]'); await g.tick(5); await press(g, 'Escape'); await page.focus('[data-do=ruin]'); await press(g, 'Enter'); await page.focus('[data-do=mad]'); for (let i = 0; i < 8 && !(await page.evaluate(pick(''))); i++) await press(g, 'ArrowLeft');
-  s = await saved(g); check('z pauzy: wylaczony wiatr ponad limit oddaje zwykla pogode', !s.wind.on && !s.wind.wild.mad && s.calm === null); await press(g, 'Escape'); await g.tick(5); check('potem od razu nowy skok bez wichury', (await look(g)).phase === 'gate' && !(await got()).mad);
+  await page.evaluate(() => { __B.on = false; }); await g.click('[data-do=next]'); await g.tick(5); await press(g, 'Escape'); await page.focus('[data-do=ruin]'); await press(g, 'Enter'); check('ten sam ekran z pauzy', (await look(g)).sheet === 'Zniszczenia'); await press(g, 'Escape'); await g.tick(3);
+  await press(g, 'KeyV'); await g.tick(2); await g.click('[data-do=off]'); s = await saved(g); check('Pogoda skoczni wylacza wlasny wiatr, a ustawienia czekaja', !s.wind.on && s.wind.wild.along === -60); await press(g, 'Escape'); await g.tick(5); check('potem od razu nowy skok bez wichury', (await look(g)).phase === 'gate' && !(await got()).mad);
   errors.push(...g.errors); await g.close();
 }
 /** Nowe sterowanie z prawdziwych klawiszy i myszy: przysiad i puszczenie, dzwignia, ktora zostaje, boki w trudnym, a w arcade beczka i podmuch. */

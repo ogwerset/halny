@@ -10,6 +10,7 @@ const PATH_DELAY = 200; // ms od ostatniej zmiany do przeliczenia lotu
 const SEED = 7;
 const FLAKES = 240, TAIL = 0.34, STEPS = 7; // platki, ile s drogi ciagna za soba i z ilu kawalkow jest ten slad
 const STRETCH = 1.45, SQUASH = 1.25; // o ile wolno rozciagnac przekroj w poziomie i w pionie, zeby wypelnil miejsce
+const sideways = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 2); // zwykle podmuchy z boku nie mieszaja w obrazie
 const LEFT = 20; // m przed progiem na lewym brzegu, na gigantach wiecej
 const PER_MS = 1.15; // o ile em wydluza strzalke kazdy m/s
 
@@ -60,8 +61,10 @@ export function createWindView(canvas, hill, model, masts, on) {
     const h = f.y - hill.floor(f.x);
     if (f.age > f.life || h < 0.1 || X(f.x) < -40 || X(f.x) > W + 40 || Y(f.y) < -60) born(f);
     const [vx, vy] = flow(t, f.x, h), v = Math.hypot(vx, vy), show = v < 0.05 ? 0 : (em * 4.2 * v ** 0.6) / v; // px na sekunde: huragan nie sto razy szybciej niz powiew, zeby oba dalo sie zobaczyc
-    f.x += (vx * show * dt) / perX; f.y += ((vy * show - em * 0.2) * dt) / perY;
-    f.v = v; f.sign = Math.abs(vy) > Math.abs(vx) ? Math.sign(vy) : -Math.sign(vx);
+    // wiatr z boku wieje na widza albo od niego (prawa strona skoczka jest blizej), wiec platki rozchodza sie od srodka obrazu albo do niego zbiegaja
+    const aside = sideways(air.side?.(t, f.x, h) ?? 0), away = aside && (Math.sign(aside) * em * 2.6 * Math.abs(aside) ** 0.6) / (W / 2);
+    f.x += ((vx * show + (X(f.x) - W * 0.5) * away) * dt) / perX; f.y += ((vy * show - em * 0.2 + (H * 0.4 - Y(f.y)) * away) * dt) / perY;
+    f.v = Math.max(v, Math.abs(aside)); f.sign = Math.abs(aside) > v ? null : Math.abs(vy) > Math.abs(vx) ? Math.sign(vy) : -Math.sign(vx);
     f.since = (f.since ?? 0) + dt;
     if (f.since >= TAIL / STEPS) { f.since = 0; f.tail.push(f.x, f.y); if (f.tail.length > STEPS * 2) f.tail.splice(0, 2); }
   }
@@ -71,7 +74,7 @@ export function createWindView(canvas, hill, model, masts, on) {
     for (const f of flakes) {
       if (f.tail.length < 2) continue;
       if (f.v < 0.15) { const x = X(f.x), y = Y(f.y); dots.moveTo(x + 1.6, y); dots.arc(x, y, 1.6, 0, 7); continue; }
-      const color = f.sign >= 0 ? FOR : AGAINST, fade = Math.min(1, f.age * 4, (f.life - f.age) * 3), n = f.tail.length / 2;
+      const color = f.sign === null ? STILL : f.sign >= 0 ? FOR : AGAINST, fade = Math.min(1, f.age * 4, (f.life - f.age) * 3), n = f.tail.length / 2;
       for (let i = 0; i < n; i++) {
         const [bx, by] = i + 1 < n ? [f.tail[i * 2 + 2], f.tail[i * 2 + 3]] : [f.x, f.y], alpha = Math.ceil(((i + 1) / n) * fade * 4) / 4;
         if (alpha <= 0) continue;
@@ -124,7 +127,7 @@ export function createWindView(canvas, hill, model, masts, on) {
     const [ex, ey] = points.at(-1); k.fillStyle = jump.fall ? AGAINST : '#fff'; k.beginPath(); k.arc(X(ex), Y(ey), em * 0.26, 0, 7); k.fill();
   }
   function drawMasts(t) {
-    const small = W < em * 45; handles.length = 0;
+    const small = W < em * 45 || (X(end) - X(0)) / 4 < em * 4.8; handles.length = 0; // gdy maszty stoja gesto, podpisy by sie nakladaly
     masts.forEach((el, i) => {
       const x = Math.max(1.5, (end * i) / (masts.length - 1)), foot = [X(x), Y(hill.surface(x))], a = Math.atan2(Y(hill.surface(x + 1)) - Y(hill.surface(x - 0.4)), X(x + 1) - X(x - 0.4)), dx = -Math.cos(a), dy = -Math.sin(a); // w gore stoku: tam wieje wiatr pod narty
       const v = mean(i), lively = still || !model.wind.on ? 0 : model.wind.gust * 0.16 * Math.sin(t * model.wind.tempo * 2.2 + i), force = Math.abs(v), way = v >= 0 ? 1 : -1, picked = document.activeElement === el;

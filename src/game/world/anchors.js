@@ -17,12 +17,12 @@ export function createAnchors(hill, look = null) {
   const from = hill.flatX - 25, to = hill.endX - 8;
   const site = siteOf(hill), stands = sides.map((side, i) => ({ x: (from + to) / 2, y: hill.flatY, z: side * 20, yaw: inward(side), length: to - from, rows: site.stands[i] })).filter((s) => s.rows);
 
-  // Rozbieg z bliska znad schodow, lot z wysokich wiez co ok. 85 m, ladowanie z dolu. from: od ktorego x kamera przejmuje skoczka,
+  // Rozbieg i wybicie sprzed samego progu, z boku i troche wyzej (kamera 2 w planie FIS), lot z wiez co ok. 85 m, ladowanie z dolu. from: od ktorego x kamera przejmuje skoczka: nigdy na samym progu,
   // size: ile metrow wysokosci ma kadr przy skoczku, iris: przyslona pod masztami (mniej = ciemniej), edge: przyslona przy samym progu, gdzie siegaja juz lampy zeskoku.
-  const lit = !look || look.masts, iris = (v) => (lit ? v : 1), p = hill.inrunAt(31.5), count = Math.max(1, Math.round((hill.n * 0.8) / TV_SPACING)), gap = (hill.n * 0.8) / count;
+  const lit = !look || look.masts, iris = (v) => (lit ? v : 1), count = Math.max(1, Math.round((hill.n * 0.8) / TV_SPACING)), gap = (hill.n * 0.8) / count;
   const tv = [
-    { x: p.x, y: p.y + 11, z: -11, yaw: TO_RIGHT, from: -Infinity, size: 3.35, iris: iris(1.7), edge: 1 },
-    ...Array.from({ length: count }, (_, i) => ({ x: gap * (i + 0.87), y: i ? hill.surface(gap * i) + 12 : 1, z: 52, yaw: TO_LEFT, from: gap * i, size: 3.4, iris: iris(0.58) })),
+    { x: -1, y: 3.1, z: 10.8, yaw: TO_LEFT, from: -Infinity, size: 3.35, iris: iris(1.7), edge: 1 },
+    ...Array.from({ length: count }, (_, i) => ({ x: gap * (i + 0.87), y: i ? hill.surface(gap * i) + 12 : 1, z: 52, yaw: TO_LEFT, from: i ? gap * i : 14, size: 3.4, iris: iris(0.58) })),
     { ...on(hill.n * 0.8 + Math.min(hill.n * 0.55, 90), 44, TO_LEFT, 17), from: hill.n * 0.8, size: 5.5, iris: iris(0.8) },
   ];
 
