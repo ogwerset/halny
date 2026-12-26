@@ -118,7 +118,7 @@ def labels(helmet):
 
 
 # uv: miejsce otworu na twarz, w teksturze kasku nikt inny go nie uzywa. Napis na pasku, pasek w poprzek, ramka, akcent (klamry) i czern (gabka przy twarzy); rysuje je gogle.js
-LABEL, STRAP, FRAME, ACCENT, FOAM = (.42, .58, .06, .16), (.43, .57, .22), (.445, .31), (.50, .31), (.555, .31)
+LABEL, STRAP, FRAME, ACCENT, FOAM = (.42, .58, .06, .16), (.43, .57, .22), (.50, .31), (.445, .31), (.555, .31)          # ramka lezy miedzy klamra a gabka: na zlaczu z gabka barwy sie mieszaja, a czerwona klamra dawala tam kreske
 ROUND = 4.2          # rogi szyby: prostokat zaokraglony jak w prawdziwych goglach
 
 
