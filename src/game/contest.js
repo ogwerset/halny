@@ -111,7 +111,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function opening() {
     table();
     const { sky, flakes, masts } = lookOf(hill), wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10, own = !!wind.custom;
-    const weather = [masts ? 'przy światłach' : 'za dnia', ...(flakes > 300 ? ['pada śnieg'] : sky.stars > 0.5 ? ['bezchmurnie'] : []), own ? '<b class="wlasny">Własny wiatr</b>' : `wiatr ${blow ? `${num(Math.abs(blow))} m/s ${blow > 0 ? 'pod narty' : 'w plecy'}` : 'cichy'}`];
+    const weather = [masts ? 'przy światłach' : 'za dnia', ...(flakes > 300 ? ['pada śnieg'] : sky.stars > 0.5 ? ['bezchmurnie'] : []), own ? `<b class="wlasny${wind.wild ? ' ostry' : ''}">Własny wiatr</b>` : `wiatr ${blow ? `${num(Math.abs(blow))} m/s ${blow > 0 ? 'pod narty' : 'w plecy'}` : 'cichy'}`];
     ui.board('opening', { label: where(), hill, facts: [`K ${hill.K}`, `HS ${hill.HS}`, `Belka ${comp.gate}`], weather, days: cup ? days(save.cup.round) : null }, { next: startList, jumps: turn, menu });
   }
   function startList() {

@@ -2,14 +2,14 @@
    granat to pas z trescia, blekit to drugi wiersz pasa albo pole zaznaczone, biel to tabliczka z tytulem albo wlaczona opcja,
    czerwien to napis na bialej tabliczce, a zolta lampka stoi zawsze w tym jednym miejscu, w ktore trafi Enter.
    Pasy wychodza od krawedzi ekranu i maja zaokraglony tylko rog od strony obrazu, u gory biegnie cienka jasna kreska, pod literami lezy twardy cien. */
-:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a; --wlasny:linear-gradient(180deg,#ffb632,#f28a00); --wlasny-tusz:#171006; /* wlasny wiatr: jedna pomaranczowa etykieta w menu, edytorze, na zegarach i w tabelach */
+:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a; --wlasny:linear-gradient(180deg,#ffec52,#f2cd00); --ostry:linear-gradient(180deg,#ffb632,#f28a00); --wlasny-tusz:#171006; /* wlasny wiatr: zolta etykieta, a mocny i ultra pomaranczowa (klasa ostry); w menu, edytorze, na zegarach i w tabelach */
   font-family:'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; font-weight:650; letter-spacing:.014em; font-variant-numeric:tabular-nums; }
 :root {
   --granat:linear-gradient(90deg,rgba(36,28,160,.9),rgba(21,15,130,.9) 45%,rgba(40,33,166,.86)); --granat-p:linear-gradient(90deg,rgba(23,16,136,.95),rgba(30,23,150,.95));
   --blekit:linear-gradient(180deg,rgba(126,192,244,.84),rgba(58,130,206,.86)); --blekit-p:linear-gradient(180deg,#86c4f4,#3d86d2);
   --biel:linear-gradient(180deg,#fff,#d8dce6); --kreska:inset 0 .085em 0 rgba(222,231,255,.88); --kreska2:inset 0 .06em 0 rgba(255,255,255,.6);
   --cien:.055em .08em 0 rgba(8,8,66,.82); --lampa:radial-gradient(circle at 38% 34%,#fffcc4,#f6e81c 50%,#cbb100); --r:.42em;
-  --z:clamp(14px, min(1.74vw, 3.09vh), 46px); --dolpasa:5.4vh; --pas:calc(var(--z) * 5.15); --m:max(2.6vw, 12px, env(safe-area-inset-left)); --mp:max(2.6vw, 12px, env(safe-area-inset-right)); --gora:max(5vh, env(safe-area-inset-top)); --dol:max(5vh, env(safe-area-inset-bottom)); }
+  --z:clamp(14px, min(1.74vw, 3.09vh), 46px); --dolpasa:5.4vh; --wybor:10.5em; --pas:calc(var(--z) * 5.15); --m:max(2.6vw, 12px, env(safe-area-inset-left)); --mp:max(2.6vw, 12px, env(safe-area-inset-right)); --gora:max(5vh, env(safe-area-inset-top)); --dol:max(5vh, env(safe-area-inset-bottom)); }
 @media (max-width:620px) and (orientation:portrait) { :root { --z:clamp(14px, 4.23vw, 26px); --pas:calc(var(--z) * 4.8); --dolpasa:max(5.4vh, env(safe-area-inset-bottom)); --m:max(4.4vw, env(safe-area-inset-left)); --mp:max(3.4vw, env(safe-area-inset-right)); } }
 
 * { box-sizing:border-box; }
@@ -24,8 +24,9 @@ h1,h2,h3,p { margin:0; } h1,h2,h3 { line-height:1.1; font-weight:750; font-size:
 
 /* czesci oprawy */
 .spon { display:flex; width:max-content; align-items:center; background:var(--biel); color:var(--czerwony); text-shadow:none; font-weight:800; line-height:1; } .halny { display:block; height:.86em; fill:var(--czerwony); }
-/* wlasny wiatr: pomaranczowo-czarna etykieta, wszedzie ta sama, bo te skoki maja osobne rekordy */
-.wlasny { background:var(--wlasny); color:var(--wlasny-tusz); text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,var(--wlasny-tusz) 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas .wlasny { padding:.1em .5em .16em; border-radius:.16em; }
+/* wlasny wiatr: zolto-czarna etykieta, od sily Mocny pomaranczowa. Wszedzie ta sama, bo te skoki maja osobne rekordy */
+.ostry { --wlasny:var(--ostry); }
+.wlasny { background:var(--wlasny); color:var(--wlasny-tusz); text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,var(--wlasny-tusz) 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas em:has(.wlasny) { display:flex; align-self:stretch; font-size:1em; } .pas .wlasny { display:flex; align-items:center; justify-content:center; min-width:calc(var(--wybor) / 2); padding:0 .8em .06em; margin-right:-1em; border-radius:0 0 var(--r) 0; } .pas:is(:focus,:focus-within) .wlasny { border-radius:0; }
 .lampa { display:inline-block; width:.72em; height:.72em; border-radius:50%; flex:none; background:var(--lampa); box-shadow:.05em .08em .1em rgba(8,8,66,.6); }
 .flaga { display:block; width:1.5em; height:1em; flex:none; }
 
@@ -36,10 +37,11 @@ button[aria-pressed=true]::before { background:var(--biel); box-shadow:none; } b
 button:focus:not([aria-pressed=true])::before, button:active:not([aria-pressed=true])::before { background:var(--blekit-p); } button[aria-pressed=true]:focus::before { box-shadow:inset 0 -.2em 0 #3d86d2; }
 button:not([data-quiet]):focus::after { content:''; position:absolute; left:.34em; top:50%; width:.5em; height:.5em; margin-top:-.23em; border-radius:50%; background:var(--lampa); box-shadow:0 0 0 .06em rgba(18,12,104,.5); }
 input:focus-visible { outline:.16em solid var(--zolty); outline-offset:.16em; }
-input[type=range] { width:100%; margin:0; height:1.5em; appearance:none; background:none; cursor:pointer; }
-input[type=range]::-webkit-slider-runnable-track { height:.3em; background:rgba(255,255,255,.9); } input[type=range]::-moz-range-track { height:.3em; background:rgba(255,255,255,.9); }
-input[type=range]::-webkit-slider-thumb { appearance:none; width:.62em; height:1.3em; margin-top:-.5em; background:var(--ink); box-shadow:0 0 0 .13em #fff; } input[type=range]::-moz-range-thumb { border:0; border-radius:0; width:.62em; height:1.3em; background:var(--ink); box-shadow:0 0 0 .13em #fff; }
-input[type=range]:focus::-webkit-slider-thumb { background:var(--zolty); box-shadow:0 0 0 .13em var(--ink); } input[type=range]:focus::-moz-range-thumb { background:var(--zolty); box-shadow:0 0 0 .13em var(--ink); }
+/* suwak: ciemne zaglebienie, ktore blekit zapelnia do ustawionej wartosci, a na nim biala tabliczka z czerwona kreska, ta sama co przy wyborze */
+input[type=range] { --tor:rgba(6,4,58,.7); --pelny:#6db0ec; --do:0%; --bieg:linear-gradient(90deg,var(--pelny) var(--do),var(--tor) var(--do)); --uchwyt:linear-gradient(var(--czerwony),var(--czerwony)) center / .14em .62em no-repeat,var(--biel); width:100%; margin:0; height:1.5em; appearance:none; background:none; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:.56em; background:var(--bieg); } input[type=range]::-moz-range-track { height:.56em; background:var(--bieg); }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:.86em; height:1.36em; margin-top:-.4em; background:var(--uchwyt); border-radius:0 0 .24em 0; box-shadow:.055em .08em 0 rgba(8,8,66,.82); } input[type=range]::-moz-range-thumb { border:0; width:.86em; height:1.36em; background:var(--uchwyt); border-radius:0 0 .24em 0; box-shadow:.055em .08em 0 rgba(8,8,66,.82); }
+input[type=range]:focus { --uchwyt:linear-gradient(var(--ink),var(--ink)) center / .14em .62em no-repeat,linear-gradient(180deg,#fffcc4,#f6e81c 45%); }
 input[type=text] { border:0; width:100%; border-radius:0; }
 .row { display:flex; gap:.3em .5em; flex-wrap:wrap; align-items:center; }
 kbd { display:inline-flex; align-items:center; justify-content:center; min-width:1.6em; height:1.5em; padding:0 .42em; margin-right:.3em; font:inherit; font-size:.88em; line-height:1; color:inherit; border-radius:.22em; box-shadow:inset 0 0 0 .09em currentColor; vertical-align:middle; text-shadow:none; } kbd svg { width:.85em; height:.85em; } kbd path { fill:none; stroke:currentColor; stroke-width:1.9; }
@@ -54,14 +56,16 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 .pas:is(:focus,:focus-within) { width:100%; outline:none; } .pas:is(:focus,:focus-within) .t { border-radius:0; background:linear-gradient(90deg,#241ca0,#150f82 45%,#2821a6); } .pas:is(:focus,:focus-within) em { color:#fff; } .pas:is(:focus,:focus-within) .opis { grid-template-rows:1fr; } .pas[data-barwa] { width:100%; }
 .pas .t::before { content:''; position:absolute; left:calc(var(--m) / 2 - .24em); top:50%; width:.5em; height:.5em; margin-top:-.23em; border-radius:50%; background:var(--lampa); opacity:0; } .pas:is(:focus,:focus-within) .t::before { opacity:1; }
 .pas b[data-way] { font-style:normal; font-size:1.25em; line-height:1; padding:.1em .45em .2em; margin:0 -.1em; color:#8f9ce4; } .pas:is(:focus,:focus-within) b[data-way] { color:var(--zolty); }
-.pas input[type=range] { flex:1.1; min-width:0; } .pas output { min-width:2.9em; text-align:right; font-size:.86em; } .pas input[type=text] { flex:1.3; min-width:0; background:rgba(255,255,255,.95); color:var(--ink); text-shadow:none; padding:.22em .55em; font-size:.9em; } .pas input:focus-visible { outline:none; }
+.pas input[type=range] { flex:none; width:calc(var(--wybor) - 4.4em); min-width:0; } .pas output { min-width:3.2em; margin-left:-.6em; text-align:right; } .pas input[type=text] { flex:none; align-self:stretch; width:var(--wybor); min-width:0; margin-right:-1em; background:var(--biel); color:var(--ink); text-shadow:none; font-weight:800; padding:0 .8em .06em; border-radius:0 0 var(--r) 0; } .pas:focus-within input[type=text] { border-radius:0; box-shadow:inset 0 -.2em 0 #3d86d2; } .pas input:focus-visible { outline:none; }
 .pasy hr { width:0; height:.5em; margin:0; border:0; }
-/* wybor z dwoch: obie mozliwosci w jednym ciemnym zaglebieniu, wybrana lezy na bialej tabliczce i ma ptaszek, druga to sam przygaszony napis */
+/* wybor: biala tabliczka na cala wysokosc pasa, przy prawym koncu, wszedzie tak samo szeroka. Z dwoch mozliwosci druga lezy obok na granacie, a z wiekszej liczby zmieniaja ja czerwone strzalki, jak przy nazwie skoczni */
 /* paleta strojow: wybrana barwa jest wieksza i ma biala ramke. W przymiarce sciaga znika, bo w tym miejscu stoi skoczek */
 .barwy { display:flex; align-items:center; gap:.18em; margin-right:-.4em; } .barwy i { flex:none; width:.86em; height:.92em; border-radius:.16em; box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); } .barwy i[aria-current=true] { width:1.16em; height:1.22em; box-shadow:0 0 0 .13em #fff; margin:0 .13em; }
-.przymiarka .obok { visibility:hidden; } .pas[data-barwa] .opis { display:none; } /* barwy nie moga uciekac spod myszy: ten sam rozmiar pasa z zaznaczeniem i bez */ .ustawienia .pas .t { height:1.68em; } .ustawienia .pasy { gap:.12em; bottom:2.6vh; max-height:calc(100% - 5.2vh); } .ustawienia .dwa { padding:.06em; } /* 14 pasow na raz, bez przewijania, takze na 1280x720 */
-.dwa { display:flex; margin-right:-.5em; padding:.14em; background:rgba(6,4,58,.62); border-radius:.3em; font-size:.84em; line-height:1; } .pas .dwa > * { display:flex; align-items:center; gap:.42em; padding:.38em .62em .44em; border-radius:.2em; color:#a9b4ee; text-shadow:none; } .pas .dwa > :hover { color:#fff; }
-.pas .dwa > [aria-current=true] { background:var(--biel); color:var(--ink); font-weight:800; } .dwa > [aria-current=true]::before { content:''; width:.62em; height:.3em; margin-top:-.2em; border:solid var(--czerwony); border-width:0 0 .17em .17em; transform:rotate(-46deg); }
+.przymiarka .obok { visibility:hidden; } .pas[data-barwa] .opis { display:none; } /* barwy nie moga uciekac spod myszy: ten sam rozmiar pasa z zaznaczeniem i bez */ .ustawienia .pas .t { height:1.68em; } .ustawienia .pasy { gap:.12em; bottom:2.6vh; max-height:calc(100% - 5.2vh); } /* 14 pasow na raz, bez przewijania, takze na 1280x720 */
+.pas .dwa, .pas .jedna { flex:none; align-self:stretch; display:flex; width:var(--wybor); margin-right:-1em; font-size:1em; line-height:1; border-radius:0 0 var(--r) 0; overflow:hidden; } .pas:is(:focus,:focus-within) :is(.dwa,.jedna) { border-radius:0; }
+.pas .dwa > * { flex:1 1 0; display:flex; align-items:center; justify-content:center; padding:0 .3em .06em; color:#b4beF2; background:rgba(6,4,58,.4); } .pas .dwa > :hover { color:#fff; }
+.pas .dwa > [aria-current=true], .pas .jedna { background:var(--biel); color:var(--ink); text-shadow:none; font-weight:800; }
+.pas .jedna { align-items:center; } .pas .jedna > span { flex:1; text-align:center; overflow:hidden; text-overflow:ellipsis; padding-bottom:.06em; } .pas .jedna b[data-way] { align-self:stretch; display:flex; align-items:center; margin:0; padding:0 .55em .14em; font-size:1.35em; color:var(--czerwony) !important; } .pas .jedna b[data-way]:active { background:#c9d9f0; }
 .menu .zm, .menu:has([data-opt]:focus) .sk { display:none; } .menu:has([data-opt]:focus) .zm { display:inline; }
 
 /* karta skoczni w prawym rogu: ta sama tabliczka co nad predkoscia */
@@ -100,7 +104,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
   .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
-  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); } .menu .keys { display:none; } .pas .t { height:2.2em; } .pasy { width:94vw; }
+  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); --wybor:10em; } .menu .keys { display:none; } .pas .t { height:2.2em; gap:.6em; } .pasy { width:94vw; }
   .menu .pasy { bottom:calc(var(--dol) + 7em); max-height:none; } .skocznia { width:100vw; } .skocznia .biala { margin-right:0; border-radius:0; } .skocznia .a { padding-left:var(--m); border-radius:0; }
   .strona { position:absolute; inset:0; overflow:auto; padding:var(--gora) 0 var(--dol); } .strona .pasy, .strona .obok { position:relative; inset:auto; max-height:none; width:94vw; } .strona .obok { width:100vw; margin-top:1.4em; } .strona .obok > h2, .strona .obok .tresc { padding-left:var(--m); border-radius:0; }
   /* na telefonie zaznaczona paleta schodzi do wlasnego wiersza z polami pod palec, a reszta pasow znika, zeby bylo widac skoczka */

@@ -13,11 +13,11 @@ export const key = (k) => `<kbd>${k in ARROWS ? `<svg viewBox="0 0 12 12" role="
 export const strip = (act, name, { value = '', more = '', attr = '' } = {}) => `<button class="pas" data-do="${act}" ${attr}><span class="t"><span>${name}</span>${value && `<em>${value}</em>`}</span>${more && `<span class="opis"><span><i>${more}</i></span></span>`}</button>`;
 /** Pas z polem do wpisania, suwakiem albo kolorem. */
 export const field = (name, input, more = '') => `<label class="pas"><span class="t"><span>${name}</span>${input}</span>${more && `<span class="opis"><span><i>${more}</i></span></span>`}</label>`;
-/** Pas z wyborem: ← i →, klik albo Enter zmieniaja wartosc na miejscu. options: [[wartosc, napis, opis], ...]. Dwie mozliwosci stoja obok siebie, wybrana z ptaszkiem na bialym, a z wiekszej liczby widac jedna. */
+/** Pas z wyborem: ← i →, klik albo Enter zmieniaja wartosc na miejscu. options: [[wartosc, napis, opis], ...]. Wybrana lezy na bialej tabliczce: z dwoch druga stoi obok, a z wiekszej liczby widac jedna. */
 export const option = (act, name, options, value, attr = '') => {
   const on = ([v]) => String(v) === String(value), [, label, more = ''] = options.find(on);
-  const shown = options.length === 2 ? `<span class="dwa">${options.map((o) => `<span data-way="${on(o) ? 0 : 1}" aria-current="${on(o)}">${o[1]}</span>`).join('')}</span>` : `<b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b>`;
-  return strip(act, name, { value: shown, more, attr: `data-opt ${attr}` }).replace(/<em>|<\/em>/g, (t) => t.replace('em', 'span'));
+  const shown = options.length === 2 ? `<span class="dwa">${options.map((o) => `<span data-way="${on(o) ? 0 : 1}" aria-current="${on(o)}">${o[1]}</span>`).join('')}</span>` : `<span class="jedna"><b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b></span>`;
+  return strip(act, name, { value: shown, more, attr: `data-opt ${attr}` }).replace(/<em>|<\/em>/g, '');
 };
 /** Pas z paleta: ← i → ida po kolei, klik w pole bierze od razu. colors: [[barwa, nazwa], ...]; barwa spoza palety (ze starego zapisu) dochodzi na poczatku. */
 export const palette = (act, name, colors, value) => {

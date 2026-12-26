@@ -52,7 +52,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
     ${strip('measure', 'Zmierz płynność', { value: 'około minuty', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
   { back, measure: picture.measure, ...Object.fromEntries(Object.keys(all).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   screen.root.addEventListener('focusin', watch); $('main', screen.root).addEventListener('pointerdown', leave);
-  const out = () => { $('output', screen.root).textContent = `${Math.round(save.assist * 100)}%`; };
+  const out = () => { const part = `${Math.round(save.assist * 100)}%`; $('output', screen.root).textContent = part; $('#assist').style.setProperty('--do', part); };
   out();
   for (const id of ['name', 'assist']) $(`#${id}`).addEventListener('input', (e) => { save[id] = id === 'assist' ? +e.target.value : e.target.value || 'Ty'; out(); change(); });
 };

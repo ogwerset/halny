@@ -81,7 +81,7 @@ export const showWind = (screen, toast, save, hill, store, { back, jump }) => {
   function changed() { if (!w.on) { w.on = true; switches(); } labels(); store(); view.changed(); fresh(); $('#w-code').value = windPrint(w); }
   function load(next, focus) { Object.assign(w, joined(next), { on: true }); model.selected = 0; refresh(focus); }
 
-  const switches = () => { const top = $('.wynik h2'); top.className = w.on ? 'wlasny' : 'cichy'; top.textContent = w.on ? 'Własny wiatr' : 'Własny wiatr wyłączony'; $('#w-sila').innerHTML = `<button data-do="off" aria-pressed="${!w.on}"><span>Pogoda skoczni</span><small>losowa, zwykłe rekordy</small></button>${STRENGTHS.map(([id, name, top]) => `<button class="moja" data-do="range" data-v="${id}" aria-pressed="${w.on && strength() === id}"><span>${name}</span><small>do ${top} m/s</small></button>`).join('')}`; };
+  const switches = () => { const top = $('.wynik h2'); top.className = w.on ? 'wlasny' : 'cichy'; $('.pogoda').classList.toggle('ostry', w.on && strong()); top.textContent = w.on ? 'Własny wiatr' : 'Własny wiatr wyłączony'; $('#w-sila').innerHTML = `<button data-do="off" aria-pressed="${!w.on}"><span>Pogoda skoczni</span><small>losowa, zwykłe rekordy</small></button>${STRENGTHS.map(([id, name, top]) => `<button class="moja ${id === 'zwykly' ? 'lagodny' : 'ostry'}" data-do="range" data-v="${id}" aria-pressed="${w.on && strength() === id}"><span>${name}</span><small>do ${top} m/s</small></button>`).join('')}`; };
   function places() {
     const { spots } = w.wild, big = strength() === 'ultra' ? 60 : 25;
     const add = spots.length < limits().spots ? `<button data-do="add" data-v="${big}">+ Komin</button><button data-do="add" data-v="${-big}">+ Docisk</button>` : '';

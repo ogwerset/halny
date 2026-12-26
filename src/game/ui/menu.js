@@ -6,10 +6,10 @@ import { NAPIS } from './znak.js';
 import { CONTROL, PHYSICS } from './opcje.js';
 import { RIVALS } from './rivals.js';
 import { ruinTag } from './ruin-menu.js';
-import { windName } from '../../core/wind.js';
+import { strengthOf, windName } from '../../core/wind.js';
 
-/** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila, zawsze na tej samej pomaranczowej etykiecie. */
-const windTag = ({ wind }) => (wind.on ? `<span class="wlasny">${windName(wind)}</span>` : 'wyłączony');
+/** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila. Zwykly jest zolty, mocny i ultra pomaranczowe. */
+const windTag = ({ wind }) => (wind.on ? `<span class="wlasny${strengthOf(wind) === 'zwykly' ? '' : ' ostry'}">${windName(wind)}</span>` : 'wyłączony');
 let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
 let arrived = null; // otwarte menu slucha, ktora skocznia stoi juz na ekranie
