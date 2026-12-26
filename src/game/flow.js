@@ -26,7 +26,7 @@ import { createRoomShow } from '../online/konkurs.js';
 import { barred, createRecords } from '../online/rekordy.js';
 import { T } from '../online/teksty.js';
 import { MOST, airOf, createJumps, framesOf, hillOf, jumpOf, termsOf } from './skoki.js';
-import { REST, czeka, dogrywka, postoj } from './maskotka.js';
+import { czeka, dogrywka, ileDogrywa, postoj } from './maskotka.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
 const SKIP_FROM = 0.4; // s od ladowania albo od poczatku upadku: od tej chwili jedno klikniecie pokazuje noty. Wczesniej to jeszcze ta sama spacja, ktora ladowala
@@ -189,11 +189,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
   }
-  /** Skoczek juz stoi, a na niektorych skoczniach dopiero teraz ktos do niego podbiega: czas migawki plynie dalej i trafia do powtorki. */
+  /** Skoczek juz stoi albo lezy, a na niektorych skoczniach dopiero teraz cos sie dzieje: czas migawki plynie dalej i trafia do powtorki. */
   let rest_ = 0;
   function linger(dt) {
-    if (!czeka(hill) || jump.phase !== 'outrun') return;
-    rest_ += dt; frame = postoj(frameOf(jump, ski), rest_); if (rest_ < REST && frames.at(-1)?.t < frame.t) frames.push(frame);
+    const still = frameOf(jump, ski), long = ileDogrywa(still, hill); if (!long) return;
+    rest_ += dt; frame = postoj(still, rest_); if (rest_ < long && frames.at(-1)?.t < frame.t) frames.push(frame);
   }
   /** Zielone minelo, a gracz nie ruszyl: 0 punktow i od razu dalej. */
   function timeout() {
@@ -270,7 +270,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   function playLive(dt) {
     const { live } = rival; for (let left = live.due(dt); left > 0; left--) { if (left === 1) prev = frameOf(jump, ski); if (!live.step()) break; stepSki(ski, jump, DT); }
-    frame = mixFrames(prev, frameOf(jump, ski), live.part); if (jump.done && jump.phase === 'outrun' && czeka(hill)) frame = postoj(frame, rest_ += dt); tell(); settle(dt); contest.seen(jump, wait);
+    frame = mixFrames(prev, frameOf(jump, ski), live.part); if (jump.done && ileDogrywa(frame, hill)) frame = postoj(frame, rest_ += dt); tell(); settle(dt); contest.seen(jump, wait);
   }
   function playRival(dt) {
     if (rival.live) return playLive(dt);
@@ -355,7 +355,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   function startReplay() {
     if (coast && mine && !settled(jump)) { const done = framesOf(mine.tape); ({ jump, ski, frames } = done); acc = 0; } // skok na ekranie jeszcze jechal, a powtorka ma miec caly
-    if (czeka(hill) && jump.phase === 'outrun' && !jump.fall) for (let i = 1; !jump.done && i < 6000; i++) { step(jump, 0); stepSki(ski, jump, DT); if (i % 4 === 0 || jump.done) frames.push(frameOf(jump, ski)); } // spotkanie z maskotka zaczyna sie, gdy skoczek stanie
+    if (czeka(hill) && (jump.phase === 'outrun' || jump.phase === 'crash')) for (let i = 1; !jump.done && i < 6000; i++) { step(jump, 0); stepSki(ski, jump, DT); if (i % 4 === 0 || jump.done) frames.push(frameOf(jump, ski)); } // maskotka i gejzer maja swoja chwile dopiero wtedy, gdy skoczek stanie
     mode = 'replay'; replay = createReplay(dogrywka(frames, hill), { tv: true }); frame = replay.first;
     jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); rig.tape = { land: replay.land }; winding = 0;
     openDeck();

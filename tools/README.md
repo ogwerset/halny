@@ -30,10 +30,10 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 - **`kamery.mjs`:** wszystkie kamery przez jeden skok i co zasłania skoczka
 - **`miejsce.mjs`:** okolica skoczni z kamer gracza
 - **`oko.mjs`:** dowolne ujęcie skoczni
-- **`maskotka.mjs`:** maskotka Serowiny po skoku, klatka po klatce
+- **`maskotka.mjs`:** maskotka Serowiny po skoku, klatka po klatce (`--co uscisk|piatka|oblewa|poslizg|martwi|gejzer`, `--tasma 1` składa jeden obraz)
 - **`npm run ruch`** (`ruch.mjs`), **`film.mjs`:** ruch skoczka jako klatki albo film
 - **`zblizenie.mjs`, `blisko.mjs`:** skoczek z bliska, z materiałami z gry albo sam kształt
-- **`przymiarka.mjs`:** wszystkie kaski i gogle
+- **`przymiarka.mjs`:** wszystkie kaski, gogle i kombinezony (`--co stroje`)
 - **`figury.mjs`:** figury arcade
 - **`slad.mjs`:** ślad w śniegu po upadku
 - **`migotanie.mjs`, `przeskoki.mjs`:** co miga, znika albo przeskakuje w jadącej kamerze
@@ -53,7 +53,7 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 - **Kibice i świerki:** `blender/kibic.py`, `blender/swierk.py` i ich `_atlas.py`
 - **Śnieg, lód, tekstury:** `snieg.py`, `lod.py`, `tekstury.py`
 - **Logotypy zmyślonych sponsorów:** `marki.py`
-- **Dźwięki:** `dzwiek.py` (skok), `dzwiek_miejsca.py` (trybuny i skocznie)
+- **Dźwięki:** `dzwiek.py` (skok), `dzwiek_miejsca.py` (trybuny i skocznie), `dzwiek_ser.py` (chlust i gejzer)
 
 ## Części wspólne
 

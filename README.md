@@ -1,14 +1,14 @@
 # Halny
 
-Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, skocznie, zawodnicy, grafika i dźwięk. Three.js i Vite, bez serwera i bez kont.
+Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, skocznie, zawodnicy, grafika i dźwięk. Three.js i Vite, bez kont. Pokój na żywo obsługuje mały serwer na Cloudflare.
 
 ![Halny w grze: linia prowadzenia na Wielkim Orliku, lądowanie na Przepaści, lot i odjazd na Kruczej Grani](docs/raporty/32-w-grze.jpg)
 
-**Wersja 1.0, jeden gracz.** Zagraj: [claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf](https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Wersja 1.0 i pokój na żywo dla 2-8 osób.** Zagraj: [halny.smakuwa.com](https://halny.smakuwa.com). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Co jest w grze
 
-- **Dwanaście skoczni** od K55 do K1000, każda z własną okolicą, porą dnia i pogodą. Na największej lot trwa ok. 38 s.
+- **Trzynaście skoczni** od K55 do K1000, każda z własną okolicą, porą dnia i pogodą. Na największej lot trwa ok. 38 s.
 - **Lot, który się prowadzi:** osobny kąt ciała i nart, wybicie rozłożone w czasie, noty i przeliczniki za wiatr i belkę jak w zawodach.
 - **Trening, konkurs i puchar.** 50 zawodników, dwie serie, 30 w finale, jury zmienia belkę, zielona linia pokazuje, ile trzeba skoczyć, żeby prowadzić. Skocznie pucharu wybierasz sam.
 - **Edytor wiatru:** od zwykłego po ultra, który wyrzuca w górę albo wbija w zeskok. Zestawy da się zapisać i wysłać kodem.
@@ -25,6 +25,7 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 | Sørholm | 92 | 102 | Przepaść | 320 | 370 |
 | Yukimine | 115 | 128 | Lodospad | 560 | 640 |
 | Krucza Grań | 122 | 137 | Koniec Świata | 1000 | 1120 |
+| Hala Serowina | 140 | 158 | | | |
 
 ## Uruchomienie
 

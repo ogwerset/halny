@@ -105,5 +105,8 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 61. **Hala Serowina:** osobna skocznia sponsora z gry, najazd zwykły, śniegowy.
 62. **Kask i kombinezon Serowiny** z fakturą sera, do wyboru w ustawieniach.
 63. **Przy skoczni** domki z sera, dmuchany ser i maskotka, która po niektórych skokach przytula skoczka, a po niektórych oblewa go płynnym serem.
+64. **Uścisk i oblewanie serem** mają wyglądać realistycznie, a maskotka ma mieć więcej animacji. Do tego kilka serowych smaczków.
+65. **Wzór Serowiny** jest zwykłym wzorem wśród innych kombinezonów, bez osobnego przełącznika.
+66. **Serowy gejzer** na Hali Serowinie, gdy skoczek wbije się w ziemię.
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

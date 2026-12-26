@@ -1,6 +1,7 @@
 // Ruch: z migawki skoku liczy poze w kazdej chwili. Tam, gdzie fizyka zna ruch (wybicie, lot, kontakt), idzie on wprost z niej;
 // reszte prowadza sprezyny, wiec cialo ma bezwladnosc i nigdy nie przeskakuje. Bez losowania: powtorka wyglada tak samo.
 import { TUNING } from '../../core/tuning.js';
+import { SPOTKANIE } from '../maskotka.js';
 import { cheer, idle, shove } from './moods.js';
 import { FIGURE, KEYS, POSES, flightPose, mixPoses } from './poses.js';
 
@@ -106,7 +107,7 @@ function riding(f, out, hill, glad, mood) {
   if (f.pro && !f.safe) sway(f, out, 1.5);
   // reakcja po linii upadku, tylko gdy skok sie udal
   if (f.safe) cheer(glad, f, hill, out, mood ?? undefined);
-  return t < 0.5 ? 24 : t < hold ? 15 : 7;
+  return t < 0.5 ? 24 : t < hold ? 15 : SPOTKANIE.t > 3 ? (SPOTKANIE.what === 'oblewa' && SPOTKANIE.t < 5.2 ? 20 : 13) : 7; // przy maskotce reaguje szybciej, a na chlust odruchowo
 }
 
 /** Kat ukladu ciala do poziomu (stopnie), wprost ze stanu skoku. */

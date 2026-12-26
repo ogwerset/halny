@@ -1,7 +1,8 @@
 // Gra to, co policza mix.js (petle z migawki skoku), trybuny.js (co robia ludzie) i miejsca.js (czym brzmi ta skocznia). Zanim pliki sie wczytaja (albo gdy ich nie ma), petle narciarza graja na zwyklym szumie.
 import { loadSound } from '../assets.js';
 import { bedsOf, createCalls, filesOf, placeOf } from './miejsca.js';
-import { BEDS, FILE, LOOPS, SHOTS, breaksOf, landingOf, mixOf } from './mix.js';
+import { SPOTKANIE, czeka } from '../maskotka.js';
+import { BEDS, FILE, LOOPS, SEROWE, SHOTS, breaksOf, cheeseOf, landingOf, mixOf } from './mix.js';
 import { createStands } from './trybuny.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -13,7 +14,7 @@ const SHOWN = 1.5; // s od wyniku do miejsca na zegarach, gdy wchodza po kolei (
 
 /** open: kto daje AudioContext (narzedzie do odsluchu podstawia tu nagrywanie do pliku). rng: losowanie glosow otoczenia i trybun. */
 export function createAudio({ open = () => { const AC = window.AudioContext ?? window.webkitAudioContext; return AC ? new AC() : null; }, rng = Math.random } = {}) {
-  let ctx = null, master, scene, me, side, fans, air, hillside, echo, wet = [], noise, chatter, howl, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0, clock = 0, tempo = 1, how = null, broke = { skis: 0, board: 0, pit: 0 }, ready = Promise.resolve();
+  let ctx = null, master, scene, me, side, fans, air, hillside, echo, wet = [], noise, chatter, howl, muted = false, fell = false, quietFor = 0, felt = 0, beat = 0, clock = 0, tempo = 1, how = null, broke = { skis: 0, board: 0, pit: 0 }, cheese = { what: null, t: 0, now: 0, fell: false }, ready = Promise.resolve();
   let hill = null, place = null, calls = null, joint = 0, rest = 0, breath = 0, pulse = 0, light = null, left = null, seen = 'menu', fresh = 0, wanted = null, chosen = 0;
   const loops = {}, shots = {}, stands = createStands(rng);
   let out = null, tapped = null; // out: koniec toru dzwieku, tapped: odnoga do nagrywania filmu
@@ -65,7 +66,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
   /** Skocznia, na ktorej gramy: echo od razu, a jej wlasne pliki w tle. Poprzednie schodza z pamieci. */
   function settle(next) {
     hill = next; place = placeOf(hill); calls = createCalls(place, rng); stands.clear(); echo.buffer = valley(place.echo); wet.forEach((g, i) => { g.gain.value = place.echo.wet * [1, 0.55, 0.8][i]; });
-    const [beds, single] = filesOf(place), own = new Set(SHOTS);
+    const [beds, calls_] = filesOf(place), single = czeka(next) ? [...calls_, ...SEROWE] : calls_, own = new Set(SHOTS);
     for (const name of Object.keys(BEDS)) if (!beds.includes(name)) stop(name);
     for (const name of Object.keys(shots)) if (!own.has(name) && !single.includes(name)) delete shots[name];
     const here = (then) => (sound) => { if (hill === next) then(sound); };
@@ -132,6 +133,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       if (hit > 1.6 && hit > felt + 0.3 && quietFor <= 0) { const k = clamp(hit / 11, 0.12, 1); quietFor = 0.09; shot(k > 0.6 ? 'cialo3' : k > 0.3 ? 'cialo2' : 'cialo1', 0.25 + 0.75 * k, { rate: (1.12 - 0.2 * k) * (0.95 + 0.1 * Math.random()) }); if (k > 0.45) shot('cialo3', 0.9 * k, { rate: 0.52 + 0.06 * Math.random(), at: 0.012 }); } // mocne uderzenie ma pod soba niski, gluchy lomot
       felt = hit;
       const [state, cracks] = breaksOf(broke, f); broke = state; if (playing && rate > 0) for (const [name, vol, pitch] of cracks) shot(name, vol, { rate: pitch * (0.97 + 0.06 * Math.random()) });
+      const [served, wet_] = cheeseOf(cheese, SPOTKANIE, SPOTKANIE.wytryski, f.t); cheese = served; if (playing && rate > 0) for (const [name, vol, pitch] of wet_) shot(name, vol, { rate: pitch * (0.97 + 0.06 * Math.random()) });
     },
     event(ev) {
       if (ev.type === 'release') { fell = false; how = null; if (!ev.quiet) { shot('start', 0.6, { rate: 0.96 + 0.08 * Math.random() }); burst(0.04, 0.4, 0.05, 700, 1600); } }

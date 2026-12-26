@@ -47,5 +47,15 @@ export function breaksOf(was, f) {
   if (now.cap > (was.cap ?? 0)) out.push(['stuk', 0.9, 0.62]);
   return [now, out];
 }
+/** Dzwieki tylko tej skoczni, na ktorej czeka maskotka. */
+export const SEROWE = ['chlust', 'gejzer'];
+/** Numery maskotki na zegarze spotkania: { numer: [[s, nazwa, glosnosc, tempo], ...] } */
+const NUMERY = { uscisk: [[3.8, 'cialo1', 0.5, 0.62], [6.85, 'brawa', 0.5, 1]], piatka: [[4.14, 'klask', 1, 0.86], [4.15, 'cialo1', 0.3, 1.1]], poslizg: [[3.06, 'cialo3', 0.7, 0.7], [3.14, 'uuu', 0.6, 1.04], [5.84, 'cialo1', 0.5, 0.62], [6.3, 'brawa', 0.5, 1]], oblewa: [[4.44, 'chlust', 1, 1], [4.62, 'uuu', 0.6, 1]] };
+/** Co zagra maskotka i ser od poprzedniej klatki. was: poprzedni stan, meet: { what, t } spotkania, bursts: chwile wytryskow albo null, now: zegar skoku. Cofniecie powtorki przestawia zegary bez dzwieku. */
+export function cheeseOf(was, { what, t }, bursts, now) {
+  const out = []; if (what === was.what && t > was.t && t - was.t < 0.5) for (const [at, ...sound] of NUMERY[what] ?? []) if (was.t < at && t >= at) out.push(sound);
+  if (bursts && now >= was.now && now - was.now < 0.5) { const fresh = (at) => at !== null && was.now < at && now >= at; bursts.spurts.forEach((at, i) => { if (fresh(at) || (i === 0 && !was.fell)) out.push(['chlust', i ? 0.75 : 1, 0.72 + 0.07 * (i % 3)]); }); if (fresh(bursts.main)) out.push(['gejzer', 1, 1], ['cialo3', 0.8, 0.45]); }
+  return [{ what, t, now, fell: !!bursts }, out];
+}
 /** Ktore ladowanie slychac: telemark klapie dwa razy, dwie nogi raz, a twarde ladowanie jest najciezsze. */
 export const landingOf = (impact, how) => (impact > 5.2 ? 'ladowanie3' : how === 'parallel' ? 'ladowanie2' : 'ladowanie1');

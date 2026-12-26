@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i mysz jak w DSJ są na `main`, tylko tabela rekordów jest wyłączona, bo baza w Cloudflare jeszcze nie stoi: [raport 37](raporty/37.md). Doszła też Hala Serowina z maskotką: [raport 38](raporty/38.md). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i mysz jak w DSJ są na `main`, tylko tabela rekordów jest wyłączona, bo baza w Cloudflare jeszcze nie stoi: [raport 37](raporty/37.md). Doszła też Hala Serowina z maskotką, płynnym serem i gejzerem: [raport 38](raporty/38.md) i [39](raporty/39.md). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
 
 ## 0. Włączenie rekordów, w tej kolejności
 

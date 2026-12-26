@@ -26,11 +26,11 @@ const OPTIONS = {
   hints: ['Wskazówki', [[true, 'Tak', 'Podpowiedzi klawiszy i pasek wybicia'], [false, 'Nie', 'Sam skok i zegary']]],
   suitArt: pick('Wzór kombinezonu', STROJE), helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`),
 };
-const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Tył kasku' };
+const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Drugi kolor' };
 const FLAGS = Object.entries(FLAGI).map(([code, [name]]) => [code, name, flaga(code)]);
-const HEAD = { helmet: 'glowa', trim: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych wierszach kamera podchodzi do kasku
+const HEAD = { helmet: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych wierszach kamera podchodzi do kasku
 /** [id, nazwa, wiersze]. W zakladce skoczka kamera pokazuje stroj z bliska. */
-const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'suitArt', 'helmet', 'trim', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
+const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
 
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): widac skoczka zamiast skoczni, a 'glowa' i 'gogle': sam kask. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
@@ -52,7 +52,6 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   function dye(id, to, way) {
     screen.pick($(`[data-do=${id}]`, screen.root)); if (!to && !way) return;
     const all = id === 'country' ? FLAGS : KOLORY, at = all.findIndex(([c]) => c === save[id]); save[id] = to ?? all[at < 0 ? (way > 0 ? 0 : all.length - 1) : (at + way + all.length) % all.length][0];
-    if (id === 'suit' && save.suitArt !== STROJE[0].id) { save.suitArt = STROJE[0].id; redraw($('[data-do=suitArt]', screen.root), draw('suitArt')); } // wlasny wzor ma swoje barwy: wybrana barwa wraca do gladkiego
     redraw($(`[data-do=${id}]`, screen.root), paint(id)); change();
   }
   /** Zmienia zakladke. Zaznaczenie zostaje na niej, wiec strzalkami mozna przejrzec wszystkie. */

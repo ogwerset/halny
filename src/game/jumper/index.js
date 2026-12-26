@@ -10,6 +10,7 @@ import { pack } from './pack.js';
 import { createRig, SIDES } from './rig.js';
 import { createTumble } from './tumble.js';
 import { PRO_TUNING } from '../../core/tuning.js';
+import { SPOTKANIE } from '../maskotka.js';
 import { disposeTree } from '../world/kit.js';
 
 const FILE = 'skoczek/skoczek.glb', LIGHTER = 'skoczek/lod.bin', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
@@ -46,7 +47,7 @@ export function createJumper(assets, look = {}) {
   }
   function place(frame, dt) {
     const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame); for (const o of cap) o.visible = seen && !breakage.capless;
-    if (body && frame.fall) {
+    SPOTKANIE.cialo = body; if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();
       return;

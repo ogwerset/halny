@@ -2,6 +2,7 @@
 // Wszystko liczy sie z polozenia na kroju (przed ugieciem), wiec wzor trzyma sie ciala i nie potrzebuje dodatkowych tekstur.
 import * as THREE from 'three';
 import { OBLANY } from '../maskotka.js';
+import { STROJE, ktoryStroj } from '../kombinezony.js';
 
 // Miejsce na kroju: odwrotnosc cialo.warp z tools/blender/skoczek/cialo.py, bo wzory ponizej, brzeg plastronu i szwy licza sie w ukladzie kroju
 const CUT = /* glsl */`
@@ -66,7 +67,7 @@ const FUZZ = /* glsl */`{ float rim = 1. - abs(dot(normal, normalize(vViewPositi
 
 // Stroj jest w jednej barwie i z wierzchu bez kresek: szyje sie go od srodka, wiec ani szwow, ani zamka pod plastronem nie widac.
 const SUIT = {
-  head: `${TOOLS}${CRUMPLE}${FOLDS} uniform vec3 uSuit; uniform float uWzor;
+  head: `${TOOLS}${CRUMPLE}${FOLDS} uniform vec3 uSuit, uSuitB; uniform float uWzor;
     vec3 rnd3(vec3 p){ return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
     /** Nadruk sera: kule rozrzucone w siatce przecinaja tkanine, stad okragle dziury roznej wielkosci. Kark, mankiety i lydki sa w wosku. */
     vec3 cheese(vec3 p){
@@ -76,10 +77,18 @@ const SUIT = {
       c = mix(c, vec3(1., .66, .13), smoothstep(.055, .0, best) * smoothstep(.2, -.8, rim) * .8); c = mix(c, deep, hole);
       float wave = .03 * sin(p.x * 34. + p.z * 21.) + .05 * noise3(vec3(p.x * 19., 2., p.z * 19.)), wax = max(smoothstep(-.006, .006, .36 + wave - p.y), smoothstep(-.006, .006, p.y - 1.47 - wave * .6));
       return mix(c, vec3(.34, .022, .01), wax);
+    }
+    float brzeg(float d){ float w = fwidth(d) * .75 + .0008; return smoothstep(-w, w, d); }
+    float pas(float d, float w){ return brzeg(w * .5 - abs(d)); }
+    /** Wzor z kombinezony.js w barwach gracza. */
+    vec3 wzor(){
+      vec3 A = uSuit, B = uSuitB, W = vec3(.86), D = A * .38, J = mix(A, vec3(1.), .32), c = A, p = vec3(vRest.x, vRest.y, abs(vRest.z)); float lewy = vRest.z < 0. ? 1. : -1., rekaw = step(.19 + clamp((1.42 - p.y) * .3, 0., .13), p.z) * step(.9, p.y), wzdluz = max(0., (p.z - .185) * .57 + (1.478 - p.y) * .82);
+      ${STROJE.map(({ draw }, i) => (draw ? `if (abs(uWzor - ${i}.) < .5) { ${draw} }` : '')).filter(Boolean).join('\n      ')}
+      return c;
     }`, pass: SHEET, vertex: 'vSheet = vec2(uv.x, 1. - uv.y);\n',
   color: /* glsl */`
     vec3 rest = vRest, pressed = crumple(rest); float mid = abs(rest.z);
-    { vec3 c = diffuseColor.rgb * (uWzor > .5 ? cheese(rest) : uSuit); float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .95);
+    { vec3 c = diffuseColor.rgb * (uWzor > .5 ? wzor() : uSuit); float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .95);
       c *= .975 + .035 * noise3(rest * 9.) + .035 * weave(rest);
       c *= 1. - .16 * smoothstep(.3, .16, length(vec2(fract(rest.y * 250. + .5 * step(.5, fract((rest.x + rest.z) * 125.))) - .5, fract((rest.x + rest.z) * 250.) - .5))) * seen(.0032); // naklucia, przez ktore pianka przepuszcza powietrze
       c *= mix(1., pressed.z, .85 - .5 * bell(rest.y - .9, .08)); // przy biodrach cien z lotu na prostej nodze bylby plama
@@ -225,7 +234,7 @@ const CHEESE = /* glsl */`
   if (uSer.x > .01) { vec3 q = vRest - vec3(.05, 1.36, -.08); float n = noise3(vRest * 7.) * .65 + noise3(vRest * 19.) * .35, blob = max(n * .8 - .1 - length(q * vec3(.9, .74, .8)), n * .5 - .1 - length((vRest - vec3(.08, 1.72, -.05)) * vec3(.8, 1., 1.)));
     float lane = vRest.z * 23. + vRest.x * 8. + n * .5, drop = fract(sin(floor(lane) * 91.7) * 437.5), mid = abs(fract(lane) - .5), low = 1.22 - (.12 + .95 * drop) * (1. - exp(-uSer.y * (.5 + drop)));
     float run_ = smoothstep(.36 + .08 * n, .26, mid) * smoothstep(low - .012, low + .012, vRest.y) * smoothstep(1.5, 1.36, vRest.y) * step(.34, drop) * smoothstep(.2, -.12, vRest.z - .1); ser_ = uSer.x * max(smoothstep(.0, .035, blob), run_ * smoothstep(.4, .24, length(q.xz)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90, .47, .035) * (.72 + .5 * n) * (.8 + .2 * smoothstep(.03, .12, max(blob, run_ * .1))), ser_); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.905, .423, .0144) * (.86 + .24 * n) * (.8 + .2 * smoothstep(.03, .12, max(blob, run_ * .1))), ser_); }
 `;
 const AFTER = { suit: TORN + POWDER + CHEESE, bib: POWDER + CHEESE, skin: CHEESE, gloves: POWDER + CHEESE, black: POWDER + CHEESE, boots: POWDER, helmet: POWDER + CHEESE, visor: ' ' };
 const SOAKED = Object.keys(AFTER).filter((name) => AFTER[name].includes(CHEESE));
@@ -237,7 +246,7 @@ const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); 
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uSer: OBLANY, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uWzor: { value: 0 }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector2() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uSer: OBLANY, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uSuitB: { value: new THREE.Color('#fff') }, uWzor: { value: 0 }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector2() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
   return {
     /** Zarost i odcien skory: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
@@ -249,7 +258,7 @@ export function createCloth(sheets = {}) {
     /** Wykonczenie skorupy kasku: lakier, mat, metal albo karbon. */
     shell(finish = 'lakier') { uniforms.uShell.value.fromArray(SHELL[finish]); },
     /** Barwa stroju. art: wzor z kombinezony.js. */
-    dye(suit, art) { if (suit) uniforms.uSuit.value.set(suit); uniforms.uWzor.value = art === 'serowina' ? 1 : 0; },
+    dye(suit, art, second) { if (suit) uniforms.uSuit.value.set(suit); if (second) uniforms.uSuitB.value.set(second); uniforms.uWzor.value = ktoryStroj(art); },
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm, uSer;\n' : ''), rough: (WEAR[name].rough ?? '') + (SOAKED.includes(name) ? 'roughnessFactor = mix(roughnessFactor, .2, ser_);\n' : ''), normal: (WEAR[name].normal ?? '') + (SOAKED.includes(name) ? 'normal = dent(normal, ser_ * .007);\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
     /** f: migawka skoku. Im mocniejsze pierwsze uderzenie, tym wiecej sniegu na stroju; rozdarcia i pekniecia dopiero po takim, ktore lamie narty. */
     harm({ fall, landedT }) { const hit = fall?.slam ?? 0, torn = fall?.torn ?? 0, k = Math.min(1, landedT * 2.2); uniforms.uHarm.value.set(hit ? k * Math.min(0.62, 0.24 + Math.max(0, hit - 3) * 0.028) : 0, torn > 10 ? Math.min(1, 0.35 + (torn - 10) / 10) : 0); },

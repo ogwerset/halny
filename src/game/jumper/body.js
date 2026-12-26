@@ -2,6 +2,7 @@
 // a miednica przesuwa sie tak, zeby srodek ciezkosci wypadal nad stopami. Dzieki temu kazda poza stoi, a nie udaje.
 import * as THREE from 'three';
 import { seatAt } from '../../core/seat.js';
+import { CHWYT } from './moods.js';
 import { SIDES, turn } from './rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEG = 180 / Math.PI;
@@ -74,7 +75,7 @@ export function createBody(rig) {
    */
   function touch(p) {
     grasp.L = grasp.R = 0; spread = clamp(p.open ?? 0, 0, 1);
-    const holds = (p.holdL > 0.005 || p.holdR > 0.005) && !(p.slid > 1.2), face = p.eyesL > 0.005 || p.eyesR > 0.005 || p.cap > 0.005 || p.waistL > 0.005 || p.waistR > 0.005; if (!holds && !face) return;
+    const holds = (p.holdL > 0.005 || p.holdR > 0.005) && !(p.slid > 1.2), face = p.eyesL > 0.005 || p.eyesR > 0.005 || p.cap > 0.005 || p.waistL > 0.005 || p.waistR > 0.005 || p.grabL > 0.005 || p.grabR > 0.005; if (!holds && !face) return;
     const [bx, by] = seatAt(-p.phi * RAD), c = Math.cos(p.phi * RAD), s = Math.sin(p.phi * RAD), gone = p.slid ?? 0;
     for (const r of arms) NAMES.forEach((n, i) => r.free[i].copy(turns[`${n}_${r.side}`]));
     const mine = (v, r, out) => out.copy(v).setZ(v.z * r.s), way = V(), back = V(), fore = V(), bow = V(), to = V();
@@ -83,10 +84,11 @@ export function createBody(rig) {
         // zaczyna od zwyklej pozy, a kazda rzecz przyciaga nadgarstek do siebie; do twarzy idzie lukiem, przodem i bokiem, zeby nie przejsc przez udo ani przez druga dlon
         const [la, lb] = r.long, from = rig.from(`upperarm_${r.side}`, at(`upperarm_${r.side}`), V()).add(hips), [up0, low0, palm] = r.free.map((x) => x.clone()); let most = 0, sum = 0, near = 0; grasp[r.side] = 0;
         bow.copy(r.way).applyQuaternion(up0); wrist.copy(bow).multiplyScalar(la).add(a.copy(r.fore).applyQuaternion(low0).multiplyScalar(lb)).add(from);
-        for (const [spot, want, curl] of [[HOLD, holds ? p[`hold${r.side}`] : 0, 1], [EYES, p[`eyes${r.side}`], 0.45], [CAP, r.side === 'R' ? p.cap : 0, 0], [WAIST, p[`waist${r.side}`], 0.3]]) {
+        for (const [spot, want, curl] of [[HOLD, holds ? p[`hold${r.side}`] : 0, 1], [EYES, p[`eyes${r.side}`], 0.45], [CAP, r.side === 'R' ? p.cap : 0, 0], [WAIST, p[`waist${r.side}`], 0.3], [CHWYT[r.side], p[`grab${r.side}`], CHWYT[r.side].curl]]) {
           if (!(want > 0.005)) continue;
           mine(spot.at, r, to); mine(spot.way, r, way); mine(spot.back, r, back); mine(spot.elbow, r, pole);
-          if (spot === HOLD) to.add(a.set(bx - gone * c, by - gone * s, r.side === 'L' ? HOLD.uneven * r.s : 0));
+          if (spot === CHWYT[r.side]) { to.copy(spot.at); way.copy(spot.way); back.copy(spot.back); pole.copy(spot.elbow); } // te punkty sa juz po wlasciwej stronie
+          else if (spot === HOLD) to.add(a.set(bx - gone * c, by - gone * s, r.side === 'L' ? HOLD.uneven * r.s : 0));
           else { if (spot.nudge) to.addScaledVector(mine(spot.nudge, r, a), p.fidget); rig.from(spot.on, to, to).add(hips); way.applyQuaternion(turns[spot.on]); back.applyQuaternion(turns[spot.on]); pole.applyQuaternion(turns.chest); }
           const k = clamp(want, 0, 1), blend = k * k * (3 - 2 * k), arc = 4 * blend * (1 - blend), far = clamp(1 - (reach.subVectors(to, from).length() - la - lb) / 0.4, 0, 1), touches = far * far * (3 - 2 * far);
           wrist.lerp(to, blend); bow.lerp(pole.normalize(), blend); palm.slerp(facing(r.rest.hand, way, back), blend); most = Math.max(most, blend); sum += blend; near += touches * blend; grasp[r.side] += (curl * touches - grasp[r.side]) * blend;
@@ -222,6 +224,8 @@ export function createBody(rig) {
     },
     /** Punkt ciala po ustawieniu, w ukladzie figury. */
     point: (name, rest, out = V()) => rig.from(name, rest, out).add(name.startsWith('ski') ? places[`${name.slice(0, 5)}_3`] : hips),
+    /** Staw po nazwie, w ukladzie figury. */
+    joint: (name, out = V()) => rig.from(name, at(name), out).add(hips),
     /** Kosc modelu po nazwie, do zblizen w narzedziach. */
     bone: (name) => rig.bones.get(name).bone,
     places,

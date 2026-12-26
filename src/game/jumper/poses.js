@@ -8,16 +8,17 @@ import { lying } from '../../core/fall.js';
 // pron: obrot dloni wokol przedramienia (plus = grzbietem do przodu, jak na belce).
 // hold: jak mocno dlon trzyma belke (0..1), wtedy reka liczy sie od niej wstecz (body.js). open: palce rozlozone, zeby dlon lapala powietrze (0..1).
 // eyes: dlon przy ramce gogli, cap: prawa dlon na czubku kasku, waist: dlon na biodrze (0..1), fidget: o ile ja wtedy przesuwa (m).
+// grab: jak mocno dlon trzyma sie maskotki albo zaslania przed serem; gdzie, mowi CHWYT w moods.js (0..1).
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
 // kick: o ile stopni dziob narty jest wyzej niz tor (szpagat).
 // Pary [lewa, prawa] moga byc rozne.
 const BASE = {
   hipX: 0, hipY: 0.95, side: 0, split: 0, stance: 0.105, torso: 88, bend: 4, head: 90, neck: 0, yaw: 0, roll: 0, twist: 0,
-  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0, open: 0, eyes: 0, cap: 0, waist: 0, fidget: 0, kick: 0,
+  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0, open: 0, eyes: 0, cap: 0, waist: 0, grab: 0, fidget: 0, kick: 0,
 };
 const HIP = 0.172; // m, wysokosc kostki i odstep stawu biodrowego od srodka miednicy
 const LEG = 1.045; // pozy byly strojone dla nogi 82 cm, a postac ma 85,8: dluzsza noga zgina sie pod tymi samymi katami
-const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel', 'hold', 'eyes', 'waist', 'kick'];
+const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel', 'hold', 'eyes', 'waist', 'grab', 'kick'];
 
 export function pose(values) {
   const p = { ...BASE, ...values };

@@ -2,18 +2,23 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { brand } from '../../pismo.js';
-import { CHLUST, DOBIEGA, spotkanie } from '../../maskotka.js';
+import { TUNING } from '../../../core/tuning.js';
+import { CHLUST, STOI, SPOTKANIE, spotkanie, stanie } from '../../maskotka.js';
+import { DOM, ILE, KANALY as K, NUMERY, RAZEM, pozaMaskotki, punkt, trzyma } from '../../ruch-maskotki.js';
 import { okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
 import { canvasTexture } from './build.js';
+import { createCiecz, createPowierzchnia, zWiadra } from './ciecz.js';
+import { createGejzer } from './gejzer.js';
 import { lit } from './lit.js';
 import { GLAB, SER, WOSK } from './ser.js';
+import { createSmaczki } from './smaczki.js';
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k, wave = (t, hz, p = 0) => Math.sin(6.283 * hz * t + p);
-const hash = (n) => { const x = Math.sin(n * 127.1 + 9.3) * 43758.5453; return x - Math.floor(x); };
 
 // --- stroj ---
+const UPPER = 0.31, FORE = 0.4, THIGH = 0.3, SHIN = 0.29; // m: ramie, przedramie z dlonia, udo i lydka
 const HALF = 0.47, TALL = 1.42, HIP = 0.56, RIND = 0.34; // rad: polowa kata kawalka, m: wysokosc kawalka, bioder i wosku u dolu
 const at = (a, r) => [Math.sin(a) * r, TALL - Math.cos(a) * r];
 /** Obrys o zaokraglonych rogach. */
@@ -40,8 +45,15 @@ const FELT = {
   glow: '{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * .7 + .04); }\n',
 };
 
+/** Gabka: czubek stroju zostaje z tylu i dobuja sie, a tam, gdzie opiera sie o nia skoczek, wgniata sie. */
+const FOAM = {
+  attrs: 'uniform vec2 uGabka; uniform vec4 uWgniot;\n', // o ile m na m2 ucieka czubek w przod i w bok; os i promien ciala, ktore naciska, i jak mocno
+  shape: /* glsl */`{ float y = max(0., transformed.y); vec2 off = transformed.xz - uWgniot.xy; float far = length(off), deep = log(1. + exp((uWgniot.z - far) / .045)) * .045 * uWgniot.w * smoothstep(.1, .3, y) * smoothstep(1.25, 1., y); transformed.xz += off / max(far, .05) * min(deep, .13); transformed.xz += uGabka * y * y; }\n`,
+};
+
 function costume(masts) {
-  const plush = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), masts, { ...FELT, soft: true }), shiny = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28 }), masts, { soft: true });
+  const uniforms = { uGabka: { value: new THREE.Vector2() }, uWgniot: { value: new THREE.Vector4(9, 9, 0.2, 0) } }, foam = { ...FOAM, uniforms };
+  const skin = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), masts, { ...FELT, ...foam, soft: true }), plush = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), masts, { ...FELT, soft: true }), shiny = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28 }), masts, { ...foam, soft: true });
   const root = new THREE.Group(), torso = new THREE.Group(); root.add(torso); torso.position.y = HIP;
   // kawalek sera: przednia i tylna gabka z dziurami na wylot, w srodku ciemniejszy rdzen, dol owiniety woskiem
   const outline = () => rounded([[0, TALL], ...arc(TALL, HALF, -HALF)], { 0: 0.2, 1: 0.11, 13: 0.11 }), flesh = outline(), wax = rounded([...arc(TALL - RIND, -HALF - 0.012, HALF + 0.012), ...arc(TALL + 0.02, HALF + 0.012, -HALF - 0.012)], { 0: 0.03, 12: 0.03, 13: 0.12, 25: 0.12 });
@@ -56,48 +68,63 @@ function costume(masts) {
   const tongue = new THREE.Shape(); tongue.absellipse(0, 0.682, 0.062, 0.026, 0, 6.284); const cut = (s, x) => new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 14 }).rotateY(Math.PI / 2).translate(x, 0, 0); face.push([cut(smile, X - 0.012), '#5c100d'], [cut(tongue, X), '#e0564b']);
   // czapka z pomponem i szalik
   const cap = new THREE.LatheGeometry([[0.262, -0.005], [0.272, 0.03], [0.262, 0.075], [0.232, 0.08], [0.2, 0.17], [0.13, 0.265], [0, 0.31]].map((p) => new THREE.Vector2(...p)), 28).scale(1, 1, 0.8).translate(0, 1.17, 0), rim = new THREE.LatheGeometry([[0.255, -0.02], [0.292, 0], [0.292, 0.075], [0.25, 0.09]].map((p) => new THREE.Vector2(...p)), 28).scale(1, 1, 0.8).translate(0, 1.165, 0);
-  torso.add(piece([[slab(flesh, 0.5, 0.055), SER], [core, GLAB], [slab(wax, 0.55, 0.05), WOSK], [cap, WOSK], [rim, '#f3e9d2'], [ball(0.075, 0, 1.53, 0), '#f6c750'], ...face], plush), piece(gloss, shiny));
+  torso.add(piece([[slab(flesh, 0.5, 0.055), SER], [core, GLAB], [slab(wax, 0.55, 0.05), WOSK], [cap, WOSK], [rim, '#f3e9d2'], [ball(0.075, 0, 1.53, 0), '#f6c750'], ...face], skin), piece(gloss, shiny));
+  const lids = piece([-1, 1].map((s) => [ball(0.09, X - 0.004, 0.965, s * 0.092, 0.46, 1.22, 1.02), '#e2a024']), skin); lids.castShadow = false; torso.add(lids); // zmruzone oczy
   // napis sponsora naszyty na wosku, z przodu i z tylu
-  const patch = lit(new THREE.MeshStandardMaterial({ map: canvasTexture(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); brand(g, 'serowina', w / 2, h / 2, w * 0.94, h * 0.8, { ink: '#ffd84a', squeeze: 1 }); }, { written: true }), alphaTest: 0.4, roughness: 0.8 }), masts, { soft: true });
+  const patch = lit(new THREE.MeshStandardMaterial({ map: canvasTexture(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); brand(g, 'serowina', w / 2, h / 2, w * 0.94, h * 0.8, { ink: '#ffd84a', squeeze: 1 }); }, { written: true }), alphaTest: 0.4, roughness: 0.8 }), masts, { ...foam, soft: true });
   for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(0.84, 0.158, 12, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const [a] = [p.getX(i) / 1.24]; p.setXYZ(i, Math.sin(a) * (1.25 - p.getY(i)), TALL - Math.cos(a) * (1.25 - p.getY(i)), 0.281); } g.computeVertexNormals(); const o = new THREE.Mesh(g.rotateY(s * Math.PI / 2), patch); torso.add(o); }
-  // rece i nogi: dwa czlony, rekawica z czterema palcami, wielkie buty
+  // rece i nogi: czlony leza luzem, a dloniom i stopom mowi sie, gdzie maja byc (reach)
+  const glove = (s) => piece([[ball(0.086, 0, -0.03, 0, 0.72, 1.05, 1), '#f7f5ef'], ...[-0.052, 0, 0.052].map((z) => [ball(0.036, 0.004, -0.115, z, 1, 1.75, 1, 12), '#f7f5ef']), [ball(0.034, 0.05, -0.03, -s * 0.045, 1, 1.6, 1, 12), '#f7f5ef']], plush);
   const arms = [-1, 1].map((s) => {
-    const arm = new THREE.Group(), fore = new THREE.Group(), hand = new THREE.Group(); arm.rotation.order = 'YXZ'; arm.position.set(0.02, 0.74, s * 0.33); fore.position.y = -0.3; hand.position.y = -0.3; arm.add(piece([[limb(0.078, 0.3, 0.07), SER]], plush), fore); fore.add(piece([[limb(0.07, 0.25, 0.066), SER], [new THREE.TorusGeometry(0.07, 0.026, 10, 20).rotateX(Math.PI / 2).translate(0, -0.235, 0), WOSK]], plush), hand);
-    hand.add(piece([[ball(0.086, 0, -0.03, 0, 0.72, 1.05, 1), '#f7f5ef'], ...[-0.052, 0, 0.052].map((z) => [ball(0.036, 0.004, -0.115, z, 1, 1.75, 1, 12), '#f7f5ef']), [ball(0.034, 0.05, -0.03, -s * 0.045, 1, 1.6, 1, 12), '#f7f5ef']], plush)); torso.add(arm); return { s, arm, fore, hand };
+    const upper = piece([[limb(0.078, UPPER, 0.072), SER]], plush), fore = new THREE.Group(), hand = glove(s); hand.position.y = -0.3; fore.add(piece([[limb(0.072, 0.25, 0.066), SER], [new THREE.TorusGeometry(0.07, 0.026, 10, 20).rotateX(Math.PI / 2).translate(0, -0.235, 0), WOSK]], plush), hand); torso.add(upper, fore); return { s, upper, fore, palm: new THREE.Vector3() };
   });
-  const legs = [-1, 1].map((s) => { const leg = new THREE.Group(), shin = new THREE.Group(); leg.position.set(0, HIP + 0.06, s * 0.19); shin.position.y = -0.29; leg.add(piece([[limb(0.095, 0.29, 0.082), WOSK]], plush), shin); shin.add(piece([[limb(0.08, 0.22, 0.074), WOSK], [ball(0.13, 0.055, -0.255, 0, 1.5, 0.72, 0.92), '#5d3319'], [new THREE.CylinderGeometry(0.128, 0.132, 0.045, 24).scale(1.5, 1, 0.92).translate(0.055, -0.318, 0), '#f3e9d2']], plush)); root.add(leg); return { s, leg, shin }; });
+  const legs = [-1, 1].map((s) => { const thigh = piece([[limb(0.098, THIGH, 0.084), WOSK]], plush), shin = piece([[limb(0.084, SHIN, 0.076), WOSK]], plush), boot = piece([[ball(0.13, 0.055, 0.075, 0, 1.5, 0.72, 0.92), '#5d3319'], [new THREE.CylinderGeometry(0.128, 0.132, 0.045, 24).scale(1.5, 1, 0.92).translate(0.055, 0.022, 0), '#f3e9d2'], [new THREE.TorusGeometry(0.085, 0.03, 8, 18).rotateX(Math.PI / 2).translate(0, 0.15, 0), '#7a4726']], plush); boot.rotation.order = 'YZX'; root.add(thigh, shin, boot); return { s, thigh, shin, boot }; });
   // wiadro: ocynkowane, z plynnym serem
-  const pail = new THREE.Group(), steel = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.65, side: THREE.DoubleSide }), masts, { soft: true }), wet = lit(new THREE.MeshStandardMaterial({ color: '#f2a516', roughness: 0.16 }), masts, { soft: true });
-  pail.add(piece([[new THREE.CylinderGeometry(0.165, 0.12, 0.27, 28, 1, true).translate(0, -0.31, 0), '#c2c8cc'], [new THREE.CylinderGeometry(0.12, 0.12, 0.012, 28).translate(0, -0.44, 0), '#a4abb0'], [new THREE.TorusGeometry(0.165, 0.009, 8, 32).rotateX(Math.PI / 2).translate(0, -0.176, 0), '#d5dadd'], [new THREE.TorusGeometry(0.165, 0.007, 6, 24, Math.PI).translate(0, -0.176, 0), '#8f979c']], steel)); const full = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.15, 0.03, 28).translate(0, -0.215, 0), wet); pail.add(full); pail.position.set(0, -0.09, 0); arms[1].hand.add(pail);
-  return { root, torso, arms, legs, pail, full, wet };
+  const pail = new THREE.Group(), steel = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.65, side: THREE.DoubleSide }), masts, { soft: true }), wet = lit(new THREE.MeshStandardMaterial({ color: '#f4ae20', roughness: 0.17 }), masts, { soft: true });
+  pail.add(piece([[new THREE.CylinderGeometry(0.165, 0.12, 0.27, 28, 1, true).translate(0, -0.31, 0), '#c2c8cc'], [new THREE.CylinderGeometry(0.12, 0.12, 0.012, 28).translate(0, -0.44, 0), '#a4abb0'], [new THREE.TorusGeometry(0.165, 0.009, 8, 32).rotateX(Math.PI / 2).translate(0, -0.176, 0), '#d5dadd'], [new THREE.TorusGeometry(0.165, 0.007, 6, 24, Math.PI).translate(0, -0.176, 0), '#8f979c']], steel)); const full = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.15, 0.03, 28).translate(0, -0.215, 0), wet); pail.add(full); root.add(pail); torso.rotation.order = 'YXZ';
+  return { root, torso, arms, legs, lids, pail, full, wet, plush, uniforms };
+}
+
+// --- staw ---
+const DOWN = new THREE.Vector3(0, -1, 0), aim_ = new THREE.Vector3(), side_ = new THREE.Vector3(), knee_ = new THREE.Vector3(), end_ = new THREE.Vector3();
+/** Dwa czlony od from do to: pierwszy dlugi na a, drugi na b, zgiecie w strone pole. Ustawia obie bryly i zwraca koniec, do ktorego naprawde siega. */
+function reach(one, two, from, to, a, b, pole) {
+  aim_.subVectors(to, from); const d = Math.min((a + b) * 0.998, Math.max(Math.abs(a - b) + 0.03, aim_.length())); aim_.normalize(); side_.copy(pole).addScaledVector(aim_, -pole.dot(aim_)).normalize();
+  const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along)); knee_.copy(from).addScaledVector(aim_, along).addScaledVector(side_, out); end_.copy(from).addScaledVector(aim_, d);
+  one.position.copy(from); one.quaternion.setFromUnitVectors(DOWN, side_.subVectors(knee_, from).normalize()); two.position.copy(knee_); two.quaternion.setFromUnitVectors(DOWN, side_.subVectors(end_, knee_).normalize()); return end_;
 }
 
 // --- chlust ---
-const DROPS = 130, G = 9.81;
-/** Kazda kropla ma tor policzony raz: wylatuje z wiadra, leci w skoczka albo obok i rozplaszcza sie na sniegu. */
+const MANY = 1100, FROM = -0.02, LONG = 3.4, BOX = [3.6, 2.5, 5], CORNER = [-1.8, -0.12, -2.1]; // czastki, s po chluscie: od kiedy i jak dlugo ser zyje, pudlo, w ktorym sie miesci (m, w ukladzie skoczka)
+/** Cialo skoczka jako kapsuly miedzy stawami: [od, do, promien, polozenia w pozie, w ktorej dostaje serem]. */
+const BODY = [['hips', 'chest', 0.15, [0, 0.93, 0], [-0.03, 1.36, 0.02]], ['chest', 'head', 0.125, [-0.03, 1.36, 0.02], [0, 1.62, 0.02]], ['head', 'top', 0.135, [0.02, 1.66, 0.02], [0.02, 1.75, 0.02]], ...['L', 'R'].flatMap((s) => { const z = s === 'L' ? -1 : 1; return [[`upperarm_${s}`, `forearm_${s}`, 0.055, [0, 1.42, 0.2 * z], [0.2, 1.36, 0.34 * z - 0.08]], [`forearm_${s}`, `hand_${s}`, 0.048, [0.2, 1.36, 0.34 * z - 0.08], [0.33, 1.58, -0.3 + 0.1 * z]], [`thigh_${s}`, `shin_${s}`, 0.088, [0, 0.9, 0.1 * z], [0.05, 0.5, 0.11 * z]], [`shin_${s}`, `foot_${s}`, 0.066, [0.05, 0.5, 0.11 * z], [0, 0.12, 0.11 * z]]]; })];
+/** Ser z wiadra: ruch liczy ciecz.js raz, porcjami, gdy maskotka jeszcze biegnie. Czastki, ktore zlapaly cialo, ida potem za prawdziwymi stawami skoczka, wiec ser splywa z niego takze wtedy, gdy sie rusza. */
 function splash(material) {
-  const object = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), material, DROPS), m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), v = new THREE.Vector3(), size = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); object.castShadow = object.receiveShadow = true; object.frustumCulled = false; object.visible = false;
+  const skin = createPowierzchnia({ size: BOX, cell: 0.026, most: 30000 }), g = new THREE.BufferGeometry(), marks = ['position', 'normal'].map((n) => new THREE.BufferAttribute(skin[n], 3).setUsage(THREE.DynamicDrawUsage)), index = new THREE.BufferAttribute(skin.index, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', marks[0]); g.setAttribute('normal', marks[1]); g.setIndex(index);
+  const object = new THREE.Mesh(g, material); object.castShadow = object.receiveShadow = true; object.frustumCulled = false; object.visible = false;
+  const frames = Math.ceil(LONG * 60) + 1, path = new Float32Array(frames * MANY * 3), held = new Int8Array(frames * MANY), balls = new Float32Array(MANY * 12), caps = BODY.map(([, , r, a, b]) => [...a, ...b, r]), hit = new Float32Array(5); let sim = null, done = 0, shown = -1, many = 0;
+  const ball = (x, y, z, r) => { const o = many++ * 4; balls[o] = x; balls[o + 1] = y; balls[o + 2] = z; balls[o + 3] = r; };
+  const save = () => { path.set(sim.x, done * MANY * 3); held.set(sim.on, done * MANY); done++; };
+  function start() { const P = pozaMaskotki('oblewa', CHLUST, new Float32Array(ILE)), [x, y, z] = punkt(P, [P[K.handRx] + 0.12, P[K.handRy] + 0.02, P[K.handRz] - 0.12]), way = [0.02 - x, 1.36 - y, 0.03 - z], l = Math.hypot(...way); sim = createCiecz({ ...zWiadra({ many: MANY, mouth: [x, y, z], way: way.map((v, i) => v / l + (i === 1 ? 0.06 : 0)), fast: 4.9 }), body: caps, stick: 22 }); save(); }
+  /** Liczy dalej, najwyzej ms milisekund albo co najmniej do klatki need. */
+  function bake(ms, need = 0) { if (done >= frames) return; if (!sim) start(); const end = performance.now() + ms; while (done < frames && (done <= need || performance.now() < end)) { sim.step(1 / 120); sim.step(1 / 120); save(); } if (done >= frames) sim = null; }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3(), W = new THREE.Vector3(), basis = (a, b, out) => { U.subVectors(b, a); const l = U.length() || 1e-6; U.divideScalar(l); N.set(1, 0, 0).addScaledVector(U, -U.x); if (N.lengthSq() < 0.05) N.set(0, 0, 1).addScaledVector(U, -U.z); N.normalize(); W.crossVectors(U, N); [a.x, a.y, a.z, U.x, U.y, U.z, N.x, N.y, N.z, W.x, W.y, W.z, l].forEach((v, i) => { out[i] = v; }); return out; };
+  const rest = BODY.map(([, , , a, b]) => basis(A.set(...a), B.set(...b), new Float32Array(13))), real = BODY.map(() => new Float32Array(13));
   return {
-    object,
-    /** t: s od chluśnięcia, from: brzeg wiadra, to: srodek piersi skoczka, floor: wysokosc sniegu */
-    set(t, from, to, floor) {
-      object.visible = t > 0; if (t <= 0) return;
-      const dx = to.x - from.x, dz = to.z - from.z, far = Math.hypot(dx, dz), ux = dx / far, uz = dz / far;
-      for (let i = 0; i < DROPS; i++) {
-        const [a, b, c, d, e] = [1, 2, 3, 4, 5].map((n) => hash(i * 7.13 + n * 3.1)), body = i < 74, late = 0.15 * (i % 74) / 74, own = t - late, fast = (5.2 + 1.5 * a) * (body ? 1 : 0.6 + 0.8 * d), side = (b - 0.5) * (body ? 0.7 : 2), up = 0.5 + 1.5 * c, r = body ? 0.04 + 0.055 * d * d : 0.014 + 0.034 * d * d; let run = own, wide = 1, flat = 1;
-        if (own < 0) { object.setMatrixAt(i, m.makeScale(0, 0, 0)); continue; }
-        const hit = (far - 0.16) / fast, stuck = body && Math.abs(side) * hit < 0.3; let x = 0, y = from.y, z = 0;
-        if (stuck && own > hit) { // splywa po skoczku i kapie mu pod nogi
-          const wait = 0.25 + 2.6 * e, on = own - hit - wait, y0 = 0.32 + 0.75 * d; if (on < 0) { object.setMatrixAt(i, m.makeScale(0, 0, 0)); continue; }
-          const drop = Math.min(on, Math.sqrt((2 * (floor + y0 - floor)) / G)); x = to.x + (a - 0.5) * 0.5 - ux * 0.1; z = to.z + (b - 0.5) * 0.5 - uz * 0.1; y = floor + y0 - (G * drop * drop) / 2; v.set(0, -G * drop - 0.4, 0); if (drop < on) { flat = smooth((on - drop) / 0.25); wide = 1 + 1.7 * flat; y = floor + 0.004; }
-          p.set(x, y, z); const s = r * 0.62; size.set(s * wide * (1 + 0.9 * (1 - flat) * (drop < on ? 0 : 1)), s * mix(1, 0.16, drop < on ? flat : 0), s * wide); q.identity(); if (drop >= on) q.setFromUnitVectors(X, v.normalize()); object.setMatrixAt(i, m.compose(p, q, size)); continue;
-        }
-        const h = from.y - floor, land = (up + Math.sqrt(up * up + 2 * G * h)) / G; run = Math.min(own, land); const down = own > land; flat = down ? smooth((own - land) / 0.2) : 0;
-        x = from.x + (ux * fast - uz * side) * run; z = from.z + (uz * fast + ux * side) * run; y = from.y + up * run - (G * run * run) / 2; v.set(ux * fast - uz * side, up - G * run, uz * fast + ux * side); const long = 1 + 0.22 * v.length() * (0.5 + e);
-        p.set(x, down ? floor + 0.004 : y, z); if (down) { q.identity(); size.set(r * mix(1, 2.3 + e, flat), r * mix(1, 0.14, flat), r * mix(1, 2.1, flat)); } else { q.setFromUnitVectors(X, v.normalize()); size.set(r * long, r, r); }
-        object.setMatrixAt(i, m.compose(p, q, size));
+    object, bake,
+    /** t: s od chlusniecia, body: cialo z jumper/body.js */
+    set(t, body) {
+      object.visible = t > FROM; if (!object.visible) { shown = -1; return; }
+      const at = Math.min(frames - 1.001, Math.max(0, t * 60)), i = Math.floor(at), k = at - i, tick = t > 1.6 ? Math.round(t * 30) : t; if (tick === shown) return; shown = tick; bake(0, i + 1);
+      if (body) BODY.forEach(([a, b], n) => { body.joint(a, A); if (b === 'top') { body.point('head', B.set(0.02, 1.8, 0), B); } else body.joint(b, B); basis(A, B, real[n]); });
+      const p = i * MANY * 3, q = p + MANY * 3, fade = 1 - smooth((t - LONG - 1) / 2); many = 0;
+      for (let n = 0; n < MANY; n++) {
+        let x = mix(path[p + n * 3], path[q + n * 3], k), y = mix(path[p + n * 3 + 1], path[q + n * 3 + 1], k), z = mix(path[p + n * 3 + 2], path[q + n * 3 + 2], k), c = held[(i + 1) * MANY + n], r = 0.027 + 0.012 * ((n * 0.618) % 1);
+        if (c >= 0 && body) { const o = rest[c], w = real[c], dx = x - o[0], dy = y - o[1], dz = z - o[2], u = ((dx * o[3] + dy * o[4] + dz * o[5]) / o[12]) * w[12], a = dx * o[6] + dy * o[7] + dz * o[8], b = dx * o[9] + dy * o[10] + dz * o[11]; x = w[0] + w[3] * u + w[6] * a + w[9] * b; y = w[1] + w[4] * u + w[7] * a + w[10] * b; z = w[2] + w[5] * u + w[8] * a + w[11] * b; r *= 0.86; } // na ciele ser tez wsiaka w plame z cloth.js
+        if (c >= 0) r *= mix(0.4, 1, fade);
+        ball(x, y, z, r); if (c === -1) { const vx = path[q + n * 3] - path[p + n * 3], vy = path[q + n * 3 + 1] - path[p + n * 3 + 1], vz = path[q + n * 3 + 2] - path[p + n * 3 + 2], v = Math.hypot(vx, vy, vz), l = Math.min(0.09, v * 0.62) / (v || 1); if (v > 0.02) { ball(x - vx * l, y - vy * l, z - vz * l, r * 0.86); ball(x + vx * l * 0.8, y + vy * l * 0.8, z + vz * l * 0.8, r * 0.76); } } // w locie ciagnie sie we wstegi
       }
-      object.instanceMatrix.needsUpdate = true;
+      g.setDrawRange(0, skin.build(balls, many, CORNER)); marks.forEach((m) => { m.clearUpdateRanges(); m.addUpdateRange(0, skin.vertices * 3); m.needsUpdate = true; }); index.clearUpdateRanges(); index.addUpdateRange(0, g.drawRange.count); index.needsUpdate = true;
     },
   };
 }
@@ -129,45 +156,71 @@ function inflatable(masts, uniforms, { x, y, z, yaw, long = 9 }) {
   object.add(body, piece(ropes, lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), masts, { soft: true }))); object.position.set(x, y, z); object.rotation.y = yaw; for (const o of object.children) o.castShadow = false; return object;
 }
 
-const HOME = [65, -8.4]; // m od konca luku zeskoku i w bok: stad patrzy na skoki
-/** Reka: przod, bok, do srodka, zgiecie i podwiniecie przedramienia (rad). */
-const REST_ARM = [0.12, 0.34, 0, 0.35, 0];
+const PLACE = 56.8, TURN = TUNING.stopTurn; // m od konca luku zeskoku, gdzie zwykle staje skoczek, i o ile rad ma wtedy obrocone narty
+/** Co robi, gdy na nikogo nie czeka: rozglada sie, macha, tupie z zimna, tanczy, miesza ser w wiadrze, klaszcze. Lot skoczka sledzi z dlonia nad oczami, a po upadku lapie sie za glowe. out: kanaly z ruch-maskotki.js */
+const CYCLE = 26, on = (t, a, b, e = 0.45) => smooth((t - a) / e) * (1 - smooth((t - b + e) / e));
+function zyje(out, { time, f, joy, sad, wow }) {
+  out.fill(0); const set = (n, v) => { out[K[n]] = v; }, add = (n, v) => { out[K[n]] += v; }, t = time % CYCLE, calm = 1 - Math.max(joy, sad), fly = f.phase === 'flight' && !f.fall ? smooth((f.air ?? 1) / 0.5) : f.phase === 'inrun' ? smooth((f.t ?? 0) / 0.8) * 0.8 : 0, own = calm * (1 - fly), breath = wave(time, 0.33);
+  const L = [0.12, 0.92 + 0.012 * breath, 0.5], R = [0.12, 0.92 + 0.012 * breath, 0.5], to = (h, v, k) => { for (let i = 0; i < 3; i++) h[i] = mix(h[i], v[i], k); };
+  set('x', DOM[0]); set('z', DOM[1]); set('free', 1); let yaw = 4.49 + 0.12 * wave(time, 0.05), lift = [0, 0], hop = 0; set('lean', 0.02 + 0.014 * breath); set('roll', 0.035 * wave(time, 0.13)); set('squash', 0.012 * breath);
+  { const k = own * on(t, 3, 6.4), w = wave(t, 1.5); to(R, [0.14, 1.96, 0.46 + 0.16 * w], k); add('roll', 0.05 * k * w); yaw -= 0.9 * k; } // macha do trybun
+  { const k = own * on(t, 7, 10.8), b = wave(t, 1.7); lift = [Math.max(0, b) * 0.12 * k, Math.max(0, -b) * 0.12 * k]; add('roll', 0.09 * b * k); to(L, [0.4, 1.12 + 0.025 * wave(t, 5), 0.06], k); to(R, [0.4, 1.12 - 0.025 * wave(t, 5), 0.06], k); } // tupie i rozciera rece
+  { const k = own * on(t, 11.4, 15.6), b = wave(t, 1.05); add('roll', 0.14 * b * k); add('twist', 0.22 * b * k); add('squash', -0.05 * Math.abs(b) * k); to(L, [0.34, 1.2 + 0.24 * b, 0.4], k); to(R, [0.34, 1.2 - 0.24 * b, 0.4], k); } // tanczy
+  { const k = own * on(t, 16.4, 20.2), a = t * 5.2; add('lean', -0.42 * k); add('twist', -0.5 * k); to(R, [0.44 + 0.09 * Math.cos(a), 0.62, 0.42 + 0.09 * Math.sin(a)], k * (1 - on(t, 18.9, 20))); to(R, [0.36, 1.32, 0.1], own * on(t, 18.9, 20.1, 0.3)); } // miesza w wiadrze i oblizuje rekawice
+  { const k = own * on(t, 21, 24.6), c = Math.abs(wave(t, 1.35)); to(L, [0.44, 1.24, 0.05 + 0.16 * c], k); to(R, [0.44, 1.24, 0.05 + 0.16 * c], k); add('squash', -0.03 * (1 - c) * k); } // klaszcze
+  if (fly > 0) { const k = fly * calm, high = Math.min(1, Math.max(0, (f.y - f.floorY) / 40)); to(R, [0.4, 1.66, 0.12], k); to(L, [0.14, 0.95, 0.42], k); add('lean', (0.08 + 0.14 * high) * k); add('roll', 0.05 * wave(time, 0.6) * k); hop += Math.abs(wave(time, 1.1)) * 0.03 * k * high; }
+  if (joy > 0) { const b = wave(time, 1.55), up = Math.max(0, b); hop += up * 0.17 * joy; add('squash', (up > 0 ? 0.05 : -0.07 * -b) * joy); to(L, [0.14, 1.96 + 0.05 * b, 0.4 + 0.1 * wave(time, 0.9)], joy); to(R, [0.14, 1.96 - 0.05 * b, 0.4 - 0.1 * wave(time, 0.9)], joy); add('roll', 0.05 * wave(time, 0.78) * joy); }
+  if (sad > 0) { const k = sad * (1 - wow), b = wave(time, 0.55); to(L, [0.24, 1.66, 0.27], k); to(R, [0.24, 1.66, 0.27], k); add('twist', 0.22 * b * k); add('lean', -0.1 * k); add('roll', 0.05 * wave(time, 0.3) * k); const j = Math.max(0, wave(time, 1.7)); hop += j * 0.22 * wow; to(L, [0.12, 1.98, 0.5 + 0.12 * wave(time, 1.7)], wow); to(R, [0.12, 1.98, 0.5 - 0.12 * wave(time, 1.7)], wow); }
+  set('yaw', yaw); set('y', hop); const c = Math.cos(yaw), s = Math.sin(yaw); [['L', -1, L], ['R', 1, R]].forEach(([n, sgn, h], i) => { ['x', 'y', 'z'].forEach((a, q) => set(`hand${n}${a}`, h[q])); set(`foot${n}x`, DOM[0] + s * 0.19 * sgn); set(`foot${n}z`, DOM[1] - c * 0.19 * sgn); set(`foot${n}y`, lift[i] + hop * 0.92); set(`foot${n}yaw`, yaw); set(`foot${n}free`, 1); });
+  return out;
+}
 
 export function createNightMascot({ hill, masts, ground }) {
   const object = new THREE.Group(), blown = okolicaOf(hill).blown; if (!siteOf(hill).mascot) return { object, update() { spotkanie(null, hill); }, dispose() {} };
-  const uniforms = { uSway: { value: 0 } }, on = (x, z) => ground.groundHeight(hill, x, z), one = costume(masts), rain = splash(one.wet); object.add(one.root, rain.object); for (const b of blown) object.add(inflatable(masts, uniforms, { ...b, y: on(b.x, b.z) - 0.15 }));
-  const blot = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x1b2430, alphaMap: canvasTexture(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, '#9a9a9a'); k.addColorStop(0.5, '#4c4c4c'); k.addColorStop(1, '#000'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); }, { colorSpace: THREE.NoColorSpace }) })); object.add(blot);
-  const home = [hill.flatX + HOME[0], HOME[1]], mouth = new THREE.Vector3(), chest = new THREE.Vector3(), arm = (o, [raise, out, inside, bend, curl]) => { o.arm.rotation.set(-o.s * out, o.s * inside, raise); o.fore.rotation.set(o.s * curl, 0, bend); };
-  const blend = (a, b, k) => a.map((v, i) => mix(v, b[i], k)); let joy = 0;
+  for (const what of Object.keys(NUMERY)) pozaMaskotki(what, 0, new Float32Array(ILE)); // liczone raz przy wczytywaniu, zeby nie szarpnelo w chwili spotkania
+  const uniforms = { uSway: { value: 0 } }, on = (x, z) => ground.groundHeight(hill, x, z), one = costume(masts), rain = splash(one.wet), stage = new THREE.Group(), geyser = createGejzer({ hill, material: one.wet, on }), extras = createSmaczki({ masts, on, piece, ball, plush: one.plush, stageX: stanie }); object.add(extras.object); stage.rotation.order = 'YXZ'; stage.add(one.root, rain.object); object.add(stage, geyser.object); for (const b of blown) object.add(inflatable(masts, uniforms, { ...b, y: on(b.x, b.z) - 0.15 }));
+  const blot = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x1b2430, alphaMap: canvasTexture(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, '#9a9a9a'); k.addColorStop(0.5, '#4c4c4c'); k.addColorStop(1, '#000'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); }, { colorSpace: THREE.NoColorSpace }) })); stage.add(blot);
+  const typical = hill.flatX + PLACE, fwd = [Math.cos(TURN), Math.sin(TURN)], left = [Math.sin(TURN), -Math.cos(TURN)], P = new Float32Array(ILE), idle = new Float32Array(ILE), to = new THREE.Vector3(), from = new THREE.Vector3(), pole = new THREE.Vector3(), other = new THREE.Vector3(), inTorso = new THREE.Matrix4(), palm = new THREE.Vector3(), base = new THREE.Vector3(), bucket = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1); let joy = 0, sad = 0, wow = 0, X = typical;
+  const { root, torso, arms, legs, lids, pail, full } = one, v = (n) => P[K[n]];
+  /** Wysokosc sniegu w punkcie [przod, lewo] sceny spotkania, liczona od jej srodka. */
+  const floor = (a, b) => on(X + fwd[0] * a + left[0] * b, fwd[1] * a + left[1] * b) - stage.position.y;
+  /** Czego dotyka dlon s na skoczku, w ukladzie sceny. */
+  function touch(s, what, body, t) {
+    if (what === 'piatka') return to.set(...RAZEM.piatka).add(other.set(0.01, 0, -0.045)); if (what === 'reka') return to.set(...RAZEM.reka).add(other.set(0, 0.02 + 0.03 * wave(t, 1.4), -0.03));
+    if (!body) return null; const pat = Math.max(0, wave(t, 2.1)) * 0.05; if (what === 'ramie') return body.point('chest', to.set(-0.13, 1.44, 0.13), to);
+    return body.point('chest', s < 0 ? to.set(0.155, 1.3, 0.06) : to.set(-0.15 - pat, 1.34, 0.05), to);
+  }
+  function show(what, t, time, dt) {
+    const body = SPOTKANIE.cialo, clip = what && what !== 'martwi' && t > 0, hug = SPOTKANIE.hug, free = v('free'), ex = (typical - X) * fwd[0] * free, ez = (typical - X) * left[0] * free, x = v('x') + ex, z = v('z') + ez;
+    root.position.set(x, floor(x, z) + v('y') - v('sit'), -z); root.rotation.y = v('yaw'); const sq = v('squash'); torso.rotation.set(v('roll'), v('twist'), v('lean')); torso.scale.set(1 - sq * 0.55, 1 + sq, 1 - sq * 0.55); torso.position.y = HIP + 0.4 * Math.min(0, sq) * 0.3; root.updateMatrix(); torso.updateMatrix(); one.uniforms.uGabka.value.set(v('bendX'), v('bendZ'));
+    inTorso.multiplyMatrices(root.matrix, torso.matrix).invert(); one.uniforms.uWgniot.value.w = hug; if (body && hug > 0) { body.point('chest', other.set(0, 1.25, 0), other).applyMatrix4(inTorso); one.uniforms.uWgniot.value.set(other.x, other.z, 0.2, hug); }
+    const what_ = clip ? trzyma(what, t) : 'cialo'; for (const arm of arms) {
+      const n = arm.s < 0 ? 'L' : 'R', hold = v(`hold${n}`); palm.set(v(`hand${n}x`), v(`hand${n}y`), v(`hand${n}z`) * arm.s).applyMatrix4(root.matrix);
+      if (hold > 0.001) { const spot = touch(arm.s, what_, body, t); if (spot) palm.lerp(spot, hold); }
+      to.copy(palm).applyMatrix4(inTorso); from.set(0.03 + v('bendX') * 0.55, 0.75, arm.s * 0.325 + v('bendZ') * 0.55); pole.set(-0.35 + 0.3 * smooth((to.y - 0.7) / 0.6), -0.65 + 0.5 * smooth((to.y - 0.8) / 0.6), arm.s * 0.9); arm.palm.copy(reach(arm.upper, arm.fore, from, to, UPPER, FORE, pole)).applyMatrix4(torso.matrix); // dlon w ukladzie maskotki
+    }
+    inTorso.copy(root.matrix).invert(); for (const l of legs) {
+      const n = l.s < 0 ? 'L' : 'R', w = v(`foot${n}free`), a = v(`foot${n}x`) + (typical - X) * fwd[0] * w, b = v(`foot${n}z`) + (typical - X) * left[0] * w, tip = v(`foot${n}tip`), yaw = v(`foot${n}yaw`) - v('yaw');
+      to.set(a, floor(a, b) + v(`foot${n}y`), -b).applyMatrix4(inTorso); l.boot.position.copy(to); l.boot.rotation.set(0, yaw, -tip); other.set(0, 0.1, 0).applyEuler(l.boot.rotation).add(to); from.set(-0.02 + Math.sin(v('lean')) * 0.02, HIP + 0.05, l.s * 0.17); reach(l.thigh, l.shin, from, other, THIGH, SHIN, pole.set(1, 0.15, l.s * 0.25));
+    }
+    // mruga co kilka sekund, a w uscisku i przy smiechu mruzy oczy
+    const blink = Math.max(0, 1 - Math.abs(((time + 0.4 * Math.sin(time * 0.7)) % 3.7) - 0.1) / 0.09), squint = Math.max(blink, hug, clip && what === 'oblewa' ? smooth((t - 6.3) / 0.3) * (1 - smooth((t - 9.4) / 0.3)) : 0, clip && what === 'poslizg' ? on_(t, 3.05, 4.3) : 0); lids.visible = squint > 0.02; lids.scale.y = Math.max(0.02, squint); lids.position.y = 0.965 * (1 - squint) + 0.09 * (1 - squint);
+    // wiadro: stoi obok niej na sniegu, a gdy ma oblac, zabiera je w biegu
+    const take = clip && what === 'oblewa' ? smooth((t - 0.1) / 0.35) : 0; base.set(DOM[0] + ex, 0, -(DOM[1] + ez)); other.set(0.46, 0, 0.44).applyAxisAngle(to.set(0, 1, 0), 4.49).add(base); other.y = floor(other.x, -other.z) + 0.445; other.applyMatrix4(inTorso);
+    pail.position.copy(other).lerp(arms[1].palm, take); pail.quaternion.setFromAxisAngle(Z, -v('pail') * take - (v('lean') * 0.25 - v('bendX') * 1.2) * take); if (take && v('pail') > 0.2) pail.position.addScaledVector(other.set(0.1, 0.02, -0.06), smooth(v('pail') / 1.5)); full.visible = !(clip && what === 'oblewa' && t > CHLUST);
+    blot.position.set(x, floor(x, z) + 0.03, -z); blot.scale.setScalar(1 - v('y') * 1.5);
+  }
+  const on_ = (t, a, b, e = 0.25) => smooth((t - a) / e) * (1 - smooth((t - b + e) / e));
   return {
     object,
     update(dt, { time, frame: f, excitement = 0 }) {
-      uniforms.uSway.value = time; const { what, t } = spotkanie(f, hill), hugs = what === 'tuli', pours = what === 'oblewa' && t > 0, near = what && what !== 'martwi' ? t : 0;
-      const target = hugs ? [f.x + 0.6, -0.2] : [f.x + 1.95, -0.55], go = near > 0 ? smooth(near / DOBIEGA[what]) : 0, back = hugs ? smooth((near - 7.6) / 0.9) : pours ? smooth((near - 4.3) / 0.8) * 0.35 : 0; target[0] += back * 0.62; target[1] += back * 0.3;
-      const x = mix(home[0], target[0], go), z = mix(home[1], target[1], go), run = near > 0 ? 6 * (go * (1 - go)) ** 0.5 * 0.34 : 0, way = Math.hypot(target[0] - home[0], target[1] - home[1]) * go, step = way * 5.2;
-      // twarz: w domu w strone skoczni, w biegu przed siebie, na koncu do skoczka, a potem do kamer
-      const toward = Math.atan2(-(target[1] - home[1]), target[0] - home[0]), meet = hugs ? Math.PI + 0.55 : Math.PI + 0.5, show = -Math.PI / 2 - 0.5 + 2 * Math.PI, turnTo = (a, b, k) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
-      let yaw = turnTo(Math.PI + 0.35, toward, smooth(near / 0.35)); yaw = turnTo(yaw, meet, smooth((go - 0.86) / 0.13)); yaw = turnTo(yaw, show, hugs ? back : pours ? smooth((near - 4.3) / 0.8) * 0.8 : 0);
-      joy += ((f.phase === 'flight' ? 0.75 : f.phase === 'outrun' && !f.fall ? 0.5 + 0.5 * excitement : 0.12) - joy) * Math.min(1, dt * 3);
-      const still = 1 - smooth(near / 0.3), hug = hugs ? smooth((near - 2.95) / 0.45) * (1 - smooth((near - 7.4) / 0.6)) : 0, after = hugs ? back : pours ? smooth((near - 4.1) / 0.5) : 0;
-      let hop = Math.abs(wave(time, 1.05)) * 0.1 * joy * still + Math.abs(Math.sin(step)) * run * 0.09, lean = -0.1 * run + 0.025 * wave(time, 0.3), roll = 0.05 * wave(time, 0.52) * (still * (0.4 + joy) + hug * 0.9) + 0.09 * Math.sin(step) * run;
-      const R = [...REST_ARM], L = [...REST_ARM], cheer = wave(time, 1.6), mixIn = (a, b, k) => a.splice(0, 5, ...blend(a, b, k));
-      if (what === 'martwi') { const k = 1; mixIn(L, [2.35, 0.42, 0.1, 1.5, 0.75], k); mixIn(R, [2.35, 0.42, 0.1, 1.5, 0.75], k); lean -= 0.06; roll = 0.07 * wave(time, 0.45); hop = 0; } else {
-        mixIn(R, [2.5 + 0.2 * cheer, 0.55 + 0.25 * cheer, 0, 0.35, 0], still * joy); mixIn(L, [2.5 - 0.2 * cheer, 0.55 - 0.25 * cheer, 0, 0.35, 0], still * joy * smooth((joy - 0.3) / 0.3));
-        mixIn(R, [0.75 * Math.sin(step), 0.3, 0, 1.25, 0.2], run); mixIn(L, [-0.75 * Math.sin(step), 0.3, 0, 1.25, 0.2], run);
-      }
-      if (hugs) { const open = smooth((near - 1.9) / 0.8) * (1 - back); mixIn(L, [1.5, 0.12, -0.75, 0.15, 0], open); mixIn(R, [1.5, 0.12, -0.75, 0.15, 0], open); const pat = Math.max(0, wave(near, 1.9)) * 0.22; mixIn(L, [1.42, 0.05, 0.1, 0.1, 1.05 - pat], hug); mixIn(R, [1.18, 0.05, 0.16, 0.1, 1.15], hug); lean -= 0.07 * hug; hop += 0.03 * Math.abs(wave(near, 0.9)) * hug; }
-      if (pours) {
-        const wind = smooth((near - 2.75) / 0.5) * (1 - smooth((near - CHLUST + 0.14) / 0.16)), fling = smooth((near - CHLUST + 0.14) / 0.2) * (1 - smooth((near - 4.05) / 0.5)), carry = 1 - after; mixIn(R, [0.25 + 0.12 * Math.sin(step), 0.42, 0, 0.12, 0], carry); mixIn(R, [-0.95, 0.35, 0, 0.1, 0], wind); mixIn(R, [1.7, 0.1, -0.12, 0.05, 0], fling); mixIn(L, [1.15, 0.2, 0.75, 0.6, 0.3], fling); lean += 0.12 * wind - 0.16 * fling;
-        const laugh = after * Math.abs(wave(near, 2.3)); mixIn(L, [0.75, 0.1, 0.35, 1.25, 0.9], after); hop += 0.035 * laugh; lean += after * (0.1 + 0.05 * laugh);
-      }
-      if (hugs && back) { mixIn(R, [2.7, 0.5 + 0.35 * cheer, 0, 0.25, 0], back); mixIn(L, [0.9, 0.2, 0.3, 0.9, 0.6], back); }
-      const y = on(x, z); one.root.position.set(x, y + hop, z); one.root.rotation.y = yaw; one.torso.rotation.set(roll, 0, lean); arm(one.arms[0], L); arm(one.arms[1], R);
-      for (const o of one.legs) { const k = Math.sin(step + (o.s > 0 ? Math.PI : 0)), bend = Math.max(0, -Math.cos(step + (o.s > 0 ? Math.PI : 0))); o.leg.rotation.z = k * 0.75 * run + hop * 0.6; o.shin.rotation.z = -bend * 1.1 * run - hop * 1.6; o.leg.rotation.x = -o.s * 0.06; }
-      one.pail.visible = pours; one.full.visible = pours && near < CHLUST; if (pours) one.pail.rotation.z = -one.arms[1].arm.rotation.z - one.arms[1].fore.rotation.z + 1.9 * smooth((near - CHLUST + 0.12) / 0.16) * (1 - after) + 0.25 * after;
-      blot.position.set(x, y + 0.03, z); blot.scale.setScalar(1 - hop * 1.5);
-      const floor = on(f.x, 0); mouth.set(f.x + 1.95 - 0.72, on(f.x + 1.95, -0.4) + 1.34, -0.12); chest.set(f.x, floor + 1.2, 0); rain.set(pours ? near - CHLUST : 0, mouth, chest, floor + 0.02);
+      uniforms.uSway.value = time; const g = geyser.update(dt, f); SPOTKANIE.wytryski = geyser.burst; const { what, t } = spotkanie(f, hill, g.wet), clip = what && what !== 'martwi' && t > 0, late = f.phase === 'outrun' && !f.fall && !clip;
+      X = clip ? stanie(f) : typical; stage.position.set(X, on(X, 0), 0); stage.rotation.y = -TURN; const near = (a, b, r) => a + (b - a) * Math.min(1, dt * r); joy = near(joy, late ? 0.55 + 0.45 * excitement : 0, 4); sad = near(sad, what === 'martwi' ? 1 : 0, 5); wow = near(wow, g.on ? 1 : 0, 4);
+      if (clip && what === 'oblewa' && t < CHLUST) rain.bake(t < STOI ? 5 : 3);
+      const k = clip ? smooth(t / 0.4) : 0; if (k < 1) zyje(idle, { time, f: { ...f, floorY: on(typical, 0) }, joy, sad, wow }); if (clip) { pozaMaskotki(what, t, P); if (k < 1) { let d = (P[K.yaw] - idle[K.yaw]) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; const yaw = idle[K.yaw] + d * k; for (let i = 0; i < ILE; i++) P[i] = mix(idle[i], P[i], k); P[K.yaw] = yaw; P[K.footLyaw] = P[K.footRyaw] = yaw; } } else P.set(idle);
+      extras.update(f, what, t, time); show(what, t, time, dt); rain.set(clip && what === 'oblewa' ? t - CHLUST : -1, SPOTKANIE.cialo);
     },
+    get geyser() { return geyser; },
     dispose() { spotkanie(null, hill); disposeTree(object); },
   };
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawFlag } from '../flagi.js';
 import { GOGLE, drawGogle, gogleOf, gogleRywala } from '../gogle.js';
 import { KASKI, drawKask, kaskOf, kaskRywala } from '../kaski.js';
+import { strojKraju } from '../kombinezony.js';
 import { MARKI } from '../marki.js';
 import { NARTY, drawSki, nartyOf, nartyRywala } from '../narty.js';
 import { brand, logo, text, whenLoaded } from '../pismo.js';
@@ -81,7 +82,7 @@ export function dress(model, { number = 47, place, title, suit, trim, env = null
   });
   const pairs = {}; let helmet = '', skis = NARTY[0].id, print = `${number}|${place}|POL|player`;
   const recolor = (look) => {
-    cloth.dye(look.suit, look.suitArt);
+    cloth.dye(look.suit, (look.id ?? 'player') === 'player' ? look.suitArt : strojKraju(look.country ?? 'POL').id, look.trim);
     const country = look.country ?? 'POL', id = look.id ?? 'player', next = `${look.number ?? number}|${look.place ?? place}|${country}|${id}${look.yellow ? '|lider' : ''}`;
     if (next !== print && mats.bib) {
       print = next; mats.bib[0].map.dispose();

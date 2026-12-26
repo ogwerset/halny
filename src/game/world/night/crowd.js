@@ -9,6 +9,8 @@ export const LOOKS = { puchowka: 0, plaszcz: 1, narciarska: 2, parka: 3, dziecko
 // kurtki: glownie ciemne, jak na prawdziwych trybunach; ostatnie szesc to barwne wyjatki
 export const COATS = ['#1d1f23', '#15181d', '#22304a', '#2b2e33', '#1c2a24', '#3b4046', '#43301f', '#4a1a1e', '#2a4a6b', '#6d7378', '#8e3029', '#a45f27', '#2f5a8c', '#c3c6c7', '#39654a', '#a98f3f'];
 export const HATS = ['#17191c', '#8f2427', '#d9dadb', '#22365c', '#4a4d51', '#c4a63c', '#2f5a45', '#b8552a'];
+/** Na skoczni z serem trybuna nosi czapki sponsora: zolte i czerwone, a co czwarta wlasna. */
+export const SEROWE = ['#d99a1c', '#8f2427', '#e8b437', '#22365c', '#d99a1c', '#c4a63c', '#a32a1c', '#e8b437'];
 
 const VERTEX = (masts) => /* glsl */`
   attribute vec4 spot, kind; // spot = x, y, z, kierunek twarzy; kind = osoba, skala, barwa kurtki + czapki / 16, spokoj 0..1
@@ -73,13 +75,13 @@ const FRAGMENT = /* glsl */`
 const tints = (list) => ({ value: list.map((c) => new THREE.Color(c)) });
 
 /** spots i kinds po cztery liczby na osobe, opis w VERTEX. color i normal: { value: tekstura }. */
-export function crowd({ masts, spots, kinds, color, normal, ambient, snow }) {
+export function crowd({ masts, spots, kinds, color, normal, ambient, snow, hats = HATS }) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
   g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4)); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(kinds), 4));
   g.instanceCount = spots.length / 4;
   const uniforms = { ...masts.uniforms, uFront: FRONT, uTime: { value: 0 }, uWave: { value: new THREE.Vector3() }, uBefore: { value: new THREE.Vector4() }, uAfter: { value: new THREE.Vector4() },
-    uCoats: tints(COATS), uHats: tints(HATS), uAmbient: { value: new THREE.Vector3(...ambient) }, uSnow: { value: new THREE.Vector3(...snow).multiplyScalar(1.9) }, tColor: color, tNormal: normal };
+    uCoats: tints(COATS), uHats: tints(hats), uAmbient: { value: new THREE.Vector3(...ambient) }, uSnow: { value: new THREE.Vector3(...snow).multiplyScalar(1.9) }, tColor: color, tNormal: normal };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX(masts), fragmentShader: FRAGMENT, side: THREE.DoubleSide, uniforms,
     // kanal alfa jest maska skoczka (post.js), wiec obrazy go nie ruszaja

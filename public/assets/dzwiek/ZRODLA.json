@@ -362,5 +362,14 @@
   "pochodzenie": "wlasne, policzone od zera",
   "licencja": "wlasna",
   "narzedzie": "tools/dzwiek.py"
+ },
+ {
+  "pliki": [
+   "chlust.mp3",
+   "gejzer.mp3"
+  ],
+  "pochodzenie": "wlasne, policzone od zera",
+  "licencja": "wlasna",
+  "narzedzie": "tools/dzwiek_ser.py"
  }
 ]

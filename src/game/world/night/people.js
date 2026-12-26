@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { clamp } from '../../../core/hill.js';
 import { createRng } from '../../../core/rng.js';
+import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
 import { later } from './build.js';
-import { COATS, HATS, LOOKS, crowd } from './crowd.js';
+import { COATS, HATS, LOOKS, SEROWE, crowd } from './crowd.js';
 import { flags } from './flags.js';
 
 export const STAND = { rise: 0.42, depth: 0.85, base: 1.1, aisle: 13, gap: 1.3 }; // co ile m schody i jak szerokie
@@ -57,7 +58,7 @@ export function placePeople({ hill, anchors, ground }) {
 export function createNightPeople({ hill, people: { list, workers, fans }, masts, assets, quality, look }) {
   const rng = createRng(hill.K * 17 + 3), jobs = [];
   const load = (name, srgb) => assets.loadTexture(`kibice/${name}.webp`, { srgb }).then((t) => { t.anisotropy = 4; return t; });
-  const all = crowd({ masts, spots: list.flatMap((p) => p.spot), kinds: list.flatMap((p) => p.kind), ambient: look.ambient, snow: look.around.snow, color: later(load('kibice', true), [40, 42, 46, 0], jobs), normal: later(load('kibice-normal', false), [128, 128, 0, 0], jobs) });
+  const all = crowd({ hats: siteOf(hill).mascot ? SEROWE : HATS, masts, spots: list.flatMap((p) => p.spot), kinds: list.flatMap((p) => p.kind), ambient: look.ambient, snow: look.around.snow, color: later(load('kibice', true), [40, 42, 46, 0], jobs), normal: later(load('kibice-normal', false), [128, 128, 0, 0], jobs) });
   const held = flags({ masts, spots: fans.filter((_, i) => i % 48 === 0).map((p) => [...p.spot.slice(0, 3), rng.next()]), uniforms: all.uniforms, rng });
   const object = new THREE.Group(); object.add(all.object, held.object);
   const setQuality = (q) => { all.setQuality(q, q === 'low' ? workers + Math.round(fans.length * 0.6) : list.length); held.object.visible = q !== 'low'; };
