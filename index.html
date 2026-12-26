@@ -35,7 +35,7 @@ function step(){var all=files(),p=all.length?all.filter(function(u){return got[u
 try{watch=new PerformanceObserver(function(l){l.getEntries().forEach(function(e){got[e.name]=1});step()});watch.observe({type:'resource',buffered:true})}catch(e){}
 window.__poczatek=function(){watch&&watch.disconnect();watch=null};
 window.__klops=function(){window.__poczatek();s.className='';s.inert=false;s.querySelector('p').innerHTML='<i>Nie udało się wczytać gry. Sprawdź połączenie.</i><button>Spróbuj jeszcze raz</button>';s.querySelector('button').onclick=function(){location.reload()}};
-addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')window.__klops()},true)})();
+addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&t.src.indexOf(location.origin+'/')===0)window.__klops()},true)})();
 </script>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/game/main.js"></script>

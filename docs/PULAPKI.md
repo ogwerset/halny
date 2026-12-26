@@ -44,5 +44,6 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Mysz po dotknięciu:** telefon dosyła po palcu fałszywe `mousedown` i `mousemove`. `input.js` przez sekundę po dotknięciu myszy nie słucha.
 - **Baza D1 przy wydaniu z GitHuba:** token Workers Builds nie ma prawa zakładać bazy, więc wpis bez `database_id` wywraca całe wydanie. Bazę trzeba założyć w panelu, a obszaru UE nie da się potem zmienić.
 - **Czerwone „Workers Builds: halny” na gałęziach** jest od początku i nic nie znaczy, wydaje się tylko `main`.
+- **Cloudflare dokleja do strony licznik odwiedzin** (`static.cloudflareinsights.com`), a blokery reklam go wycinają. Ekran wczytywania reaguje dlatego tylko na brak własnych plików gry. Lokalnie tego skryptu nie ma, więc po wydaniu trzeba otworzyć też żywą stronę.
 - **Lokalny `wrangler dev`** nie zna obszarów Durable Objects, dlatego `tools/serwer.mjs` czyści `OBSZAR`. Baza lokalna jest osobna.
 - **Dwie przeglądarki i testy naraz** duszą maszynę w chmurze: obraz na żywo wygląda wtedy na spóźniony, a testy przekraczają czas. Puszczaj po kolei.
