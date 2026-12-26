@@ -35,6 +35,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false; // early: wcisniete przed zielonym, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
   let fitting = false; // gracz wybiera barwy stroju: kamera menu stoi przy skoczku
   let warm = false, calm = 0, way = 1, swapped = false; // warm: karta ma juz te scene, calm: s spokoju w menu, way: w ktora strone gracz przeglada, swapped: skocznia wlasnie sie zmienila
+  let goal = null; // ile m daje prowadzenie, a w treningu rekord
   let start = null; // start: swiatlo startowe, dopoki skoczek siedzi na belce
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
@@ -59,14 +60,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function stage(next, gate, { suit, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
-    world.setGate(gate); world.setLine(null);
+    world.setGate(gate); aim(null);
     jumper.setLook({ suit, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
+  const aim = (far) => { goal = far ?? null; world.setLine(goal); };
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
     stage(createJump(hill, wind, { gate, assist: save.assist, startTime: at, pro, arcade, ruin: ruinOf(save) }), gate, save, entry.bib, entry.yellow);
-    world.setLine(info.round ? info.goal : info.best);
+    aim(info.round ? info.goal : info.best);
     ui.tv.jumper(entry, { hill, gate, own: !!wind.custom, wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act, wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     start = createStart({ free: !contest });
@@ -135,6 +137,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     const wild = !!jump.wind.wild, own = !!jump.wind.custom, key = recordKey(hill.id, own, jump), record = !r.fall && r.distance > (save.best[key] ?? 0);
     if (record) { save.best[key] = r.distance; store(); }
+    audio.event({ type: 'verdict', first: !r.fall && (record || (shown.place === 1 && !!shown.top)), mine: true, slow: !!contest });
     const shaky = (jump.wobble * 9 + jump.deviation * 24) / Math.max(jump.airTime, 1), hard = jump.strain > 0.5; // tak samo licza sedziowie
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
@@ -146,8 +149,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
 
   // --- rywal na ekranie ---
   /** full: caly skok od belki, w przeciwnym razie samo ladowanie. falls: ten skok skonczy sie upadkiem. */
-  function watch(pilot, { gate, look, bib, yellow, full, falls, goal }) {
-    stage(pilot.jump, gate, look, bib, yellow); world.setLine(goal);
+  function watch(pilot, { gate, look, bib, yellow, full, falls, goal: line }) {
+    stage(pilot.jump, gate, look, bib, yellow); aim(line);
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;
@@ -301,7 +304,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
     windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0, w.side?.(t, x, high) ?? 0] : [hill.windBase * 2, 0, 0]; },
     get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
-    get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; },
+    get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; }, get goal() { return goal; },
+    /** Jak wazny jest ten skok dla trybun (0-1). */
+    get stake() { if (!contest) return 0.35; const last = contest.comp?.round === 2 ? 0.3 : 0; return mode === 'watch' ? 0.35 + last + (rival?.stay > 2 ? 0.2 : 0) : 0.6 + last; },
     /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */
     get before() { return before; },
     freeze, menu,

@@ -1,15 +1,366 @@
 [
-  {
-    "pliki": ["ciag.mp3", "wiwat.mp3", "brawa.mp3", "jek.mp3"],
-    "pochodzenie": ["https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg", "https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg"],
-    "autor": ["starlite (pdsounds.org)", "stephan (pdsounds.org)"],
-    "licencja": "domena publiczna",
-    "narzedzie": "tools/dzwiek.py: setki przesunietych i przestrojonych kopii, do tego gwizdy, trabki i dzwonki policzone od zera"
-  },
-  {
-    "pliki": ["gwar.mp3", "dzwonki.mp3", "trabki.mp3", "tor.mp3", "powietrze.mp3", "kombinezon.mp3", "szur.mp3", "wybicie.mp3", "ladowanie1.mp3", "ladowanie2.mp3", "ladowanie3.mp3", "cialo1.mp3", "cialo2.mp3", "cialo3.mp3", "trzask.mp3", "deski.mp3"],
-    "pochodzenie": "wlasne, policzone od zera",
-    "licencja": "wlasna",
-    "narzedzie": "tools/dzwiek.py"
-  }
+ {
+  "pliki": [
+   "ciag.mp3",
+   "jek.mp3"
+  ],
+  "pochodzenie": [
+   "https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg"
+  ],
+  "autor": [
+   "starlite (pdsounds.org)"
+  ],
+  "licencja": "domena publiczna",
+  "narzedzie": "tools/dzwiek.py: setki przesunietych i przestrojonych kopii"
+ },
+ {
+  "pliki": [
+   "ryk.mp3",
+   "wiwat.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "AlaskaRobotics",
+    "freesound": "https://freesound.org/s/221567/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-221567-A-22.wav"
+   },
+   {
+    "autor": "AlaskaRobotics",
+    "freesound": "https://freesound.org/s/221568/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-221568-A-22.wav"
+   },
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "applause in a large hall or church",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py: nagrania pociete na ziarna i nalozone kilkadziesiat razy, w wiwat takze policzone okrzyki i gwizdy"
+ },
+ {
+  "pliki": [
+   "gwar.mp3",
+   "brawa.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "crowd shouting/speaking ambience",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   },
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "applause in a large hall or church",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "klask.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "58 random sound effects: Hand_Clap_01-03",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py: 170 osob klaszcze naraz"
+ },
+ {
+  "pliki": [
+   "beben.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "basic sound effects: tom5, tom6",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "hej.mp3"
+  ],
+  "pochodzenie": [
+   "okrzyki wlasne, policzone od zera",
+   {
+    "autor": "AlaskaRobotics",
+    "freesound": "https://freesound.org/s/221567/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-221567-A-22.wav"
+   },
+   {
+    "autor": "AlaskaRobotics",
+    "freesound": "https://freesound.org/s/221568/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-221568-A-22.wav"
+   }
+  ],
+  "licencja": "wlasna, tlo CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "kruk.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "Q.K.",
+    "freesound": "https://freesound.org/s/56233/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/1-56233-A-9.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "mewa.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "solo seagull sound effects",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "pies.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "rickyjezz",
+    "freesound": "https://freesound.org/s/122104/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/2-122104-A-0.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "dzwon.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "dADDoiT",
+    "freesound": "https://freesound.org/s/56926/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/2-56926-A-46.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "morze.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "Ryding",
+    "freesound": "https://freesound.org/s/125966/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/2-125966-A-11.wav"
+   },
+   {
+    "autor": "monotraum",
+    "freesound": "https://freesound.org/s/208810/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-208810-A-11.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "smiglowiec.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "trgame",
+    "freesound": "https://freesound.org/s/193480/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/4-193480-A-40.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "grzmot.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "daveincamas",
+    "freesound": "https://freesound.org/s/161519/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/4-161519-A-19.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "wicher.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "klangfabrik",
+    "freesound": "https://freesound.org/s/117504/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/3-117504-A-16.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "oddech.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "UncleSigmund",
+    "freesound": "https://freesound.org/s/30709/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/1-30709-A-23.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "pociag.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "felix.blume",
+    "freesound": "https://freesound.org/s/136451/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/3-136451-A-45.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "sowa.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "nigelcoop",
+    "freesound": "https://freesound.org/s/72718/",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6, przez FSD50K)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "miasto.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "cliftonmcarlson",
+    "freesound": "https://freesound.org/s/251960/",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6, przez FSD50K)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "fajerwerk.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "kingsrow",
+    "freesound": "https://freesound.org/s/349797/",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6, przez FSD50K)"
+   },
+   {
+    "autor": "schafferdavid",
+    "freesound": "https://freesound.org/s/198337/",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6, przez FSD50K)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "syrena.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "steam whistle",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "huta.mp3"
+  ],
+  "pochodzenie": [
+   "buczenie hal wlasne, policzone od zera",
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "metal clang sounds",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "wlasna, uderzenia blachy CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "ziii.mp3",
+   "uuu.mp3",
+   "trabka.mp3",
+   "gwizd.mp3",
+   "dzwonek.mp3",
+   "stuk.mp3",
+   "start.mp3",
+   "lod.mp3"
+  ],
+  "pochodzenie": "wlasne, policzone od zera",
+  "licencja": "wlasna",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "dzwonki.mp3",
+   "tor.mp3",
+   "powietrze.mp3",
+   "kombinezon.mp3",
+   "szur.mp3",
+   "wybicie.mp3",
+   "ladowanie1.mp3",
+   "ladowanie2.mp3",
+   "ladowanie3.mp3",
+   "cialo1.mp3",
+   "cialo2.mp3",
+   "cialo3.mp3",
+   "trzask.mp3",
+   "deski.mp3"
+  ],
+  "pochodzenie": "wlasne, policzone od zera",
+  "licencja": "wlasna",
+  "narzedzie": "tools/dzwiek.py"
+ }
 ]

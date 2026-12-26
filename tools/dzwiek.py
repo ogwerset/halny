@@ -1,7 +1,7 @@
-"""Dzwieki gry. Uzycie: python tools/dzwiek.py <katalog z Ohhh_ahhh.ogg i Slow_starting_applause.ogg> <public/assets/dzwiek> [nazwy...]
-Tlum sklada sie z dwoch nagran w domenie publicznej (pdsounds.org, przez Wikimedia Commons) nalozonych setki razy, reszta jest policzona od zera:
-gwar z tysiecy sylab, dzwonki z drgan wlasnych blachy, narty z tysiecy drobnych uderzen o lod, ktore pobudzaja narte, powietrze z zawirowan.
-Petle maja po obu stronach zakladke PAD z tego samego materialu, wiec opoznienie kodera nie robi szwu: gra zapetla srodek (LOOPS w audio/index.js)."""
+"""Dzwieki gry. Uzycie: python tools/dzwiek.py <katalog z Ohhh_ahhh.ogg> <public/assets/dzwiek> [nazwy...]
+Przeciagle "ooo" i jek trybun to nagranie w domenie publicznej (pdsounds.org, przez Wikimedia Commons) nalozone setki razy, reszta jest policzona od zera:
+dzwonki z drgan wlasnych blachy, narty z tysiecy drobnych uderzen o lod, ktore pobudzaja narte, powietrze z zawirowan.
+Petle maja po obu stronach zakladke PAD z tego samego materialu, wiec opoznienie kodera nie robi szwu: gra zapetla srodek (LOOPS w audio/mix.js). Pozostale glosy trybun i miejsca robi tools/dzwiek_miejsca.py."""
 import subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
@@ -21,7 +21,7 @@ def load(name):
     return np.frombuffer(raw, np.float32).astype(np.float64)
 def save(name, x, loud, loop=False, rate='96k'):
     """loud: dla petli srednia glosnosc, dla pojedynczych szczyt, oba w dBFS."""
-    x = np.atleast_2d(x); x = x if x.shape[0] == 2 else np.repeat(x, 2, 0) if x.shape[0] == 1 and loop else x
+    x = np.atleast_2d(x)
     x = x / (np.sqrt((x ** 2).mean()) if loop else np.abs(x).max()) * 10 ** (loud / 20)
     top = np.abs(x).max(); x = np.tanh(x * 1.0) if top > 0.95 else x
     if loop: p = sec(PAD); x = np.concatenate([x[:, -p:], x, x[:, :p]], 1)
@@ -45,28 +45,9 @@ def noise(n, slope, lo=20, hi=18000):
     f = np.fft.rfftfreq(n, 1 / R); a = np.where((f > lo) & (f < hi), (np.maximum(f, lo) / 200) ** (slope / 6.02), 0); x = np.fft.irfft(a * np.exp(2j * np.pi * rng.random(len(f))), n); return x / x.std()
 
 # --- ludzie ---
-VOWELS = np.array([[730, 1090, 2440], [530, 1840, 2480], [570, 840, 2410], [300, 870, 2240], [390, 1990, 2550], [270, 2290, 3010], [440, 1020, 2240]])
-def syllable(f0, long, tilt):
-    n = sec(long); t = np.arange(n) / R; f = f0 * (1 + 0.06 * np.sin(2 * np.pi * rng.uniform(1, 3) * t + rng.uniform(0, 6)) - 0.12 * t / long); x = np.zeros(n); ph = 2 * np.pi * np.cumsum(f) / R
-    v = VOWELS[rng.integers(len(VOWELS))] * rng.uniform(0.95, 1.2)
-    for k in range(1, int(3600 / f0)):  # harmoniczne przez formanty
-        h = k * f0; x += np.sin(k * ph + k) * sum(g / (1 + ((h - F) / w) ** 2) for F, w, g in zip(v, (70, 110, 160), (1, 0.6, 0.25))) / k ** tilt
-    return ends(x, 0.03, min(0.09, long / 2)) + (ends(high(rng.standard_normal(n), 3000), 0.01, long * 0.7) * 0.05 if rng.random() < 0.4 else 0)
-def babble(n, people, shout=0.0):
-    mix = np.zeros((2, n))
-    for p in range(people):
-        f0 = rng.choice([rng.uniform(95, 140), rng.uniform(170, 240)]) * (1 + shout); d, pan = rng.uniform(0.2, 3) ** 1.3, rng.uniform(-1, 1); at = rng.uniform(0, n)
-        while at < n * 1.0 + sec(1):
-            for _ in range(rng.integers(3, 14)):
-                long = rng.uniform(0.09, 0.26); s = syllable(f0 * rng.uniform(0.88, 1.16), long, 0.55 - 0.3 * shout); put(mix, far(s, d), at, rng.uniform(0.5, 1), pan); at += sec(long + rng.uniform(0, 0.05))
-            at += sec(rng.exponential(1.1))
-            if at > n * 2: break
-    return mix
-crowd_ = {}
 def people():
     if not crowd_:
         x = high(load('Ohhh_ahhh.ogg'), 170); crowd_['o'], crowd_['a'] = ends(x[sec(0.1):sec(2.2)], 0.02, 0.2), ends(x[sec(2.82):sec(4.3)], 0.02, 0.2)
-        crowd_['clap'] = high(load('Slow_starting_applause.ogg'), 260)
     return crowd_
 def hold(x, long, frm, to, grain=0.17):
     """Przeciaga samogloske: ziarna brane losowo ze srodka nagrania."""
@@ -79,11 +60,6 @@ def choir(n, key, voices, spread, long, frm, to, rates=(0.72, 1.45), wrap=True, 
         r = np.exp(rng.uniform(np.log(rates[0]), np.log(rates[1]))); l = long * rng.uniform(0.6, 1.25); s = ends(hold(x, l * r, frm, to), 0.12 * r, 0.45 * l * r); d = rng.uniform(0.1, 3)
         put(mix, far(stretch(s, r), d), sec(max(0, begin + (rng.uniform(0, n / R) if wrap else abs(rng.normal()) * spread))), rng.uniform(0.4, 1), rng.uniform(-1, 1), wrap)
     return mix
-def claps(n, layers, wrap=True, begin=0.0):
-    mix = np.zeros((2, n)); x = people()['clap'][sec(11):sec(24)]
-    for _ in range(layers):
-        r = rng.uniform(0.86, 1.2); p = rng.integers(0, len(x) - sec(6)); put(mix, ends(high(stretch(x[p:p + sec(rng.uniform(3.5, 6))], r), 700), 0.7, 1.2), sec(begin + (rng.uniform(0, n / R) if wrap else rng.uniform(0, 1.2))), rng.uniform(0.5, 1), rng.uniform(-1, 1), wrap)
-    return mix
 def whistle():
     """Gwizd na palcach: krotki podjazd, dlugi zjazd."""
     long = rng.uniform(0.35, 0.9); n = sec(long); t = np.linspace(0, 1, n); f = rng.uniform(1900, 2700) * (1 + 0.35 * np.sin(np.pi * np.clip(t * rng.uniform(1, 1.8), 0, 1)) - 0.25 * t); ph = 2 * np.pi * np.cumsum(f + 25 * flow(n, 30)) / R
@@ -93,10 +69,6 @@ def bell(size):
     f = 5200 / size; n = sec(0.9); t = np.arange(n) / R; x = np.zeros(n)
     for k, g in ((1, 1), (1.48, 0.8), (2.13, 0.7), (2.71, 0.5), (3.42, 0.45), (4.3, 0.3), (5.6, 0.22), (7.1, 0.14)): x += g * np.sin(2 * np.pi * f * k * rng.uniform(0.985, 1.015) * t + rng.uniform(0, 6)) * np.exp(-t * (5 + 6.5 * k) * rng.uniform(0.8, 1.3))
     return x + 0.5 * np.exp(-t * 900) * rng.standard_normal(n)
-def horn(long, f):
-    """Trabka kibica: drgajace wargi, im glosniej, tym jasniej."""
-    n = sec(long); t = np.arange(n) / R; e = ends(np.ones(n), 0.05, 0.09) * (1 + 0.06 * flow(n, 7)); ph = 2 * np.pi * np.cumsum(f * (1 + 0.004 * flow(n, 5) - 0.05 * np.exp(-t * 22))) / R
-    return sum(np.sin(k * ph) * e ** (1 + 0.35 * k) * g for k, g in zip(range(1, 13), (0.5, 0.95, 1, 0.85, 0.7, 0.5, 0.42, 0.3, 0.2, 0.14, 0.1, 0.06)))
 def bells(n, count, wrap=True, busy=1.0):
     mix = np.zeros((2, n))
     for _ in range(count):
@@ -121,7 +93,7 @@ def grit(n, per_second, heavy, body, wrap=True):
     x = np.zeros(n); k = int(per_second * n / R); np.add.at(x, rng.integers(0, n, k), rng.choice([-1, 1], k) * rng.pareto(heavy, k).clip(0, 25)); return wrap_conv(x, np.pad(body, (0, max(0, n - len(body))))[:n]) if wrap else fftconvolve(x, body)[:n]
 unit = lambda x: x / x.std()
 def crunch(long, bright, per_second=2600):
-    n = sec(long); t = np.arange(n) / R; g = grit(n, per_second, 1.6, modes((900, 1500, 2300, 3600, 5400, 7600), 3.2, 0.03, 0.1), False); return unit(low(g, bright)) * np.exp(-t / long * 4.5)
+    n = sec(long); t = np.arange(n) / R; g = sum(grit(n, per_second / 7, 1.6, modes(rng.uniform(0.8, 1.25) * np.array((900, 1500, 2300, 3600, 5400, 7600)), rng.uniform(1.4, 2.8), 0.03, 0.1), False) for _ in range(7)); return unit(low(g, bright)) * np.exp(-t / long * 4.5)
 def slap(force, gap):
     """Ladowanie: tyly nart, po chwili cala dlugosc o ubity snieg, tapniecie ciala, rozprysk."""
     n = sec(1.1); x = np.zeros(n); t = np.arange(n) / R
@@ -159,16 +131,7 @@ def planks():
     dust = crunch(1.1, 5200, 3400); at_(0.05, 0.09, dust); return ends(x, 0.001, 0.4)
 
 def make():
-    n = sec(13); yield 'gwar', lambda: air(babble(n, 95) + 0.5 * babble(n, 14, 0.5)), -23, True
     yield 'ciag', lambda: air(choir(sec(8), 'o', 210, 0, 3.2, 0.5, 1.5)), -20, True  # przeciagle "ooo", gdy skoczek leci
-    def cheer(long, a, w, h):
-        n = sec(long); t = np.arange(n) / R; m = choir(n, 'a', a, 0.28, 3.4, 0.35, 1.05, (0.75, 1.6), False) * 1.0 + choir(n, 'o', a // 3, 0.4, 2.6, 0.5, 1.4, (0.8, 1.5), False) * 0.6 + 0.9 * unit(babble(n, 22, 0.75)) * 0.012 * a ** 0.5
-        c = claps(n, 9, False, 0.5); m = m / m.std() + 0.55 * c / c.std()
-        for _ in range(w): put(m, far(whistle(), rng.uniform(0.4, 2)), sec(rng.uniform(0.3, long * 0.6)), 1.5, rng.uniform(-1, 1), False)
-        for _ in range(h): put(m, far(horn(rng.uniform(0.5, 1.4), rng.choice([233, 247, 311, 392])), rng.uniform(1, 2.5)), sec(rng.uniform(0.2, long * 0.5)), 1.1, rng.uniform(-1, 1), False)
-        m += 0.35 * unit(bells(n, 9, False)); m = np.pad(m, ((0, 0), (0, 0))) * np.minimum(1, t / 0.12) * np.where(t < long * 0.45, 1, np.exp(-(t - long * 0.45) / (long * 0.17))); return ends_all(air_open(m))
-    yield 'wiwat', lambda: cheer(8.5, 190, 11, 7), -1.5, False
-    yield 'brawa', lambda: cheer(5.0, 60, 3, 1), -3, False
     def groan():
         n = sec(3.2); m = np.zeros((2, n)); x = people()['o']
         for _ in range(110):
@@ -177,13 +140,6 @@ def make():
         return ends_all(air_open(m))
     yield 'jek', groan, -3, False
     yield 'dzwonki', lambda: air(bells(sec(9), 22, True, 1.2), 0.25), -21, True
-    def horns():
-        n = sec(11); m = np.zeros((2, n))
-        for _ in range(17):
-            f, at, d, pan = rng.choice([220, 233, 233, 247, 311, 370]), rng.uniform(0, 11), rng.uniform(0.6, 2.6), rng.uniform(-1, 1)
-            for _ in range(rng.choice([1, 1, 2, 3, 5])): l = rng.uniform(0.16, 1.3); put(m, far(horn(l, f), d), sec(at), rng.uniform(0.5, 1), pan); at += l + rng.uniform(0.05, 0.25)
-        return air(m, 0.5)
-    yield 'trabki', horns, -21, True
     def track():
         n = sec(6); one = lambda: unit(grit(n, 5200, 1.9, modes(SKI[1:], 3.0, 0.1, -0.5))) + 0.75 * unit(noise(n, -2, 700, 14000) * (1 + 0.4 * flow(n, 26)).clip(0.1)) + 0.4 * unit(grit(n, 26, 1.4, modes(SKI[:6], 6, 0.2, 0)))
         a, b, c = one(), one(), one(); g = (1 + 0.16 * flow(n, 9)).clip(0.4); return np.stack([a + 0.5 * c, b + 0.5 * c]) * g
@@ -199,7 +155,10 @@ def make():
             l = rng.uniform(0.012, 0.03); s = band(rng.standard_normal(sec(l * 3)), 260, rng.uniform(1500, 4200)) * np.exp(-np.arange(sec(l * 3)) / R / l * 2.4); put(m, ends(s, 0.001, l), sec(at), rng.pareto(2.6) + 0.35, rng.uniform(-0.6, 0.6)); at += rng.normal(1 / 24, 0.007)
         return m
     yield 'kombinezon', cloth, -21, True
-    yield 'szur', lambda: np.stack([unit(grit(sec(5), 9000, 1.5, modes((700, 1300, 2200, 3500, 5600, 8200), 2.4, 0.03, 0.0))) * (1 + 0.3 * flow(sec(5), 11)).clip(0.2) for _ in range(2)]), -20, True
+    def slide():  # snieg pod cialem i pod deskami bokiem: kilkanascie roznych cial na raz, wiec bez stalych prazkow, a nacisk ciagle sie zmienia
+        n = sec(5); side = lambda: sum(unit(grit(n, 1400, 1.5, modes(rng.uniform(0.82, 1.22) * np.array((620, 1150, 1900, 3100, 4700, 7300)) * rng.uniform(0.9, 1.1, 6), rng.uniform(1.1, 2.2), 0.03, 0.15))) for _ in range(16))
+        return np.stack([unit(side()) + 0.7 * unit(noise(n, -0.6, 260, 9000)) * (1 + 0.45 * flow(n, 34)).clip(0.1) for _ in range(2)]) * (1 + 0.35 * flow(n, 7)).clip(0.25)
+    yield 'szur', slide, -20, True
     def off():
         n = sec(0.5); t = np.arange(n) / R; r = modes([k * 1.15 for k in SKI], 6, 0.3, 0.1); x = np.zeros(n)
         for at, g in ((0.002, 0.7), (0.019, 1), (0.034, 0.4)): i = sec(at); x[i:i + len(r)] += g * r / np.abs(r).max()
@@ -212,5 +171,8 @@ def make():
 def ends_all(m): return np.stack([ends(c, 0.02, 0.8) for c in m])
 def air_open(m, wet=0.45): h = echo(); return m + wet * np.stack([fftconvolve(c, h)[:m.shape[1]] for c in m])
 
-for name, build, loud, loop in make():
-    if not ONLY or name in ONLY: rng = np.random.default_rng(sum(map(ord, name)) * 7919); save(name, build(), loud, loop)
+def run(parts):
+    global rng
+    for name, build, loud, loop, *more in parts:
+        if not ONLY or name in ONLY: rng = np.random.default_rng(sum(map(ord, name)) * 7919); save(name, build(), loud, loop, *more)
+if __name__ == '__main__': run(make())

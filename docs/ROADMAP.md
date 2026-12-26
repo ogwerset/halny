@@ -1,6 +1,6 @@
 # Mapa rozbudowy Halnego
 
-Stan na 26.12.2026, po ostatnim dniu pracy ([raport 32](raporty/32.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
+Stan na 26.12.2026, po wersji 1.0 i nowym dźwięku ([raport 33](raporty/33.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
 
 ## Gdzie jesteśmy
 
@@ -9,9 +9,10 @@ Stan na 26.12.2026, po ostatnim dniu pracy ([raport 32](raporty/32.md)). Mapa za
 - **W grze, czekają na ocenę Adama:** uwagi z 26.12 z [raportu 32](raporty/32.md): jodełki, laser, skocznie pucharu, lądowanie, lżejszy obraz. Z [raportu 31](raporty/31.md): 13 uwag po graniu, cztery nowe skocznie z okolicą, plansze konkursu i pucharu, 26 figur arcade. Z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
 - **Zrobione przy okazji w całości albo w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 20 (kamery), 22 (dźwięk), 41 (linia, lista startowa, czołówka, podium), 44 (przeliczniki), 50-52 (wygląd skoczni), 61 (menu i klawiatura).
 - **Wycofane:** odklejki z 26 i telegazeta z 24, na prośbę Adama.
-- **Nie zaczęte:** 42 (spiker), 43 (puchar w CI), 60, 62. Z 44 zostały punkty pomiarowe wiatru i belka na życzenie trenera.
+- **Dźwięk od nowa:** zrobiony według uwag Adama z 26.12, czeka na odsłuch. Z 42 są reakcje trybun, brakuje spikera.
+- **Nie zaczęte:** spiker z 42, 43 (puchar w CI), 60, 62. Z 44 zostały punkty pomiarowe wiatru i belka na życzenie trenera.
 
-**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, pusty las w tle lotu z boku i brak spikera. Płynność na telefonie jest poprawiona według pomiaru z iPhone'a, ale jeszcze niezmierzona po poprawkach. Na Macu nikt nie mierzył, a dźwięku nikt nie ocenił na słuch.
+**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, pusty las w tle lotu z boku i brak spikera. Płynność na telefonie jest poprawiona według pomiaru z iPhone'a, ale jeszcze niezmierzona po poprawkach. Na Macu nikt nie mierzył.
 
 ## Zrobione: uwagi Adama z 26.12, ostatni dzień
 
@@ -42,7 +43,7 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 7. Twarz skoczka (zrobione).
 8. Płynność na komputerze (zrobione, rozstrzyga pomiar na Macu).
 9. Aplikacja na Maca z jakością Ultra (działa u Adama; nową wersję buduje GitHub Actions, przebieg „Mac”).
-10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, czeka na odsłuch Adama).
+10. Dźwięk: poprawiony pod nagrania i pomiary (zrobione, potem zrobiony od nowa: [raport 33](raporty/33.md)).
 11. Kładzenie się na narty we wszystkich trybach (zrobione).
 12. Skoczek jak z tkaniny, nie z plastiku (zrobione: symulacja materiału, mapy zagnieceń, rękawice, poza na belce, wypięte narty nie przechodzą przez ciało).
 13. Przełączniki symulacja/arcade i prosty/trudny: obie możliwości obok siebie, ptaszek przy wybranej (zrobione).
@@ -62,7 +63,7 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 Wygląd i fizyka są odebrane, to wersja 1.0 (Adam, 26.12.2026).
 
-1. **Dźwięk:** każda skocznia brzmi inaczej, w głosach ludzi słychać emocje, od razu wiadomo, że to skoki, a w menu nie leci tło ze skoczni.
+1. **Dźwięk:** zrobiony, czeka na odsłuch Adama. Do dołożenia na jego słowo: spiker i muzyka z jego nagrań.
 2. **Hosting** (62): własny adres, strona i spis licencji.
 3. **Multiplayer:** zasady i warianty w rozdziale [Perspektywa](#perspektywa).
 
@@ -183,7 +184,7 @@ Prompty E2–E5 odświeża zadanie 23, po odbiorze Kruczej Grani.
 - **Odbiór:** skoczek zawsze w kadrze i odpowiednio duży, brak cięć w kluczowych momentach
 - **Sprawdzenie:** `npm test`, plansza sześciu kamer w pięciu fazach na K65, K122 i K1000. Film całego skoku z reżysera.
 
-**[22. Dźwięk](zadania/22-dzwiek.md)** - w grze, nikt nie ocenił na słuch
+**[22. Dźwięk](zadania/22-dzwiek.md)** - w grze, od nowa 26.12 ([raport 33](raporty/33.md)), czeka na odsłuch
 
 - **Cel:** Zbudować dźwięk, z którego bez obrazu da się poznać fazę skoku, prędkość i wynik.
 - **Pliki:** `src/game/audio/`, `public/assets/dzwiek/`

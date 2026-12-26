@@ -40,8 +40,8 @@ export function* buildWorld(hill, look, assets, quality = 'high') {
   scene.add(...parts.map((p) => p.object));
   return {
     scene, anchors, parts,
-    /** Ilu kibicow slychac: 0 na pustych skoczniach, 1 przy pelnych trybunach. */
-    crowd: Math.min(1, (ctx.people.fans.length / 900) ** 0.5),
+    /** Ilu kibicow slychac: 0 na pustych skoczniach, 0,24 przy 470 osobach pod blokami, 1 przy pieciu tysiacach i wiecej. */
+    crowd: Math.min(1, (ctx.people.fans.length / 5000) ** 0.6),
     /** Spelnia sie, gdy wszystkie pliki sa wczytane. Wczesniej scena dziala na jednolitych kolorach. */
     ready: Promise.all(parts.map((p) => p.ready)),
     /** Dopasowuje materialy skoczka do swiatla tej sceny. */

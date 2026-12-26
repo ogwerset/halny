@@ -1,6 +1,6 @@
 # Stan na 26.12.2026, wersja 1.0
 
-Adam odebrał wygląd i fizykę 26.12.2026. Dalej idą kolejno: dźwięk, hosting, multiplayer.
+Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Dalej idą kolejno: hosting, multiplayer.
 
 ## Co działa
 
@@ -25,7 +25,7 @@ Adam odebrał wygląd i fizykę 26.12.2026. Dalej idą kolejno: dźwięk, hostin
 - **Aplikacja na Maca** (`mac/`): projekt Xcode z grą w środku, jakość Ultra, własny zapis. Działa u Adama, nową wersję buduje GitHub Actions.
 - **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 dopasowanym do wymiarów ze zdjęć zawodników. Kombinezon i plastron ułożone w symulacji tkaniny, z mapami zagnieceń dla lotu, najazdu i telemarku. Ruch liczony z fizyki skoku, uginające się narty, chwyt i odepchnięcie od belki, rytuał przed startem, reakcje po skoku i czekanie na notę. 14 wzorów kasku, 10 gogli, 12 modeli nart. [Raport](raporty/12.md), [zmiany](raporty/31.md).
 - **Interfejs w jednej grafice:** oprawa w duchu transmisji FIS 2001/02 na każdym ekranie, od zegarów po menu, ustawienia i edytor wiatru. Prędkość na progu, światło startowe, czołówka, lista startowa, prawdziwe flagi sędziów. Komputer i telefon.
-- **Dźwięk** syntezowany w WebAudio: wiatr, łopot kombinezonu, narty, uderzenia ciała, trybuny.
+- **Dźwięk** (`src/game/audio/`): w menu cisza, każda skocznia ma własne otoczenie, echo i kibiców, trybuny znają stawkę skoku, a mikrofon jest w kamerze. Nagrania CC0 i dźwięki policzone od zera. [Raport](raporty/33.md).
 
 Wyniki pomiarów: [raport zbiorczy](raporty/mechanika.md).
 
@@ -44,13 +44,13 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - **Płynność:** iPhone Adama pokazał 17-30 FPS przed ostatnimi poprawkami. Po nich pomiaru jeszcze nie ma, a na Macu nikt nie mierzył.
 - **Trybuny z bliska** to płaskie obrazki.
 - **Chory wiatr** o największej sile zawsze kończy się na płaskim, więc upadkiem.
-- Brak spikera. Ludzi przy bandach Adam nie chce.
+- Brak spikera i muzyki, czekają na nagrania od Adama. Ludzi przy bandach Adam nie chce.
 - **Okolica z boku:** w kamerze bocznej w locie widać prawie sam las. Domy powtarzają kilka brył.
 - **Zmiana dnia na noc** w menu potrafi zatrzymać obraz na ok. 0,6 s, zmierzone tylko w chmurze.
 - Tor lotu jest liczony w płaszczyźnie pionowej. Przechył na boki liczy tryb trudny i silny wiatr z boku z edytora.
 - Wiatr w konkursie to średnia z lotu, a nie z punktów pomiarowych jak w Pucharze Świata.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
-- Dźwięku nikt jeszcze nie ocenił na słuch.
+- **Dźwięk** jest sprawdzony na wykresach, a nie na słuch. Okrzyki „hej”, „ziii” i „uuu” są policzone, nie nagrane.
 - **Na serwer idzie folder `dist`** z `npm run build`: strona, kod w `dist/kod`, zasoby w `dist/assets`, ścieżki względne. Wystarczy zwykły serwer plików. `npm run plik` składa to samo w jeden plik do podglądu pod linkiem, bo tamta strona blokuje pobieranie.
 
 ## Oględziny z 23.12.2026, przed zmianami

@@ -10,6 +10,7 @@ import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';
+import { createEar } from './audio/ucho.js';
 import { createCameraRig } from './cameras.js';
 import { costs } from './koszty.js';
 import { createFlow } from './flow.js';
@@ -23,7 +24,7 @@ import { createUi } from './ui/index.js';
 import { groundHeight } from './world/ground.js';
 
 const save = load(), canvas = document.querySelector('#stage');
-const view = createRender(canvas), ui = createUi(), audio = createAudio(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
+const view = createRender(canvas), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
@@ -83,7 +84,7 @@ function tick(now) {
   else rig.update(dt, frame, hill, world.anchors, head);
   world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' || mode === 'table' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
-  audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd });
+  audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd, ear: ear.listen(dt, camera, frame, world.anchors.stands, hill), goal: flow.goal, stake: flow.stake, light: flow.light });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut, light: flow.light });
     if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, light: flow.light });
@@ -106,7 +107,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-addEventListener('pointerdown', () => audio.unlock());
+for (const touch of ['pointerdown', 'keydown']) addEventListener(touch, () => audio.unlock()); // przegladarka wlacza dzwiek dopiero po ruchu gracza, takze klawiszem
 
 const asked = kadrAsked(), kadr = asked ? createKadr({ flow }) : null;
 resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);

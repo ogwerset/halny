@@ -53,7 +53,7 @@ src/game/
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
-  audio/    index.js  mix.js (co słychać w danej chwili i jak głośno)
+  audio/    index.js (gra)  mix.js (pętle: co słychać w danej chwili i jak głośno)  miejsca.js (czym brzmi każda skocznia)  trybuny.js (co robią ludzie)  ucho.js (mikrofon w kamerze)
   ui/       zegary: tv.js  tv.css  wind-arrow.js  
             interfejs gry: index.js  dom.js  menu.js  cup-menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
@@ -135,6 +135,8 @@ Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi
 | `trick`, `tricked` | początek figury i figura dokręcona; `tricked` niesie `combo` |
 | `boost` | podmuch pod narty |
 | `stop` | |
+
+Poza zdarzeniami skoku `flow.js` i `contest.js` wysyłają do dźwięku `verdict`: `{ first, mine, slow }`, czyli wynik na tablicy (`first`: prowadzenie albo rekord, `slow`: miejsce pokaże się po chwili).
 
 `fall` przychodzi przed `touchdown`, także gdy upadek zaczyna się dopiero przy kontakcie. Moduł, który inaczej reaguje na upadek, zapamiętuje go i czyści przy `release`. `tau` w `push` na rozbiegu to przewidywany czas do progu.
 
@@ -275,9 +277,12 @@ createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(fac
 
 ```js
 createFx(ctx)   -> { object, update(dt, { frame, sockets, camera, time, rate }), event(ev), setQuality(q), dispose() }   // ślad i pył tylko z tych gniazd tail, foot, tip, które dotykają śniegu
-createAudio()   -> { unlock(), ready, toggle(), update(dt, frame, { mode, excitement, rate, view, hill, crowd }), event(ev), play(name) }   // głośności liczy audio/mix.js (bez WebAudio, sprawdza je test), nagranie całego skoku robi tools/sluch.mjs
+createAudio()   -> { unlock(), ready, prepare(hill), toggle(), update(dt, frame, { mode, excitement, rate, view, hill, crowd, ear, goal, stake, light }), event(ev), play(name) }   // liczą mix.js, miejsca.js, trybuny.js i ucho.js (bez WebAudio, sprawdza je test), nagranie całego skoku robi tools/sluch.mjs
+createEar()     -> { listen(dt, camera, frame, stands, hill) -> { near, pan, doppler, stands, up } }
 createUi()      -> { menu, settings, wind, pause, result, board, hillShown, replayBar, hud: { init, update(frame, ctx), hide }, tv, toast, clear }
 ```
+
+Skocznia bez wpisu w `miejsca.js` brzmi jak zwykły stadion, nowa powinna dostać własny: `echo`, `run`, `beds` (tła w pętli), `calls` (losowe głosy) i `fans`. Losowanie w trybunach i głosach wstrzykuje się przez `rng`, więc to samo ziarno daje te same reakcje. `goal` to metry na prowadzenie albo rekord, `stake` stawka skoku 0-1, `crowd` liczba kibiców 0-1.
 
 `rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 

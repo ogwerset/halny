@@ -86,7 +86,8 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     if (!last) {
       const entry = current(comp), r = playRival(comp);
       last = { entry, r };
-      ui.tv.result(r, { place: placeOf(comp, entry), total: entry.total, top: top(entry), leaps: leaps(entry) });
+      const place = placeOf(comp, entry), best = top(entry);
+      ui.tv.result(r, { place, total: entry.total, top: best, leaps: leaps(entry) }); audio.event({ type: 'verdict', first: place === 1 && !!best && !r.fall, mine: false });
     }
     if ((timer += dt) > RESULT_TIME) turn();
   }

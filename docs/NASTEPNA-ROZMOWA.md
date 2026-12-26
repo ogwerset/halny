@@ -1,11 +1,11 @@
 # Od czego zacząć następnym razem
 
-Uwagi z 25.12 opisuje [raport 31](raporty/31.md), a z ostatniego dnia, 26.12.2026, [raport 32](raporty/32.md). Wszystkie są zrobione. Adam odebrał wygląd i fizykę jako wersję 1.0, jest na `main` i pod linkiem. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Uwagi z 25.12 opisuje [raport 31](raporty/31.md), a z ostatniego dnia, 26.12.2026, [raport 32](raporty/32.md). Wszystkie są zrobione. Adam odebrał wygląd i fizykę jako wersję 1.0, jest na `main` i pod linkiem. Potem doszedł nowy dźwięk według jego uwag ([raport 33](raporty/33.md)), czeka na odsłuch. Po nim, na słowo Adama: hosting (62) i multiplayer. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
 Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na main, link do grania: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
-Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/32.md, a docs/INTERFEJSY.md przed budowaniem.
+Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/33.md, a docs/INTERFEJSY.md przed budowaniem.
 
 Moje uwagi po graniu: [wklej]. Są ważniejsze niż mapa.
 
@@ -33,13 +33,13 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Puchar:** wybór skoczni, zielona linia prowadzenia i choć jeden konkurs do końca, z podium i klasyfikacją.
 - **Lądowanie:** Przepaść albo mocny wiatr w górę, czy przysiad jest dość głęboki.
 - **Jodełki:** z oczu skoczka i z boku, czy wyglądają jak w telewizji.
-- **Dźwięk:** cały skok ze słuchawkami.
+- **Dźwięk, na słuchawkach:** cisza w menu. Potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie: czy różnią się od pierwszej sekundy. Konkurs do końca: czy trybuny cieszą się z prowadzenia. Upadek: cisza i brawa na pocieszenie. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
 
 ## Kandydaci na dalszy ciąg
 
 - **Okolica w locie z boku:** domy, trasa i światła za przerzedzonym lasem, bo dziś tło to prawie sam las. To najbardziej widoczna luka.
 - **Miasta nocą:** więcej świateł pod Yukimine, więcej rodzajów domów i aut.
-- **Spiker i trybuny,** które wiedzą, o co toczy się skok (zadanie 42).
+- **Spiker i muzyka** z nagrań od Adama (zadanie 42). Trybuny już wiedzą, o co toczy się skok.
 - **Plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów.
 - **Teleobiektyw** przy najmocniejszych uderzeniach i dźwig na gigantach.
 - **Strój w ruchu:** zagniecenia przy kolanie i w pachwinie na rozbiegu, drżenie materiału od pędu.
@@ -48,6 +48,8 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Dla Claude: czego nie sprawdzać drugi raz
 
+- **Dźwięk bez uszu:** `node tools/sluch.mjs --hill id --konkurs 1` nagrywa skok do WAV, a `--menu 1` dokłada powrót do menu. Patrz na spektrogram nad medianą pasma, bo średnie widmo nie pokazuje rytmu klaskania ani trąbek.
+- **Nagrania CC0, które da się stąd pobrać:** ESC-50 z GitHuba i paczka npm `game-sound-effects`, bierze je `tools/dzwiek_miejsca.py pobierz`. `Ohhh_ahhh.ogg` z Commons nie wchodzi (za dużo zapytań), więc `ciag.mp3` i `jek.mp3` zostaw, jak są.
 - **Wikimedia:** API i pobieranie zdjęć z Commons odmawiają z tego środowiska (za dużo zapytań). Działają miniatury filmów z `i.ytimg.com`. Same filmy na YouTube proszą o logowanie, nie obchodź tego. Oprawa zegarów powstała więc z małych miniatur, a nie z filmu, dlatego zrzut albo kadr od Adama jest wart więcej niż kolejna runda na wyczucie.
 - **ambientCG:** serwer z plikami jest zablokowany przez sieć środowiska. Poly Haven działa.
 - **Przepisy FIS:** `assets.fis-ski.com` i załączniki z `www.fis-ski.com/DB/v2/download/` działają z tego środowiska. `medias4.fis-ski.com` i starsze adresy `www.fis-ski.com/DB/pdf/` oddawały błąd 502.
