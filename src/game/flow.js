@@ -317,7 +317,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function enter(code) { invited = null; ui.joining({ back: () => { online.close(); lobbyDoor(); } }); online.open(code); }
   function invitation(code) { rest(); invited = code; ui.invite(save, code, { enter: () => enter(code), practice: menu, back: opening, change: store, bad: (why) => { invited = null; lobbyDoor(T.why[why] ?? T.why.siec); } }); }
   /** Strona otwarta z linku z kodem. Kto byl juz w srodku i odswiezyl strone, wraca od razu. */
-  function arrive() { const code = cleanCode(new URLSearchParams(globalThis.location?.search).get('pokoj') ?? ''); if (!code) return opening(); let inside = false; try { inside = sessionStorage.getItem('halny-pokoj') === code; } catch { /* podglad w ramce */ } if (inside) enter(code); else invitation(code); }
+  function arrive() { const code = cleanCode(new URLSearchParams(globalThis.location?.search).get('pokoj') ?? ''); if (!code) return opening(); let inside = false; try { inside = sessionStorage.getItem('halny-pokoj') === code; } catch { /* podglad w ramce */ } if (inside) { rest(); enter(code); } else invitation(code); }
   function menu() {
     rest();
     ui.menu(save, hill, {

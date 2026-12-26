@@ -85,6 +85,7 @@ test('wejscie do pokoju: kod, komplet, trwajacy konkurs, inna wersja gry i dlugi
   g.say('p2', { t: 'set', seats: 8 }); assert.equal(g.room.seats, 4, 'ustawia tylko gospodarz'); g.say('p1', { t: 'set', seats: 99, hill: 'koniec-swiata', control: 'latwe' }); assert.equal(g.room.seats, 8); assert.equal(g.room.hill, 'krucza-gran'); assert.equal(g.room.control, 'simple');
   g.say('p1', { t: 'set', seats: 2 }); assert.equal(g.room.seats, 4, 'miejsc nie moze byc mniej niz ludzi');
   g.say('p2', { t: 'me', name: `  <b>${'Bardzo dlugie imie'.repeat(3)}`, country: 'zle', look: { suit: 'x'.repeat(500) } }); const p = g.room.people[1]; assert.ok(p.name.length <= 16 && !p.name.includes('<')); assert.equal(p.country, 'POL'); assert.ok(p.look.suit.length <= 12);
+  for (const look of [undefined, null, 5, { suit: null, skis: {} }]) g.say('p2', { t: 'me', name: null, country: 3, look, by: 'x' }); assert.equal(g.room.people[1].look.skis, 'r1');
   g.say('p1', { t: 'start' }); assert.equal(why(who(9)), 'trwa'); assert.equal(ROOM_HILLS.length, 11); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
 });
 test('po konkursie gospodarz zaczyna nastepny w tym samym pokoju', () => {

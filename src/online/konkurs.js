@@ -20,7 +20,8 @@ const SETTLED = 1.1; // s po ladowaniu, po ktorych ogladajacy dostaje noty
 export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) {
   let net = null, room = null, me = null, comp = null, winds = { key: '', wind: null }, ends = 0; // ends: do kiedy trwa ten etap, w ms zegara tej strony
   let shown = '', live = null, verdict = null, answer = null, done = '', told = ''; // shown: ktory etap stoi na ekranie, verdict: wynik cudzego skoku, ktory czeka na koniec obrazu, answer: karta mojego skoku czeka na serwer, done: ktory skok ma juz wynik
-  let sent = 0, last = 0, head = null, asking = false, wasHost = false, clock = 0;
+  let sent = 0, last = 0, head = null, whole = null, // head: naglowek zapisu mojego skoku, ktory trwa, whole: caly zapis, dopoki serwer nie odda wyniku
+     asking = false, wasHost = false, clock = 0;
 
   const mine = () => comp?.entries.find((e) => e.id === me), entryOf = (id) => comp.entries.find((e) => e.id === id), turnId = () => room.order[room.index], slot = () => `${room.round}:${room.index}`, host = () => room?.host === me;
   const lookFor = (e) => ({ ...e.look, country: e.country, id: e.id });
@@ -29,11 +30,13 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function open(code) {
     close(); save.key ??= newKey(); store();
     net = connect(code, { key: save.key, name: save.name, country: save.country, look: outfit(), by: touch ? 'touch' : 'key' }, {
-      message, lost: () => ui.toast(T.lost, 60), back: () => { ui.toast(T.found); sent = 0; },
+      message, lost: () => ui.toast(T.lost, 60), back: resume,
       closed: (why) => { const had = !!room; reset(); flow.closed(why, had); },
     });
   }
-  function reset() { net = null; room = comp = me = live = verdict = answer = head = null; shown = done = told = ''; asking = wasHost = false; ui.standing(null); remember(null); }
+  /** Polaczenie wrocilo: wszystko o moim skoku, co moglo przepasc, idzie jeszcze raz. */
+  function resume() { ui.toast(T.found); if (head) net.send({ t: 'go', hands: head.hands, by: head.by }); sent = 0; if (whole) net.send({ t: 'end', tape: whole }); }
+  function reset() { net = null; room = comp = me = live = verdict = answer = head = whole = null; shown = done = told = ''; asking = wasHost = false; ui.standing(null); remember(null); }
   function close() { const n = net; reset(); n?.close(); }
   /** Kod pokoju zostaje w adresie, wiec odswiezenie strony wraca do srodka. */
   function remember(code) { try { const at = new URL(location.href); if (code) at.searchParams.set('pokoj', code); else at.searchParams.delete('pokoj'); if (at.href !== location.href) history.replaceState(null, '', at); if (code) sessionStorage.setItem('halny-pokoj', code); else sessionStorage.removeItem('halny-pokoj'); } catch { /* podglad w ramce */ } }
@@ -83,7 +86,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function judge() {
     const e = entryOf(turnId()), r = e?.jumps[room.round - 1]; if (!r) return;
     const v = { r, shown: card(e), note: '', next: null, online: true };
-    if (e.id === me) { if (answer) { const go = answer; answer = null; go(v); } else if (!live) flow.cut(v); return; }
+    if (e.id === me) { head = whole = null; if (answer) { const go = answer; answer = null; go(v); } else if (!live) flow.cut(v); return; }
     if (live) { live.tape.end(); verdict = { e, v }; if (r.void) reveal(); }
   }
   function reveal() { const { e, v } = verdict; verdict = null; ui.tv.result(v.r, { ...v.shown, top: null }); audio.event({ type: 'verdict', first: v.shown.place === 1 && !!v.shown.top && !v.r.fall, mine: false }); standing(); } // czolowke pokazuje mala tabela
@@ -139,7 +142,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     /** Raz na klatke: nowe ruchy ida do pokoju. */
     stream(tape) { const now = performance.now(); if (!tape || now - last < CHUNK) return; const m = tape.since(sent); if (net?.send({ t: 'mv', n: tape.steps, at: sent, m })) sent += m.length; last = now; },
     /** Koniec mojego skoku. Karta czeka na serwer, bo tylko jego wynik sie liczy. */
-    submit(jump, tape, then) { answer = then; net?.send({ t: 'end', tape }); ui.counting(); },
+    submit(jump, tape, then) { answer = then; whole = tape; net?.send({ t: 'end', tape }); ui.counting(); },
     forfeit(then) { answer = then; net?.send({ t: 'late' }); return noJump('late'); },
     /** Obraz cudzego skoku doszedl do ustania albo upadku. */
     seen(jump, wait) { if (verdict && (live?.tape.over || (jump.phase === 'crash' ? wait > SETTLED : jump.landedT > SETTLED))) reveal(); },

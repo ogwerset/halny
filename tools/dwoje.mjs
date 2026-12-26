@@ -22,10 +22,10 @@ let shots = 0; const shot = async (name, what) => { const p = pages[name]; await
 const state = (p) => p.evaluate(() => { const { flow } = window.__halny, r = flow.online.room; return { mode: flow.mode, stage: r?.stage, slot: `${r?.round}:${r?.index}`, mine: r?.order[r.index] === flow.online.me, phase: flow.jump?.phase, x: flow.jump?.x, t: flow.jump?.t, text: document.querySelector('#screen').innerText.slice(0, 160) }; });
 const click = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
 try {
-  const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam', country: 'POL', ...(o.wind ? { wind: { on: true, v: 5 } } : {}) }); await shot('komputer', 'start');
+  const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam', country: 'POL', ...(o.wind ? { wind: { on: true, base: 1.5 } } : {}) }); await shot('komputer', 'start');
   await click(pc, '[data-do=many]'); await sleep(300); await shot('komputer', 'wejscie'); await click(pc, '[data-do=create]'); await pc.waitForSelector('.pokoj', { timeout: 15000 });
   const code = await pc.evaluate(() => window.__halny.flow.online.room.code); console.log(stamp(), 'pokoj', code);
-  await pc.evaluate(([hill, seats, wind]) => { const n = window.__halny.flow.online.net; n.send({ t: 'set', hill, seats, ...(wind ? { wind: { v: 1.5, side: 0 } } : {}) }); }, [o.hill ?? 'zajecza-gorka', +(o.seats ?? 4), !!o.wind]);
+  await pc.evaluate(([hill, seats, wind]) => { const n = window.__halny.flow.online.net; n.send({ t: 'set', hill, seats, ...(wind ? { wind: { base: 1.5, gust: 0.4 } } : {}) }); }, [o.hill ?? 'zajecza-gorka', +(o.seats ?? 4), !!o.wind]);
   const tel = await open('telefon', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, { name: 'Kuba', country: 'SLO', suit: '#1f4fa8', helmet: '#1f4fa8' }, `&pokoj=${code}`);
   await sleep(700); await shot('telefon', 'zaproszenie'); await click(tel, '[data-do=enter]'); await tel.waitForSelector('.pokoj', { timeout: 15000 }); const bots = []; for (let i = 0; i < +(o.bots ?? 0); i++) bots.push(await player(server.url, code, i + 2));
   await pc.waitForFunction(() => window.__halny.flow.online.room.people.every((p) => p.ready), null, { timeout: 60000 }); await sleep(400); await shot('komputer', 'pokoj'); await shot('telefon', 'pokoj'); if (o.do === 'pokoj') throw 0;

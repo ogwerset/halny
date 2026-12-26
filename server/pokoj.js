@@ -22,7 +22,9 @@ export class Pokoj extends DurableObject {
   }
   /** Zaproszenie dla kogos, kto ma link, a jeszcze nie wszedl. */
   card() { const { code, hill, seats, stage, people, host } = this.room; return { code, hill, seats, stage, people: people.length, host: people.find((p) => p.id === host)?.name ?? null }; }
-  async webSocketMessage(ws, text) {
+  /** Zla wiadomosc nie moze zepsuc pokoju innym: po bledzie wraca ostatni zapisany stan, a nadawca wypada. */
+  async webSocketMessage(ws, text) { try { await this.hear(ws, text); } catch (e) { console.error('wiadomosc', e?.stack ?? e); this.room = await this.ctx.storage.get('room') ?? null; try { ws.close(4008, 'blad'); } catch { /* juz zamkniete */ } } }
+  async hear(ws, text) {
     if (typeof text !== 'string' || text.length > MOST || !this.calm(ws)) return ws.close(4008, 'za duzo');
     let m; try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object' || !this.room) return;
