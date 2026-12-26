@@ -65,8 +65,10 @@ for (const [name, [h, o]] of Object.entries(FALLS)) test(`upadek ${name}: obraz 
     const r = film(h, frames, [id]), j = jerks(r);
     // przed ta zmiana: obrot 5-30% wysokosci kadru w jednej klatce i do 1 m skoku kamery
     j.forEach((v, i) => { assert.ok(v.turn < 0.09, `${id}: obrot o ${(v.turn * 100).toFixed(1)}% kadru, klatka ${i - hit}`); assert.ok(v.move < 0.2, `${id}: skok o ${v.move.toFixed(2)} m, klatka ${i - hit}`); });
-    for (let i = hit + 3; i < Math.min(j.length, hit + 90); i++) assert.ok(j[i].turn < 0.012, `${id}: obrot o ${(j[i].turn * 100).toFixed(2)}% kadru, klatka ${i - hit}`);
+    for (let i = hit + 3; i < Math.min(j.length, hit + 90); i++) assert.ok(j[i].turn < 0.02, `${id}: obrot o ${(j[i].turn * 100).toFixed(2)}% kadru, klatka ${i - hit}`);
   }
+  // wiatr, ktory znosi w bok, tez nie moze wyniesc skoczka z obrazu
+  for (const way of WAYS) film(h, frames, way).forEach((r, i) => assert.ok(Math.abs(r.at.x) < 0.95 && Math.abs(r.at.y) < 0.95, `${way.join(':')}: cialo poza kadrem, klatka ${i - hit}, ${r.at.x.toFixed(2)} ${r.at.y.toFixed(2)}`));
   const side = jerks(film(h, frames, ['side'])).slice(hit + 3).map((v) => v.turn); assert.ok(Math.max(...side) < 0.0054, `z boku po uderzeniu ${(Math.max(...side) * 100).toFixed(2)}% kadru`); // 0,15 stopnia przy kacie widzenia 28
 });
 

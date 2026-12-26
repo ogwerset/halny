@@ -22,7 +22,7 @@ const SHOTS = {
   },
   // zza bandy na buli, w strone progu: skoczek wyjezdza z rozbiegu prosto na kamere i przelatuje obok. Kamera stoi tak wysoko, zeby zza krawedzi progu bylo widac ostatnie 20 m rozbiegu
   bulge(f, h) {
-    const x = Math.min(h.n * 0.36, 64), z = 10.5, pos = V(x, Math.max(h.surface(x) + 3.2, groundHeight(h, x, z) + 3.2, overLip(h, x, z, BULGE)), z), look = V(f.x + 0.3, f.y + 0.7, 0), away = pos.distanceTo(look);
+    const x = Math.min(h.n * 0.36, 64), z = 10.5, pos = V(x, Math.max(h.surface(x) + 3.2, groundHeight(h, x, z) + 3.2, overLip(h, x, z, BULGE)), z), look = V(f.x + 0.3, f.y + 0.7, f.fall?.z ?? 0), away = pos.distanceTo(look);
     return { pos, look, fov: lens(lerp(2.6, 1.9, clamp((f.x + 10) / 30, 0, 1)), away), fixed: true, track: true, wide: 2.3, lead: 0, lens: 0.1, cut: 'bula' };
   },
   // kamera na linie: jedzie nad prawa scianka przed skoczkiem i patrzy pod gore na twarz, numer i narty
@@ -32,8 +32,8 @@ const SHOTS = {
   },
   // dron: goni skoczka z tylu i z boku, a im dalej w locie, tym bardziej zostaje z tylu i pokazuje, ile jeszcze do ziemi
   drone(f, h) {
-    const [dx, dy] = dirOf(f), k = smooth(0.12, 0.75, f.x / h.n), far = 3.9 + 3.4 * k, z = 2.7 + 1.3 * k;
-    return { pos: V(f.x - dx * far, f.y - dy * far * 0.6 + 1.35 + 0.8 * k, z), look: V(f.x + dx * 1.5, f.y + dy * 1.5 + 0.35, 0), fov: 52, wide: 3, lead: 0, bank: 0.05, near: 0.5, cut: 'dron' };
+    const [dx, dy] = dirOf(f), k = smooth(0.12, 0.75, f.x / h.n), far = 3.9 + 3.4 * k, off = f.fall?.z ?? 0, z = off + 2.7 + 1.3 * k;
+    return { pos: V(f.x - dx * far, f.y - dy * far * 0.6 + 1.35 + 0.8 * k, z), look: V(f.x + dx * 1.5, f.y + dy * 1.5 + 0.35, off), fov: 52, wide: 3, lead: 0, bank: 0.05, near: 0.5, cut: 'dron' };
   },
   // dzwig za wieza: caly rozbieg i zeskok pod skoczkiem
   crane(f, h) {
@@ -92,7 +92,7 @@ export const CAMERAS = [
   } },
   { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, tape, across, take = 0) {
     // chory wiatr: wysoko nad skocznia z boku i z gory, zeby bylo widac, jak daleko jest ziemia
-    if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) return { pos: V(f.x - 7, f.y + 4.5, 6), look: V(f.x + 5, f.y - 2.6, 0), fov: 62, wide: 7, lead: 4.6, cut: 'high' };
+    if (f.phase === 'flight' && f.height > Math.max(14, h.HS * 0.07)) { const z = f.fall?.z ?? 0; return { pos: V(f.x - 7, f.y + 4.5, z + 6), look: V(f.x + 5, f.y - 2.6, z), fov: 62, wide: 7, lead: 4.6, cut: 'high' }; }
     if (f.phase === 'gate') return SHOTS.gate(f);
     const lying = f.phase === 'crash' && f.landedT > LIE; // w chwili uderzenia zadnego ciecia: operator zostaje przy ciele, realizator zmienia ujecie dopiero, gdy ono sunie
     if (f.x < -26) return take % 3 === 1 ? SHOTS.cable(f) : take % 3 === 2 && f.x < -44 ? SHOTS.crane(f, h) : named('tower', f, h, anchors, head, across);
@@ -113,10 +113,10 @@ const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, h
   if (f.x < 8 && !(f.fall && f.phase === 'crash')) return still(V(2.2, 1.55, 8.6), V(f.x + 0.35, f.y + 0.6, f.fall?.z ?? 0), 3.1, 2.9, 0.07, 'prog');
   if (land && f.x > land.x - Math.max(7, Math.hypot(f.vx, f.vy) * 0.5) && f.x < land.x + 15) { const x = land.x + 5.5, z = 6.2; return still(V(x, groundHeight(h, x, z) + 0.62, z), V(f.x + 0.2, f.y + 0.52, f.fall?.z ?? 0), 3.3, 3.3, 0.06, 'snieg'); }
   if (f.phase === 'flight') {
-    const [dx, dy] = dirOf(f), far = Math.max(60, (land?.x ?? h.n) * 0.62);
+    const [dx, dy] = dirOf(f), z = f.fall?.z ?? 0, far = Math.max(60, (land?.x ?? h.n) * 0.62);
     if (f.x > far) return by('tower', 'wieza');
     if (take % 2) return SHOTS.drone(f, h);
-    return { pos: V(f.x + dx * 6 - dy * 0.7, f.y + dy * 6 + dx * 0.7, 3.6), look: V(f.x + 0.2, f.y + 0.3, 0), fov: 28, wide: 3.4, lead: 0, lens: 0.05, cut: 'twarz' };
+    return { pos: V(f.x + dx * 6 - dy * 0.7, f.y + dy * 6 + dx * 0.7, z + 3.6), look: V(f.x + 0.2, f.y + 0.3, z), fov: 28, wide: 3.4, lead: 0, lens: 0.05, cut: 'twarz' };
   }
   return by('side', 'odjazd');
 } };
@@ -159,7 +159,7 @@ export function seenBy(f, hill) {
   const p = f.fall?.points; if (!p) return f;
   let x = 0, y = 0, z = 0; for (const i of CORE) { x += p[i]; y += p[i + 1]; z += p[i + 2]; }
   x = f.x + x / CORE.length; y = f.y + y / CORE.length; z /= CORE.length;
-  const k = smooth(0, 0.45, f.fall.t), X = lerp(f.x, x, k), real = lerp(f.y, y - 0.62, k), snow = hill.floor(X), Y = over(real, snow - 0.5, 1.2);
+  const k = smooth(0, 0.65, f.fall.t), X = lerp(f.x, x, k), real = lerp(f.y, y - 0.62, k), snow = hill.floor(X), Y = lerp(real, over(real, snow - 0.5, 1.2), k);
   return { ...f, x: X, y: Y, height: Math.max(0, Y - snow), sunk: Y - real, fall: { ...f.fall, z: z * k } }; // sunk: ile m nizej, w leju, lezy cialo; kamera zostaje nad sniegiem i tylko patrzy w dol
 }
 /** Wieksza z dwoch liczb, z lagodnym przejsciem szerokosci soft. */
@@ -241,7 +241,7 @@ export function createCameraRig(aspect, zoom = {}) {
       if (snap) { wide = fov; wideV = 0; } else { const w = 8, e = Math.exp(-w * dt), d = wide - fov, q = (wideV + w * d) * dt; wide = fov + (d + q) * e; wideV = (wideV - w * q) * e; }
       camera.fov = (360 / Math.PI) * Math.atan(Math.exp(wide));
       // spoznienie operatora miekko dochodzi do granicy, wiec skoczek nigdy nie ucieka z kadru
-      const away = v.fixed ? v.pos.distanceTo(v.look) : from.distanceTo(look), half = Math.exp(wide) * away, most = SLIP[f.fall ? 1 : 0] * half * Math.min(1, camera.aspect * 1.4);
+      const away = v.fixed ? v.pos.distanceTo(v.look) : from.distanceTo(look), half = Math.exp(wide) * away, most = lerp(SLIP[0], SLIP[1], f.phase === 'crash' ? smooth(0, 0.35, f.fall?.t ?? 1) : 0) * half * Math.min(1, camera.aspect * 1.4);
       gap.copy(held).sub(at); const off = gap.length(); if (off > 1e-6) gap.multiplyScalar((most * Math.tanh(off / most)) / off);
       if (!v.fixed) camera.position.copy(at).add(gap).add(from);
       aim.copy(at).add(gap).add(look);
