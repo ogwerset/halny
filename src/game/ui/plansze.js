@@ -41,7 +41,7 @@ function board(screen, kind, { hill, state, title, sub }, body, buttons, on, fir
   turn(first === 'me' && me ? sheets.indexOf(me.parentElement) : first);
   if (me && phone.matches) list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
 }
-const choices = (buttons, long = false) => `<div class="dalsze gra">${buttons.map(([act, name], i) => `<button data-do="${act}" ${i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${key('Enter')} dalej${long ? ` <span class="para">${key('↑')}${key('↓')}</span> strony` : ''}</p></div>`;
+const choices = (buttons, long = false) => `<div class="dalsze gra">${buttons.map(([act, name, quiet], i) => `<button data-do="${act}" ${quiet ? 'data-quiet' : i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${buttons[0][2] ? '' : `${key('Enter')} dalej`}${long ? ` <span class="para">${key('↑')}${key('↓')}</span> strony` : ''}</p></div>`;
 
 const LONG = 7; // od tylu konkursow kalendarz idzie w dwoch kolumnach, bo inaczej wchodzi pod pas z nazwa skoczni
 /** Konkursy pucharu: kto wygral, ktory byl gracz i co jeszcze zostalo. days: [{ name, size, now, first, mine }] */
@@ -57,7 +57,7 @@ export const boards = {
   /** rows: { place: numer, name, country, yellow, player, standing?: miejsce w pucharze, points? } */
   start(screen, info, rows, on) {
     const cup = rows.some((e) => e.points !== undefined);
-    board(screen, 'startowa', info, pages(rows, (e) => row(e, place(e) + who(e) + (cup ? cell(e.standing ? `${e.standing}.` : '', 'r cichy') + cell(e.points, 'r suma') : '')), [['Nr', 1, 1], ['Zawodnik', 2], ...(cup ? [['Puchar', 2, 1]] : [])]), [['next', 'Zaczynamy'], ['menu', 'Menu']], on, 'me');
+    board(screen, 'startowa', info, pages(rows, (e) => row(e, place(e) + who(e) + (cup ? cell(e.standing ? `${e.standing}.` : '', 'r cichy') + cell(e.points, 'r suma') : '')), [['Nr', 1, 1], ['Zawodnik', 2], ...(cup ? [['Puchar', 2, 1]] : [])]), info.buttons ?? [['next', 'Zaczynamy'], ['menu', 'Menu']], on, 'me');
   },
   /** Przerwa: cala lista po 1. serii, a kto nie wchodzi do drugiej, jest przygaszony. through: ilu przechodzi. */
   half(screen, info, rows, through, buttons, on) {

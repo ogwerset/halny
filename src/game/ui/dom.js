@@ -13,7 +13,7 @@ export function airSay(air) {
 /** Warunki skoku przy powtorce i na liscie. terms: termsOf() ze skoki.js */
 export const termsSay = ({ air, force, ruin }) => `<span${force ? ` class="${windClass(force)}"` : ''}>${force ? { zwykly: 'własny wiatr', mocny: 'własny, mocny', ultra: 'własny, ultra' }[force] : 'pogoda skoczni'}</span>${air ? `<span>${airSay(air)}</span>` : ''}<span>zniszczenia: ${ruin ? 'tak' : 'nie'}</span>`;
 /** Skok bez punktow (noJump w core/scoring.js): co stoi w tabeli zamiast odleglosci. */
-export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany' };
+export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany', bad: 'nieuznany', slow: 'nieuznany' };
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');

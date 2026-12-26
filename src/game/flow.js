@@ -15,11 +15,14 @@ import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump, noJump } from '../core/scoring.js';
 import { createStart, windSteady } from '../core/start.js';
+import { cleanCode } from '../core/room.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
 import { createReplay } from './replay.js';
 import { modeOf, ruinOf, recordKey } from './store.js';
 import { download, sharer } from './film.js';
+import { createRoomShow } from '../online/konkurs.js';
+import { T } from '../online/teksty.js';
 import { MOST, airOf, createJumps, framesOf, hillOf, jumpOf, termsOf } from './skoki.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
@@ -106,6 +109,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     release(jump); load(jump); center(); grip = input.holding; early = false; contest?.started();
     tape = createTape(jump, { wind: source, hands: ride.state, by: input.device, fair: wants !== null });
     if (wants !== null) { fair = { from: at, n: 0 }; acc = 0; input.hold(true); }
+    contest?.launched?.(tape);
   }
   const center = () => { input.center(); ride.center(); tape?.center(); };
   /** Ruch gracza, ktory zmienia skok: trafia do fizyki i do zapisu. */
@@ -175,7 +179,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (start.late) return timeout();
     }
     if (jump.trick) input.flick();
-    if (fair) { catchUp(now); if (mode !== 'play') return; }
+    if (fair) { catchUp(now); if (mode !== 'play') return; contest?.stream?.(tape); }
     else { simulate(dt); if (wants !== null) jump.clock = 0; } // w uczciwych warunkach wiatr rusza razem ze skoczkiem, wiec czekanie na belce niczego nie zmienia
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
@@ -183,8 +187,13 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Zielone minelo, a gracz nie ruszyl: 0 punktow i od razu dalej. */
   function timeout() {
-    mode = 'result'; ui.hud.hide(); input.hold(false); mine = null; const { r, shown, note, next } = contest.forfeit(); audio.event({ type: 'verdict', first: false, mine: true, slow: false });
-    lastResult = () => { ui.tv.result(r, { ...shown, mine: true }); ui.result(r, { note, next, touch, kept: true, still: true }, { next: contest.turn, menu }); }; lastResult();
+    if (contest.online) return void contest.forfeit(cutOff);
+    cutOff(contest.forfeit());
+  }
+  /** Koniec skoku bez skoku: czas minal albo w pokoju serwer go zamknal. */
+  function cutOff({ r, shown, note, next, online }) {
+    mode = 'result'; ui.hud.hide(); input.hold(false); mine = null; fair = null; audio.event({ type: 'verdict', first: false, mine: true, slow: false });
+    lastResult = () => { ui.tv.result(r, { ...shown, mine: true }); ui.result(r, { note, next, touch, online, kept: true, still: true }, { next: contest.turn, menu: online ? contest.ask : menu }); }; lastResult();
   }
   /** Co jeszcze zalezy od gracza: po ladowaniu i po spalonym wybiciu juz nic. Upadek w locie leci do sniegu, bo gracz jeszcze naciska klawisze. */
   const decided = () => wait > SKIP_FROM || (jump.fall ? jump.fall === 'early' && jump.fallT > SKIP_FROM : jump.phase === 'outrun' && jump.landedT > SKIP_FROM);
@@ -196,6 +205,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function finish(taken = tape?.cut(), jump_ = jump, now = false) {
     const jump = jump_, kind = contest ? (contest.cup ? 'Puchar' : 'Konkurs') : 'Trening';
     mode = 'result'; ui.hud.hide(); fair = null; input.hold(false);
+    if (contest?.online) { ui.tv.hide(); return contest.submit(jump, taken, (v) => { if (mode === 'result' && contest?.online) verdict(v, contest.turn, jump, taken, kind, now); }); }
     let r, shown = {}, note, next, on;
     if (contest) {
       ({ r, shown, note, next } = contest.submit(jump));
@@ -204,6 +214,10 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       r = judgeJump(jump, createRng(wants !== null ? seed : seed + jump.t * 1000), jump.gate);
       shown = { total: r.total }; next = 'Kolejny skok'; on = train; if (wants === null) seed++;
     }
+    verdict({ r, shown, note, next }, on, jump, taken, kind, now);
+  }
+  /** Wynik na ekranie. W pokoju przychodzi dopiero z serwera. */
+  function verdict({ r, shown, note, next, online }, on, jump, taken, kind, now) {
     mine = taken?.wind ? jumpOf(taken, r, { ...who, kind, place: shown.place ?? null, air: airOf(frames) }) : null;
     const wild = !!jump.wind.wild, own = !!jump.wind.custom, key = recordKey(hill.id, own, jump), record = wants === null && !r.fall && r.distance > (save.best[key] ?? 0);
     if (record) { save.best[key] = r.distance; store(); }
@@ -212,7 +226,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => ui.tv.skip() || on(), replay: startReplay, keep, menu });
+      ui.result(r, { note, next, online, still: online, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => ui.tv.skip() || on(), replay: startReplay, keep, menu: online ? contest.ask : menu });
     };
     lastResult(!!contest && !now);
   }
@@ -232,7 +246,17 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     ui.hud.init({ touch, act: (e, ...a) => act(...a), watching: true }); mode = 'watch'; rig.select(DIRECTOR);
   }
+  /** Cudzy skok na zywo: ruchy przychodza z pokoju, a fizyka liczy sie tutaj. */
+  function follow(live, { gate, look, bib, goal: line }) {
+    contest = online; stage(live.jump, gate, look, bib); aim(line); feel(look.id); rival = { live };
+    ui.hud.init({ touch, act: (e, ...a) => act(...a), watching: true, online: true }); mode = 'watch'; rig.select(DIRECTOR);
+  }
+  function playLive(dt) {
+    const { live } = rival; for (let left = live.due(dt); left > 0; left--) { if (left === 1) prev = frameOf(jump, ski); if (!live.step()) break; stepSki(ski, jump, DT); }
+    frame = mixFrames(prev, frameOf(jump, ski), live.part); tell(); settle(dt); contest.seen(jump, wait);
+  }
   function playRival(dt) {
+    if (rival.live) return playLive(dt);
     held = input.holding ? held + dt : 0;
     if (held > HOLD) { held = 0; return contest.skipAll(); }
     if (rival.hold > 0) { rival.hold -= dt; return; }
@@ -277,7 +301,23 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function rest() { mode = 'menu'; mine = from = null; if (filming) { filming = null; film.drop(); } wants = fair = tape = null; input.hold(false); paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
   const settings = (back) => ui.settings(save, () => { store(); jumper.setLook(outfit()); }, back, picture, (on) => { fitting = on; });
   /** Gra otwiera sie tutaj: jeden gracz albo multiplayer. */
-  function opening() { rest(); ui.start({ one: menu, settings: ready(() => settings(opening)) }); }
+  function opening() { rest(); ui.start({ one: menu, many: () => (invited ? invitation(invited) : lobbyDoor()), settings: ready(() => settings(opening)) }); }
+
+  // --- multiplayer ---
+  let invited = null; // kod z linku, dopoki gracz nie wszedl albo nie zrezygnowal
+  const online = createRoomShow({ save, store, ui, audio, touch, outfit: () => outfit(), flow: {
+    begin(src, wind, gate, entry, info, modes) { contest = online; wants = src.seed; source = src; begin(wind, gate, 0, entry, info, modes); },
+    follow, reach, cut: cutOff, table() { if (mode === 'menu') contest = online; mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
+    lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, ready: (next) => hill === next && drawn,
+    editor: (back) => ui.wind(save, hill, store, { back, jump: back }),
+    leave() { rest(); scenes.want(hillById(save.hill)); opening(); }, closed(why) { rest(); scenes.want(hillById(save.hill)); invited = null; lobbyDoor(T.why[why] ?? T.why.siec); },
+  } });
+  /** Wejscie do multiplayera: nowy pokoj albo kod. */
+  function lobbyDoor(why = '') { rest(); ui.entry(save, { why }, { create: () => enter(null), join: enter, back: opening, change: () => { store(); jumper.setLook(outfit()); } }); }
+  function enter(code) { invited = null; ui.joining({ back: () => { online.close(); lobbyDoor(); } }); online.open(code); }
+  function invitation(code) { rest(); invited = code; ui.invite(save, code, { enter: () => enter(code), practice: menu, back: opening, change: store, bad: (why) => { invited = null; lobbyDoor(T.why[why] ?? T.why.siec); } }); }
+  /** Strona otwarta z linku z kodem. Kto byl juz w srodku i odswiezyl strone, wraca od razu. */
+  function arrive() { const code = cleanCode(new URLSearchParams(globalThis.location?.search).get('pokoj') ?? ''); if (!code) return opening(); let inside = false; try { inside = sessionStorage.getItem('halny-pokoj') === code; } catch { /* podglad w ramce */ } if (inside) enter(code); else invitation(code); }
   function menu() {
     rest();
     ui.menu(save, hill, {
@@ -360,6 +400,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       else if (what === 'pause') endReplay();
       return;
     }
+    if (contest?.online && what === 'pause' && (mode === 'watch' || (mode === 'play' && jump.phase === 'gate'))) return contest.ask();
+    if (mode === 'watch' && contest?.online) return;
     if (mode === 'watch' && !paused) {
       if (main) contest.skip();
       if (what === 'pause' || what === 'blur') pause();
@@ -401,7 +443,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const input = createInput(canvas, act, () => (mode === 'play' && jump?.phase === 'flight' ? { ...ui.hud.scale(), range: spotRange(jump) } : null));
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');
 
-  setHill(hill); opening();
+  let drawn = false; jumper.ready.then(() => { drawn = true; });
+  setHill(hill); arrive();
   jumper.ready.then(() => world.wear(jumper.root)); // model wczytuje sie w tle, a swiatlo dostaje od swiata
   return {
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
@@ -412,7 +455,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get stake() { if (!contest) return 0.35; const last = contest.comp?.round === 2 ? 0.3 : 0; return mode === 'watch' ? 0.35 + last + (rival?.stay > 2 ? 0.2 : 0) : 0.6 + last; },
     /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */
     get before() { return before; },
-    freeze, menu,
+    freeze, menu, online,
     get training() { return !contest; },
     get fitting() { return fitting; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
@@ -451,7 +494,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     setSeed(n) { fixedSeed = n; if (n !== null) seed = n; },
     /** now: chwila klatki w ms, ten sam zegar co zdarzenia przegladarki. */
     update(dt, now = performance.now()) {
-      if (waiting) return await_();
+      online.tick(); if (waiting) return await_();
       if (leaving && !--leaving) loading.hide(); // pierwszy obraz nowej skoczni juz jest
       if (mode === 'play' && !paused) play(dt, now);
       else if (mode === 'watch' && !paused) playRival(dt);

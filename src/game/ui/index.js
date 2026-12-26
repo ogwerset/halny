@@ -10,14 +10,16 @@ import { showJumps } from './skoki.js';
 import { boards } from './plansze.js';
 import { createHud } from './hud.js';
 import { createTv } from './tv.js';
+import { drawStanding, showCounting, showEntry, showInvite, showJoining, showLeave, showRoom } from '../../online/ekrany.js';
 
 export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
+  const live = document.createElement('aside'); live.className = 'naZywo zegar'; live.hidden = true; $('#tv').after(live);
   let toastT = 0;
   const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {
     hud: createHud($('#hud')), tv: createTv($('#tv')),
-    start: (on) => showStart(screen, toast, on),
+    start: (on) => showStart(screen, on),
     menu: (...a) => showMenu(screen, ...a),
     hillShown,
     settings: (...a) => showSettings(screen, ...a),
@@ -29,6 +31,12 @@ export function createUi() {
     replayBar: (...a) => showReplayBar(screen, ...a),
     filmBar: (on) => showFilm(screen, on),
     filmDone: (...a) => showFilmDone(screen, ...a),
+    // multiplayer (src/online)
+    entry: (...a) => showEntry(screen, ...a), invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: () => showCounting(screen),
+    /** Mala tabela pokoju przy cudzych skokach; null ja chowa. */
+    standing: (info) => drawStanding(live, info),
+    /** Zdanie pod tytulem planszy, gdy liczy sekundy. */
+    boardNote: (text) => { const p = screen.root.querySelector('.tabela .sheet .dim'); if (p && p.textContent !== text) p.textContent = text; },
     jumps: (list, on) => showJumps(screen, list, on, toast),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */

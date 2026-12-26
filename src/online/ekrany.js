@@ -1,0 +1,97 @@
+// Ekrany multiplayera: wejscie, zaproszenie z linku, poczekalnia i pytanie o wyjscie. Wyglad jak w menu (ui/plakat.css), napisy w teksty.js.
+import { CODE, ROOM_HILLS, SEATS, cleanCode } from '../core/room.js';
+import { hillById } from '../core/hills.js';
+import { FLAGI, flaga } from '../game/flagi.js';
+import { $, esc, flagRow, goButton, key, option, redraw, strip, windClass } from '../game/ui/dom.js';
+import { NAPIS } from '../game/ui/znak.js';
+import { peek } from './polaczenie.js';
+import { T } from './teksty.js';
+
+const FLAGS = Object.entries(FLAGI).map(([c, [name]]) => [c, name, flaga(c)]);
+const logo = `<header class="szczyt"><h1 class="logo spon">${NAPIS}</h1></header>`, wroc = `<button class="cichy wroc" data-do="back"><i>‹</i>${key('Esc')}<span>${T.back}</span></button>`;
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const BY = { key: icon('<rect x="2.5" y="6.5" width="19" height="11" rx="1.6"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.500 10h.01M7.500 14h9"/>'), mouse: icon('<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3.500"/>'), touch: icon('<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>') };
+export const deviceIcon = (by) => `<span class="sprzet" title="${T.by[by] ?? ''}">${BY[by] ?? BY.key}</span>`;
+
+/** Imie i kraj na gorze wejscia. Domyslne „Ty” nic nie mowi innym, wiec pole jest wtedy puste. */
+const nameOf = (save) => (save.name === 'Ty' ? '' : save.name);
+const about = (save) => `<label class="wiersz"><span>${T.name}</span><input type="text" id="imie" maxlength="16" spellcheck="false" autocomplete="nickname" placeholder="${T.namePlace}" value="${esc(nameOf(save))}"></label>${flagRow('country', T.country, FLAGS, save.country)}`;
+/** Obsluga tych dwoch wierszy. */
+function person(screen, save, change) {
+  $('#imie', screen.root).addEventListener('input', (e) => { save.name = e.target.value.trim() || 'Ty'; change(); });
+  return (id, to, way) => { const at = FLAGS.findIndex(([c]) => c === save.country); if (!to && !way) return; save.country = to ?? FLAGS[(at + way + FLAGS.length) % FLAGS.length][0]; redraw($('[data-do=country]', screen.root), flagRow('country', T.country, FLAGS, save.country)); change(); };
+}
+const sides = (dye) => { const side = (way) => (el) => (el?.dataset.do === 'country' ? dye('country', null, way) : false); return { ArrowLeft: side(-1), ArrowRight: side(1) }; };
+
+/** Wejscie do multiplayera. on: { create(), join(kod), back(), change() } */
+export function showEntry(screen, save, { why = '', code = '' } = {}, on) {
+  let dye = null; const root = () => screen.root, bad = (text) => { $('.blad', root()).textContent = text; }, go = () => { const c = cleanCode($('#kod', root()).value); if (!c) { bad(T.why.kod); return screen.pick($('#kod', root())); } on.join(c); };
+  screen.show(`<main class="plakat panel wejscie strona gra">${logo}<section class="lewa"><h2 class="nazwa">${T.title}</h2><p class="opis">${T.about}</p><div class="lista">${about(save)}</div>${goButton('create', T.create, nameOf(save) ? 'autofocus' : '')}
+    <div class="kodem"><h3>${T.haveCode}</h3><p><input type="text" id="kod" maxlength="${CODE + 2}" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="${T.code}" placeholder="${T.codePlace}" value="${esc(code)}"><button class="dolacz" data-do="join">${T.join}</button></p></div><p class="blad" role="status">${esc(why)}</p>${wroc}</section></main>`,
+  { create: on.create, join: go, back: on.back, country: (v, el, to) => dye('country', to) }, on.back, null, { ...sides((...a) => dye(...a)), Enter: (el) => (el?.id === 'kod' ? go() : el?.id === 'imie' ? on.create() : false) });
+  dye = person(screen, save, on.change); if (!nameOf(save)) screen.pick($('#imie', root()));
+}
+
+/** Zaproszenie z linku. on: { enter(), practice(), back(), change() } */
+export function showInvite(screen, save, code, on) {
+  let dye = null; const { root } = screen;
+  screen.show(`<main class="plakat panel wejscie zaproszenie strona gra">${logo}<section class="lewa"><h2 class="nazwa">${T.invites()}</h2><p class="opis">${T.asking}</p><div class="lista">${about(save)}</div>${goButton('enter', T.enter, nameOf(save) ? 'autofocus' : '')}<button class="cichy" data-do="practice">${T.practice}</button><p class="blad" role="status"></p>${wroc}</section></main>`,
+    { enter: on.enter, practice: on.practice, back: on.back, country: (v, el, to) => dye('country', to) }, on.back, null, { ...sides((...a) => dye(...a)), Enter: (el) => (el?.id === 'imie' ? on.enter() : false) });
+  dye = person(screen, save, on.change); if (!nameOf(save)) screen.pick($('#imie', root));
+  const page = $('.zaproszenie', root); peek(code).then((card) => {
+    if (!page.isConnected) return; if (card.why) return on.bad(card.why);
+    $('.nazwa', page).textContent = T.invites(card.host); $('.opis', page).textContent = T.inviteAbout(hillById(card.hill).name, card.people, card.seats);
+  });
+}
+
+/** Czekamy na serwer. */
+export const showJoining = (screen, on) => screen.show(`<main class="plakat panel wejscie strona gra">${logo}<section class="lewa"><h2 class="nazwa">${T.joining}</h2>${wroc}</section></main>`, { back: on.back }, on.back);
+
+const seat = (p, room, me) => `<li class="${p.id === me ? 'ja' : ''} ${p.on ? '' : 'nieobecny'}">${flaga(p.country)}<b>${esc(p.name)}</b>${p.id === me ? `<i>${T.you}</i>` : ''}${p.id === room.host ? `<i>${T.host}</i>` : ''}<span class="stan ${p.on && p.ready ? 'gotowy' : ''}">${T.state[!p.on ? 'off' : p.ready ? 'ready' : 'loading']}</span>${deviceIcon(p.by)}</li>`;
+const seats = (room, me) => room.people.map((p) => seat(p, room, me)).join('') + Array.from({ length: Math.max(0, room.seats - room.people.length) }, () => `<li class="wolne"><span class="flaga"></span><b>${T.computer}</b></li>`).join('');
+const COUNTS = Array.from({ length: SEATS.max - SEATS.min + 1 }, (_, i) => i + SEATS.min);
+const ROWS = {
+  hill: (room) => ['set-hill', T.hill, ROOM_HILLS.map((h) => [h.id, h.name, `K ${h.K}, HS ${h.HS}. ${T.hints.hill}`]), room.hill],
+  seats: (room) => ['set-seats', T.seats, COUNTS.map((n) => [n, String(n), T.hints.seats]), room.seats],
+  control: (room) => ['set-control', T.control, ['simple', 'hard'].map((v) => [v, T.controls[v], T.hints.control[v]]), room.control],
+  wind: (room) => ['set-wind', T.wind, ['auto', 'own'].map((v) => [v, T.winds[v], T.hints.wind[v]]), room.wind ? 'own' : 'auto'],
+};
+const plain = ([, name, options, value], force) => { const label = options.find(([v]) => String(v) === String(value))[1]; return `<div class="wiersz stoi"><span>${name}</span><em>${force ? `<span class="${windClass(force)}">${label}</span>` : label}</em></div>`; };
+const conditions = (room, info) => Object.values(ROWS).map((row) => (info.host ? option(...row(room)) : plain(row(room), row === ROWS.wind && info.force))).join('') + (info.host && room.wind ? strip('editor', T.setWind, { value: `<span class="${windClass(info.force)}">${T.winds.own}</span>`, more: T.hints.setWind }) : '');
+
+let now = null; // { room, info, on }: poczekalnia odswieza sie na miejscu, a zaznaczenie stoi tam, gdzie stalo
+/** Poczekalnia. fresh: ekran od nowa, bez tego tylko nowe dane. on: { set, own, start, leave, editor } */
+export function showRoom(screen, room, info, fresh, on, toast) {
+  const { root } = screen, page = $('.pokoj', root), whole = fresh || !page || now?.info.host !== info.host; now = { room, info, on };
+  const link = `${/^https?:\/\/(?!localhost|127\.)/.test(location.origin) ? location.origin + location.pathname : 'https://halny.smakuwa.com/'}?pokoj=${room.code}`;
+  const wait = () => (now.info.host ? '' : T.waitHost(esc(now.room.people.find((p) => p.id === now.room.host)?.name ?? '')) || T.waiting);
+  if (!whole) {
+    $('.osoby', page).innerHTML = seats(room, info.me); $('.zawodnicy', page).textContent = `${room.people.length}/${room.seats}`; $('.czeka', page)?.replaceChildren(wait());
+    const box = $('.warunki', page), was = document.activeElement?.dataset?.do; box.innerHTML = conditions(room, info); if (was && !document.activeElement?.closest?.('.pokoj')) screen.pick($(`[data-do="${was}"]`, box)); return;
+  }
+  /** Nastepna albo poprzednia wartosc wiersza; bez kierunku klik idzie do przodu. */
+  function turn(what, way = 1) {
+    const [, , options, value] = ROWS[what](now.room), step = +way; if (!step) return; const values = options.map(([v]) => v); let next = values[(values.indexOf(value) + step + values.length) % values.length];
+    if (what === 'seats') next = Math.max(next, now.room.people.length);
+    if (what === 'wind') return next === 'own' ? on.own() : on.set({ wind: null }); on.set({ [what]: next });
+  }
+  const side = (way) => (el) => (el?.dataset.do?.startsWith('set-') ? turn(el.dataset.do.slice(4), way) : false);
+  const copy = async () => { try { if (matchMedia('(pointer: coarse)').matches && navigator.share) return void await navigator.share({ title: 'Halny', text: T.invite(room.code), url: link }); await navigator.clipboard.writeText(link); toast(T.copied); } catch (e) { if (e?.name !== 'AbortError') toast(T.copyFail(link), 8); } };
+  screen.show(`<main class="plakat panel pokoj strona gra">${logo}<section class="lewa"><p class="nad">${T.room}</p><div class="kod"><h2 class="nazwa">${room.code}</h2><button class="zapros" data-do="copy">${matchMedia('(pointer: coarse)').matches && navigator.share ? T.send : T.copy}</button></div>
+    <h3>${T.people}<small class="zawodnicy">${room.people.length}/${room.seats}</small></h3><ol class="osoby">${seats(room, info.me)}</ol><button class="cichy wroc" data-do="leave"><i>‹</i>${key('Esc')}<span>${T.leave}</span></button></section>
+    <section class="prawa"><h3>${T.terms}</h3><div class="lista warunki">${conditions(room, info)}</div><p class="podpis"></p><ul class="zasady">${T.rules.map((r) => `<li>${r}</li>`).join('')}</ul>${info.host ? goButton('start', T.start, 'autofocus') : `<p class="czeka">${wait()}</p>`}</section></main>`,
+  { copy, leave: on.leave, start: () => on.start(), editor: on.editor, ...Object.fromEntries(Object.keys(ROWS).map((what) => [`set-${what}`, (v, el, way) => turn(what, way)])) }, on.leave, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
+}
+
+/** Pytanie o wyjscie w trakcie konkursu. on: { stay, go } */
+export const showLeave = (screen, on) => screen.show(`<div class="scena pytanie gra"><section class="plakat okno"><h2 class="nazwa">${T.ask}</h2><p class="opis">${T.askSub}</p><p class="wybor2">${goButton('stay', T.stay, 'autofocus')}<button class="cichy" data-do="go">${T.go}</button></p></section></div>`, on, on.stay);
+
+/** Karta mojego skoku, zanim serwer odpowie. */
+export const showCounting = (screen) => screen.show(`<section class="card gra skrot liczy"><h2>${T.counting}</h2><div class="srodek"><p>${T.countingSub}</p></div></section>`);
+
+/** Mala tabela w trakcie ogladania. info: { title, rows: [{ place, name, country, total, now, me, off }], foot } albo null */
+export function drawStanding(root, info) {
+  root.hidden = !info; if (!info) return;
+  const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span><b class="ile">${e.total}</b></li>`).join('')}</ol><p>${info.foot}</p>`;
+  if (root.dataset.was !== html) root.innerHTML = root.dataset.was = html;
+}

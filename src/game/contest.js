@@ -7,6 +7,7 @@ import { lookOf } from './looks.js';
 import { COUNTRIES } from './countries.js';
 import { modeOf } from './store.js';
 import { forceOf, num, signed, VOID, windClass } from './ui/dom.js';
+import { leapsOf, topOf } from './wyniki.js';
 
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
@@ -58,13 +59,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
     if (comp.gate !== shown) { ui.toast(`Jury ${comp.gate < shown ? 'obniża' : 'podnosi'} belkę na ${comp.gate}`, 3); moveFrom(shown); }
     shown = comp.gate;
   }
-  /** Czolowka po skoku entry, licza sie tylko ci, ktorzy maja tyle samo skokow; kto jest dalej niz trzeci, dostaje wlasny wiersz. */
-  function top(entry) {
-    const all = ranking(comp).filter((e) => e.jumps.length === entry.jumps.length).map((e) => ({ place: placeOf(comp, e), name: e.name, country: e.country, total: e.total, now: e === entry, me: e.player }));
-    return all.length > 1 ? all.filter((e, i) => i < 3 || e.now || e.me) : null;
-  }
-  /** Skoki zawodnika z miejscem, jakie kazdy z nich daje w swojej serii: tak pisala je transmisja pod nazwiskiem. */
-  const leaps = (e) => e.jumps.map((j, n) => ({ distance: j.distance, void: j.void ?? (j.quit ? 'quit' : null), place: 1 + comp.entries.filter((o) => o.jumps[n] && o.jumps[n].total > j.total).length }));
+  const top = (entry) => topOf(comp, entry), leaps = (e) => leapsOf(comp, e);
   /** Punkty i miejsca w pucharze przed tym konkursem: { id: { points, place } } albo null przed pierwszym. */
   function table0() {
     if (!cup || !save.cup.round || comp.scored) return comp?.cupBefore ?? null;

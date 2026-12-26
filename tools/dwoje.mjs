@@ -1,0 +1,45 @@
+// Dwie przegladarki w jednym pokoju, w czasie rzeczywistym i na prawdziwym serwerze: komputer i telefon w pionie. node tools/dwoje.mjs --out folder [--seats 4] [--hill zajecza-gorka] [--bots 0] [--wind 1]
+// Najpierw npm run build. Rysuje tylko przy zrzutach, bo bez karty graficznej obraz nie zdazylby za zegarem.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { args } from './page.mjs';
+import { player } from './pokoj.mjs';
+import { startServer } from './serwer.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright'), o = args(), out = o.out === undefined ? 'out/dwoje' : o.out, port = +(o.port ?? 8793), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), began = Date.now(), stamp = () => `${((Date.now() - began) / 1000).toFixed(1).padStart(5)} s`;
+mkdirSync(out, { recursive: true }); const server = await startServer({ port }), errors = [], pages = {};
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+async function open(name, size, save, query = '') {
+  const context = await browser.newContext({ ...size, permissions: ['clipboard-read', 'clipboard-write'] }), page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(`${name}: ${e.stack?.slice(0, 500) ?? e.message}`)); page.on('console', (m) => { if (m.type() === 'error' && !/GPU stall|swiftshader/i.test(m.text())) errors.push(`${name}: ${m.text().slice(0, 300)}`); });
+  await page.addInitScript((s) => { if (!localStorage.getItem('halny-save-v1')) localStorage.setItem('halny-save-v1', JSON.stringify(s)); }, { v: 4, quality: 'low', ...save });
+  await page.goto(`${server.url}/?test=1${query}`); await page.waitForFunction(() => window.__halny, null, { timeout: 60000 }); await page.evaluate(() => window.__halny.ready.then(() => 0));
+  await page.evaluate(() => { const v = window.__halny.view, real = v.render; let last = null; v.render = (...x) => { last = x; }; window.__paint = () => last && real(...last); window.__fps = 0; const count = () => { window.__fps++; requestAnimationFrame(count); }; requestAnimationFrame(count); });
+  await page.addScriptTag({ path: fileURLToPath(new URL('bot.js', import.meta.url)) }); return (pages[name] = page);
+}
+let shots = 0; const shot = async (name, what) => { const p = pages[name]; await p.evaluate(() => window.__paint()); await p.screenshot({ path: `${out}/${String(++shots).padStart(2, '0')}-${what}-${name}.png` }); };
+const state = (p) => p.evaluate(() => { const { flow } = window.__halny, r = flow.online.room; return { mode: flow.mode, stage: r?.stage, slot: `${r?.round}:${r?.index}`, mine: r?.order[r.index] === flow.online.me, phase: flow.jump?.phase, x: flow.jump?.x, t: flow.jump?.t, text: document.querySelector('#screen').innerText.slice(0, 160) }; });
+const click = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
+try {
+  const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam', country: 'POL', ...(o.wind ? { wind: { on: true, v: 5 } } : {}) }); await shot('komputer', 'start');
+  await click(pc, '[data-do=many]'); await sleep(300); await shot('komputer', 'wejscie'); await click(pc, '[data-do=create]'); await pc.waitForSelector('.pokoj', { timeout: 15000 });
+  const code = await pc.evaluate(() => window.__halny.flow.online.room.code); console.log(stamp(), 'pokoj', code);
+  await pc.evaluate(([hill, seats, wind]) => { const n = window.__halny.flow.online.net; n.send({ t: 'set', hill, seats, ...(wind ? { wind: { v: 1.5, side: 0 } } : {}) }); }, [o.hill ?? 'zajecza-gorka', +(o.seats ?? 4), !!o.wind]);
+  const tel = await open('telefon', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, { name: 'Kuba', country: 'SLO', suit: '#1f4fa8', helmet: '#1f4fa8' }, `&pokoj=${code}`);
+  await sleep(700); await shot('telefon', 'zaproszenie'); await click(tel, '[data-do=enter]'); await tel.waitForSelector('.pokoj', { timeout: 15000 }); const bots = []; for (let i = 0; i < +(o.bots ?? 0); i++) bots.push(await player(server.url, code, i + 2));
+  await pc.waitForFunction(() => window.__halny.flow.online.room.people.every((p) => p.ready), null, { timeout: 60000 }); await sleep(400); await shot('komputer', 'pokoj'); await shot('telefon', 'pokoj'); if (o.do === 'pokoj') throw 0;
+  for (const p of [pc, tel]) await p.evaluate(() => window.__bot({ wait: 90, tau: 0.27 })); await click(pc, '.pokoj [data-do=start]'); let was = '', gap = [], results = 0;
+  for (let i = 0; i < 1600; i++) {
+    await sleep(100); const [a, b] = await Promise.all([state(pc), state(tel)]), now = `${a.stage} ${a.slot}`;
+    const [who, by] = a.mine ? [a, b] : [b, a]; if (a.stage === 'air' && who.phase === 'flight' && by.phase === 'flight') gap.push(who.t - by.t);
+    if (now !== was) { was = now; console.log(stamp(), now, '| komputer', a.mode, a.phase ?? '', '| telefon', b.mode, b.phase ?? ''); if (['list', 'half'].includes(a.stage)) { await sleep(500); await shot('komputer', a.stage); await shot('telefon', a.stage); } if (a.stage === 'verdict' && results++ < 2) { await sleep(3300); await shot('komputer', 'wynik'); await shot('telefon', 'wynik'); } if (a.stage === 'done') break; }
+    if (a.stage === 'air' && gap.length === 8) { await shot('komputer', 'lot'); await shot('telefon', 'lot'); }
+    if (errors.length > 5) break;
+  }
+  await sleep(1200); await shot('komputer', 'podium'); await shot('telefon', 'podium'); for (const p of [pc, tel]) await click(p, '#screen [data-do=next]'); await sleep(500); await shot('komputer', 'wyniki'); await shot('telefon', 'wyniki');
+  const [ta, tb] = await Promise.all([pc, tel].map((p) => p.evaluate(() => JSON.stringify(window.__halny.flow.online.room.entries.map((e) => [e.name, e.total, e.jumps.map((j) => [j.distance, j.void ?? j.fall])]))))); gap = gap.filter((g) => Number.isFinite(g));
+  console.log(stamp(), 'tabela taka sama:', ta === tb, ta); console.log(`obraz cudzego skoku jest za skoczkiem o ${(gap.reduce((s, g) => s + g, 0) / gap.length).toFixed(2)} s, najwiecej ${Math.max(...gap).toFixed(2)} s (${gap.length} pomiarow)`);
+  console.log('klatek na s:', ...(await Promise.all([pc, tel].map((p) => p.evaluate(() => Math.round(window.__fps / (performance.now() / 1000))))))); if (ta !== tb) process.exitCode = 1;
+} catch (e) { if (e !== 0) { console.log('BLAD', e.message ?? e); for (const [n] of Object.entries(pages)) await shot(n, 'blad').catch(() => {}); process.exitCode = 1; } }
+if (errors.length) { console.log(errors.slice(0, 6).join('\n')); process.exitCode = 1; } await browser.close(); server.stop(); process.exit();

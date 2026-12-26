@@ -5,7 +5,7 @@ import { DT, PHYSICS } from '../src/core/tuning.js';
 import { hillById } from '../src/core/hills.js';
 import { ranking, placeOf } from '../src/core/competition.js';
 import { WIND_PRESETS, DEFAULT_WILD, cleanWind } from '../src/core/wind.js';
-import { judgeTape, playTape, ranked } from '../src/core/tape.js';
+import { followTape, judgeTape, playTape, ranked } from '../src/core/tape.js';
 import { CODE, ROOM_HILLS, TIMES, act, cleanCode, createRoom, currentId, entryOf, headOf, join, leave, newCode, tick, viewOf, wakeAt, windOfRoom } from '../src/core/room.js';
 import { roomJump } from '../tools/gracze.mjs';
 
@@ -62,6 +62,14 @@ test('podrobiony skok nie przechodzi: zmienione warunki, dopisane ruchy i zwolni
   for (const [why, how] of cases) { const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const id = currentId(g.room); jump(g, id, how); assert.equal(entryOf(g.room, id).jumps[0].void, why); assert.equal(entryOf(g.room, id).total, 0); }
   // kto nie skacze, nic nie moze zrobic
   const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const other = g.ids.find((id) => id !== currentId(g.room)); jump(g, other); assert.equal(g.room.stage, 'gate'); assert.equal(entryOf(g.room, other).jumps.length, 0);
+});
+test('ogladajacy widzi co do bitu ten sam skok, takze gdy wszedl w polowie', () => {
+  const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const id = currentId(g.room), other = g.ids.find((x) => x !== id), view = viewOf(g.room, g.now), log = [];
+  const tape = roomJump(view, { seed: 4 }), { moves, hands, steps } = tape; log.push(...act(g.room, id, { t: 'go', hands, by: 'key' }, g.now)); let at = 0, late = null, now = g.now;
+  for (let n = 30; n < steps; n += 30) { now += 125; const m = moves.slice(at).filter(([k]) => k <= n); log.push(...act(g.room, id, { t: 'mv', n, at, m }, now)); at += m.length; if (n === 600) late = join(g.room, who(+other[1]), now).out; }
+  log.push(...act(g.room, id, { t: 'end', tape }, now + 100)); const seen = (first) => { const f = followTape(headOf(view, null)); for (const m of first) { if (m.t === 'go') f.start(m.hands); if (m.t === 'mv') assert.ok(f.feed(m.n, m.at, m.m)); while (f.step()) f.jump.events.length = 0; } return f; };
+  const whole = playTape(tape), a = seen(log), b = seen([...late, ...log.slice(log.findIndex((m) => m.t === 'mv' && m.n > 600))]); assert.equal(a.n, steps); assert.equal(b.n, steps);
+  for (const f of [a, b]) { assert.equal(f.jump.distance, whole.distance); assert.equal(f.jump.x, whole.x); assert.equal(judgeTape(tape, f.jump).total, entryOf(g.room, id).total); }
 });
 test('zerwanie nie wywraca pokoju: na belce, w locie i w poczekalni', () => {
   const g = open(3, { seats: 3 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const a = currentId(g.room); g.out(a); assert.equal(g.room.stage, 'gate'); g.wait(TIMES.gate); assert.equal(entryOf(g.room, a).jumps[0].void, 'late');

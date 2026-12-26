@@ -55,10 +55,35 @@ export const ranked = (t) => !!t.fair && !t.wind.custom;
 /** Uczciwe warunki: ten sam wiatr od chwili ruszenia, ta sama asysta i zwykla fizyka dla kazdego. */
 export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };
 
+/** Skok z naglowka zapisu, jeszcze na belce. */
+const jumpFrom = (tape) => { const hill = hillById(tape.hill); return createJump(hill, windOf(hill, tape.wind), { gate: tape.gate, assist: tape.assist, startTime: tape.clock, pro: tape.control === 'hard', arcade: tape.arcade, ruin: tape.ruin }); };
+/**
+ * Skok, ktory jeszcze trwa: ruchy przychodza w kawalkach, a obraz idzie za nimi krok po kroku i wychodzi co do bitu ten sam. head: naglowek zapisu, hands moze dojsc pozniej.
+ */
+export function followTape(head) {
+  const wrong = checkTape({ ...head, steps: 1, moves: [] }); if (wrong) throw new Error(`Zapis skoku: ${wrong}`);
+  const s = jumpFrom(head), moves = []; let ride = createRide(head.hands ?? undefined), n = 0, known = 0, i = 0, now = IDLE;
+  return {
+    jump: s, get n() { return n; },
+    /** Ile krokow juz przyszlo. */
+    get known() { return known; },
+    /** Skoczek ruszyl: stan rak z tej chwili. */
+    start(hands) { ride = createRide(hands ?? undefined); },
+    /** to: ile krokow minelo u skoczka, at: numer pierwszego ruchu z m. Powtorzone ruchy (po zerwaniu ida od poczatku) nie szkodza. */
+    feed(to, at, m) { if (at > moves.length) return false; moves.push(...m.slice(moves.length - at)); known = Math.max(known, to); return true; },
+    /** Jeden krok, jesli jest co odtwarzac. -> czy sie udal */
+    step() {
+      if (n >= known) return false; if (!n) { release(s); load(s); }
+      for (; i < moves.length && moves[i][0] <= n; i++) { const [, what, value] = moves[i]; if (what === 'to') now = { ...now, ...value }; else if (what === 'center') ride.center(); else doTo(s, what, value); }
+      step(s, ...ride.read(s, now, DT)); n++; return true;
+    },
+  };
+}
+
 /** Odtwarza skok. each(s, krok): po kazdym kroku. -> stan skoku po ostatnim zapisanym kroku */
 export function playTape(tape, each = null, rest = false) {
   const wrong = checkTape(tape); if (wrong) throw new Error(`Zapis skoku: ${wrong}`);
-  const hill = hillById(tape.hill), s = createJump(hill, windOf(hill, tape.wind), { gate: tape.gate, assist: tape.assist, startTime: tape.clock, pro: tape.control === 'hard', arcade: tape.arcade, ruin: tape.ruin }), ride = createRide(tape.hands);
+  const s = jumpFrom(tape), ride = createRide(tape.hands);
   let i = 0, now = IDLE; const due = (n) => { for (; i < tape.moves.length && tape.moves[i][0] <= n; i++) { const [, what, value] = tape.moves[i]; if (what === 'to') now = { ...now, ...value }; else if (what === 'center') ride.center(); else doTo(s, what, value); } };
   release(s); load(s);
   for (let n = 0; n < tape.steps; n++) { due(n); step(s, ...ride.read(s, now, DT)); s.events.length = 0; each?.(s, n); }

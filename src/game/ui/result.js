@@ -2,6 +2,7 @@
 import { TUNING } from '../../core/physics.js';
 import { esc, key, num, signed, termsSay, windClass } from './dom.js';
 import { figuresOf } from './figury.js';
+import { T } from '../../online/teksty.js';
 
 const ms = (s) => `${Math.round(s * 1000)} ms`;
 const takeoff = (r) => {
@@ -25,11 +26,11 @@ const FALLS = {
 const flight = (shaky) => (shaky < 0.8 ? 'spokojny' : shaky < 2 ? 'lekko chwiejny' : 'chwiejny'); // punkty stylu stracone w locie
 
 export const showResult = (screen, r, info, on) => {
-  const [head, advice] = r.void === 'late' ? ['Czas minął, 0 punktów', 'Zielone świeci 10 sekund. Rusz, zanim zgaśnie.'] : r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''], why = info.mad && r.fall && ['tumble', 'stall', 'side', 'impact', 'balance'].includes(r.fall) ? 'Przy takim wietrze nie utrzyma się nikt. O to tu chodzi.' : advice; // rada na wiatr ponad skale bylaby kpina
+  const [head, advice] = info.online && T.voids[r.void] ? T.voids[r.void] : r.void === 'late' ? ['Czas minął, 0 punktów', 'Zielone świeci 10 sekund. Rusz, zanim zgaśnie.'] : r.fall ? FALLS[r.fall]({ ...r, pro: info.pro }, info.touch) : ['', ''], why = info.mad && r.fall && ['tumble', 'stall', 'side', 'impact', 'balance'].includes(r.fall) ? 'Przy takim wietrze nie utrzyma się nikt. O to tu chodzi.' : advice; // rada na wiatr ponad skale bylaby kpina
   // po upadku liczy sie jedno zdanie: co poszlo nie tak. Po dobrym skoku wystarczy jeden wiersz nad przyciskami
   const rows = r.void ? [] : [...(r.fall ? [] : [['Wybicie', takeoff(r)]]), ...(r.trickPts ? [['Figury', `${figuresOf(r.tricks)}, ${signed(r.trickPts)}`]] : []), ...(r.fall ? [] : [['Lot', flight(info.shaky)], ['Lądowanie', `${r.landing === 'telemark' ? 'telemark' : 'na dwie nogi'}, ${r.squat > 0.25 ? 'w głębokim przysiadzie' : info.hard ? 'twardo' : 'miękko'}`]]), ...(info.wild || info.arcade ? [['Najwyżej', `${num(r.height, 0)} m nad zeskokiem`]] : [])];
   screen.show(`<section class="card gra ${r.fall || r.void ? 'upadek' : 'skrot'}">${head ? `<h2>${head}</h2>` : ''}<div class="srodek">${why ? `<p>${why}</p>` : ''}${info.force ? `<p><span class="${windClass(info.force)}">Własny wiatr</span>, osobny rekord</p>` : ''}${info.note ? `<p class="stan">${esc(info.note)}</p>` : ''}${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}</div></section>
-    <div class="dalej gra"><button class="primary" data-do="next" autofocus>${info.next}</button>${info.still ? '' : '<button data-do="replay">Powtórka</button>'}${info.kept ? '' : '<button data-do="keep">Zapisz</button>'}<button data-do="menu">Menu</button></div>`, { ...on, keep: (v, el) => { if (on.keep()) { el.textContent = 'Zapisany'; el.disabled = true; screen.pick(screen.root.querySelector('[data-do=next]')); } } }, on.menu);
+    <div class="dalej gra">${info.next ? `<button class="primary" data-do="next" autofocus>${info.next}</button>` : ''}${info.still ? '' : '<button data-do="replay">Powtórka</button>'}${info.kept ? '' : '<button data-do="keep">Zapisz</button>'}<button data-do="menu" ${info.next ? '' : 'data-quiet'}>${info.online ? T.leave : 'Menu'}</button></div>`, { ...on, keep: (v, el) => { if (on.keep()) { el.textContent = 'Zapisany'; el.disabled = true; screen.pick(screen.root.querySelector('[data-do=next]')); } } }, on.menu);
 };
 
 const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;

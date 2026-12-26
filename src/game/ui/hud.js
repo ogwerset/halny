@@ -27,7 +27,7 @@ const skis = (step) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
 export function createHud(root) {
-  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0; // picked: numer kamery z tej klatki
+  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0; // picked: numer kamery z tej klatki
   const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
   /** Na belce: w konkursie rusza sie dopiero na zielonym. */
@@ -38,6 +38,7 @@ export function createHud(root) {
   /** Po ladowaniu i w upadku nic juz nie trzeba robic: jedno klikniecie pokazuje noty. */
   const skip = () => (onTouch ? 'Dotknij: noty' : `${key('Spacja')} noty`);
   function hint(f, light, touching) {
+    if (online) return ''; // cudzego skoku na zywo nie da sie pominac
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
     if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`;
     if (!hints) return '';
@@ -64,8 +65,8 @@ export function createHud(root) {
   }
   const say = (html) => { if (html !== shown) { shown = html; const el = $('#h-hint'); el.innerHTML = html && `<span>${html}</span>`; el.hidden = !html; } };
   return {
-    init({ hints: showHints, touch, act, wild: sick = false, training: alone = false, watching: rival = false, pro: hard = false, arcade: loose = false, hs: size = Infinity }) {
-      root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; figureLeft = Infinity; shown = null;
+    init({ hints: showHints, touch, act, wild: sick = false, training: alone = false, watching: rival = false, online: live = false, pro: hard = false, arcade: loose = false, hs: size = Infinity }) {
+      root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; online = live; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; figureLeft = Infinity; shown = null;
       root.innerHTML = `<div class="hint" id="h-hint" hidden></div>
         <div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="dobre"></b><i class="kres"></i><i class="kres"></i></div><div class="bieg"><i class="pin"></i></div><span>przód</span><span>tył</span></div>
