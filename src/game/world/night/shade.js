@@ -2,6 +2,7 @@
 // W dzien to dlugie cienie od slonca, w nocy tylko przyciemnienie pod korona. Snieg czyta jedna teksture.
 import * as THREE from 'three';
 
+const PORTION = 250; // ile drzew na krok budowania
 const WIDE = 215, SIDE = 1024, MOST = 4096; // m w bok od osi, piksele
 
 /** Korona widziana z boku: waski czubek, szeroki dol, postrzepiony brzeg. Podstawa u gory obrazka, czubek na dole. */
@@ -46,7 +47,8 @@ export function createShade({ hill, masts, look, ground }) {
     },
     /** Tylko ludzie na sniegu. Wolac przed trees, ktore zamyka mape. */
     people({ list, workers }) { for (const { spot: [x, , z] } of list.slice(0, workers)) { under(x, z, 0.65, 0.7); if (sun) cast(x, z, 1.8, 0.95, 0.9); } },
-    trees(spots, kinds, sizes) {
+    /** Praca w krokach: plotno zbiera polecenia i maluje je dopiero, gdy ktos z niego czyta, wiec kazda porcja konczy sie odczytem. Bez tego caly las malowal sie w jednej klatce. */
+    *trees(spots, kinds, sizes) {
       if (sun) for (const u of [0.5]) { // pomost rozbiegu na slupach
         g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = 3.6 * sz; g.beginPath();
         for (let v = 0; v <= hill.maxU; v += 4) { const p = hill.inrunAt(v), high = Math.max(0, p.y - ground.groundHeight(hill, p.x, 0)); g.lineTo(px(p.x + dx * high * u * 2), pz(dz * high * u * 2)); }
@@ -56,8 +58,9 @@ export function createShade({ hill, masts, look, ground }) {
         const { width, height } = sizes[kinds[i * 4]], scale = kinds[i * 4 + 1], x = spots[i * 4], z = spots[i * 4 + 2];
         under(x, z, width * scale * 0.62, sun ? 0.5 : 0.75);
         if (sun) cast(x, z, height * scale, width * scale, 0.85);
+        if (i % PORTION === PORTION - 1) { g.getImageData(0, 0, 1, 1); yield; }
       }
-      const data = g.getImageData(0, 0, W, H).data, one = new Uint8Array(W * H); for (let i = 0; i < one.length; i++) one[i] = data[i * 4];
+      const one = new Uint8Array(W * H), rows = H / 8; for (let y = 0; y < H; y += rows) { const { data } = g.getImageData(0, y, W, rows); for (let i = 0; i < W * rows; i++) one[y * W + i] = data[i * 4]; yield; }
       map = new THREE.DataTexture(one, W, H, THREE.RedFormat); map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
       uniforms.tShade.value = map; canvas.width = canvas.height = 1;
     },

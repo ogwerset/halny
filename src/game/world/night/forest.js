@@ -10,7 +10,7 @@ export function* createNightForest({ hill, anchors, ground, rng, masts, assets, 
   yield;
   const load = (name, srgb) => assets.loadTexture(`las/${name}.webp`, { srgb }).then((t) => { t.anisotropy = 4; return t; });
   const trees = sprites({ masts, spots, kinds, sizes: atlas.trees, cols: atlas.sides, ambient: look.ambient, color: later(load('swierki', true), [10, 14, 8, 0], jobs), normal: later(load('swierki-normal', false), [128, 128, 128], jobs) });
-  yield; shade.trees(spots, kinds, atlas.trees); yield;
+  yield; yield* shade.trees(spots, kinds, atlas.trees);
   let limit = total;
   const setQuality = (q) => { limit = Math.round(total * SHARE[q]); trees.sort(null, limit); trees.setQuality(q); };
   setQuality(quality);

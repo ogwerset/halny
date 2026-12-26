@@ -335,6 +335,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       else if (mode === 'result' && !jump.done) { simulate(dt, () => 0); if (frames.at(-1).t < frame.t) frames.push(frame); } // odpiete narty jeszcze spadaja
       else if (mode === 'replay') playReplay(dt);
       else if (mode === 'menu') browse(dt);
+      else if (mode === 'table' && contest?.ahead) { scenes.work(); scenes.spare([contest.ahead]); }
       excitement *= Math.exp(-dt * 0.3);
     },
   };

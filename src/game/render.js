@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, STEPS, ratioFor } from './quality.js';
 
-const BATCH = 5; // ile rzeczy na klatke trafia na karte, gdy scena szykuje sie w tle
+const BATCH = 5, SPARE = 4; // ile rzeczy najwyzej i ile ms na klatke, gdy scena szykuje sie w tle: rzecz z nowym programem potrafi zajac cala klatke sama
 
 export function createRender(canvas) {
   // wygladzanie krawedzi robimy w swoim obrazie, wiec samo okno go nie potrzebuje
@@ -53,15 +53,19 @@ export function createRender(canvas) {
     warm(scene, camera, part = scene) { const small = target(); try { trial(scene, camera, small, drawn(part)); } finally { small.depthTexture.dispose(); small.dispose(); } hold(); },
     /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe */
     prepare(scene, camera) {
-      let state = 'start', small = null, left = [];
+      let state = 'start', small = null, left = [], waits = [];
       return () => {
         if (state === 'start') {
-          state = 'wait'; small = target();
-          renderer.setRenderTarget(small); const wait = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null);
-          wait.then(() => { left = drawn(scene); state = 'draw'; }); return false;
+          state = 'compile'; small = target(); left = drawn(scene); return false;
+        }
+        if (state === 'compile') { // po kilka materialow na klatke: przy nowym rodzaju swiatla dochodzi ich kilkadziesiat naraz
+          const t = performance.now(); renderer.setRenderTarget(small);
+          while (left.length && performance.now() - t < SPARE) waits.push(renderer.compileAsync(left.pop(), camera, scene));
+          renderer.setRenderTarget(null); if (left.length) return false;
+          state = 'wait'; Promise.all(waits).then(() => { left = drawn(scene); state = 'draw'; }); return false;
         }
         if (state === 'wait') return false;
-        trial(scene, camera, small, left.splice(0, BATCH)); if (left.length) return false;
+        const t = performance.now(); for (let i = 0; i < BATCH && left.length && (!i || performance.now() - t < SPARE); i++) trial(scene, camera, small, left.splice(0, 1)); if (left.length) return false;
         small.depthTexture.dispose(); small.dispose(); hold(); return true;
       };
     },

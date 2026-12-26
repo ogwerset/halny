@@ -154,5 +154,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   return {
     start, startCup, again, started, turn, submit, skip, skipAll, rivalDone,
     get comp() { return comp; }, get cup() { return cup; },
+    /** Skocznia nastepnego konkursu pucharu, gdy ten juz policzony: moze sie szykowac, zanim gracz przeczyta tabele. */
+    get ahead() { return (cup && comp?.scored && CUP_HILLS[save.cup?.round]) || null; },
   };
 }
