@@ -32,6 +32,7 @@ export function loadTexture(path, { srgb = true, repeat = null } = {}) {
   return once(`${path}|${srgb}|${repeat}`, async () => {
     const t = await new THREE.TextureLoader().loadAsync(url(path));
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.shared = true;
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...[repeat, repeat].flat().slice(0, 2)); }
     return t;
   });

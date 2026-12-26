@@ -31,6 +31,9 @@ function core(whole, cut, way, side, seed) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); g.computeVertexNormals(); return g;
 }
 
+/** Kopia materialu skoczka. Tkanina ma w dodatkach tekstury, wiec nie moze isc przez zwykla kopie. */
+export function copyOf(m) { const { userData, onBeforeCompile } = m; m.userData = {}; const c = m.clone(); m.userData = userData; c.userData = { cloth: userData.cloth }; c.onBeforeCompile = onBeforeCompile; return c; }
+
 /** scene: wczytany model po pack(), rig: kosci. Kawalki musza istniec od razu, bo swiat ubiera materialy przy wczytaniu. */
 export function createBreakage(scene, rig) {
   const object = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), mine = [];
@@ -41,10 +44,9 @@ export function createBreakage(scene, rig) {
     stubs.matrixAutoUpdate = false; stubs.matrix.compose(rest.at, rest.q, new THREE.Vector3(1, 1, 1)).invert(); rest.bone.add(stubs);
     return { s, meshes, whole: meshes.map((m) => m.geometry), stubs };
   });
-  const spare = (m) => { const { userData, onBeforeCompile } = m; m.userData = {}; const c = m.clone(); m.userData = userData; c.userData = { cloth: userData.cloth }; c.onBeforeCompile = onBeforeCompile; return c; }; // tkanina ma w dodatkach tekstury, wiec nie moze isc przez zwykla kopie
   const pieces = BITS.map((name, i) => {
     const ski = skis[i >> 1], group = new THREE.Group(), body = new THREE.Group(); body.position.set(-CENTRE[0], -CENTRE[1], -CENTRE[2] * ski.s); group.add(body); group.visible = false; object.add(group);
-    const parts = [...ski.meshes, null].map((m) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m ? spare(m.material) : wood); if (m) o.name = m.material.name; o.castShadow = !!m && m.castShadow; o.receiveShadow = true; o.frustumCulled = false; body.add(o); return o; });
+    const parts = [...ski.meshes, null].map((m) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m ? copyOf(m.material) : wood); if (m) o.name = m.material.name; o.castShadow = !!m && m.castShadow; o.receiveShadow = true; o.frustumCulled = false; body.add(o); return o; });
     return { group, parts };
   });
   let shown = '';

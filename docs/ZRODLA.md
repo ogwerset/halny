@@ -169,6 +169,15 @@ Obejrzane i zmierzone (jasność śniegu, cienia, lasu, układ kadru). Kadrów n
 - **Lot z boku:** [Pekin 2022, duża skocznia](https://www.youtube.com/watch?v=iZP6X9xGALw)
 - **Ruch przy lądowaniu:** [pomiary lądowań, PMC6539877](https://pmc.ncbi.nlm.nih.gov/articles/PMC6539877) i [przegląd z 2021](https://link.springer.com/article/10.1007/s42978-020-00096-9), znane ze streszczeń
 
+## Ustawienie kamer
+
+Miejsca i zadania kamer w `src/game/cameras.js` idą za tym, jak realizuje się prawdziwe konkursy. Kadry służyły tylko do porównania, nie ma ich w repo.
+
+- **Plan kamer:** [FIS Broadcaster Manual, skoki, 2021/22](https://assets.fis-ski.com/f/252177/8daddb225d/fis-broadcaster-manual-sj-2122.pdf). Kamera z boku progu 5-7 m od niego i co najmniej 0,5 m nad nim, główna na 2/3 drogi między progiem a K, 12-20 m od zeskoku, dźwig na wybiegu i dźwig za wieżą, kamera z poziomu śniegu przy lądowaniu, kamera na linie wzdłuż rozbiegu.
+- **Drony FPV:** [NewscastStudio, igrzyska 2026](https://www.newscaststudio.com/2026/02/12/fpv-drones-deliver-athlete-perspective-with-winter-olympics-debut), [Sports Video Group, OBS](https://www.sportsvideo.org/2026/02/09/how-obs-uses-fpv-drones-360-degree-replay-to-enhance-storytelling/). Dron goni skoczka od rozbiegu, a w połowie lotu zostaje z tyłu, żeby było widać sylwetkę i odległość.
+- **Garmisch-Partenkirchen:** [SVG Europe o realizacji ZDF](https://www.svgeurope.org/blog/headlines/zdf-goes-jumping-at-garmisch-partenkirchen/?print=1).
+- **Kadry z miniatur YouTube:** przód z dźwigu [22SnEIJ3RpI](https://www.youtube.com/watch?v=22SnEIJ3RpI), [97vaZ3pSkIw](https://www.youtube.com/watch?v=97vaZ3pSkIw); rozbieg z ukosa [8jck3O4dQcU](https://www.youtube.com/watch?v=8jck3O4dQcU); lot z boku [iZP6X9xGALw](https://www.youtube.com/watch?v=iZP6X9xGALw), [ofkDFvWiyOA](https://www.youtube.com/watch?v=ofkDFvWiyOA); lądowanie z boku [Rbnilo7LMiY](https://www.youtube.com/watch?v=Rbnilo7LMiY), [hXXq1dFgnoA](https://www.youtube.com/watch?v=hXXq1dFgnoA).
+
 ## Zasoby CC0 do kadru wzorcowego
 
 Użyte są tylko zasoby z tabeli wyżej, reszta to zapas. **ambientCG:** opis odpowiada, ale serwer z plikami jest w środowisku pracy zablokowany, więc nic stamtąd nie mamy.

@@ -7,7 +7,7 @@ const CUT = /* glsl */`
   float raised(float y){ return y < .552 ? .028 * smoothstep(.152, .552, y) : y < .972 ? .028 + .009 * smoothstep(.552, .972, y) : .037 * (1. - smoothstep(.972, 1.493, y)); }
   vec3 onCut(vec3 p){
     float arm = smoothstep(.07, .17, abs(p.z) + (p.y - 1.49) * .36) * step(.847, p.y), y = p.y - raised(p.y); y = p.y - raised(y); y = p.y - raised(y); y = mix(y, p.y, arm);
-    return vec3(p.x, y, p.z + sign(p.z) * .004 * min(1., abs(p.z) / .194) * smoothstep(1.2, 1.4, y) * (1. - smoothstep(1.547, 1.597, y)));
+    return vec3(p.x, y, p.z - sign(p.z) * .014 * mix(min(1., abs(p.z) / .212) * smoothstep(1.2, 1.4, y) * (1. - smoothstep(1.547, 1.597, y)), 1., arm)); // barki szersze niz w kroju
   }
 `;
 const VERTEX = 'vRest = onCut(position);\n', PASS = /* glsl */`${CUT}varying vec3 vRest;
@@ -174,19 +174,23 @@ const BOOTS = {
   head: TOOLS, color: 'vec3 rest = vRest; float grain = noise3(rest * 700.); { float worn = smoothstep(.5, .8, noise3(rest * 42.)); diffuseColor.rgb *= .8 + .16 * grain - .12 * worn; }\n',
   normal: 'normal = dent(normal, grain * .00022 * seen(.003) + crease(rest * vec3(36., 60., 36.)) * .0011 * bell(rest.y - .13, .06));\n',
 };
-// lustrzana szyba: odbija snieg u dolu, ciemny pas lasu na wysokosci oczu i niebo nad nim, a barwa plynie z katem patrzenia od zlota po fiolet
+// lustrzana szyba: odbija snieg u dolu, ciemny pas lasu na wysokosci oczu i niebo nad nim, a barwa plynie z katem patrzenia przez trzy barwy powloki (gogle.js)
 const VISOR = {
-  head: `${TOOLS} uniform vec3 uLens, uLensEdge;`, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
+  head: `${TOOLS} uniform vec3 uLens, uLensEdge, uLensThird; uniform vec2 uLensWay;`, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
     float trees = .1 + .13 * noise3(vec3(round * 9., 1., 1.)) + .07 * noise3(vec3(round * 41., 2., 1.)), wood = smoothstep(trees, trees - .03, way.y) * smoothstep(-.1, -.05, way.y), sky = smoothstep(.0, .7, way.y);
-    vec3 tint = mix(uLens, uLensEdge, smoothstep(.12, .75, rim)); tint = mix(tint, vec3(.2, .16, .42), smoothstep(.6, .95, rim));
-    diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood); }\n`,
+    vec3 tint = mix(uLens, uLensEdge, smoothstep(.12, .75, rim)); tint = mix(tint, uLensThird, smoothstep(.55, .95, rim));
+    tint = mix(tint, .34 + .34 * cos(6.283 * (vec3(0., .33, .67) + rim * 1.1 + way.y * .55 + .25)), uLensWay.x * .75); // teczowa powloka: barwa krazy z katem
+    diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood) * (1. - .8 * uLensWay.y); }\n`,
 };
-// lakier: drobne rysy i luska na polysku
+// skorupa: lakier z drobnymi rysami, mat, platki metalu albo splot karbonu (uShell: chropowatosc, platki, splot). Pola gogli w tej samej teksturze to tasma paska i tworzywo ramki, wiec nie blyszcza jak kask
 const HELMET = {
-  head: TOOLS, color: 'vec3 rest = vRest; diffuseColor.rgb *= .95 + .07 * noise3(rest * 45.);\n',
-  rough: 'roughnessFactor = .13 + .3 * smoothstep(.62, .9, noise3(vRest * vec3(260., 40., 260.)) * noise3(vRest * 21.) * 1.6);\n',
-  normal: 'normal = dent(normal, noise3(rest * 120.) * .00005 * seen(.006));\n',
+  head: `${TOOLS} uniform vec3 uShell;`, color: `vec3 rest = vRest; float strap = step(abs(vMapUv.x - .5), .092) * step(.73, vMapUv.y) * step(vMapUv.y, .95), frame = step(abs(vMapUv.x - .5), .092) * step(.65, vMapUv.y) * step(vMapUv.y, .73), shell = 1. - max(strap, frame), weave = 0.;
+    { float ribs = sin((rest.x * 1.4 + rest.y * 2. + rest.z * 1.4) * 900.) * seen(.004); vec2 cell = floor(vec2(atan(rest.z, rest.x + .008) * 60., rest.y * 480.)); weave = mod(cell.x + cell.y, 2.) * seen(.004) + .5 * (1. - seen(.004)); // dalej niz pojedyncze wlokno splot zlewa sie w jednolita szarosc
+      diffuseColor.rgb *= mix(.95 + .07 * noise3(rest * 45.), .84 + .12 * ribs, strap); float flakes = noise3(rest * 1500.) * seen(.0014) + .5 * (1. - seen(.0014)); diffuseColor.rgb *= 1. + shell * uShell.y * (flakes - .5) * .7; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (.7 + 1.1 * weave) + .012 * weave, shell * uShell.z); }\n`,
+  rough: 'roughnessFactor = mix(uShell.x + .3 * smoothstep(.62, .9, noise3(vRest * vec3(260., 40., 260.)) * noise3(vRest * 21.) * 1.6) - .1 * weave * uShell.z, .34, frame); roughnessFactor = mix(roughnessFactor, .88, strap); \n',
+  normal: 'metalnessFactor = shell * uShell.y * .55; normal = dent(normal, noise3(rest * 120.) * .00005 * seen(.006));\n',
 };
+const SHELL = { lakier: [0.13, 0, 0], mat: [0.62, 0, 0], metal: [0.24, 1, 0], karbon: [0.3, 0, 1] };
 // narty: rysy wzdluz slizgu i szron na wierzchu. Polysk jest szeroki, a drobny wzor znika, gdy nie miesci sie w pikselu: inaczej cala narta blyska przy kazdej mijanej lampie
 const SKI = {
   head: TOOLS, color: 'vec3 rest = vRest; { float near = seen(.012), scratch = smoothstep(.72, .95, noise3(vec3(rest.x * 5., rest.y * 300., rest.z * 900.))) * seen(.003), rime = smoothstep(.6, .85, noise3(rest * vec3(16., 60., 60.)) * .6 + mix(.5, noise3(rest * 230.), near) * .4); diffuseColor.rgb = mix(diffuseColor.rgb * (.93 + .1 * noise3(rest * 24.)), vec3(.72), scratch * .16 + rime * .3); }\n',
@@ -207,21 +211,23 @@ const POWDER = /* glsl */`
 const AFTER = { suit: TORN + POWDER, bib: POWDER, gloves: POWDER, black: POWDER, boots: POWDER, helmet: POWDER, visor: ' ' };
 const WEAR = { suit: SUIT, bib: BIB, skin: SKIN, gloves: GLOVES, black: BLACK, boots: BOOTS, visor: VISOR, helmet: HELMET, ski_top: SKI, ski_base: SKI };
 
-// powloki szyb: [na wprost, na krawedzi] - pomaranczowa, niebieska, zielona, czerwona, srebrna
-const LENSES = [[[0.66, 0.27, 0.06], [0.42, 0.08, 0.2]], [[0.06, 0.2, 0.5], [0.2, 0.08, 0.42]], [[0.2, 0.42, 0.08], [0.5, 0.36, 0.05]], [[0.6, 0.09, 0.05], [0.5, 0.26, 0.05]], [[0.34, 0.37, 0.42], [0.14, 0.17, 0.26]]];
 const LOOSE = new Set(['suit', 'bib']); // co trzepocze
 
 const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true; // bez map kombinezon jest po prostu gladszy
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector2() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
   return {
-    /** Zarost, odcien skory i szyba gogli: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
+    /** Zarost i odcien skory: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
-      const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); }, [near, edge] = LENSES[n < 0 ? 0 : Math.floor(part(3.7) * LENSES.length)];
-      uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2)); uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge);
+      const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); };
+      uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2));
     },
+    /** Szyba wedlug modelu z gogle.js. */
+    lens({ lens: [near, edge], third = [0.2, 0.16, 0.42], rainbow = 0, clear = 0 }) { uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge); uniforms.uLensThird.value.fromArray(third); uniforms.uLensWay.value.set(rainbow, clear); },
+    /** Wykonczenie skorupy kasku: lakier, mat, metal albo karbon. */
+    shell(finish = 'lakier') { uniforms.uShell.value.fromArray(SHELL[finish]); },
     /** Barwa stroju. */
     dye(suit) { if (suit) uniforms.uSuit.value.set(suit); },
     of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm;\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),

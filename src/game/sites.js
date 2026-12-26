@@ -56,6 +56,30 @@ const OWN = {
     run: { style: 'lod', wall: 'ice', tint: '#bfe6f5', left: 1.05, skirt: 2, steel: '#7fa9bb', print: null }, house: 'lodowa', judges: 'polka', stands: [0, 8],
     boards: { inks: [['#0d3b4f', '#c9f3ff'], ['#d9f4fb', '#0d3b4f'], ['#13707e', '#eafcff'], ['#d9f4fb', '#13707e']], planks: false, brands: ['helvard', 'wodalia', 'kvikla', 'lumirra', 'enelvo'] },
   },
+  // szkolna skocznia przy osiedlu: rozbieg usypany na zboczu, budka startera, niski plot
+  'zajecza-gorka': {
+    lean: 0.665, back: 0.2, under: 1.1, left: { off: 16, rise: 2, grow: 0.16 }, right: { off: 14, rise: 1.5, grow: 0.1 }, valley: 6, bowl: 5,
+    run: { style: 'nasyp', wall: 'wood', tint: '#a88f70', left: 0.5, skirt: 0.8, steel: '#4d5a66', print: null }, house: 'budka', judges: 'chata', stands: [0, 4],
+    boards: { inks: [['#2f4a6b', '#f1f4f6'], ['#f1f4f6', '#2f4a6b'], ['#c4252b', '#fff4ec'], ['#f1f4f6', '#c4252b']], planks: true, brands: ['kvikla', 'serowina', 'paczkora', 'bankvara', 'oknovar'] },
+  },
+  // dolina starej huty: rozbieg na ceglanym wiadukcie, wieza wyciagowa zamiast domku
+  'hutniczy-garb': {
+    lean: 0.28, back: 0.3, left: { off: 12, rise: 6, grow: 0.26 }, right: { off: 10, rise: 1, grow: 0.06 }, valley: 5, bowl: 6, cliff: [0.16, 0.14, 0.13],
+    run: { style: 'luki', wall: 'concrete', tint: '#9c6a55', left: 0.66, skirt: 0.9, steel: '#3c4a4c', print: '#ecdcc8' }, house: 'baszta', judges: 'wieza', stands: [0, 9],
+    boards: { inks: [['#3a2a24', '#e9c9a0'], ['#ecdcc8', '#5b2b1c'], ['#8c3a22', '#fbeedd'], ['#ecdcc8', '#24343a']], planks: false, brands: ['granvolt', 'bankvara', 'dachovar', 'wodalia', 'kafetora'] },
+  },
+  // wzgorze nad miastem: biala wstega na dwoch rozwidlonych slupach i taras widokowy
+  yukimine: {
+    lean: 0.34, back: 0.42, left: { off: 10, span: 34, rise: 9, grow: 0.3 }, right: { off: 10, span: 34, rise: 5, grow: 0.2 }, valley: -26, bowl: 2, cliff: [0.17, 0.17, 0.18],
+    run: { style: 'wstega', wall: 'paint', tint: '#dfe4e8', left: 0.66, skirt: 0.62, steel: '#e6eaed', print: '#c8281e' }, house: 'taras', judges: 'szklo', stands: [12, 6],
+    boards: { inks: [['#ffffff', '#c8281e'], ['#c8281e', '#ffffff'], ['#1d2530', '#ffffff'], ['#ffffff', '#1d2530']], planks: false, brands: ['telvika', 'lumirra', 'kvikla', 'nordrak', 'fluvik'] },
+  },
+  // dolina letnia i zimowa skoczni: klejone drewno, drewniana latarnia na szczycie
+  'velika-senca': {
+    lean: 0.46, back: 0.55, left: { off: 10, span: 40, rise: 12, grow: 0.4 }, right: { off: 16, span: 36, rise: 4, grow: 0.16 }, crag: 7, valley: 4, bowl: 7, cliff: [0.3, 0.29, 0.28],
+    run: { style: 'klejonka', wall: 'wood', tint: '#c49a6a', left: 0.7, skirt: 1.1, steel: '#3e464d', print: null }, house: 'latarnia', judges: 'stal', stands: [16, 14],
+    boards: { inks: [['#1c5a38', '#f4efe2'], ['#f4efe2', '#1c5a38'], ['#d6b25a', '#20302a'], ['#f4efe2', '#a3231b']], planks: false, brands: ['oknovar', 'helvard', 'linjar', 'termavik', 'serowina'] },
+  },
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {
     lean: -0.16, back: -0.5, left: { off: 14, rise: -3, grow: -0.12, drop: 0.9, reach: 210 }, right: { off: 22, rise: -3, grow: -0.12, drop: 0.9, reach: 230 }, bowl: 0, crag: 17, cliff: [0.25, 0.24, 0.29],

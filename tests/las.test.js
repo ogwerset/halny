@@ -1,24 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { HILLS } from '../src/core/hills.js';
-import { createRng } from '../src/core/rng.js';
 import { calm } from '../src/core/wind.js';
 import { chooseGate, createPilot } from '../src/core/pilot.js';
 import { step } from '../src/core/physics.js';
 import * as ground from '../src/game/world/ground.js';
-import { lookOf } from '../src/game/looks.js';
-import { createAnchors } from '../src/game/world/anchors.js';
 import { CAMERAS } from '../src/game/cameras.js';
-import { COUNT, plant } from '../src/game/world/night/planting.js';
-
-const sizes = JSON.parse(readFileSync(new URL('../src/game/world/night/swierki.json', import.meta.url))).trees;
-/** Las skoczni i drzewa w postaci, ktorej potrzebuje seen(). */
-function forest(hill) {
-  const look = lookOf(hill), anchors = createAnchors(hill, look), { spots, kinds } = plant({ hill, anchors, ground, rng: createRng(hill.K * 7919), masts: { list: [] }, sizes, look: look.forest }), trees = [];
-  for (let k = 0; k < spots.length / 4; k++) { const [x, y, z] = spots.slice(k * 4, k * 4 + 3), [t, scale] = kinds.slice(k * 4, k * 4 + 2); trees.push({ x, z, top: y + sizes[t].height * scale, near: sizes[t].width * scale * 0.25 }); }
-  return { look, anchors, trees };
-}
+import { COUNT } from '../src/game/world/night/planting.js';
+import { forest } from './kamery-kit.js';
 
 /** trees: [{ x, z, top, near }], near: ile m od pnia obraz jest juz zasloniety. */
 function seen(hill, anchors, trees) {
