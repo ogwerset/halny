@@ -104,6 +104,8 @@ Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/25217
 
 Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem, który zrobił plik.
 
+Otoczenie skoczni (domy, hale, kościoły, wyciągi, pojazdy, lampy, dym) powstaje w całości w kodzie: `src/game/okolice.js`, `world/night/okolica.js`, `world/night/budynki.js`. Nie ma w nim żadnych modeli ani nowych plików, tylko istniejąca faktura `snieg/pole.webp`. Kształt zeskoków czterech nowych skoczni liczony jest według [normy FIS dla budowy skoczni](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf).
+
 | Katalog | Skąd | Licencja |
 |---|---|---|
 | `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial). Ratrak, ślady nart i deptanie nartami w poprzek stoku własne, liczone w `tools/snieg.py` | CC0 i własna |

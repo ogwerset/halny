@@ -118,7 +118,7 @@ const PLACES = {
   // osada na stoku wulkanu: jasne kamienne domy na tarasach, dzwonnica, na grani biale kopuly obserwatorium
   'monte-ceniza'(p) {
     const { F, E } = p;
-    p.zone(F, E + 16, 48, 104, 4, 0.12).zone(E + 30, E + 200, 32, 140, 5, 0.24, 24).zone(E + 34, E + 180, -100, -32, 4, 0.05).zone(F + 4, E + 10, -74, -34, 1, 0.02, 14);
+    p.zone(F, E + 16, 48, 104, 4, 0.12).zone(E + 30, E + 200, 32, 140, 5, 0.24, 24).zone(E + 34, E + 180, -100, -32, 4, 0.05).zone(F + 4, E + 10, -74, -34, 1, 0.02, 14).zone(-160, -98, 56, 102, 176, 0.3, 14); // ostatnie: polka na grani pod kopuly
     p.village(E + 40, E + 196, [50, 80, 112], { style: 'wloska', gap: 15, off: 10.5, miss: 0.1 }).put('kosciol', E + 122, 65, Math.PI, { style: 'dzwonnica' }).village(E + 46, E + 176, [-62], { style: 'wloska', gap: 17, off: 11 });
     p.road([[E + 34, -104], [E + 32, 0], [E + 36, 140]], { lamps: 26 }).yard((F + E) / 2, 70, 60, 20, { kind: 'parking', lamps: 3 }).line('auto', F + 16, E - 10, 63, 3.1, HALF, 0.7).line('autokar', F + 20, F + 46, 78, 4.4, HALF, 0.9);
     p.put('tv', F + 26, -54, HALF).put('tv', F + 33, -54, HALF).put('tv', F + 40, -54, HALF).put('kontener', F + 54, -52, 0).put('dom', F + 74, -54, 0, { style: 'wloska', seed: 0.5 });
@@ -191,6 +191,8 @@ export function flatten(zones, floor, x, z, y) {
   return y;
 }
 
+/** Bryly, ktorym warto policzyc cien na sniegu: [dlugosc, szerokosc, wysokosc]. */
+export const SOLID = { dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7] };
 /** Ile m od srodka zajmuje rzecz, na tyle nie rosna przy niej drzewa. */
 const ROOM = { hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15 };
 const near = (x, z, pts, wide) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide) return true; } return false; };
