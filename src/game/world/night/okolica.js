@@ -123,8 +123,10 @@ const HANG = { krzeslo: [9, 2.2], orczyk: [5.4, 1.4], gondola: [12, 2.8], wagon:
 /** Drobiazgi leza na koncu siatki, bo niska jakosc rysuje bez nich. */
 const SMALL = new Set(['auto', 'plot', 'murek', 'lodz', 'armatka', 'lawina', 'kontener', 'ostrewka']);
 
-export function createNightSurroundings(ctx) {
-  const { hill, look, ground, masts, assets, quality, shade } = ctx, o = okolicaOf(hill), plan = planOf(ctx), night = look.lights > 0.3, jobs = [], rng = createRng(hill.K * 57 + 3), P = pile(), object = new THREE.Group(), glows = [], smokes = [], cables = [], floor = hill.flatY;
+/** Generator: po kazdej porcji bryl oddaje sterowanie, zeby zmiana skoczni w menu nie zacinala obrazu. */
+export function* createNightSurroundings(ctx) {
+  const { hill, look, ground, masts, assets, quality, shade } = ctx, o = okolicaOf(hill), plan = planOf(ctx), pause = () => { const now = performance.now(); if (now - since < 4) return false; since = now; return true; }, night = look.lights > 0.3, jobs = [], rng = createRng(hill.K * 57 + 3), P = pile(), object = new THREE.Group(), glows = [], smokes = [], cables = [], floor = hill.flatY;
+  let since = performance.now();
   const grass = (x, z) => ground.groundHeight(hill, x, z), { water, valley } = siteOf(hill), far = (x, z) => flatten(o.far, floor + valley, x, z, floor + valley);
   const spark = (x, y, z, size, warm, power) => glows.push(x, y, z, ...WARM.map((v, i) => (v * warm + COLD[i] * (1 - warm)) * power * look.lights), size);
   const build = (i) => {
@@ -134,7 +136,7 @@ export function createNightSurroundings(ctx) {
     return y;
   };
   for (const i of o.items) if (!SMALL.has(i.kind)) {
-    const y = build(i);
+    if (pause()) yield; const y = build(i);
     if (i.kind === 'dom' && rng.next() < 0.3) smokes.push([i.x + 2, y + 11, i.z, 0.12, 0.34]); if (i.kind === 'komin') { smokes.push([i.x, y + i.high, i.z, 1, 0.62]); glows.push(i.x, y + i.high + 0.5, i.z, 1.6, 0.1, 0.05, 4); } if (i.kind === 'piec') smokes.push([i.x, y + 34, i.z, 0.6, 0.5]);
     if (i.kind === 'latarnia') spark(i.x, y + 18.4, i.z, 16, 0.8, 3); if (i.kind === 'maszt') glows.push(i.x, y + i.high + 0.3, i.z, 1.6, 0.1, 0.05, 3); if (i.kind === 'ratrak') spark(i.x, y + 3.1, i.z, 6, 0.3, 1.2);
   }
@@ -151,17 +153,18 @@ export function createNightSurroundings(ctx) {
     const at = w.pts.map(([x, z], i) => { const a = w.pts[Math.max(0, i - 1)], b = w.pts[Math.min(w.pts.length - 1, i + 1)], yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]), y = grass(x, z); P.at(x, y, z, yaw); BUILD.slup(P, w); return [x, y, z, yaw]; });
     for (let i = 1; i < at.length; i++) for (const [h, l] of [[0.72, 1], [0.86, 0.72]]) for (const s of [-1, 1]) { const end = ([x, y, z, a]) => [x + Math.sin(a) * s * w.high * 0.24 * l, y + w.high * h - 1.4, z + Math.cos(a) * s * w.high * 0.24 * l], a = end(at[i - 1]), b = end(at[i]); for (let k = 0; k < 10; k++) for (const t of [k / 10, (k + 1) / 10]) cables.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 21 * t * (1 - t), a[2] + (b[2] - a[2]) * t); }
   }
-  for (const m of plan.lamps) { P.at(m.x, m.y, m.z, Math.atan2(m.dx, m.dz)); BUILD.lampa(P, { high: m.high, white: m.warm < 0.4 }, { night }); if (night) spark(m.x + m.dx * 1.2, m.y + m.high + 0.2, m.z + m.dz * 1.2, m.high > 9 ? 9 : 7, m.warm, 2.6); }
+  yield; for (const m of plan.lamps) { if (pause()) yield; P.at(m.x, m.y, m.z, Math.atan2(m.dx, m.dz)); BUILD.lampa(P, { high: m.high, white: m.warm < 0.4 }, { night }); if (night) spark(m.x + m.dx * 1.2, m.y + m.high + 0.2, m.z + m.dz * 1.2, m.high > 9 ? 9 : 7, m.warm, 2.6); }
   // dalekie miasto: male domy bez drobiazgow i swiatla ulic
   for (const f of o.far) {
     const roads = 9, spot = () => { if (f.grid) return [f.x + rng.range(-f.l, f.l), f.z + rng.range(-f.w, f.w)]; const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()); return [f.x + Math.cos(a) * r * f.l, f.z + Math.sin(a) * r * f.w]; }, snap = (v, by) => Math.round(v / by) * by;
-    for (let i = 0; i < f.houses; i++) { let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next() }); }
+    for (let i = 0; i < f.houses; i++) { if (pause()) yield; let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next() }); }
     if (look.lights > 0) for (let i = 0; i < f.lamps; i++) { // latarnie wzdluz ulic, reszta rozsypana
       let [x, z] = spot(); if (f.grid) { if (i % 3) x = snap(x, 74) - 37; else z = snap(z, 60) - 30; } else if (i % 4) { const k = i % roads; z = f.z + ((k / (roads - 1)) * 2 - 1) * f.w * 0.92 + Math.sin(x * 0.011 + k) * 14; x = f.x + (x - f.x) * Math.sqrt(Math.max(0.08, 1 - ((z - f.z) / f.w) ** 2)); }
       spark(x, far(x, z) + 7, z, 6, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.9, 2.6));
     }
   }
-  const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) build(i);
+  const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) { if (pause()) yield; build(i); }
+  yield;
 
   const field = later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), light = look.peaks.light.map((v, i) => Math.max(v * 1.1, look.ambient[i] * 0.42)), V = (list) => ({ value: new THREE.Vector3(...list) });
   const uniforms = { tField: field, ...plan.uniforms, uSun: { value: masts.sun ?? V(look.sun.dir).value.normalize() }, uSunColor: V(look.sun.color), uLight: V(light), uSky: V(look.sky.horizon), uStage: { value: new THREE.Vector4((hill.flatX + hill.endX) / 2, 0, (hill.endX - hill.flatX) / 2, look.masts ? 0.55 : 0) }, uPane: V([night ? 0.5 : 0.16, 0.12 + 2.4 * look.lights, 1.6 * Math.max(0.25, look.lights)]) }; // jaka czesc okien sie swieci, jak mocno, iluminacja

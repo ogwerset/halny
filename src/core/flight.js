@@ -164,8 +164,8 @@ function pitchInAir(s, speed, gust, prep) {
     s.deviation += Math.max(0, Math.abs(s.balance) - 0.8) * 0.3 * DT;
   }
   if (s.pro) { sideInAir(s, Math.sqrt(power), W, prep); if (!s.landing && s.airTime > 0.8) s.deviation += Math.max(0, Math.abs(s.side) - 0.3) * 0.35 * DT; }
-  else if (s.wind.mad) { s.sideSpin -= Math.sqrt(power) * PRO_TUNING.sidePull * s.side * DT + PRO_TUNING.sideDamping * s.sideSpin * DT; s.side = clamp(s.side + s.sideSpin * DT, -1.2, 1.2); }
-  if (s.wind.mad) s.sideSpin += Math.sqrt(power) * PRO_TUNING.sidePull * (s.windSide / BLOWN) * DT;
+  else if (s.wind.tilt) { s.sideSpin -= Math.sqrt(power) * PRO_TUNING.sidePull * s.side * DT + PRO_TUNING.sideDamping * s.sideSpin * DT; s.side = clamp(s.side + s.sideSpin * DT, -1.2, 1.2); }
+  if (s.wind.tilt) s.sideSpin += Math.sqrt(power) * PRO_TUNING.sidePull * (s.windSide / BLOWN) * DT;
   const tipped = Math.abs(s.side) >= 1;
   s.edgeT = (tipped || Math.abs(s.balance) >= 1) && s.airTime > 0.35 ? s.edgeT + DT : 0;
   if (s.edgeT <= (W ? W.rescue : T.edgeTime)) return;

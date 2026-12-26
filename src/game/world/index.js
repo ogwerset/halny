@@ -17,7 +17,7 @@ import { createNightScreen } from './night/screen.js';
 import { createNightSurroundings } from './night/okolica.js';
 import { createStreams } from './streams.js';
 import { createNightMountains } from './night/mountains.js';
-import { FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
+import { DECK, FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
 
 /**
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
@@ -27,12 +27,15 @@ const PARTS = [[createNightSky, 'niebo', 4], [createNightLight, 'maszty', 0], [c
 const FIRST = -5; // skoczek
 function order(root, place) { root.traverse((o) => { if (o.material && ![o.material].flat().some((m) => m.transparent)) o.renderOrder = o.userData.place ?? place; }); }
 
-/** look: opis z looks.js */
-export function createWorld(hill, look, assets, quality = 'high') {
+/** Cala scena od razu. */
+export function createWorld(...what) { const g = buildWorld(...what); for (;;) { const { done, value } = g.next(); if (done) return value; } }
+/** To samo po kawalku: miedzy czesciami oddaje sterowanie, zeby obraz na ekranie szedl dalej. Czesc moze sama byc generatorem. look: opis z looks.js */
+export function* buildWorld(hill, look, assets, quality = 'high') {
   const scene = new THREE.Scene(), anchors = createAnchors(hill, look), ctx = { hill, look, assets, anchors, ground, rng: createRng(hill.K * 7919), quality, scene };
   ctx.masts = look.masts ? createMasts(ctx) : createSun(ctx);
   ctx.shade = createShade(ctx); ctx.people = placePeople(ctx); ctx.shade.people(ctx.people);
-  const parts = PARTS.map(([create, name, place]) => { const p = create(ctx); order(p.object, place); return Object.assign(p, { name }); });
+  const parts = [];
+  for (const [create, name, place] of PARTS) { yield; const made = create(ctx), p = made.next ? yield* made : made; order(p.object, place); parts.push(Object.assign(p, { name })); }
   scene.add(...parts.map((p) => p.object));
   return {
     scene, anchors, parts,
@@ -48,10 +51,11 @@ export function createWorld(hill, look, assets, quality = 'high') {
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },
     /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie, w bok], streams: czy pokazac linie wiatru, rate: tempo gry } */
     update(dt, state) {
-      const { camera: { position: c }, frame: f, view } = state, deep = Math.abs(c.z), riding = deep > 5 && deep < 18 && Math.abs(c.x - f.x) < 6;
-      FRONT.value.set(c.x, c.z, f.x, !view ? 0 : riding ? 16 : deep >= 18 ? 3.2 : 0); // kamera jadaca obok albo stojaca z boku na wiezy
+      const { camera: { position: c, userData }, frame: f, view } = state;
+      FRONT.value.set(c.x, c.z, f.x, view ? userData.front ?? 0 : 0); // ile sprzatac, mowi ujecie (cameras.js), a nie polozenie: kamera stojaca, obok ktorej przejezdza skoczek, nie moze nagle wyciac pol skoczni
       const up = f.phase === 'gate' || f.phase === 'inrun';
       UNDER.value.set(f.x, f.y, up ? hill.inrunAt(f.u).angle : hill.slope(Math.max(0, f.x)), up ? 1 : Math.exp(-Math.max(0, f.height ?? 0) * 1.6)); UNDER_TURN.value.set(f.phase === 'outrun' ? f.swerve ?? 0 : 0, f.fall ? 0 : 1, f.fall?.z ?? 0);
+      { const x = Math.min(0, f.x), run = f.x < 0 ? hill.inrunAt(hill.underU(f.x)) : hill.inrunAt(0); DECK.value.set(x, run.y, Math.tan(run.angle), f.x < 14 ? 1 : 0); } // cien skoczka zostaje na torach, a nie na gruncie pod rozbiegiem
       for (const p of parts) p.update?.(dt, state);
     },
     event(ev) { for (const p of parts) p.event?.(ev); },

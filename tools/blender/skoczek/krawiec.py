@@ -18,7 +18,7 @@ bump = lambda x, width: np.exp(-(x / width) ** 2)
 HEM = .965           # m, dol plastronu na kroju
 
 
-ARM = [.9, 1.2, 1.235, 1.27, 1.32, 1.5], [.26, .22, .175, .16, .155, .152]        # z i pol szerokosci plastronu; dno otworu na reke lezy pod pacha
+ARM = [.9, 1.2, 1.235, 1.27, 1.32, 1.5], [.27, .23, .184, .168, .163, .160]        # z i pol szerokosci plastronu; dno otworu na reke lezy pod pacha
 
 
 def bib_edge(p):

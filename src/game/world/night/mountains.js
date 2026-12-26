@@ -30,7 +30,8 @@ function ridges(noise, x, y, rough) {
   return Math.min(1.1, sum * 1.25);
 }
 
-export function createNightMountains(ctx) {
+/** Generator: siatka i cienie grani to najdluzsze liczenie w calej scenie, wiec co kilka pierscieni oddaje sterowanie. */
+export function* createNightMountains(ctx) {
   const { hill, ground, look, masts, assets, quality } = ctx, town = okolicaOf(hill).far;
   const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY, { water, valley } = siteOf(hill), sea = water === null ? null : floor + water;
   const nearEnd = hill.xAt(hill.HS * 2.2 + 250) - 30, nearTop = hill.inrunAt(hill.maxU).x - 70;
@@ -48,7 +49,8 @@ export function createNightMountains(ctx) {
   // pierscienie zaczynaja sie pod terenem skoczni i gestnieja przy niej; srodek jest elipsa wzdluz stoku
   const half = (nearEnd - nearTop) / 2, mid = (nearEnd + nearTop) / 2;
   for (let r = 0, p = 0; r <= RINGS; r++) for (let a = 0; a <= TURN; a++, p += 3) {
-    const t = r / RINGS, k = NEAR + (FAR - NEAR) * t ** 2.1, w = (a / TURN) * Math.PI * 2, x = mid + Math.cos(w) * (half * (1 - t) * 0.94 + k), z = Math.sin(w) * k;
+    if (a === 0 && r % 14 === 13) yield;
+    const t = r / RINGS, k = NEAR + (FAR - NEAR) * t ** 2.1, w = (a / TURN) * Math.PI * 2, x = mid + Math.cos(w) * (half * (1 - t) * 0.94 + k - 110 * (1 - t) ** 6), z = Math.sin(w) * k;
     pos[p] = x; pos[p + 1] = height(x, z); pos[p + 2] = z;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(mesh(1)); g.computeVertexNormals();
@@ -56,6 +58,7 @@ export function createNightMountains(ctx) {
   // x: czy slonce dochodzi (cien rzucany przez granie), y: ile nieba widac z tego miejsca. Liczone co drugi wierzcholek, reszta ze srednich
   const open = new Float32Array(ROW * (RINGS + 1) * 2).fill(1), sun = masts.sun ?? new THREE.Vector3(...look.sun.dir).normalize(), day = look.masts === false, slope = sun.y / Math.hypot(sun.x, sun.z), run = [sun.x / Math.hypot(sun.x, sun.z), sun.z / Math.hypot(sun.x, sun.z)];
   for (let r = 0; r <= RINGS; r += 2) for (let a = 0; a <= TURN; a += 2) {
+    if (a === 0 && r % 20 === 18) yield;
     const i = r * ROW + a, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let lit = 1;
     if (day && r > 8) for (let s = 40; s < 2200 && lit > 0; s *= 1.45) lit = Math.min(lit, 0.5 + (y + 8 + s * slope - height(x + run[0] * s, z + run[1] * s)) / (s * 0.09 + 10));
     open[i * 2] = Math.max(0, lit);
