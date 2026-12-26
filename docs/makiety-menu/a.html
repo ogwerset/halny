@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href=baza.css><script src=sciezka.js></script><script src=wspolne.js></script>
+<style>
+body{background-image:url(tlo/krucza-gran-1280.png)}
+.mrok{background:linear-gradient(90deg,rgba(5,8,24,.78),rgba(5,8,24,.35) 38%,transparent 62%),linear-gradient(0deg,rgba(5,8,24,.92),rgba(5,8,24,.55) 24%,transparent 46%),linear-gradient(180deg,rgba(5,8,24,.6),transparent 17%)}
+.srodek{position:absolute;left:var(--m);bottom:166px}
+.tryby{display:flex;gap:30px;font-size:21px;font-weight:650;color:#aeb8d6;margin-bottom:22px}.tryby span{padding-bottom:7px;border-bottom:3px solid transparent}.tryby .on{color:#fff;border-color:#fff}
+.nazwa{font-size:104px;margin-left:-4px}.dane{margin:16px 0 0}
+.start{position:absolute;right:var(--m);bottom:166px;text-align:right}.start p{color:var(--cichy);margin-bottom:13px;font-size:16px}
+.pasek{position:absolute;left:var(--m);right:var(--m);bottom:34px;display:grid;grid-template-columns:repeat(12,1fr);gap:9px}
+.sk{position:relative;height:66px;border-radius:5px;background-repeat:no-repeat;opacity:.72}.sk i{position:absolute;left:0;right:0;top:72px;text-align:center;font-style:normal;font-size:14px;color:#b9c3df}.sk.on{opacity:1;outline:3px solid #fff;outline-offset:2px}.sk.on i{color:#fff;font-weight:750}
+.sk em{position:absolute;right:5px;top:5px;min-width:22px;height:22px;border-radius:4px;background:#fff;color:var(--ink);font:800 14px/22px P;text-align:center}
+.puchar .sk{opacity:.42}.puchar .sk.jest{opacity:1}
+.wstecz{position:absolute;left:206px;top:37px;font-size:16px;color:#e6ebfa}</style>
+<body><div class=mrok></div><script>
+const p=new URLSearchParams(location.search).get('p'), cup={'mglawy-zleb':1,sorholm:2,'krucza-gran':3,'monte-ceniza':4,'wielki-orlik':5};
+if(p==='monte')document.body.style.backgroundImage='url(tlo/monte-ceniza-1280.png)';
+if(p==='mgla')document.body.style.backgroundImage='url(tlo/mglawy-zleb-1280.png)';
+const tab=p==='puchar'?2:p==='monte'?1:0, on=p==='monte'?'monte-ceniza':p==='mgla'?'mglawy-zleb':'krucza-gran';
+document.body.insertAdjacentHTML('beforeend',`<div class=logo>${HALNY}</div><div class=wstecz>‹&nbsp; Jeden gracz</div><div class=gora><span>${IK.wiatr}Wiatr: <b>pogoda skoczni</b></span><span>${IK.zeb}Ustawienia</span></div>
+<div class=srodek><div class=tryby>${['Trening','Konkurs','Puchar'].map((t,i)=>`<span class="${i===tab?'on':''}">${t}</span>`).join('')}</div>
+<div class=nazwa>${p==='puchar'?'5 konkursów':p==='monte'?'Monte Ceniza':p==='mgla'?'Mgławy Żleb':'Krucza Grań'}</div>
+<div class=dane>${p==='puchar'?'<span>Zaznacz skocznie w kolejności, w jakiej chcesz skakać. Punkty się sumują.</span>':p==='monte'?'<span><b>K 130</b></span><span><b>HS 147</b></span><span>Kaldera Południa</span><span>Twój rekord <b>138,5 m</b></span>':p==='mgla'?'<span><b>K 65</b></span><span><b>HS 72</b></span><span>Dolina Świerkowa</span><span>Jeszcze bez rekordu</span>':'<span><b>K 122</b></span><span><b>HS 137</b></span><span>Kotlina Halna</span><span>Twój rekord <b>131,5 m</b></span>'}</div></div>
+<div class=start><p>${p==='puchar'?'50 zawodników, 2 serie na każdej':p==='monte'?'50 zawodników, 2 serie':'Sam na skoczni, ile chcesz'}</p><div class=skacz>${p==='puchar'?'Zacznij puchar':p==='monte'?'Zacznij konkurs':'Skacz'} <kbd>Enter</kbd></div></div>
+<div class="pasek ${p==='puchar'?'puchar':''}">${SK.map(([id,n,K,pos,z])=>`<div class="sk ${p!=='puchar'&&id===on?'on':''} ${cup[id]?'jest':''}" style="background-image:url(${img(id)});background-size:${z}%;background-position:${pos}">${p==='puchar'&&cup[id]?`<em>${cup[id]}</em>`:''}<i>K ${K}</i></div>`).join('')}</div>`);
+</script>

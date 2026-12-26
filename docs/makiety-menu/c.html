@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href=baza.css><script src=sciezka.js></script><script src=wspolne.js></script>
+<style>
+body{background-image:url(tlo/krucza-gran-1280.png)}.mrok{background:rgba(5,8,24,.7);backdrop-filter:blur(12px)}
+.hub{position:absolute;left:var(--m);right:var(--m);top:104px;bottom:96px;display:grid;grid-template-columns:1.62fr 1fr;grid-template-rows:1fr 1fr;gap:16px}
+.kf{position:relative;border-radius:9px;overflow:hidden;background-size:cover;background-position:50% 45%;padding:22px 26px;display:flex;flex-direction:column;justify-content:flex-end}.kf::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,8,24,.9),rgba(5,8,24,.1) 68%)}.kf>*{position:relative}.kf:first-child{grid-row:1/3;outline:4px solid #fff;outline-offset:2px}
+.kf .nazwa{font-size:54px}.kf:first-child .nazwa{font-size:92px}.kf p{font-size:18px;color:var(--cichy);margin-top:8px}.wiersz{display:flex;justify-content:space-between;align-items:flex-end}
+.dol{position:absolute;left:var(--m);right:var(--m);bottom:36px;display:flex;gap:30px;color:#e6ebfa;font-size:17px}
+</style>
+<body><div class=mrok></div><script>
+document.body.insertAdjacentHTML('beforeend',`<div class=logo>${HALNY}</div><div class=gora><span>${IK.wiatr}Własny wiatr</span><span>${IK.zeb}Ustawienia</span></div>
+<div class=hub><div class=kf style="background-image:url(tlo/krucza-gran-1280.png)"><div class=wiersz><div><div class=nazwa>Trening</div><p>Krucza Grań, K 122</p></div><div class=skacz>Skacz <kbd>Enter</kbd></div></div></div>
+<div class=kf style="background-image:url(tlo/monte-ceniza-1280.png)"><div class=nazwa>Konkurs</div><p>50 zawodników, dwie serie</p></div><div class=kf style="background-image:url(tlo/wielki-orlik-1280.png)"><div class=nazwa>Puchar</div><p>5 konkursów, punkty się sumują</p></div></div>
+<div class=dol><span>Zmień skocznię</span></div>`);
+</script>

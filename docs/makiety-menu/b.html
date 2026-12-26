@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href=baza.css><script src=sciezka.js></script><script src=wspolne.js></script>
+<style>
+body{background-image:url(tlo/krucza-gran-1280.png)}
+.mrok{background:linear-gradient(90deg,rgba(5,8,24,.86),rgba(5,8,24,.6) 34%,transparent 66%)}
+.lista{position:absolute;left:var(--m);bottom:104px;display:grid;gap:26px}.lista .nazwa{font-size:82px;color:#aab4d2;position:relative}.lista .on .nazwa{color:#fff}.lista p{font-size:18px;color:var(--cichy);margin-top:7px}.on .nazwa::before{content:'';position:absolute;left:-26px;top:50%;width:11px;height:11px;border-radius:50%;background:var(--lampa)}
+.dol{position:absolute;left:var(--m);bottom:40px;display:flex;gap:28px;color:#dfe5f7;font-size:17px}
+.krok2 .mrok{background:rgba(5,8,24,.72);backdrop-filter:blur(9px)}
+h1{position:absolute;left:var(--m);top:92px;font-size:52px}.siatka{position:absolute;left:var(--m);right:var(--m);top:168px;bottom:96px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:14px}
+.k{position:relative;border-radius:7px;background-size:cover;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 13px;font-size:18px;font-weight:700}.k::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,8,24,.85),transparent 62%)}.k *{position:relative}.k i{font-style:normal;font-weight:550;font-size:15px;color:#d5dcf0}.k.on{outline:4px solid #fff;outline-offset:2px}
+</style>
+<body><div class=mrok></div><script>
+const p=new URLSearchParams(location.search).get('p'); if(p==='2')document.body.className='krok2';
+document.body.insertAdjacentHTML('beforeend',`<div class=logo>${HALNY}</div>`+(p==='2'?`<h1 class=nazwa>Trening: wybierz skocznię</h1><div class=siatka>${SK.map(([id,n,K])=>`<div class="k ${id==='krucza-gran'?'on':''}" style="background-image:url(${img(id)})"><span>${n}</span><i>K ${K}</i></div>`).join('')}</div><div class=dol style="bottom:34px"><span><kbd>Esc</kbd>&nbsp; wróć</span></div><div class=skacz style="position:absolute;right:44px;bottom:22px">Skacz <kbd>Enter</kbd></div>`
+:`<div class=lista>${[['Trening','Sam na skoczni, ile chcesz'],['Konkurs','50 zawodników, dwie serie'],['Puchar','Kilka konkursów, punkty się sumują']].map(([t,o],i)=>`<div class="${i?'':'on'}"><div class=nazwa>${t}</div><p>${o}</p></div>`).join('')}</div><div class=dol><span>Własny wiatr</span><span>Ustawienia</span></div>`));
+</script>
