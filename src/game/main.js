@@ -46,9 +46,10 @@ const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(sa
 /** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
   const top = hill.inrunAt(hill.maxU), end = hill.giant ? hill.n * 0.42 : hill.flatX + 45, low = hill.surface(end), long = Math.hypot(end - top.x, top.y - low);
-  const yaw = 0.5 + Math.sin(time * 0.045) * 0.22, x = top.x + (end - top.x) * 0.5, y = low + (top.y - low) * 0.47, away = long * 0.92 * Math.max(1, 0.62 / camera.aspect), under = camera.aspect < 1 ? long * 0.2 : 0; // na telefonie dol ekranu zajmuje menu
+  // zwykle skocznie widac znad zabudowan za wybiegiem: na pierwszym planie okolica, w glebi cala skocznia. Na gigantach dolina jest za daleko
+  const near = !hill.giant, yaw = near ? 0.3 + Math.sin(time * 0.045) * 0.16 : 0.5 + Math.sin(time * 0.045) * 0.22, x = top.x + (end - top.x) * 0.5, y = low + (top.y - low) * (near ? 0.38 : 0.47), close = long * 0.92 * Math.max(1, 0.62 / camera.aspect), away = near ? Math.max(close, hill.endX + 125 + long * 0.28 - x) : close, under = camera.aspect < 1 ? long * 0.2 : 0; // na telefonie dol ekranu zajmuje menu
   const px = x + Math.cos(yaw) * away, pz = Math.sin(yaw) * away;
-  camera.position.set(px, Math.max(y + long * 0.2, groundHeight(hill, px, pz) + 24), pz);
+  camera.position.set(px, Math.max(near ? hill.flatY + 34 + long * 0.1 : y + long * 0.2, groundHeight(hill, px, pz) + 24), pz);
   camera.fov = 44; camera.lookAt(x, y - under, 0); camera.updateProjectionMatrix();
 }
 
