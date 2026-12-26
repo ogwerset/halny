@@ -118,7 +118,7 @@ const CHAIRS = {
   wagon(P) { P.rod([-2, 0.2, 0], [0, -2.8, 0], 0.14, '#7d868d').rod([2, 0.2, 0], [0, -2.8, 0], 0.14, '#7d868d').box(0, -6.8, 0, 7, 1.7, 3.2, '#e0b32a').box(0, -5.1, 0, 7, 1.7, 3.2, '#2b3238', { lid: false }).box(0, -3.4, 0, 7, 0.6, 3.2, '#e0b32a', { top: '#e9eef4', tx: 0.9 }); },
 };
 const HANG = { krzeslo: [9, 2.2], orczyk: [5.4, 1.4], gondola: [12, 2.8], wagon: [26, 3.4] }; // wysokosc liny, ile w bok od slupa
-/** Drobiazgi leza na koncu siatki, bo niska jakosc rysuje bez nich. */
+/** Drobiazgi leza na koncu siatki, za domami w dali. */
 const SMALL = new Set(['auto', 'plot', 'murek', 'lodz', 'armatka', 'lawina', 'kontener', 'ostrewka']);
 
 /** Generator: po kazdej porcji bryl oddaje sterowanie, zeby zmiana skoczni w menu nie zacinala obrazu. */
@@ -152,6 +152,7 @@ export function* createNightSurroundings(ctx) {
     for (let i = 1; i < at.length; i++) for (const [h, l] of [[0.72, 1], [0.86, 0.72]]) for (const s of [-1, 1]) { const end = ([x, y, z, a]) => [x + Math.sin(a) * s * w.high * 0.24 * l, y + w.high * h - 1.4, z + Math.cos(a) * s * w.high * 0.24 * l], a = end(at[i - 1]), b = end(at[i]); for (let k = 0; k < 10; k++) for (const t of [k / 10, (k + 1) / 10]) cables.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 21 * t * (1 - t), a[2] + (b[2] - a[2]) * t); }
   }
   yield; for (const m of plan.lamps) { if (pause()) yield; P.at(m.x, m.y, m.z, Math.atan2(m.dx, m.dz)); BUILD.lampa(P, { high: m.high, white: m.warm < 0.4 }, { night }); if (night) spark(m.x + m.dx * 1.2, m.y + m.high + 0.2, m.z + m.dz * 1.2, m.high > 9 ? 9 : 7, m.warm, 2.6); }
+  const main = P.count; // niska jakosc rysuje do tego miejsca: bez domow w dali i drobiazgow
   // dalekie miasto: male domy bez drobiazgow i swiatla ulic
   for (const f of o.far) {
     const roads = 9, spot = () => { if (f.grid) return [f.x + rng.range(-f.l, f.l), f.z + rng.range(-f.w, f.w)]; const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()); return [f.x + Math.cos(a) * r * f.l, f.z + Math.sin(a) * r * f.w]; }, snap = (v, by) => Math.round(v / by) * by;
@@ -161,7 +162,7 @@ export function* createNightSurroundings(ctx) {
       spark(x, far(x, z) + (f.grid ? 12 + 26 * rng.next() ** 2 : 7), z, f.grid ? 8 : 6, rng.next() < (f.grid ? 0.5 : 0.78) ? 1 : 0.2, rng.range(0.9, 2.6) * (f.grid ? 7 : 1.8));
     }
   }
-  const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) { if (pause()) yield; build(i); }
+  for (const i of o.items) if (SMALL.has(i.kind)) { if (pause()) yield; build(i); }
   yield;
 
   const field = later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), light = look.peaks.light.map((v, i) => Math.max(v * 1.1, look.ambient[i] * 0.42)), V = (list) => ({ value: new THREE.Vector3(...list) });
