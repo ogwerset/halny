@@ -39,7 +39,7 @@ const TOOLS = /* glsl */`
     vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b), r = abs(d) * n - g; return dot(r, r) > 1e-20 ? normalize(r) : n;
   }
 `;
-// Zgiecia pianki (tools/blender/skoczek/pianka.py): grube walki sa w ksztalcie siatki, a dokladne w trzech mapach - lot, dojazd i telemark. Mieszaja sie jak klucze ksztaltu w faldy.py split_up
+// Zgiecia pianki (tools/blender/skoczek/pianka.py): grube walki sa w ksztalcie siatki, a dokladne w trzech mapach - lot, dojazd i telemark. Mieszaja sie jak klucze ksztaltu w faldy.py split_up. W staniu z telemarku sa same nogawki: wyzej jego mapa ma pachwine wykrocznej nogi, ktora na prostym biodrze robila brudna plame
 const SHEET = 'varying vec2 vSheet;\n', CRUMPLE = /* glsl */`
   uniform vec4 uSpread; // reka odwiedziona L i P, stopa pod kolanem jak w staniu L i P
   uniform sampler2D tFlight, tCrouch, tSpread;
@@ -47,7 +47,7 @@ const SHEET = 'varying vec2 vSheet;\n', CRUMPLE = /* glsl */`
   vec3 crumple(vec3 p){
     float side = p.z < 0. ? 0. : 1., wide = abs(p.z), arm = smoothstep(.1, .2, wide + (p.y - 1.443) * .36) * smoothstep(.9, 1.02, p.y) * smoothstep(.1, .3, wide), high = smoothstep(.68, .8, p.y);
     float crouch = (1. - arm) * mix(mix(uBend.x, uBend.y, side), mix(uBend.z, uBend.w, side) * smoothstep(1.26, 1.12, p.y), high), open = mix(uSpread.x, uSpread.y, side) * mix(smoothstep(1.14, 1.28, p.y), 1., arm);
-    vec3 up = texture2D(tSpread, vSheet).xyz, m = mix(texture2D(tFlight, vSheet).xyz, up, (1. - arm) * smoothstep(1.1, .95, p.y) * mix(uSpread.z, uSpread.w, side)); m = mix(mix(m, texture2D(tCrouch, vSheet).xyz, min(crouch, 1.)), up, min(open, 1.)); return vec3(m.xy * 2. - 1.004, m.z);
+    vec3 up = texture2D(tSpread, vSheet).xyz, m = mix(texture2D(tFlight, vSheet).xyz, up, (1. - arm) * smoothstep(.72, .6, p.y) * mix(uSpread.z, uSpread.w, side)); m = mix(mix(m, texture2D(tCrouch, vSheet).xyz, min(crouch, 1.)), up, min(open, 1.)); return vec3(m.xy * 2. - 1.004, m.z);
   }
   vec3 pleated(vec3 n, vec2 m){
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 sx = dFdx(vSheet), sy = dFdy(vSheet); vec3 a = cross(py, n), b = cross(n, px), t = a * sx.x + b * sy.x, u = a * sx.y + b * sy.y;

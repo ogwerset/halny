@@ -2,7 +2,7 @@
 // reszte prowadza sprezyny, wiec cialo ma bezwladnosc i nigdy nie przeskakuje. Bez losowania: powtorka wyglada tak samo.
 import { TUNING } from '../../core/tuning.js';
 import { cheer, idle, shove } from './moods.js';
-import { KEYS, POSES, flightPose, mixPoses } from './poses.js';
+import { FIGURE, KEYS, POSES, flightPose, mixPoses } from './poses.js';
 
 const DEG = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
@@ -68,7 +68,7 @@ function flying(f, out) {
   const lift = clamp(f.windUp / 14, -0.6, 1.2);
   out.outL += lift * 10; out.outR += lift * 10; out.armL += Math.max(0, lift) * 9; out.armR += Math.max(0, lift) * 9; out.bend += lift * 5;
   if (f.pro) { out.outL += Math.max(0, f.side) * 38 + Math.max(0, f.steer) * 10; out.outR += Math.max(0, -f.side) * 38 + Math.max(0, -f.steer) * 10; out.roll -= f.side * 10; out.skew += f.steer * 3; }
-  if (f.trick) { mixPoses(out, POSES.salto, 1, out); return 15; }
+  if (f.trick) { mixPoses(out, f.grab ? POSES.chwyt : POSES[FIGURE[f.trick]] ?? POSES.salto, 1, out); return f.grab ? 13 : 15; }
   if (f.landing) {
     const k = smooth(f.landAge / LANDING.prep);
     mixPoses(out, POSES.siegniecie, k, out);
@@ -129,7 +129,7 @@ export function createMotion() {
 
   function finish(f, dt) {
     const phi = axis(f);
-    pose.skiL = f.ski.l.turn * DEG; pose.skiR = f.ski.r.turn * DEG; pose.ski = (pose.skiL + pose.skiR) / 2;
+    pose.skiL = f.ski.l.turn * DEG + pose.kickL; pose.skiR = f.ski.r.turn * DEG + pose.kickR; pose.ski = (pose.skiL + pose.skiR) / 2;
     if (dt === 0 || f.phase === 'inrun' || f.phase === 'gate') { pose.phi = phi; phiSpeed = 0; }
     else if (f.phase === 'flight' || (f.phase === 'outrun' && f.landedT < 0.6)) [pose.phi, phiSpeed] = spring(pose.phi, phiSpeed, phi, f.phase === 'flight' ? mix(24, 40, f.air / 0.3) : 26, dt); // za progiem i po kontakcie cialo dochodzi za nartami
     else { pose.phi = mix(pose.phi, phi, Math.min(1, dt * 30)); phiSpeed = 0; }

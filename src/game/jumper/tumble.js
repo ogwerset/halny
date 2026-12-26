@@ -32,9 +32,10 @@ export function createTumble() {
         places[`ski_${s}_3`] = body.skiPlace(s, ski, under); body.bent(s, at(`hip${s}`), at(`knee${s}`), at(`ankle${s}`));
       }
       const k = from ? smooth(f.fall.t / BLEND) : 1;
-      if (k < 1) {
-        for (const n in turns) if (from.turns[n]) turns[n] = from.turns[n].clone().slerp(turns[n], k);
-        for (const n in places) places[n] = from.places[n].clone().lerp(places[n], k);
+      if (k < 1) { // reka potrafi w tym czasie obrocic sie o ponad pol obrotu: mieszanie idzie wtedy dalej ta sama strona, bo najkrotsza droga przeskakiwala na druga i dlon teleportowala sie o metr
+        from.way ??= {};
+        for (const n in turns) if (from.turns[n]) { const now = turns[n], a = from.turns[n], was = from.way[n] ?? a; if (now.dot(was) < 0) now.set(-now.x, -now.y, -now.z, -now.w); from.way[n] = now.clone(); now.set(...['x', 'y', 'z', 'w'].map((c) => a[c] * (1 - k) + now[c] * k)).normalize(); }
+        for (const n in places) if (from.places[n]) places[n] = from.places[n].clone().lerp(places[n], k);
       } else from = null;
       body.show(turns, places, f.ski);
     },

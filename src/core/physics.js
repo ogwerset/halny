@@ -6,10 +6,10 @@ import { stepFlight } from './flight.js';
 import { stepInrun } from './inrun.js';
 import { stepOutrun } from './landing.js';
 import { ARCADE_TUNING, DT, TUNING, WILD_TUNING } from './tuning.js';
-import { RUIN } from './wreck.js';
+import { cracksOf, RUIN } from './wreck.js';
 
 export { aero, takeoffQuality } from './aero.js';
-export { trick } from './arcade.js';
+export { grab, trick } from './arcade.js';
 export { idealAttack, leanFor } from './flight.js';
 export { push } from './inrun.js';
 export { ARCADE_TUNING, BASE_ASSIST, DT, PRO_TUNING, TUNING, WILD_TUNING } from './tuning.js';
@@ -21,9 +21,10 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     hill, wind, gate, assist, clock: startTime,
     pro, arcade, soft: arcade ? ARCADE_TUNING : wind.wild ? WILD_TUNING : null, // soft: lagodniejsze zasady lotu i ladowania
     ruin, // co wolno zniszczyc: RUIN w wreck.js
+    cracks: cracksOf(wind.at(0.7, 40) * 31 + wind.at(2.9, 90) * 17 + gate), // gdzie pekna narty, jesli pekna: inaczej w kazdym skoku, a w powtorce tak samo
     steer: 0, side: 0, sideSpin: 0, loadT: null, aim: 0, // side: -1 lewo .. 1 prawo, aim: ster w chwili wybicia
     hop: 0, hopV: 0, flung: false, unfolding: 0, // jak wysoko nad rozbiegiem wisi po za wczesnym wybiciu (m, m/s)
-    trick: null, tricks: [], turn: 0, barrel: 0, gusts: 0, gustT: 0, // arcade; turn i barrel: suma obrotow w radianach
+    trick: null, tricks: [], turn: 0, barrel: 0, yaw: 0, linkT: 0, gusts: 0, gustT: 0, // arcade; turn, barrel i yaw: suma obrotow w radianach, linkT: ile s zostalo na polaczenie z nastepna figura
     phase: 'gate', t: 0, x: start.x, y: start.y, vx: 0, vy: 0,
     u: hill.gateU(gate), v: 0, pitch: -start.angle, spin: 0, attack: 0, gamma: 0,
     flap: 0, flapV: 0, shiftV: 0, dip: 0, dipV: 0, // odchylenie samych nart (rad) i ugiecie nog po ladowaniu (m)

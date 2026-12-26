@@ -98,7 +98,8 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `gust`, `rise` | w locie: o ile m/s wieje teraz mocniej niż przed chwilą, wzdłuż stoku i w górę; to rzuca ciałem |
 | `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |
 | `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok. Zniszczenia: `slam` to prędkość w głąb śniegu przy pierwszym zetknięciu, `torn` to samo dla stroju i gogli (0 przy wyłączonych uszkodzeniach), `broken` mówi, gdzie pękła narta (dziób i tył lewej, dziób i tył prawej), `bits` to jej oderwane kawałki według `BITS` z `wreck.js`, `breach` wyrwa w bandzie `{ side, from, to, x, v, speed, going, age }`, `tree` drzewo trafione ciałem, `limp` ciało bez napięcia mięśni |
-| `hole` | `null` albo lej w śniegu `{ x, z, deep, across, back, ahead, time, age, vn, vt }`; kształt liczy `bowl()` z `wreck.js`, tak samo dla fizyki i dla obrazu |
+| `cracks` | plan pęknięć nart na ten skok, znany już na belce: `cut` (m od buta, kolejność `BITS`) i `hang` (ile s kawałek wisi na laminacie); `null`, gdy łamanie nart jest wyłączone |
+| `hole` | `null` albo lej w śniegu `{ x, z, deep, across, back, ahead, time, age, vn, vt, well, warp }`; `well` 1: studnia, 0: długa bruzda; kształt liczy `bowl()` z `wreck.js`, tak samo dla fizyki i dla obrazu |
 | `storm` | wiatr ponad skalę przy włączonych uszkodzeniach: drzewa się przewracają |
 | `u` | odległość do progu na rozbiegu |
 | `dip` | jak głęboko nogi ugięły się po lądowaniu, w metrach |

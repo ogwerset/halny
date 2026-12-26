@@ -4,7 +4,7 @@
 // Uklad: x w strone lotu, y w gore, z w prawo; metry. Poza spoczynkowa (obroty zerowe) to stojacy model skoczka.
 import { DT, G, RAD } from './tuning.js';
 import { clamp } from './hill.js';
-import { behindBoard, BITS, bowl, createBit, fenceAt, halfWidth, placeOf, RUIN, sinking, stepBit, WRECK } from './wreck.js';
+import { behindBoard, BITS, bowl, cracksOf, createBit, fenceAt, halfWidth, placeOf, RUIN, sinking, stepBit, WRECK } from './wreck.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
 export const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
@@ -188,7 +188,7 @@ function muscle(s, j, tone) {
 }
 
 /** figure: { ski, legs, reach, torso } w radianach i metrach: katy do poziomu i odleglosc biodra od kostki. spin: rad/s, + to dzioby w gore. */
-export function createRagdoll({ ruin = RUIN, hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0 }) {
+export function createRagdoll({ ruin = RUIN, cracks = cracksOf(0), hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0, yaw = 0, wind = 0 }) {
   const { ski, legs, reach, torso } = figure, q = {}, d = 180 / Math.PI, z = (a) => qAxis(Zed, a * d);
   const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, SHIN, THIGH), thigh = legs + bow(1, THIGH, SHIN), lean = z(torso - Math.PI / 2);
   q.hips = q.chest = lean; q.head = qMul(z(Math.min(0, torso - Math.PI / 2 + 0.6)), [0, 0, 0, 1]);
@@ -205,17 +205,18 @@ export function createRagdoll({ ruin = RUIN, hill, x, y, vx, vy, figure, spin = 
   }
   const X0 = new Float64Array(B * 3), Q0 = new Float64Array(B * 4), V = new Float64Array(B * 3), W = new Float64Array(B * 3); PARTS.forEach((n, i) => { X0.set(place[n], i * 3); Q0.set(q[n], i * 4); });
   // przechyl na bok wokol osi nart i predkosci z obrotu
-  const com = centre(X0), tilt = qAxis([Math.cos(ski), Math.sin(ski), 0], bank * d);
+  const com = centre(X0), tall = [-Math.sin(ski), Math.cos(ski), 0], tilt = qMul(qAxis([Math.cos(ski), Math.sin(ski), 0], bank * d), qAxis(tall, yaw * d)); // yaw i wind: obrot wokol osi ciala z helikoptera
   for (let i = 0; i < B; i++) {
     const r = qTurn(tilt, [X0[i * 3] - com[0], X0[i * 3 + 1] - com[1], X0[i * 3 + 2] - com[2]]), j = i * 3;
     X0[j] = x + com[0] + r[0]; X0[j + 1] = y + com[1] + r[1]; X0[j + 2] = com[2] + r[2]; Q0.set(qMul(tilt, [...Q0.subarray(i * 4, i * 4 + 4)]), i * 4);
     V[j] = vx - spin * r[1]; V[j + 1] = vy + spin * r[0] - twist * r[2]; V[j + 2] = twist * r[1]; W[j] = twist; W[j + 2] = spin;
+    if (wind) { const [nx, ny] = tall; V[j] += wind * ny * r[2]; V[j + 1] -= wind * nx * r[2]; V[j + 2] += wind * (nx * r[1] - ny * r[0]); W[j] += wind * nx; W[j + 1] += wind * ny; }
   }
   // figura nie zaczyna pod sniegiem, bo pierwszy krok wystrzelilby ja w gore
   let deep = 0;
   for (const c of TOUCH) { turnBy(Q0, c.b, c.at[0], c.at[1], c.at[2], P1); const px = X0[c.b * 3] + P1[0], a = hill.floorSlope(px); deep = Math.max(deep, c.r / Math.cos(a) + hill.floor(px) - X0[c.b * 3 + 1] - P1[1]); }
   if (deep < 1 || x > 5) for (let i = 0; i < B; i++) X0[i * 3 + 1] += deep; // przy samym progu gleboko znaczy: pod stolem, a nie pod sniegiem
-  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), wall: new Float64Array(TOUCH.length), ruin, breach: null, tree: null, over: false, limp: false, knock: 0, dazed: 0, seek: 0, p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), sunk: new Float64Array(TOUCH.length), dig: new Float64Array(TOUCH.length), dug: new Float64Array(TOUCH.length), pace: new Float64Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
+  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), wall: new Float64Array(TOUCH.length), ruin, breach: null, tree: null, cracks, over: false, limp: false, knock: 0, dazed: 0, seek: 0, p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), sunk: new Float64Array(TOUCH.length), dig: new Float64Array(TOUCH.length), dug: new Float64Array(TOUCH.length), pace: new Float64Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
   marks(r); return r;
 }
 function marks(r) { for (let i = 0; i < MARK_AT.length; i++) { const [b, x, y, z, end] = r.marks[i]; turnBy(r.Q, b, x, end < 0 ? y : y + r.flex[(PARTS[b] === 'ski_L' ? 0 : 2) + end] * (end ? 1 : 0.78), z, P1); for (let k = 0; k < 3; k++) r.p[i * 3 + k] = r.X[b * 3 + k] + P1[k]; } }
@@ -307,7 +308,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
     if (touched && r.strain[j.ski] > 1) r.free[j.ski] = true;
   }
   if (r.ruin.breaks && r.slam > WRECK.snap && r.t - r.slamT < 0.6) snapSkis(r, press);
-  if (r.bits) for (const o of r.bits) if (o) stepBit(o, { floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wz], wall: halfWidth(hill, o.a.p[0]) - EDGE + (r.breach && Math.sign(o.a.p[2]) === r.breach.side ? 3 : 0) });
+  if (r.bits) r.bits.forEach((o, slot) => { if (o) stepBit(o, { pin: hangs(r, slot), floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wz], wall: halfWidth(hill, o.a.p[0]) - EDGE + (r.breach && Math.sign(o.a.p[2]) === r.breach.side ? 3 : 0) }); });
   if (touched && !r.limp && r.sliding > PIVOT.from && r.speed > PIVOT.least) pivot(r, hill);
   bendSkis(r);
   if (touched) r.sliding += DT; r.brake = r.limp ? 0 : SNOW.heels * clamp((r.sliding - BRAKE[0]) / BRAKE[1], 0, 1);
@@ -346,21 +347,34 @@ function mire(r, hill) {
 }
 /** Pierwsze zderzenie ze sniegiem z predkoscia vn (m/s w glab): od niej zalezy, co peknie. Lej powstaje pod cialem i ustepuje razem z nim. */
 export function slam(r, vn, hole) { r.slam = vn; r.limp ||= r.ruin.damage && vn > WRECK.limp; r.slamT = r.t; r.hole = hole; r.felt = Math.max(r.felt ?? 0, vn); }
-const CUT = { tip: 0.44, tail: -0.36 }; // m od buta: przed wiazaniem i za nim, tam gdzie narta jest najcienej podparta
-/** Narta, ktora uderzyla za mocno, peka przed wiazaniem, a przy jeszcze wiekszej sile takze za nim. But z plytka zostaje przy nodze, reszta leci osobno. */
+/**
+ * Narta, ktora uderzyla za mocno, peka wedlug planu skoku (cracksOf): przed wiazaniem, przy wiekszej sile jeszcze raz blizej dzioba, a na koncu za wiazaniem.
+ * But z plytka zostaje przy nodze. Czesc kawalkow wisi chwile na laminacie i lopocze, zanim sie urwie.
+ */
 function snapSkis(r, press) {
   for (const [S, s] of SIDES) {
-    const k = S === 'L' ? 0 : 1, b = ID[`ski_${S}`], first = Math.sin(7 * r.X[0]) > 0 ? 0 : 1; if (r.broken[k * 2] || r.slam < WRECK.snap + (k === first ? 0 : WRECK.second)) continue;
+    const k = S === 'L' ? 0 : 1, b = ID[`ski_${S}`], first = Math.sin(7 * r.X[0]) > 0 ? 0 : 1, more = k === first ? 0 : WRECK.second; if (r.broken[k * 2] || r.slam < WRECK.snap + more) continue;
     if (!TOUCH.some((c, i) => c.b === b && press[i])) continue;
-    for (const [end, part] of Object.entries(CUT)) {
-      if (end === 'tail' && r.slam < WRECK.both + (k === first ? 0 : WRECK.second)) continue;
-      const tip = end === 'tip', cut = part + 0.05 * Math.sin(11 * r.X[0] + k * 2), slot = k * 2 + (tip ? 0 : 1), far = tip ? 1.42 : -0.812; r.broken[slot] = cut;
-      TOUCH.forEach((c, i) => { if (c.b !== b || !(tip ? c.part >= 2 : c.part === 0)) return; if (tip ? c.part === 2 : true) r.spots[i] = [cut - CENTRE[b][0] - 0.02 * Math.sign(cut), r.spots[i][1], r.spots[i][2]]; else r.off[i] = 1; });
-      const m = MARKS.findIndex(([n]) => n === `${end}${S}`); r.marks[m] = [b, cut - CENTRE[b][0], r.marks[m][2], r.marks[m][3], -1]; r.flex[k * 2 + (tip ? 0 : 1)] = 0;
-      const i = b * 3, e = Math.min(1.6, r.slam / 12); r.bits ??= BITS.map(() => null);
-      r.bits[slot] = createBit({ at: [...r.X.subarray(i, i + 3)], q: [...r.Q.subarray(b * 4, b * 4 + 4)], v: [r.V[i], Math.max(0, r.V[i + 1]) + 1.2 * e, r.V[i + 2]], w: [0, 0, 0], from: [cut - CENTRE[b][0], 0, 0], to: [far - CENTRE[b][0], 0, 0], kick: [(tip ? 2.4 : -1.5) * e, (tip ? 4.2 : 3) * e, s * (1.6 + 1.1 * Math.sin(5 * r.X[0] + slot)) * e], roll: s * 9 * e });
+    const i = b * 3, e = Math.min(1.6, r.slam / 12), { cut, hang } = r.cracks, nose = r.slam >= WRECK.nose + more, base = { at: [...r.X.subarray(i, i + 3)], q: [...r.Q.subarray(b * 4, b * 4 + 4)], w: [0, 0, 0] }; r.bits ??= BITS.map(() => null); r.snap ??= { t: r.t, x: r.X[i], y: r.X[i + 1], z: r.X[i + 2], vx: r.V[i], vy: Math.max(0, r.V[i + 1]) };
+    const off = (slot, far, up, kick, roll) => { r.broken[slot] = cut[slot]; r.bits[slot] = createBit({ ...base, v: [r.V[i], Math.max(0, r.V[i + 1]) + up * e, r.V[i + 2]], from: [cut[slot] - CENTRE[b][0], 0, 0], to: [far - CENTRE[b][0], 0, 0], kick: kick.map((v) => v * e), roll }); r.bits[slot].hang = hang[slot]; }, aside = (slot) => s * (1.6 + 1.1 * Math.sin(5 * r.X[0] + slot));
+    for (const end of ['tip', 'tail']) {
+      if (end === 'tail' && r.slam < WRECK.both + more) continue;
+      const tip = end === 'tip', slot = k * 2 + (tip ? 0 : 1), at = cut[slot] - CENTRE[b][0];
+      TOUCH.forEach((c, n) => { if (c.b !== b || !(tip ? c.part >= 2 : c.part === 0)) return; if (tip ? c.part === 2 : true) r.spots[n] = [at - 0.02 * Math.sign(cut[slot]), r.spots[n][1], r.spots[n][2]]; else r.off[n] = 1; });
+      const m = MARKS.findIndex(([n]) => n === `${end}${S}`); r.marks[m] = [b, at, r.marks[m][2], r.marks[m][3], -1]; r.flex[slot] = 0;
+      off(slot, tip ? (nose ? cut[4 + k] : 1.42) : -0.812, 1.2, tip ? [2.2, 3.1, aside(slot)] : [-1.5, 2.4, aside(slot)], s * 9 * e);
     }
+    if (nose) off(4 + k, 1.42, 1.6, [3.2, 4, -aside(4 + k) * 0.8], -s * 13 * e);
   }
+}
+/** Na czym kawalek jeszcze wisi: dziob na przodzie narty, reszta na czesci przy bucie. Null, gdy juz sie urwal. */
+function hangs(r, slot) {
+  const o = r.bits[slot]; if (!(o.hang > 0)) return null;
+  o.hang -= DT; if (o.hang <= 0) { o.b.v[1] += 1.4; o.roll += 5 * Math.sin(o.a.p[0] * 9); return null; }
+  if (slot > 3) { const on = r.bits[(slot - 4) * 2]; return { p: on.b.p, v: on.b.v, axis: on.b.p.map((v, i) => (v - on.a.p[i]) / on.long) }; }
+  const b = ID[`ski_${slot < 2 ? 'L' : 'R'}`], at = r.cracks.cut[slot] - CENTRE[b][0], q = r.Q, j = b * 4, [x, y, z, w] = [q[j], q[j + 1], q[j + 2], q[j + 3]], along = [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], i = b * 3;
+  const c = [r.W[i + 1] * along[2] - r.W[i + 2] * along[1], r.W[i + 2] * along[0] - r.W[i] * along[2], r.W[i] * along[1] - r.W[i + 1] * along[0]];
+  return { p: along.map((v, n) => r.X[i + n] + v * at), v: c.map((v, n) => r.V[i + n] + v * at), axis: slot % 2 ? along.map((v) => -v) : along };
 }
 /**
  * Bandy: trzymaja, dopoki cialo nie uderzy za mocno. Wtedy pekaja, a cialo leci dalej, do drzew albo do sciany trybun. Kto przelatuje gora, ten bandy nie rusza.

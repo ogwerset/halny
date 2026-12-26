@@ -35,16 +35,16 @@ export function createJumper(assets, look = {}) {
   });
 
   const AXIS = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion();
-  /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow. */
+  /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow, helikopter wokol osi ciala. */
   function wheel(f) {
     const bank = f.barrel + (f.pro ? f.side * PRO_TUNING.bank : 0);
-    if (!bank && !f.turn) return;
+    if (!bank && !f.turn && !f.yaw) return;
     AXIS.set(Math.cos(f.pitch), Math.sin(f.pitch), 0);
-    root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn));
+    root.quaternion.setFromAxisAngle(AXIS, bank).multiply(roll.setFromAxisAngle(UP, f.turn)); if (f.yaw) root.quaternion.multiply(roll.setFromAxisAngle(AXIS.set(-Math.sin(f.pitch), Math.cos(f.pitch), 0), f.yaw));
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
   }
   function place(frame, dt) {
-    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame.fall);
+    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame);
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();

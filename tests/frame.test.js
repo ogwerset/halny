@@ -9,7 +9,7 @@ import { createWind } from '../src/core/wind.js';
 
 const hill = hillById('krucza-gran'), wind = createWind(hill, 7), gate = chooseGate(hill, wind.mean);
 const FIELDS = ['t', 'phase', 'x', 'y', 'vx', 'vy', 'speed', 'pitch', 'spin', 'slope', 'attack', 'gamma', 'lean', 'balance', 'body', 'vOpen', 'vL', 'vR', 'deep', 'safe', 'pushed', 'pushAge', 'takeoff', 'air', 'height', 'ttg', 'distance', 'landing', 'landAge', 'swerve', 'landedT', 'impact', 'load', 'wind', 'windUp', 'windSide', 'gust', 'rise', 'ski', 'fall', 'u',
-  'pro', 'arcade', 'steer', 'side', 'held', 'dip', 'front', 'back', 'trick', 'turn', 'barrel', 'tricks', 'gusts', 'boost', 'hole', 'storm'];
+  'pro', 'arcade', 'steer', 'side', 'held', 'dip', 'front', 'back', 'trick', 'turn', 'barrel', 'yaw', 'grab', 'tricks', 'gusts', 'boost', 'hole', 'cracks', 'storm'];
 
 /** Skok z asysta do zatrzymania. watch(jump, ski) wola sie po kazdym kroku. */
 function jumpWith({ land = 0.5, watch = () => {} } = {}) {

@@ -11,7 +11,10 @@ import { windName } from '../../core/wind.js';
 /** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila, zawsze na tej samej pomaranczowej etykiecie. */
 const windTag = ({ wind }) => (wind.on ? `<span class="wlasny">${windName(wind)}</span>` : 'wyłączony');
 let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
-const SETTLE = 260; // ms bez kolejnej strzalki, zanim zbudujemy nowa skocznie
+const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
+let arrived = null; // otwarte menu slucha, ktora skocznia stoi juz na ekranie
+/** Scena skoczni jest gotowa i widac ja w tle menu. */
+export const hillShown = (hill) => arrived?.(hill);
 
 const row = (keys, what) => `<dt>${keys}</dt><dd>${what}</dd>`, pair = (a, b) => `<span class="para">${key(a)}${key(b)}</span>`;
 /** Sciaga klawiszy w ustawieniach i w pauzie, zawsze dla wybranego sterowania i fizyki. */
@@ -27,12 +30,12 @@ const touch = ({ pro, arcade }) => `<dl class="sciaga">${[row('Przytrzymaj', 'st
 export const sheet = (mode) => `<h2>Sterowanie</h2><div class="tresc"><div class="klawiatura">${controls(mode)}</div><div class="dotyk">${touch(mode)}</div></div>`;
 
 export const showMenu = (screen, save, hill, on) => {
-  let at = HILLS.indexOf(hill), timer = 0;
+  let at = HILLS.indexOf(hill), timer = 0, stage = hill; // stage: skocznia, ktora naprawde stoi w tle
   const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
   const go = (what) => () => { last = what; flush(); on[what](); };
   function name() {
     const h = HILLS[at], best = save.best[recordKey(h.id, save.wind.on, modeOf(save))];
-    $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${best ? `${save.wind.on ? 'Własny wiatr' : 'Rekord'} ${num(best)} m` : 'Bez rekordu'}</span>`;
+    $('.skocznia', screen.root).ariaBusy = h !== stage; $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${best ? `${save.wind.on ? 'Własny wiatr' : 'Rekord'} ${num(best)} m` : 'Bez rekordu'}</span>`;
   }
   const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
   /** Dwa wybory na miejscu: w ktorym trybie skacze i jak steruje. Rekord obok zmienia sie razem z nimi. */
@@ -45,9 +48,9 @@ export const showMenu = (screen, save, hill, on) => {
     <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? (save.cup.round < CUP_HILLS.length ? `konkurs ${save.cup.round + 1} z ${CUP_HILLS.length}` : 'podium') : `${CUP_HILLS.length} skoczni`, save.cup ? 'Wracasz tam, gdzie skończyłeś' : `${CUP_HILLS.length} konkursów, jedna klasyfikacja`)}${save.cup ? item('fresh', 'Puchar od nowa', '', 'Kasuje punkty i zaczyna od pierwszej skoczni') : ''}
       <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Kierunek, siła aż do ultra, kominy i dociski')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury w śniegu, pęknięte narty, bandy, drzewa')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}</nav>
     <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
-  { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: sure(go('fresh')), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => clearTimeout(timer),
+  { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: sure(go('fresh')), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute() }, null, () => { clearTimeout(timer); arrived = null; },
   { ArrowLeft: side(-1), ArrowRight: side(1) });
-  name();
+  arrived = (h) => { stage = h; name(); }; name();
 };
 
 /** costs: skok w pucharze trwa, wiec wyjscie zapisze za niego 0 punktow. cup: to konkurs pucharu */

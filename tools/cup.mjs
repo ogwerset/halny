@@ -6,8 +6,8 @@ const wind = o.wild ? { on: true, base: 0, gust: 0.4, tempo: 1, profile: [0, 0, 
 const g = await openGame({ save: { hill, ...(wind ? { wind } : {}) }, width: 640, height: 360 }), { page } = g, log = [], bad = [];
 const state = () => page.evaluate(() => {
   const q = (s) => document.querySelector(s)?.innerText ?? '';
-  const rows = [...document.querySelectorAll('tbody tr')].map((r) => ({ me: r.classList.contains('me'), place: +r.children[0].innerText, points: +r.lastElementChild.innerText.replace(',', '.') }));
-  return { mode: __halny.mode, title: q('.sheet h2'), sub: `${q('.tabela .gora')} ${q('.sheet .dim')}`.replace(/\s+/g, ' '), card: q('.tvbar').replace(/\s+/g, ' '), focus: document.activeElement?.innerText ?? '', rows };
+  const rows = [...document.querySelectorAll('tbody tr')].filter((r) => !r.closest('.kalendarz')).map((r) => ({ me: r.classList.contains('me'), place: +r.children[0].innerText, points: +r.lastElementChild.innerText.replace(',', '.') }));
+  return { mode: __halny.mode, title: q('.sheet h2'), sub: `${q('.tabela .gora')} ${q('.sheet .dim')}`.replace(/\s+/g, ' '), card: q('.tvbar').replace(/\s+/g, ' '), focus: document.activeElement?.innerText ?? '', rows, opening: q('.pasek').replace(/\s+/g, ' '), days: [...document.querySelectorAll('.czolo .kalendarz tbody tr')].map((r) => (r.classList.contains('teraz') ? 'teraz' : r.classList.contains('potem') ? 'potem' : 'byl')).join() };
 });
 /** Przytrzymana spacja przewija do kolejki gracza, chyba ze ogladamy wszystko. */
 async function next(until) {
@@ -20,13 +20,17 @@ async function next(until) {
 await g.bot();
 await page.keyboard.press('ArrowDown'); if (mode === 'cup') await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
-let reloaded = !o.reload, waits = [];
+let reloaded = !o.reload, waits = [], seen = 0; // seen: ile czolowek juz bylo
 for (let i = 0; i < 90; i++) {
   const s = await state();
   if (s.mode === 'watch') { waits.push(await next("m !== 'watch'")); continue; }
   if (s.mode === 'play') { await g.tick(9000, "m !== 'play'"); if ((await state()).mode === 'play') { bad.push('skok sie nie skonczyl'); break; } continue; }
   if (s.mode === 'menu') { log.push(`menu, fokus: ${s.focus}`); break; }
   log.push(`${s.mode}: ${s.mode === 'result' ? s.card : s.title} | ${s.sub} | dalej: ${s.focus}`);
+  if (s.opening) { // czolowka: skocznia w pasie, a w pucharze kalendarz, w ktorym po kazdym konkursie przybywa zwyciezca
+    log[log.length - 1] = `table: ${s.opening} | ${s.days} | dalej: ${s.focus}`; const done = s.days.split(',').filter((d) => d === 'byl').length;
+    if (mode === 'cup' && (s.days.split(',').length !== 5 || done !== seen++ || !s.opening.includes(`konkurs ${done + 1} z 5`))) bad.push(`zly kalendarz: ${s.opening} ${s.days}`);
+  }
   if (s.mode === 'table') {
     if (!/lista startowa/.test(s.sub) && s.rows.some((r, k) => k && s.rows[k - 1].points < r.points)) bad.push(`zla kolejnosc: ${s.title}`);
     const me = s.rows.find((r) => r.me), said = /(\d+)\. miejsc/.exec(`${s.title} ${s.sub}`)?.[1];
