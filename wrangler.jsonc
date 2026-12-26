@@ -1,0 +1,10 @@
+{
+  // Halny na Cloudflare: sama strona z folderu dist, bez kodu na serwerze. Kazdy push na galaz produkcyjna buduje i wystawia gre (npm run build, npx wrangler deploy).
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "halny",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "halny.smakuwa.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

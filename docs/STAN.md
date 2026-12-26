@@ -1,6 +1,6 @@
 # Stan na 26.12.2026, wersja 1.0
 
-Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Dalej idzie plan trybu online, a po jego akceptacji budowa ([mapa](ROADMAP.md)).
+Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Trwa etap 1 trybu online ([raport](raporty/34.md)): kod jest gotowy, czeka na wybór paska i startu, Cloudflare i iPhone'a.
 
 ## Co działa
 
@@ -13,7 +13,9 @@ Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i cze
 - **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar na skoczniach wybranych przez gracza (od dwóch do dwunastu, domyślnie pięć). Zielona linia na zeskoku i liczba na zegarze mówią, ile trzeba skoczyć, żeby prowadzić. Rywale skaczą na ekranie tą samą fizyką co gracz, da się ich pominąć. Jury zmienia belkę po za długich skokach i gdy zmieni się wiatr. W pucharze skacze się od końca klasyfikacji, lider ma żółty plastron. Puchar wraca w połowie konkursu. Plansze jak w transmisji: czołówka, lista startowa, przerwa, podium z flagami, wyniki, klasyfikacja, koniec pucharu (`src/game/ui/plansze.js`).
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę liczone procedurą FIS, osobne dla każdej skoczni (`tools/przeliczniki.mjs`).
 - **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, głębia ostrości, a oddalona kamera nie wyjeżdża za bandy ani w las. Operator ma masę, Reżyser trzy zestawy ujęć według planu kamer FIS. Powtórka idzie ujęciami z transmisji i sama zwalnia na progu i przy lądowaniu; do tego pięć zwykłych temp, pauza i przewijanie w obie strony.
-- **Sterowanie** (`src/core/hands.js`, `src/game/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. [Raport](raporty/28.md).
+- **Start** (`src/game/ui/start.js`): wybór trybu, „Jeden gracz” albo „Multiplayer” (wkrótce). Trzy wersje wyglądu pod `?start=1..3`, trzy wersje paska pozycji pod `?pasek=1..3`, zostanie po jednej.
+- **Zapis skoku** (`src/core/tape.js`, `ride.js`): ruchy gracza, z których Node i przeglądarka liczą ten sam skok. **Uczciwe warunki** działają według zegara, nie klatek, na razie bez wejścia z menu.
+- **Sterowanie** (`src/core/hands.js`, `src/core/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. Palec wskazuje miejsce na pasku pozycji. [Raport](raporty/28.md), [palec](raporty/34.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): 26 figur łączonych w kombo z mnożnikiem i podmuch pod narty. Rywale też je robią. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Dwanaście skoczni na jednym silniku obrazu** (`src/game/world/night/`), wygląd każdej to opis w `src/game/looks.js`, a okolica w `src/game/okolice.js`: nocne maszty, słońce, zachód, zorza, morze chmur. Trzy kadry wzorcowe Kruczej Grani pod `?kadr=1..3`. [Raport](raporty/29.md).

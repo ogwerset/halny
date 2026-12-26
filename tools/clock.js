@@ -6,12 +6,12 @@
   Math.random = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
   window.requestAnimationFrame = (f) => { queue.push([++id, f]); return id; };
   window.cancelAnimationFrame = (i) => { queue = queue.filter((x) => x[0] !== i); };
-  window.__draw = false;
+  window.__draw = false; window.__ms = 1000 / 60; // __ms: ile trwa klatka
   let last = null;
   /** n klatek po 1/60 s albo krocej, jesli until() zwroci prawde. */
   window.__tick = (n = 1, until = null) => {
     for (let k = 0; k < n; k++) {
-      now += 1000 / 60;
+      now += window.__ms;
       const run = queue; queue = [];
       for (const [, f] of run) f(now);
       const v = window.__halny?.view;

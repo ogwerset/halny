@@ -2,6 +2,8 @@
 // Zrodla i to, co jest decyzja projektowa, opisuje docs/ZRODLA.md.
 export const RAD = Math.PI / 180;
 export const DT = 1 / 240;
+/** Numer fizyki. Kazda zmiana, po ktorej ten sam ruch daje inny skok, musi go podniesc: stare zapisy ruchow i rekordy online przestaja wtedy pasowac. Pilnuje tego tests/tape.test.js. */
+export const PHYSICS = 1;
 export const G = 9.81;
 export const RHO = 1.2;
 export const MASS = 64;

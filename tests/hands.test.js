@@ -6,7 +6,7 @@ import { hold } from '../src/core/hands.js';
 import { chooseGate } from '../src/core/pilot.js';
 import { createJump, DT, idealAttack, load, push, release, step } from '../src/core/physics.js';
 import { calm as still, createCustomWind, createWind, WIND_PRESETS } from '../src/core/wind.js';
-import { keyLean } from '../src/game/keys.js';
+import { keyLean } from '../src/core/keys.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
 
 const DEG = 180 / Math.PI;

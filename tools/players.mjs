@@ -1,7 +1,7 @@
 // Typy gracza do raportu ryzyka i testow. Steruja ta sama fizyka co czlowiek: tylko polozeniem ciala i trzema akcjami.
 import { BASE_ASSIST, DT, TUNING, createJump, gust, idealAttack, leanFor, load, prepareLanding, push, release, step, timeToGround, trick } from '../src/core/physics.js';
 import { hold as holds, holdSide } from '../src/core/hands.js';
-import { keyLean } from '../src/game/keys.js';
+import { keyLean } from '../src/core/keys.js';
 
 const clamp = (v, most = 1) => Math.max(-most, Math.min(most, v));
 /** Tak gra czlowiek z klawiatura: ↑, gdy dzioby ida w gore, ↓, gdy kladzie sie za nisko, a miedzy nimi nic. v: rownowaga z wyprzedzeniem, dir: co wlasnie trzyma. */

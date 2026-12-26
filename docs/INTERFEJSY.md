@@ -23,13 +23,15 @@ src/core/
   pro.js arcade.js   trudne sterowanie i figury
   wreck.js        co się psuje przy uderzeniu: lej, pękające narty, przebita banda; progi w `WRECK`, przełączniki w `RUIN`
   hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step()
+  ride.js         surowy ruch gracza (klawisze, drążek, palec) na ster: jedna droga dla gry i zapisu
+  keys.js         jak klawisz zamienia się w płynny ster
+  tape.js         zapis ruchów skoku i odtworzenie, uczciwe warunki
   start.js        światło startowe: czerwone, żółte, zielone z odliczaniem
   wind.js         wiatr naturalny i z edytora, zmiana w trakcie konkursu (windDuring)
   hill.js hills.js pilot.js scoring.js competition.js rng.js
 src/game/
   main.js         start strony, złożenie modułów, pętla klatki
   contest.js      przebieg konkursu i pucharu na ekranie
-  keys.js         jak klawisz zamienia się w płynny ster
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
   sceny.js        sceny skoczni budowane w tle i kilka gotowych w zapasie
   okolice.js      co stoi wokół każdej skoczni (dane)
@@ -48,6 +50,7 @@ src/game/
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
             snow, jodelki (metry na zeskoku), inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
             towers (rozbieg, domek, wieża sędziów), socks (rękawy wiatrowe), semaphore (światło startowe), build (wiele brył w jednym wywołaniu)
+  proba/    liczby.js (czy przeglądarka liczy skok jak Node, ?test=1&liczby=1)  okno.js  tasmy.json (z tools/tasmy.mjs)
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
@@ -55,6 +58,7 @@ src/game/
   ui/       zegary: tv.js  tv.css  wind-arrow.js  
             interfejs gry: index.js  dom.js  menu.js  cup-menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
+            start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
             pismo/  Open Sans i Alfa Slab One (OFL)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md

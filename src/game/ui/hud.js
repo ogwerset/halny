@@ -66,9 +66,9 @@ export function createHud(root) {
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="dobre"></b><i class="kres"></i><i class="kres"></i></div><div class="bieg"><i class="pin"></i></div><span>przód</span><span>tył</span></div>
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
         <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button data-t="main">Telemark</button><button data-t="parallel">Dwie nogi</button></div><div class="zoom"><button data-zoom="1" aria-label="Przybliż">+</button><button data-zoom="-1" aria-label="Oddal">−</button><button data-camera>Kamera</button></div>`;
-      $('[data-camera]', root).addEventListener('pointerdown', (e) => { e.stopPropagation(); act('camera'); });
-      root.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act('zoom', ZOOM.step ** (2 * b.dataset.zoom)); }));
-      root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
+      $('[data-camera]', root).addEventListener('pointerdown', (e) => { e.stopPropagation(); act(e, 'camera'); });
+      root.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(e, 'zoom', ZOOM.step ** (2 * b.dataset.zoom)); }));
+      root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(e, b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
     },
     hide() { root.hidden = true; },
     /** Wybicie duzo za wczesnie: skoczek stracil rownowage i spada z progu. */

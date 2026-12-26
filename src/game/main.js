@@ -74,7 +74,7 @@ function tick(now) {
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
   const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', beat = pace.frame(now, calm); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
-  flow.update(dt);
+  flow.update(dt, now);
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
@@ -114,10 +114,12 @@ for (const touch of ['pointerdown', 'keydown']) addEventListener(touch, () => au
 const asked = kadrAsked(), kadr = asked ? createKadr({ flow }) : null;
 resize(); chooseQuality(); if (measuring()) measure(); kadr?.show(Math.min(3, asked) - 1); requestAnimationFrame(tick);
 
+// Czy ta przegladarka liczy skok tak samo jak serwer: ?test=1&liczby=1
+if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get('test') === '1' && new URLSearchParams(location.search).get('liczby') === '1') import('./proba/okno.js').then((m) => m.show());
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]); },
-    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
+    get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }

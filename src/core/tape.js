@@ -1,0 +1,64 @@
+// Zapis ruchow skoku i odtworzenie co do bitu. Zapis to nie wynik: kto go dostanie (serwer, duch, powtorka), liczy ten sam skok od nowa.
+// Format: naglowek z warunkami i lista ruchow [krok, co, ile], gdzie krok to liczba krokow po 1/240 s od ruszenia z belki, a ruch dziala przed tym krokiem.
+import { DT, PHYSICS } from './tuning.js';
+import { hillById } from './hills.js';
+import { createCustomWind, createWind } from './wind.js';
+import { createRng } from './rng.js';
+import { judgeJump } from './scoring.js';
+import { IDLE, createRide } from './ride.js';
+import { createJump, gust, load, prepareLanding, push, release, step, trick, grab as clutch } from './physics.js';
+
+/** Wszystko, co gracz moze zrobic ze skokiem oprocz steru. */
+const DO = { push: (s) => push(s), land: (s, how) => prepareLanding(s, how), gust: (s) => gust(s), trick: (s, kind) => trick(s, kind), clutch: (s) => clutch(s) };
+export const doTo = (s, what, value) => DO[what](s, value);
+/** Uczciwe warunki: ruch zaokraglony do 1/1000, zanim trafi do fizyki. Zapis jest wtedy krotszy, a dalej co do bitu ten sam. */
+export const coarse = (now) => { const out = { ...now }; for (const k of ['y', 'x', 'spot', 'aside']) out[k] = Math.round(out[k] * 1000) / 1000 || 0; return out; };
+const MOST = 240 * 90; // krokow: najdluzszy skok, ktory odtwarzamy. Zapis z sieci nie moze zajac serwera na zawsze
+
+/**
+ * Zapis trwajacego skoku. Zaczyna sie w chwili ruszenia z belki. wind: { seed } albo { seed, custom: ustawienia z edytora }; clock: zegar wiatru; hands: stan osi z createRide(); fair: uczciwe warunki.
+ */
+export function createTape(s, { wind, hands, by = 'key', fair = false }) {
+  const head = { physics: PHYSICS, hill: s.hill.id, gate: s.gate, wind, clock: s.clock, assist: s.assist, control: s.pro ? 'hard' : 'simple', arcade: s.arcade, ruin: { ...s.ruin }, by, fair, hands };
+  const moves = []; let n = 0, last = IDLE;
+  return {
+    get steps() { return n; },
+    /** Raz na krok, przed step(): zapisuje tylko to, co sie zmienilo. */
+    note(now) {
+      let diff = null; for (const k in IDLE) if (now[k] !== last[k]) (diff ??= {})[k] = now[k];
+      if (diff) { moves.push([n, 'to', diff]); last = { ...now }; if (diff.by && !moves.some(([, what]) => what === 'push')) head.by = diff.by; }
+      n++;
+    },
+    act(what, value) { moves.push(value === undefined ? [n, what] : [n, what, value]); },
+    center() { moves.push([n, 'center']); },
+    cut: () => ({ ...structuredClone(head), steps: n, moves: structuredClone(moves) }),
+  };
+}
+
+const windOf = (hill, { seed, custom }) => (custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed));
+/** Czy tak moglo byc: klawisz ma trzy stany, a drazek i palec nie wychodza poza swoj zakres. */
+const possible = (k, v) => Object.hasOwn(IDLE, k) && (k === 'by' ? ['key', 'mouse', 'touch'].includes(v) : k === 'down' ? typeof v === 'boolean' : k[0] === 'k' ? [-1, 0, 1].includes(v) : Math.abs(v) <= 1.6 && typeof v === 'number');
+/** Zly zapis (inna fizyka, nieznana skocznia, ruchy nie po kolei) nie jest skokiem. */
+export function checkTape(t) {
+  if (t?.physics !== PHYSICS) return 'inna wersja fizyki';
+  if (hillById(t.hill)?.id !== t.hill) return 'nieznana skocznia';
+  if (!Number.isInteger(t.wind?.seed)) return 'nieznany wiatr';
+  if (!Number.isInteger(t.steps) || t.steps < 1 || t.steps > MOST || !Array.isArray(t.moves)) return 'zla dlugosc';
+  let at = 0; for (const [n, what, value] of t.moves) { if (!Number.isInteger(n) || n < at || n > t.steps || !(what === 'to' || what === 'center' || Object.hasOwn(DO, what)) || (what === 'to' && !Object.entries(value ?? {}).every(([k, v]) => possible(k, v)))) return 'zly ruch'; at = n; }
+  return t.fair && (t.clock !== 0 || t.assist !== FAIR.assist || t.arcade || t.wind.custom) ? 'warunki nie sa uczciwe' : null;
+}
+/** Uczciwe warunki: ten sam wiatr od chwili ruszenia, ta sama asysta i zwykla fizyka dla kazdego. */
+export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };
+
+/** Odtwarza skok. each(s, krok): po kazdym kroku. -> stan skoku po ostatnim zapisanym kroku */
+export function playTape(tape, each = null) {
+  const wrong = checkTape(tape); if (wrong) throw new Error(`Zapis skoku: ${wrong}`);
+  const hill = hillById(tape.hill), s = createJump(hill, windOf(hill, tape.wind), { gate: tape.gate, assist: tape.assist, startTime: tape.clock, pro: tape.control === 'hard', arcade: tape.arcade, ruin: tape.ruin }), ride = createRide(tape.hands);
+  let i = 0, now = IDLE; const due = (n) => { for (; i < tape.moves.length && tape.moves[i][0] <= n; i++) { const [, what, value] = tape.moves[i]; if (what === 'to') now = { ...now, ...value }; else if (what === 'center') ride.center(); else doTo(s, what, value); } };
+  release(s); load(s);
+  for (let n = 0; n < tape.steps; n++) { due(n); step(s, ...ride.read(s, now, DT)); s.events.length = 0; each?.(s, n); }
+  due(tape.steps);
+  return s;
+}
+/** Noty: w uczciwych warunkach sedziowie zaleza tylko od ziarna wiatru, wiec sa tacy sami dla calej serii. */
+export const judgeTape = (tape, s) => judgeJump(s, createRng(tape.fair ? tape.wind.seed : tape.wind.seed + s.t * 1000), tape.gate);

@@ -1,5 +1,5 @@
 // Klawisz jest zero-jedynkowy, a ster ma byc plynny.
-import { clamp } from '../core/hill.js';
+import { clamp } from './hill.js';
 
 export const KEYS = { up: 6, down: 8, tap: 0.7, fullAfter: 0.3, fullIn: 0.3 };
 

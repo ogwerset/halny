@@ -32,3 +32,8 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Canvas 2D maluje dopiero przy odczycie:** porcja pracy w tle musi kończyć się `getImageData`, inaczej cały koszt wraca w jednej klatce (`world/night/shade.js`).
 - **Czas zmiany skoczni z chmury:** karta programowa nie ma `KHR_parallel_shader_compile`, więc składanie shaderów blokuje klatkę tylko tu. Skoki do ok. 0,6 s przy zmianie dnia na noc to właśnie to.
 - **Dwie kopie gry naraz** ze wspólnym `node_modules` psują sobie nawzajem pamięć podręczną Vite. Porównanie ze starą wersją rób po kolei.
+- **Narzędzia i start gry:** `openGame()` w `tools/page.mjs` samo klika „Jeden gracz”. Kto chce zobaczyć wybór trybu, podaje `start: true`.
+- **Znacznik ucieka od palca między 0,75 a 1,5 s lotu:** to `layBody`, ciało kładzie się na narty z ograniczonym tempem. Mocniejsza ręka nic nie daje.
+- **Zmiana fizyki:** podnieś `PHYSICS` w `src/core/tuning.js` i uruchom `node tools/tasmy.mjs`. Pilnuje tego `tests/tape.test.js`.
+- **Chromium, Safari, Firefox i Node różnią się ostatnim bitem** (`Math.sin`, `exp`, `pow`), a odległość i noty mają te same. Porównuj wynik, nie bity.
+- **Zdarzenia na sztucznym zegarze:** `tools/clock.js` zatrzymuje `performance.now()`, ale nie `timeStamp` zdarzeń. Dwuklik w arcade wychodzi wtedy inaczej, jeśli wersje gry biorą czas z różnych miejsc.
