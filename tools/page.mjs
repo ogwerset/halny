@@ -10,7 +10,7 @@ const file = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 export const args = () => Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((a) => { const [k, ...v] = a.trim().split(' '); return [k, v.join(' ') || true]; }));
 
-export async function openGame({ save = null, width = 960, height = 540, scale = 1, touch = false, query = '' } = {}) {
+export async function openGame({ save = null, width = 960, height = 540, scale = 1, touch = false, query = '', start = false } = {}) {
   const server = await createServer({ root: file('..'), logLevel: 'error', server: { port: 0, hmr: false, watch: null } });
   await server.listen();
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -19,7 +19,8 @@ export async function openGame({ save = null, width = 960, height = 540, scale =
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
   if (save) await page.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('halny-save-v1', JSON.stringify(s)); } }, { v: 2, ...save });
   await page.addInitScript({ path: file('clock.js') });
-  const boot = async () => { await page.waitForFunction(() => window.__halny); await page.evaluate(() => window.__halny.ready.then(() => 0)); await page.addScriptTag({ path: file('bot.js') }); };
+  // start: zostan na wyborze trybu, normalnie narzedzia wchodza od razu do menu jednego gracza
+  const boot = async () => { await page.waitForFunction(() => window.__halny); await page.evaluate(() => window.__halny.ready.then(() => 0)); await page.addScriptTag({ path: file('bot.js') }); if (!start) await page.evaluate(() => document.querySelector('.start [data-do=one]')?.click()); };
   await page.goto(`http://localhost:${server.httpServer.address().port}/?test=1${query}`);
   await boot();
   const game = {

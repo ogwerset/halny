@@ -35,6 +35,8 @@ export const sure = (run) => (value, el) => {
 export const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 /** To samo dla stylu; liczby w procentach z dokladnoscia do 0,1. */
 export const lay = (el, prop, v) => { const next = typeof v === 'number' ? `${Math.round(v * 10) / 10}%` : v; if (el.style[prop] !== next) el.style[prop] = next; };
+/** Ruch bez przeliczania ukladu: przesuniecie w % wlasnego rozmiaru i rozciagniecie w pionie. Element ma rozmiar toru, po ktorym jedzie. */
+export const shift = (el, x, y, tall = 1) => { const r = (v) => Math.round(v * 10) / 10, next = `translate(${r(x)}%,${r(y)}%)${tall === 1 ? '' : ` scaleY(${Math.round(tall * 1000) / 1000})`}`; if (el.dataset.at !== next) el.style.transform = el.dataset.at = next; };
 /** Nowa wartosc w tym samym pasie: przycisk zostaje, wiec zaznaczenie tez. */
 export function redraw(el, html) { const t = document.createElement('template'); t.innerHTML = html; el.innerHTML = t.content.firstElementChild.innerHTML; }
 

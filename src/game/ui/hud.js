@@ -3,7 +3,7 @@
 import { ARCADE_TUNING, TUNING, takeoffQuality } from '../../core/physics.js';
 import { trickList } from '../../core/arcade.js';
 import { ZOOM } from '../cameras.js';
-import { $, key, lay, num, put } from './dom.js';
+import { $, key, lay, num, put, shift } from './dom.js';
 import { figureName } from './figury.js';
 
 // jeden jezyk dla wybicia i ladowania: znacznik jedzie w prawo, a dobra chwila to zielone pole. Czasy w s przed progiem albo przed ziemia
@@ -17,6 +17,7 @@ const FAR = 0.96; // od tylu HS zeskok jest juz plaski i telemark puszcza
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const FIGURE_NOTE = 2.2; // s, tyle licznik figur stoi po ostatniej
 const BUTTONS = 2.6; // s do ziemi, od ktorych na telefonie stoja przyciski ladowania. Raz pokazane zostaja, bo podmuch potrafi odsunac ziemie
+const LOOSE = 0.45; // s lotu bez palca na ekranie, po ktorych gra prosi, zeby go polozyc
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
 
@@ -31,7 +32,7 @@ export function createHud(root) {
     if (on === 'green') return `${left !== null && left <= 5 ? `Zostało ${left} s! ` : ''}${onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')}`}`;
     return on === 'red' && missed ? 'Czas minął, jury powtarza start' : windy ? 'Wiatr poza korytarzem, jury czeka' : 'Czekaj na zielone';
   };
-  function hint(f, light) {
+  function hint(f, light, touching) {
     if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
     if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `<span class="para">${key('←')}${key('→')}</span> belka ${key('V')} wiatr` : ''}`;
     if (!hints) return '';
@@ -42,12 +43,13 @@ export function createHud(root) {
       return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : onTouch ? 'Dotknij' : 'Wciśnij') : '';
     }
     if (f.phase === 'outrun') return f.safe || Math.abs(f.balance) < 0.3 ? '' : f.balance > 0 ? `${onTouch ? 'W przód' : `${key('↑')} w przód`}` : `${onTouch ? 'W tył' : `${key('↓')} w tył`}`;
+    if (touching === false && f.air > LOOSE && !f.landing && !f.trick && f.ttg > LANDING.span) return 'Połóż palec i prowadź';
     if (!arcade && !f.landing && f.ttg > LANDING.span && Math.abs(f.balance) > WARN) return save(f);
     if (noteLeft > 0) return note;
     if (f.landing) return '';
     if (f.ttg < LANDING.span && wild && f.windUp < -SLAM) return onTouch ? 'Docisk! Ląduj na dwie nogi' : `Docisk! ${key('X')} na dwie nogi`;
     if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return onTouch ? 'Daleko! Ląduj na dwie nogi' : `Daleko! ${key('X')} na dwie nogi`;
-    if (f.ttg < LANDING.span && f.air > 0.8) return onTouch ? 'Ląduj w zielonym polu' : `${key('Spacja')} telemark ${key('X')} dwie nogi`;
+    if (f.ttg < LANDING.span && f.air > 0.8) return onTouch ? (pro ? 'Ląduj' : 'Ląduj w zielonym polu') : `${key('Spacja')} telemark ${key('X')} dwie nogi`;
     if (arcade && !f.trick && f.gusts >= 1 && f.boost === 0 && f.ttg > 1 && f.ttg < 3) return onTouch ? 'Dotknij: podmuch' : `${key('Spacja')} podmuch`;
     if (arcade && !f.trick && f.tricks === 0 && f.ttg > 2) return onTouch ? '' : `Trzymaj ${key('↓')} salto ${key('Q')}${key('E')} helikopter ${key('F')} poza`;
     if (arcade && f.trick && f.tricks < 2 && !f.landing) return onTouch ? 'Machnij palcem: łączysz figury' : `${key('←')}${key('→')}${key('↑')}${key('↓')} łączy figury ${key('Spacja')} chwyt`;
@@ -61,9 +63,10 @@ export function createHud(root) {
       root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''}`; hints = showHints; onTouch = touch; wild = sick; training = alone; watching = rival; pro = hard && !rival; arcade = loose; hs = size; noteLeft = 0; figureLeft = Infinity; shown = null;
       root.innerHTML = `<div class="hint" id="h-hint" hidden></div>
         <div class="timing" id="h-timing" hidden><div class="zone"></div><div class="now"></div></div>
-        <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="cel"></b><i class="gora"></i><i class="dol"></i></div><div class="pin"></div><span>przód</span><span>tył</span></div>
+        <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="dobre"></b><i class="kres"></i><i class="kres"></i></div><div class="bieg"><i class="pin"></i></div><span>przód</span><span>tył</span></div>
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
-        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button data-t="main">Telemark</button><button data-t="parallel">Dwie nogi</button></div><div class="zoom"><button data-zoom="1" aria-label="Przybliż">+</button><button data-zoom="-1" aria-label="Oddal">−</button></div>`;
+        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button data-t="main">Telemark</button><button data-t="parallel">Dwie nogi</button></div><div class="zoom"><button data-zoom="1" aria-label="Przybliż">+</button><button data-zoom="-1" aria-label="Oddal">−</button><button data-camera>Kamera</button></div>`;
+      $('[data-camera]', root).addEventListener('pointerdown', (e) => { e.stopPropagation(); act('camera'); });
       root.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act('zoom', ZOOM.step ** (2 * b.dataset.zoom)); }));
       root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
     },
@@ -84,17 +87,22 @@ export function createHud(root) {
       box.innerHTML = `${combo > 1 || lost ? `<h3>${lost ? 'Stracone' : `Kombo <b>×${num(times, times % 0.5 ? 2 : times % 1 ? 1 : 0)}</b>`}</h3>` : ''}<ul>${chain.slice(-4).map((t, i, a) => `<li class="${now && !lost && i === a.length - 1 ? 'teraz' : ''}"><span>${figureName(all[from + chain.length - a.length + i])}</span><b>+${num(t.points, 0)}</b></li>`).join('')}</ul>${combo > 1 ? `<p><span>Razem</span><b>+${num(sum, 0)}</b></p>` : ''}`;
       box.className = `kombo ${lost ? 'stracone' : ''} ${what === 'tricked' ? 'gotowe' : ''}`; box.hidden = false; figureLeft = now && !lost ? Infinity : FIGURE_NOTE;
     },
-    update(dt, f, { paused, grip: holding = true, light = null }) {
+    /** Pasek pozycji w px: ile na radian i na pelne wychylenie w bok, gdzie lezy srodek i cala ramka. Mierzy uklad, wiec tylko przy dotknieciu. */
+    scale() {
+      const gauge = $('#h-gauge'), was = gauge.hidden; gauge.hidden = false; const box = gauge.getBoundingClientRect(), rail = $('.rail', gauge).getBoundingClientRect(); gauge.hidden = was;
+      return { rad: (rail.height * AIR) / 100, side: (rail.width * SCALE) / 100, x: rail.left + rail.width / 2, y: rail.top + rail.height * (0.5 + (AIR * REST) / 100), box: was ? new DOMRect(-1e4, 0, 0, 0) : box };
+    },
+    update(dt, f, { paused, grip: holding = true, light = null, touching = null }) {
       if (root.hidden) return;
       noteLeft -= dt; grip = holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
-      say(paused ? '' : hint(f, light));
+      say(paused ? '' : hint(f, light, touching));
       const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching); near = flight && (near || arcade || f.ttg < BUTTONS); root.classList.toggle('wysoko', !near);
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu
       timing.hidden = watching || pro || !hints || !bar || !!f.fall || left > bar.span;
       if (!timing.hidden) {
         const at = (t) => (1 - t / bar.span) * 100, zone = $('.zone', timing);
-        lay($('.now', timing), 'left', at(Math.max(0, left))); lay(zone, 'left', at(bar.from)); lay(zone, 'width', at(bar.to) - at(bar.from));
+        shift($('.now', timing), at(Math.max(0, left)), 0); lay(zone, 'left', at(bar.from)); lay(zone, 'width', at(bar.to) - at(bar.from));
       }
       const gusts = $('#h-gusts');
       if (gusts) { gusts.hidden = !flight || !!f.fall; [...gusts.children].forEach((el, i) => el.classList.toggle('pelny', i < f.gusts)); }
@@ -102,11 +110,11 @@ export function createHud(root) {
       gauge.hidden = watching || !hints || !!f.fall || !!f.trick || !(flight || (snow && !f.safe && f.landedT > 0.2 && (pro || Math.abs(f.balance) > 0.2)));
       if (gauge.hidden) return;
       // poprzeczka to cialo; w locie czerwone pola przesuwa wiatr, na sniegu granice stoja
-      const pin = $('.pin', gauge), off = Math.abs(f.balance), scale = snow ? SCALE : AIR, red = (v) => Math.max(0, 50 - scale * v);
+      const off = Math.abs(f.balance), scale = snow ? SCALE : AIR, red = (v) => Math.max(0, 50 - scale * v);
       const [at, front, back] = snow ? [f.balance, 1, 1] : [f.balance * (f.balance < 0 ? f.front : f.back) + REST, f.front - REST, f.back + REST];
-      lay($('.gora', gauge), 'height', red(front)); lay($('.dol', gauge), 'height', red(back));
-      const best = $('.cel', gauge); best.hidden = snow; lay(best, 'top', 50 + AIR * (REST - f.front * BEST[0])); lay(best, 'height', AIR * (f.front * BEST[0] + f.back * BEST[1]));
-      lay(pin, 'top', Math.max(3, Math.min(97, 50 + scale * at))); if (pro) lay(pin, 'left', 50 + SCALE * Math.max(-1.05, Math.min(1.05, f.side)));
+      const [ahead, behind] = gauge.querySelectorAll('.kres'); shift(ahead, 0, red(front) - 100); shift(behind, 0, 100 - red(back));
+      const best = $('.dobre', gauge); best.hidden = snow; shift(best, 0, 50 + AIR * (REST - f.front * BEST[0]), (AIR * (f.front * BEST[0] + f.back * BEST[1])) / 100);
+      shift($('.bieg', gauge), pro ? SCALE * Math.max(-1.05, Math.min(1.05, f.side)) : 0, Math.max(3, Math.min(97, 50 + scale * at)));
       const worst = Math.max(off, pro ? Math.abs(f.side) : 0); const state = worst > DANGER ? 'danger' : worst > WARN ? 'warn' : ''; if (gauge.dataset.state !== state) gauge.dataset.state = state;
     },
   };

@@ -5,7 +5,7 @@ import { nextPose } from '../core/arcade.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
-import { grab, hold, holdSide } from '../core/hands.js';
+import { follow, followSide, grab, hold, holdSide, spotRange } from '../core/hands.js';
 import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump } from '../core/scoring.js';
@@ -118,9 +118,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       if (early && start.go()) go();
     }
     if (jump.trick) input.flick();
-    // klawisz ma dwa stany, wiec tlumaczy go hands.js; mysz i palec to drazek i ida prosto do fizyki
-    const typed = () => jump.phase === 'flight' && input.device === 'key';
-    simulate(dt, (d) => { const stick = input.lean(d); return typed() ? hold(jump, stick) : grab(jump, stick); }, (d) => { const steer = input.steer(d); return typed() ? holdSide(jump, steer) : steer; });
+    // klawisz ma dwa stany, a palec wskazuje miejsce, wiec tlumaczy je hands.js; mysz to drazek i idzie prosto do fizyki
+    const by = (device) => jump.phase === 'flight' && input.device === device;
+    simulate(dt, (d) => { const stick = input.lean(d); return by('key') ? hold(jump, stick) : by('touch') ? follow(jump, input.spot, input.touching) : grab(jump, stick); }, (d) => { const steer = input.steer(d); return by('key') ? holdSide(jump, steer) : by('touch') ? followSide(jump, input.aside) : steer; });
     if (jump.phase !== 'gate') frames.push(frame);
     settle(dt);
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
@@ -200,16 +200,20 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     frame = frameOf(createJump(hill, breeze, { gate }));
     jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
   }
+  /** Tlo wyboru trybu i menu: nikt nie skacze. */
+  function rest() { mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
+  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, back, picture, (on) => { fitting = on; });
+  /** Gra otwiera sie tutaj: jeden gracz albo multiplayer. */
+  function opening() { rest(); ui.start({ one: menu, settings: settled(() => settings(opening)) }); }
   function menu() {
-    mode = 'menu'; paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null;
-    ui.hud.hide(); ui.tv.hide(); backdrop();
+    rest();
     ui.menu(save, hill, {
       train: settled(train), comp: settled(() => startContest(false)), cup: settled(() => (save.cup ? startContest(true) : pickHills())), fresh: settled(pickHills),
       set: () => store(), mute: () => act('mute'),
       hill: (id) => { const next = hillById(id), step = HILLS.indexOf(next) - HILLS.indexOf(hill); way = Math.abs(step) > HILLS.length / 2 ? -Math.sign(step) : Math.sign(step) || 1; save.hill = id; store(); scenes.want(next); },
       wind: settled(() => ui.wind(save, hill, store, { back: menu, jump: train })),
       ruin: settled(() => ruin(menu)),
-      settings: settled(() => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, menu, picture, (on) => { fitting = on; })),
+      settings: settled(() => settings(menu)), back: opening,
     });
   }
   /** Nowy puchar: najpierw gracz wybiera skocznie. Trwajacy znika dopiero, gdy ruszy nastepny. */
@@ -295,10 +299,10 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     else if (main && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) gust(jump);
     else if (['main', 'telemark', 'parallel'].includes(what) && timeToGround(jump) < LAND_FROM) prepareLanding(jump, what === 'parallel' ? 'parallel' : 'telemark');
   }
-  const input = createInput(canvas, act);
+  const input = createInput(canvas, act, () => (mode === 'play' && jump?.phase === 'flight' ? { ...ui.hud.scale(), range: spotRange(jump) } : null));
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');
 
-  setHill(hill); menu();
+  setHill(hill); opening();
   jumper.ready.then(() => world.wear(jumper.root)); // model wczytuje sie w tle, a swiatlo dostaje od swiata
   return {
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
@@ -314,6 +318,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get fitting() { return fitting; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
     get grip() { return grip; },
+    /** Skok palcem: czy lezy na ekranie. Przy klawiaturze i myszy null. */
+    get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
     get light() {
       if (jump?.phase !== 'gate') return RED;

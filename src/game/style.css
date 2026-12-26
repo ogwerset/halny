@@ -103,6 +103,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 /* telefon w poziomie: mniej powietrza, zeby wszystko zmiescilo sie w 360-430 px wysokosci */
 @media (max-height:520px) {
   .gra { --gora:max(2.4vh, env(safe-area-inset-top)); --dol:max(2.4vh, env(safe-area-inset-bottom)); font-size:13.5px; } .pas .t { height:1.92em; } .pasy > .logo { font-size:1.6em; } .menu .keys { display:none; }
+  .menu .pas .t { height:1.76em; } .menu .pasy { gap:.14em; } .menu .pasy hr { height:.3em; }
   .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
@@ -116,6 +117,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
   .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + 3.7em); } .card.skrot { width:auto; max-width:calc(100vw - var(--z) * 7.75 - 1em); } .card.skrot dl { display:block; } .card dl > div, .card.skrot dl > div { display:grid; grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + .3em); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
   .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }
+@media (max-height:640px) and (orientation:portrait) { .menu .pas .t { height:1.9em; } .menu .pasy hr { height:.2em; } } /* najmniejsze telefony: cale menu bez przewijania */
 @media (pointer:coarse) { .powtorka .keys, .powtorka.stoi .keys, .menu .keys, .klawiatura { display:none; } .dotyk { display:block; } .powtorka .lupa { display:flex; gap:.2em; } .powtorka .lupa button { width:2.4em; text-align:center; } }
 @media (prefers-reduced-motion:reduce) { #toast, .pas, .pas .opis { transition:none; } .pasy, .skocznia, .obok, .card { animation:none; } .skocznia[aria-busy=true] .a::after { animation:none; width:100%; } }
 

@@ -30,7 +30,7 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     flap: 0, flapV: 0, shiftV: 0, dip: 0, dipV: 0, // odchylenie samych nart (rad) i ugiecie nog po ladowaniu (m)
     front: TUNING.frontStart, back: TUNING.backGap, // rad, od wzorcowego kata natarcia do krawedzi
     lie: 0, lieV: 0, deep: 0, pressT: 0, veeL: 0, veeR: 0, veeLV: 0, veeRV: 0, vane: 0, calmPath: 0, sinking: 0, flow: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, o ile rad cialo zeszlo jeszcze nizej i ile s gracz dociska je do konca, polowy V (rad) i ich predkosci, obrot nart za pionowym pradem, spozniony za nartami oplyw (rad), opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
-    lean: 0, idle: 0, shift: 0, press: 0, led: false, body: 0, open: 0, balance: 0, load: 1, // press: jak mocno gracz trzyma ↑ (0..1); led: czy w locie w ogole czegos dotknal; ustawia hands.js
+    lean: 0, idle: 0, shift: 0, press: 0, led: false, spot: 0, spotV: 0, free: 0, body: 0, open: 0, balance: 0, load: 1, // press: jak mocno gracz trzyma ↑ (0..1); led: czy w locie w ogole czegos dotknal, spot i spotV: miejsce, ktore wskazuje palec (rad), i jego ruch, free: ile s temu palec sie podniosl; ustawia hands.js
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
     landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
     windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, windSide: 0, gust: 0, gusting: false,

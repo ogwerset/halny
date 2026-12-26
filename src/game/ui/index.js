@@ -2,6 +2,7 @@
 import { $, createScreen } from './dom.js';
 import { hillShown, showMenu, showPause } from './menu.js';
 import { showSettings } from './settings.js';
+import { showStart } from './start.js';
 import { showRuin } from './ruin-menu.js';
 import { showCup } from './cup-menu.js';
 import { showWind } from './wind-editor.js';
@@ -12,10 +13,12 @@ import { createTv } from './tv.js';
 
 export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
+  const asked = new URLSearchParams(location.search); for (const what of ['start', 'pasek']) document.documentElement.dataset[what] = /^[1-3]$/.test(asked.get(what)) ? asked.get(what) : 1; // wersje wygladu do wyboru, start.css i pasek.css
   let toastT = 0;
   const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {
     hud: createHud($('#hud')), tv: createTv($('#tv')),
+    start: (on) => showStart(screen, toast, on),
     menu: (...a) => showMenu(screen, ...a),
     hillShown,
     settings: (...a) => showSettings(screen, ...a),

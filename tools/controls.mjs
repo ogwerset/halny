@@ -77,8 +77,13 @@ async function pointer() {
   await tap(); await m.tick(20); let t = await look(m); check('dotkniecie rusza z belki', t.phase === 'inrun');
   await m.tick(3000, 'j.u / Math.max(j.v, 1) <= 0.27'); await tap(); await m.tick(200, "j.phase === 'flight'"); t = await page.evaluate(() => ({ phase: __halny.jump.phase, push: __halny.jump.pushT, buttons: [...document.querySelectorAll('#hud button')].filter((b) => b.offsetParent).map((b) => b.innerText || b.ariaLabel) }));
   check('dotkniecie wybija', t.phase === 'flight' && t.push !== null, `przyciski: ${t.buttons.join(', ') || 'brak'}`);
-  const lean = await page.evaluate(() => { const c = document.querySelector('#stage'), at = (type, y) => c.dispatchEvent(new PointerEvent(type, { clientX: 100, clientY: y, pointerType: 'touch', button: 0, bubbles: true })); at('pointerdown', 400); at('pointermove', 330); __tick(6); const up = __halny.jump.lean; at('pointermove', 470); __tick(6); return [up, __halny.jump.lean]; });
-  check('przesuniecie palca steruje', lean[0] < -0.3 && lean[1] > 0.3, lean.map((v) => v.toFixed(2)).join(' -> '));
+  const finger = (type, x, y, id = 1) => page.evaluate(([type, x, y, id]) => (type === 'pointerdown' ? document.elementFromPoint(x, y) : window).dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: id, pointerType: 'touch', button: 0, bubbles: true, cancelable: true })), [type, x, y, id]);
+  const pin = () => page.evaluate(() => { const r = document.querySelector('.gauge .pin').getBoundingClientRect(); return r.top + r.height / 2; });
+  await m.tick(400, 'j.airTime > 0.4'); await finger('pointerdown', 200, 500); await m.tick(200, 'j.airTime > 1.9'); /* do ok. 1,5 s cialo dopiero kladzie sie na narty i znacznik goni palec */ const at = await pin(); await finger('pointermove', 200, 475); await m.tick(50); const up = await pin(); await finger('pointermove', 200, 520); await m.tick(50); const low = await pin();
+  check('znacznik idzie za palcem: piksel za piksel', Math.abs(at - up - 25) < 12 && Math.abs(low - up - 45) < 14, `25 px w gore: ${(at - up).toFixed(0)}, 45 px w dol: ${(low - up).toFixed(0)}`);
+  const was = await page.evaluate(() => __halny.rig.current.id); const cam = await page.locator('[data-camera]').boundingBox(); await finger('pointerdown', cam.x + 20, cam.y + 20, 2); await finger('pointermove', cam.x + 20, cam.y + 120, 2); await finger('pointerup', cam.x + 20, cam.y + 120, 2); await m.tick(30);
+  const cameras = await page.evaluate(() => [__halny.rig.current.id, JSON.parse(localStorage.getItem('halny-save-v1')).camera, document.querySelector('#toast').innerText]); check('przycisk Kamera daje nastepna kamere, zapisuje ja i nie rusza znacznika', cameras[0] !== was && cameras[0] === cameras[1] && Math.abs((await pin()) - low) < 10, `${was} -> ${cameras.join(', ')}`);
+  const look2 = await page.evaluate(() => getComputedStyle(document.querySelector('.gauge .dobre'), '::before').content); check('w zielonym polu paska nic nie lezy', look2 === 'none', look2);
   errors.push(...m.errors); await m.close();
 }
 async function contest() {
