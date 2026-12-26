@@ -1,17 +1,29 @@
 # Mapa rozbudowy Halnego
 
-Stan na 26.12.2026, po drugiej nocy ([raport 31](raporty/31.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
+Stan na 26.12.2026, po ostatnim dniu pracy ([raport 32](raporty/32.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
-- **W grze, czekają na ocenę Adama:** wszystko z [raportu 31](raporty/31.md): 13 uwag po graniu, cztery nowe skocznie z okolicą, plansze konkursu i pucharu, 26 figur arcade. Z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
+- **W grze, czekają na ocenę Adama:** uwagi z 26.12 z [raportu 32](raporty/32.md): jodełki, laser, skocznie pucharu, lądowanie, lżejszy obraz. Z [raportu 31](raporty/31.md): 13 uwag po graniu, cztery nowe skocznie z okolicą, plansze konkursu i pucharu, 26 figur arcade. Z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
 - **Zrobione przy okazji w całości albo w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 20 (kamery), 22 (dźwięk), 41 (linia, lista startowa, czołówka, podium), 44 (przeliczniki), 50-52 (wygląd skoczni), 61 (menu i klawiatura).
 - **Wycofane:** odklejki z 26 i telegazeta z 24, na prośbę Adama.
 - **Nie zaczęte:** 42 (spiker), 43 (puchar w CI), 60, 62. Z 44 zostały punkty pomiarowe wiatru i belka na życzenie trenera.
 
-**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, pusty las w tle lotu z boku, brak spikera i to, że nikt nie zmierzył płynności na prawdziwym komputerze ani nie ocenił dźwięku na słuch.
+**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, pusty las w tle lotu z boku i brak spikera. Płynność na telefonie jest poprawiona według pomiaru z iPhone'a, ale jeszcze niezmierzona po poprawkach. Na Macu nikt nie mierzył, a dźwięku nikt nie ocenił na słuch.
+
+## Zrobione: uwagi Adama z 26.12, ostatni dzień
+
+Szczegóły i pomiary: [raport 32](raporty/32.md).
+
+1. Ślady po uderzeniu z tym samym światłem co śnieg.
+2. Metry na wszystkich skoczniach, wyznaczone jodełkami, K i HS malowane.
+3. Zielona linia laserowa prowadzenia w konkursie i pucharze.
+4. Wybór skoczni w pucharze.
+5. Żółta etykieta zwykłego własnego wiatru, pomarańczowa mocnego i ultra, selektory w jednym wzorze.
+6. Głębszy przysiad po lądowaniu z wysoka.
+7. Płynność: lżejszy skoczek z daleka, góry tylko przed kamerą, dokładniejszy pomiar (czeka na telefon i Maca).
 
 ## Zrobione: uwagi Adama z 25.12 wieczorem, po graniu
 
@@ -46,11 +58,16 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 - **Czystszy interfejs:** zrobiony 25.12, czeka na ocenę Adama.
 
-## Następny krok: ocena Adama
+## Co dalej, po kolei
 
-1. **Adam gra i ocenia.** Do tego „Zmierz płynność” w Ustawieniach na Macu.
-2. **Poprawki z jego uwag,** mają pierwszeństwo przed mapą.
-3. **Potem do wyboru:** 42 spiker i trybuny znające stawkę, okolica widoczna w locie z boku, 60 słabsze laptopy.
+1. **Drugi pomiar płynności** na iPhonie i pierwszy na Macu, przez „Zmierz płynność” w Ustawieniach. Od niego zależy, czy zadanie 60 (słabsze laptopy i telefony) w ogóle jest potrzebne. Jeśli tak, następne w kolejce są śnieg i okolica, bo po skoczku to one kosztują najwięcej.
+2. **Okolica w locie z boku:** domy, trasa i światła za przerzedzonym lasem. Najbardziej widoczna luka w obrazie.
+3. **Miasta nocą:** więcej świateł i rodzajów domów, najbardziej pod Yukimine.
+4. **Brakujące plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów.
+5. **Spiker i trybuny,** które wiedzą, o co toczy się skok (42).
+6. **Wydanie** (62): własny adres, strona i spis licencji. Rusza dopiero na słowo Adama.
+
+**Decyzje Adama, które blokują resztę:** kiedy scalić gałąź z `main` i czy gra ma dostać własny adres. Uwagi po graniu mają pierwszeństwo przed tą listą.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 

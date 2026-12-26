@@ -1,11 +1,11 @@
 # Od czego zacząć następnym razem
 
-Wszystkie 13 uwag z 25.12.2026 wieczorem jest zrobione, opisuje je [raport 31](raporty/31.md). Teraz Adam gra i ocenia, a 26.12.2026 to ostatni dzień pracy. Nowa wersja jest na gałęzi `ogserwer/stoic-faraday-rlf3rv`, `main` i link mają jeszcze poprzednią. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Uwagi z 25.12 opisuje [raport 31](raporty/31.md), a z ostatniego dnia, 26.12.2026, [raport 32](raporty/32.md). Wszystkie są zrobione. Najnowsza wersja jest na gałęzi `ogserwer/stoic-faraday-rlf3rv`. Pod linkiem jest wersja z rana 26.12, a `main` jest starszy. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
-Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf, starsza na main
+Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv, link do grania: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
-Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/31.md, a docs/INTERFEJSY.md przed budowaniem.
+Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/32.md, a docs/INTERFEJSY.md przed budowaniem.
 
 Moje uwagi po graniu: [wklej]. Są ważniejsze niż mapa.
 
@@ -24,13 +24,15 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Co sprawdzić w grze
 
-- **Płynność:** „Zmierz płynność” w Ustawieniach na Macu, potem przełącz w menu kilka skoczni pod rząd, najlepiej z dziennej na nocną. Tego z chmury nie da się ocenić.
+- **Płynność:** „Zmierz płynność” w Ustawieniach na iPhonie i na Macu, najpierw patrz na linię „bez rysowania”. Potem przełącz w menu kilka skoczni pod rząd, najlepiej z dziennej na nocną. Tego z chmury nie da się ocenić.
 - **Upadek:** Krucza Grań, własny wiatr „Kafar”, kamera z boku, potem powtórka. Czy uderzenie jest płynne i czy narty łamią się wiarygodnie.
-- **Nowe skocznie:** Zajęcza Górka, Hutniczy Garb, Yukimine, Velika Senca. Które mają wejść do pucharu.
+- **Nowe skocznie:** Zajęcza Górka, Hutniczy Garb, Yukimine, Velika Senca.
 - **Kamery:** Reżyser na trzech różnych skokach, Wieża TV i Z zeskoku.
 - **Sylwetka:** rozbieg i lot z przodu, czy skoczek nie jest już za chudy.
 - **Arcade:** Przepaść albo Lodospad, salto + Q albo E w trakcie, potem F.
-- **Puchar:** choć jeden konkurs do końca, z podium i klasyfikacją.
+- **Puchar:** wybór skoczni, zielona linia prowadzenia i choć jeden konkurs do końca, z podium i klasyfikacją.
+- **Lądowanie:** Przepaść albo mocny wiatr w górę, czy przysiad jest dość głęboki.
+- **Jodełki:** z oczu skoczka i z boku, czy wyglądają jak w telewizji.
 - **Dźwięk:** cały skok ze słuchawkami.
 
 ## Kandydaci na dalszy ciąg
@@ -59,10 +61,11 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Wersja pod linkiem:** to `out/halny.html` z `npm run plik`. Strona blokuje `fetch()` i WebAssembly, dlatego `assets.js` czyta wbudowane pliki bez nich.
 - **Kupny model skoczka:** licencje sklepów wymagają zwykle, żeby gracz nie mógł wyjąć modelu z gry. W przeglądarce plik trafia do gracza, więc przed zakupem trzeba pisemnej zgody sprzedawcy.
 - **Aplikacja na Maca bez Maca:** składnię i typy sprawdza Swift z obrazu Docker `swift:6.0` (biblioteki Apple jako atrapy), a grę pod adresem `halny://` WebKitGTK z pakietu `gir1.2-webkit2-4.1` w `xvfb`. Samego Xcode nic tu nie zastąpi.
-- **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to „Zmierz płynność” w Ustawieniach na Macu Adama.
+- **FPS z chmury nic nie znaczy.** Prawdziwy pomiar to „Zmierz płynność” w Ustawieniach na sprzęcie Adama. W chmurze trwa ponad 8 minut, więc sprawdzaj go w sztucznym czasie (`openGame({ query: '&pomiar=1' })`).
+- **Skoczek po przebudowie:** po `skoczek.py` uruchom `node tools/lod-skoczek.mjs`, inaczej test `lod` nie przejdzie. Nowy rodzaj pliku w `public/assets` trzeba dopisać w `tools/jeden-plik.mjs` i `mac/Halny/Pliki.swift`.
 - **Publikacje z PMC w paczce S3:** Adam odrzucił to pobranie. Nie ponawiaj, liczby do lotu są w ZRODLA.md i w `tests/flight.test.js`.
 - **Sterowanie sprawdzaj człowiekiem, nie botem:** gracze „klawiatura” w `tools/players.mjs` idą tą samą drogą co klawisz. Bot z `pilot.js` omija `hands.js` i nie zauważy zepsutego klawisza.
-- **Budżet na niskiej jakości:** na Kruczej Grani 72 ze 100 wywołań i 356 z 400 tys. trójkątów. Zapas jest w wywołaniach, w trójkątach prawie go nie ma.
+- **Budżet na niskiej jakości:** na Kruczej Grani 73 ze 100 wywołań i 139 z 400 tys. trójkątów. Zapas jest w trójkątach, w wywołaniach mały.
 - **Skoczek w Blenderze:** po zmianie proporcji w `cialo.py` trzeba poprawić `onCut` w `cloth.js` i `REST` w `ragdoll.js`. Pilnuje tego test. `tools/blisko.mjs` pokazuje sam kształt, a materiał dopiero `tools/zblizenie.mjs`.
 - **Pełna gra z pliku** (klawiaturą, w czasie rzeczywistym) musi iść sama. Puszczona obok innych renderów nie zdąży i udaje błąd.
 - **Fizyka lotu i przeliczniki:** po każdej zmianie w `aero.js` albo `tuning.js` policz `SHEET` od nowa przez `node tools/przeliczniki.mjs`.

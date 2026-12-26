@@ -44,18 +44,18 @@ src/game/
   flagi.js marki.js   flagi państw (SVG i canvas), logotypy zmyślonych sponsorów (plik robi tools/marki.py)
   pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
-  jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js
+  jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js  lod.js
             cloth.js (wygląd i ruch materiału)  moods.js (belka, reakcje i czekanie na notę)
   world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
-            snow, inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
+            snow, jodelki (metry na zeskoku), inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
             towers (rozbieg, domek, wieża sędziów), socks (rękawy wiatrowe), semaphore (światło startowe), build (wiele brył w jednym wywołaniu)
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
   post.js   obraz z kamery: poświata, mgła, rozmycie ruchu, krzywa, ziarno
   fx/       index.js  powder.js  flakes.js  tracks.js  points.js
   audio/    index.js  mix.js (co słychać w danej chwili i jak głośno)
   ui/       zegary: tv.js  tv.css  wind-arrow.js  
-            interfejs gry: index.js  dom.js  menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
+            interfejs gry: index.js  dom.js  menu.js  cup-menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
             pismo/  Open Sans i Alfa Slab One (OFL)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
@@ -219,6 +219,10 @@ Skrypty w `tools/blender/skoczek/`: `czlowiek.py` skan ciała, `cialo.py` dopaso
 
 Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`, `bib` (plastron i naszywki), `black` (czarne wykończenia, golf, paski). Części do podmiany mają stałe nazwy: `suit`, `helmet`, `goggles`, `visor`, `buckle`, `eyes`, `label` (napis na pasku gogli), `ski_L_*`, `ski_R_*`. Kolor wierzchołków to zacienienie zagłębień. Nadruki, fakturę i barwy klubu nakłada `dress(model, { number, place, suit, trim, env })` z `jumper/graphics.js`, a `env` to `skyLight(renderer)` z `render.js`.
 
+**Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `skoczek/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, pilnuje tego test. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
+
+**Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce.
+
 **Narty do wyboru.** `src/game/narty.js`: `NARTY` to lista modeli jako dane (producent z `marki.js`, barwy, skośne pola, naklejki partnerów), `drawSki(g, w, h, model, top)` rysuje ślizg albo wierzch. Gracz wybiera w Ustawieniach (`save.skis`), rywalom rozdaje `nartyRywala(n)`. Nowy model to jeden wpis.
 
 **Kaski i gogle.** `kaski.js` ma 14 wzorów kasku (`save.helmetArt`), `gogle.js` 10 modeli gogli (`save.goggles`), oba jako dane. Rywale dostają własne. `fitting()` w przymiarce zna kadry `'glowa'` i `'gogle'`.
@@ -247,7 +251,9 @@ ctx = { hill, look, assets, anchors, ground, rng, quality, scene }
 ```
 
 - **Miejsce:** `siteOf(hill)` z `sites.js` opisuje teren, budowlę rozbiegu, domek, wieżę i bandy. Budują to `ground.js`, `towers.js` i `arena.js`.
-- **Linie:** `marks(hill)` z `snow.js` to miejsca znaków na zeskoku według FIS. `world.setLine(odległość albo null)` rysuje zieloną linię.
+- **Linie:** `marks(hill)` z `snow.js` to miejsca znaków na zeskoku według FIS. `world.setLine(odległość albo null)` rysuje zieloną linię: w konkursie i pucharze tyle, ile daje prowadzenie, w treningu rekord. `metreStep(hill)` i `rowStep(hill)` mówią, co ile metrów stoi tablica i rząd jodełek.
+- **Jodełki:** `jodelki.js` stawia rząd czubków świerka co 10 m (co 5 m poniżej K80, bo tam zeskok jest krótki), wszystkie w jednym wywołaniu. K i HS są malowane. W leju po upadku gałązki znikają.
+- **Góry:** jedna siatka podzielona na 28 wycinków koła. `seenSlices()` wybiera ciągły łuk przed kamerą, reszta się nie rysuje.
 - **Światło:** `ctx.masts` to jedno źródło dla śniegu, drzew, ludzi i skoczka, z masztów albo ze słońca. Materiał sceny powstaje przez `lit(material, masts, opcje)`. Opcja `attrs` deklaruje dodatkowe atrybuty siatki, a `front: true` oznacza rzecz, która znika, gdy zasłania skoczka (wspólna zmienna `FRONT`). O tym, ile metrów sprzątać, mówi ujęcie (`front`), a nie położenie kamery. `DECK` trzyma cień skoczka na torach rozbiegu. `UNDER` to cień tuż pod skoczkiem. Skoczek przechodzi między skoczniami w tych samych materiałach, więc `lit()` podmienia światło także w gotowym programie.
 - `ctx.scene` jest po to, żeby światła i niebo mogły ustawić mgłę, tło i mapę otoczenia. Bryły część oddaje w `object`, sama ich do sceny nie dodaje.
 - `world/kit.js`: `disposeTree(object)`, które zwalnia wszystko, co wisi pod obiektem.
@@ -275,7 +281,7 @@ createUi()      -> { menu, settings, wind, pause, result, board, hillShown, repl
 
 `rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`.
 
-Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Jasnoniebieski pas z żółtą kropką to zawsze miejsce, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny i ultra pomarańczową (`--ostry`). Jasnoniebieski pas z żółtą kropką to zawsze miejsce, w które trafi Enter. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
 
 ## Konkurs
 
@@ -285,6 +291,7 @@ Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry,
 - **Wiatr i belka:** `comp.day` to wiatr dnia (`null` przy wietrze z edytora), `weather(comp)` wiatr następnego skoku, `jury(comp, wynik)` przestawia belkę po trzech skokach z rzędu. Ostatnia zmiana jest w `comp.moved = { from, to, why: 'hs' | 'wind' }`.
 - **Przeliczniki:** `factors(hill)` z `scoring.js` oddaje `{ head, tail, gate }`, `windPoints(head, wiatr)` punkty. Liczby skoczni są w `SHEET`. Po zmianie fizyki lotu trzeba je policzyć od nowa: `node tools/przeliczniki.mjs`, pilnuje tego test.
 - **Plansze:** `ui.board(nazwa, …)` z `ui/plansze.js` rysuje czołówkę, listę startową, przerwę, podium, wyniki i klasyfikację. Gra stoi wtedy w trybie `table`. Zwycięzców konkursów pucharu trzyma `save.cup.log`.
+- **Skocznie pucharu:** gracz wybiera je na ekranie z `ui/cup-menu.js`, od `CUP_MIN` do wszystkich dwunastu. Wybór jest w `save.cupHills`, a trwający puchar trzyma własną listę w `save.cup.hills`. Domyślnie to pięć z `CUP_CLASSIC`.
 - **Na ekranie:** `startList()` pokazuje listę startową przed pierwszą serią, `top(entry)` czołówkę po skoku, a `news()` zmianę belki.
 
 Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flagą liczy skok jako `{ distance: 0, total: 0, quit: true }`.
@@ -308,9 +315,11 @@ createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene,
 
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
+**Pomiar.** `perf.js` zaczyna od pustego ekranu (ile klatek w ogóle daje przeglądarka), potem robi skoki z FPS co 2 s, a na końcu zatrzymuje kadr i sprawdza każdą część obrazu w kolejności: jest, nie ma, nie ma, jest. Dzięki temu zwalniający zegar telefonu nie udaje oszczędności.
+
 ## Zasoby
 
-- `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
 - Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
 - Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
 

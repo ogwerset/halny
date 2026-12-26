@@ -49,7 +49,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   screen.show(`<main class="strona gra ustawienia"><section class="pasy"><h2 class="tytul spon">Ustawienia</h2>${Object.keys(OPTIONS).map(draw).join('')}
     ${field('Asysta balansu', `<input type="range" id="assist" min="0" max="1" step="0.05" value="${save.assist}"><output for="assist"></output>`, 'Im więcej, tym słabiej rzuca wiatr')}
     ${field('Imię na tablicy', `<input type="text" id="name" maxlength="22" value="${esc(save.name)}">`)}${Object.keys(COLORS).map(paint).join('')}${Object.keys(GEAR).map(draw).join('')}
-    ${strip('measure', 'Zmierz płynność', { value: 'około minuty', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
+    ${strip('measure', 'Zmierz płynność', { value: 'do 2 minut', more: 'Zmierzy klatki na każdej jakości. Wynik da się skopiować' })}${strip('back', 'Gotowe')}</section><aside class="obok" id="klawisze">${sheet(modeOf(save))}</aside></main>`,
   { back, measure: picture.measure, ...Object.fromEntries(Object.keys(all).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) }, back, () => { screen.root.removeEventListener('focusin', watch); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   screen.root.addEventListener('focusin', watch); $('main', screen.root).addEventListener('pointerdown', leave);
   const out = () => { const part = `${Math.round(save.assist * 100)}%`; $('output', screen.root).textContent = part; $('#assist').style.setProperty('--do', part); };

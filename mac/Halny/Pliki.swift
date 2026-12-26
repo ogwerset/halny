@@ -11,7 +11,7 @@ final class Pliki: NSObject, WKURLSchemeHandler {
     private static let typy = [
         "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "json": "application/json",
         "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml", "woff2": "font/woff2",
-        "glb": "model/gltf-binary", "mp3": "audio/mpeg", "ogg": "audio/ogg",
+        "glb": "model/gltf-binary", "mp3": "audio/mpeg", "ogg": "audio/ogg", "bin": "application/octet-stream",
     ]
     private let katalog: URL
 

@@ -5,20 +5,22 @@
 - **Fizyka** (`src/core/physics.js`, `aero.js`, `landing.js`): stały krok 240 Hz, deterministyczna. Osobny kąt ciała i nart, wybicie rozłożone na 0,3 s, balans w locie i na odjeździe. Pozycja ciała zmienia opór i nośność, V każdej narty reaguje na wiatr i wybicie, a kto przesadzi z pochyleniem, kładzie się głową pod narty. [Raport](raporty/30.md).
 - **Upadki** (`src/core/fall.js`, `ragdoll.js`): ciało to 15 brył z masą, stawy zginają się tylko w ludzkim zakresie. Narty wypinają się od siły i zsuwają dziobem w dół stoku. Na płaskim telemark puszcza. Każda przyczyna ma wyjaśnienie po skoku. Progi ryzyka pilnują testy. Gdy ciało stanie, odpięte narty i kawałki spadają dalej, aż legną. [Raport](raporty/25.md), [zmiany](raporty/31.md).
 - **Zniszczenia** (`src/core/wreck.js`, `src/game/jumper/breakage.js`, `src/game/world/night/field.js`): narty pękają do sześciu kawałków w miejscach z ziarna skoku, śnieg przyjmuje kształt ciała, a studnia albo bruzda zależy od kąta. Bandy pękają, drzewa się łamią. Wyłącza się to w menu „Zniszczenia”.
+- **Lądowanie** (`src/core/landing.js`): im mocniejsze uderzenie, tym głębszy i dłuższy przysiad całym ciałem. [Raport](raporty/32.md).
 - **Dwanaście fikcyjnych skoczni** (`src/core/hills.js`): dziewięć zwykłych (K55-K200) i trzy giganty (K320, K560, K1000). Zajęcza Górka, Hutniczy Garb, Yukimine i Velika Senca doszły 26.12, z zeskokiem według normy FIS. Na K1000 wzorcowy lot trwa ok. 38 s.
 - **Wiatr** (`src/core/wind.js`): naturalny z ziarna albo z edytora. W konkursie zmienia się powoli od skoku do skoku. Chory wiatr ma pion do 30 m/s, wzdłuż stoku do 40 m/s i pięć kominów lub docisków. Rekordy chorego wiatru są osobno. Chory skok liczy się zręcznościowo (`WILD_TUNING`): rzuca tak samo daleko i wysoko, ale da się go ustać. Bierny i spóźniony skoczek dalej leży, a w docisku telemark puszcza i trzeba lądować na dwie nogi.
-- **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar z pięciu konkursów. Rywale skaczą na ekranie tą samą fizyką co gracz, da się ich pominąć. Jury zmienia belkę po za długich skokach i gdy zmieni się wiatr. W pucharze skacze się od końca klasyfikacji, lider ma żółty plastron. Puchar wraca w połowie konkursu. Plansze jak w transmisji: czołówka, lista startowa, przerwa, podium z flagami, wyniki, klasyfikacja, koniec pucharu (`src/game/ui/plansze.js`).
+- **Zawody** (`src/core/competition.js`, `src/game/contest.js`): 24 zawodników, dwie serie, 12 w finale, puchar na skoczniach wybranych przez gracza (od dwóch do dwunastu, domyślnie pięć). Zielona linia na zeskoku i liczba na zegarze mówią, ile trzeba skoczyć, żeby prowadzić. Rywale skaczą na ekranie tą samą fizyką co gracz, da się ich pominąć. Jury zmienia belkę po za długich skokach i gdy zmieni się wiatr. W pucharze skacze się od końca klasyfikacji, lider ma żółty plastron. Puchar wraca w połowie konkursu. Plansze jak w transmisji: czołówka, lista startowa, przerwa, podium z flagami, wyniki, klasyfikacja, koniec pucharu (`src/game/ui/plansze.js`).
 - **Noty** (`src/core/scoring.js`): pięciu sędziów, skrajne noty odpadają, przeliczniki za wiatr i belkę liczone procedurą FIS, osobne dla każdej skoczni (`tools/przeliczniki.mjs`).
 - **Sześć kamer**, każda z własnym zapamiętanym zoomem w obie strony, głębia ostrości, a oddalona kamera nie wyjeżdża za bandy ani w las. Operator ma masę, Reżyser trzy zestawy ujęć według planu kamer FIS. Powtórka idzie ujęciami z transmisji i sama zwalnia na progu i przy lądowaniu; do tego pięć zwykłych temp, pauza i przewijanie w obie strony.
 - **Sterowanie** (`src/core/hands.js`, `src/game/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. [Raport](raporty/28.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): 26 figur łączonych w kombo z mnożnikiem i podmuch pod narty. Rywale też je robią. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Dwanaście skoczni na jednym silniku obrazu** (`src/game/world/night/`), wygląd każdej to opis w `src/game/looks.js`, a okolica w `src/game/okolice.js`: nocne maszty, słońce, zachód, zorza, morze chmur. Trzy kadry wzorcowe Kruczej Grani pod `?kadr=1..3`. [Raport](raporty/29.md).
+- **Znaki na zeskoku** (`src/game/world/night/jodelki.js`, `snow.js`): metry wyznaczają rzędy jodełek jak na prawdziwych skoczniach, K i HS są malowane, laser zielony.
 - **Zmiana skoczni w tle** (`src/game/sceny.js`): scena powstaje po kawałku, sąsiednie skocznie czekają gotowe.
 - **Kibice** reagują na skok, do tego flagi, schody i telebim z odległością (`src/game/world/night/people.js`, `crowd.js`, `flags.js`, `screen.js`). [Raport](raporty/18.md).
 - **Śnieg reaguje:** pył, wyrzut przy lądowaniu, bruzdy i kurzawa przy upadku, oddech (`src/game/fx/`).
-- **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`), od Niskiej do Ultra. Na ekranach 120 Hz gra trzyma równy rytm klatek. [Raport](raporty/27.md), zmiany w [30](raporty/30.md).
-- **Aplikacja na Maca** (`mac/`): projekt Xcode z grą w środku, jakość Ultra, własny zapis. Jeszcze niezbudowana na prawdziwym Macu.
+- **Jakość obrazu** pilnuje się sama albo ustawia ją gracz (`src/game/quality.js`), od Niskiej do Ultra. Na ekranach 120 Hz gra trzyma równy rytm klatek. Skoczek z daleka i do cienia ma 3-6 razy mniej trójkątów (`src/game/jumper/lod.js`), a góry rysują się tylko przed kamerą. [Raport](raporty/27.md), zmiany w [30](raporty/30.md) i [32](raporty/32.md).
+- **Aplikacja na Maca** (`mac/`): projekt Xcode z grą w środku, jakość Ultra, własny zapis. Działa u Adama, nową wersję buduje GitHub Actions.
 - **Skoczek:** jeden model na wszystkich skoczniach, z ciałem ze skanu CC0 dopasowanym do wymiarów ze zdjęć zawodników. Kombinezon i plastron ułożone w symulacji tkaniny, z mapami zagnieceń dla lotu, najazdu i telemarku. Ruch liczony z fizyki skoku, uginające się narty, chwyt i odepchnięcie od belki, rytuał przed startem, reakcje po skoku i czekanie na notę. 14 wzorów kasku, 10 gogli, 12 modeli nart. [Raport](raporty/12.md), [zmiany](raporty/31.md).
 - **Interfejs w jednej grafice:** oprawa w duchu transmisji FIS 2001/02 na każdym ekranie, od zegarów po menu, ustawienia i edytor wiatru. Prędkość na progu, światło startowe, czołówka, lista startowa, prawdziwe flagi sędziów. Komputer i telefon.
 - **Dźwięk** syntezowany w WebAudio: wiatr, łopot kombinezonu, narty, uderzenia ciała, trybuny.
@@ -37,7 +39,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 
 ## Znane braki
 
-- **Płynność na prawdziwej karcie: niezmierzona.** Obraz jest o 33-46% tańszy niż przed zmianami, ale rozstrzyga pomiar Adama w Ustawieniach.
+- **Płynność:** iPhone Adama pokazał 17-30 FPS przed ostatnimi poprawkami. Po nich pomiaru jeszcze nie ma, a na Macu nikt nie mierzył.
 - **Trybuny z bliska** to płaskie obrazki.
 - **Chory wiatr** o największej sile zawsze kończy się na płaskim, więc upadkiem.
 - Brak spikera. Ludzi przy bandach Adam nie chce.
@@ -46,7 +48,7 @@ Najważniejsza zasada: `src/core` nie wie nic o grafice. Oprawę w `src/game` mo
 - Tor lotu jest liczony w płaszczyźnie pionowej. Przechył na boki liczy tryb trudny i silny wiatr z boku z edytora.
 - Wiatr w konkursie to średnia z lotu, a nie z punktów pomiarowych jak w Pucharze Świata.
 - Wyczucie sterowania stroił automat i raport balansu, a nie dłuższe granie człowieka.
-- Nie sprawdzono działania na prawdziwym telefonie. Dźwięku nikt jeszcze nie ocenił na słuch.
+- Dźwięku nikt jeszcze nie ocenił na słuch.
 - **Na serwer idzie folder `dist`** z `npm run build`: strona, kod w `dist/kod`, zasoby w `dist/assets`, ścieżki względne. Wystarczy zwykły serwer plików. `npm run plik` składa to samo w jeden plik do podglądu pod linkiem, bo tamta strona blokuje pobieranie.
 
 ## Oględziny z 23.12.2026, przed zmianami
