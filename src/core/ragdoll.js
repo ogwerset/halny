@@ -188,7 +188,7 @@ function muscle(s, j, tone) {
 }
 
 /** figure: { ski, legs, reach, torso } w radianach i metrach: katy do poziomu i odleglosc biodra od kostki. spin: rad/s, + to dzioby w gore. */
-export function createRagdoll({ ruin = RUIN, cracks = cracksOf(0), hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0 }) {
+export function createRagdoll({ ruin = RUIN, cracks = cracksOf(0), hill, x, y, vx, vy, figure, spin = 0, bank = 0, open = 0, vee = [0, 0], twist = 0, yaw = 0, wind = 0 }) {
   const { ski, legs, reach, torso } = figure, q = {}, d = 180 / Math.PI, z = (a) => qAxis(Zed, a * d);
   const bow = (side, near, far) => Math.acos(clamp((near * near + reach * reach - far * far) / (2 * near * reach), -1, 1)) * side, shin = legs - bow(1, SHIN, THIGH), thigh = legs + bow(1, THIGH, SHIN), lean = z(torso - Math.PI / 2);
   q.hips = q.chest = lean; q.head = qMul(z(Math.min(0, torso - Math.PI / 2 + 0.6)), [0, 0, 0, 1]);
@@ -205,11 +205,12 @@ export function createRagdoll({ ruin = RUIN, cracks = cracksOf(0), hill, x, y, v
   }
   const X0 = new Float64Array(B * 3), Q0 = new Float64Array(B * 4), V = new Float64Array(B * 3), W = new Float64Array(B * 3); PARTS.forEach((n, i) => { X0.set(place[n], i * 3); Q0.set(q[n], i * 4); });
   // przechyl na bok wokol osi nart i predkosci z obrotu
-  const com = centre(X0), tilt = qAxis([Math.cos(ski), Math.sin(ski), 0], bank * d);
+  const com = centre(X0), tall = [-Math.sin(ski), Math.cos(ski), 0], tilt = qMul(qAxis([Math.cos(ski), Math.sin(ski), 0], bank * d), qAxis(tall, yaw * d)); // yaw i wind: obrot wokol osi ciala z helikoptera
   for (let i = 0; i < B; i++) {
     const r = qTurn(tilt, [X0[i * 3] - com[0], X0[i * 3 + 1] - com[1], X0[i * 3 + 2] - com[2]]), j = i * 3;
     X0[j] = x + com[0] + r[0]; X0[j + 1] = y + com[1] + r[1]; X0[j + 2] = com[2] + r[2]; Q0.set(qMul(tilt, [...Q0.subarray(i * 4, i * 4 + 4)]), i * 4);
     V[j] = vx - spin * r[1]; V[j + 1] = vy + spin * r[0] - twist * r[2]; V[j + 2] = twist * r[1]; W[j] = twist; W[j + 2] = spin;
+    if (wind) { const [nx, ny] = tall; V[j] += wind * ny * r[2]; V[j + 1] -= wind * nx * r[2]; V[j + 2] += wind * (nx * r[1] - ny * r[0]); W[j] += wind * nx; W[j + 1] += wind * ny; }
   }
   // figura nie zaczyna pod sniegiem, bo pierwszy krok wystrzelilby ja w gore
   let deep = 0;

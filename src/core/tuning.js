@@ -88,7 +88,8 @@ export const PRO_TUNING = {
 export const ARCADE_TUNING = {
   ...WILD_TUNING, kick: 0.8, room: 1.4, rescue: 0.2,
   push: 1.45, gravity: 0.96, lift: 1.03,
-  trickTime: 0.95, trickLift: 0.85, trickDrag: 0.05, done: 0.86, // s na obrot, ulamek nosnosci w obrocie, od tylu obrotu da sie wyladowac
+  trickTime: 0.95, trickLift: 0.85, poseLift: 0.94, trickDrag: 0.05, done: 0.86, // s na obrot, ulamek nosnosci w obrocie, od tylu obrotu da sie wyladowac
+  joinBy: 0.6, link: 0.4, grabTime: 0.14, grabWorth: 6, step: 0.25, most: 2, // do tej czesci figury da sie dolozyc druga, s po figurze na polaczenie z nastepna, s i punkty za chwyt, mnoznik kombo: krok i najwyzszy
   gusts: 3, great: 0.93,  // najwiecej podmuchow naraz; wybicie od tej jakosci daje pierwszy
   gustTime: 0.9, gustUp: 14, gustOn: 3, // s, m/s2 w gore i do przodu w szczycie podmuchu
 };

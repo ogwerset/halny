@@ -27,14 +27,14 @@ function figureOf(s) {
 export function beginFall(s, cause) {
   if (s.fall) return false;
   s.fall = cause;
-  s.fallDir = DIRECTION[cause] ?? (cause === 'trick' ? (s.trick.kind === 'back' ? 1 : -1) : s.balance < 0 ? -1 : 1);
+  s.fallDir = DIRECTION[cause] ?? (cause === 'trick' ? (s.trick.to[0] > s.trick.from[0] ? 1 : -1) : s.balance < 0 ? -1 : 1);
   s.fallT = 0;
   s.fallSpin = s.spin;
   const riding = s.phase === 'outrun', a = s.hill.floorSlope(s.x), { side } = s;
   s.doll = createRagdoll({
     ruin: s.ruin, cracks: s.cracks, hill: s.hill, x: s.x, y: s.y, vx: riding ? s.v * Math.cos(a) : s.vx, vy: riding ? -s.v * Math.sin(a) : s.vy, figure: figureOf(s),
-    spin: (riding ? 1.2 * s.spin + 1.6 * s.fallDir : s.spin) + (s.trick ? (s.trick.kind === 'back' ? 5 : s.trick.kind === 'front' ? -5 : 0) : 0),
-    bank: s.barrel + side * PRO_TUNING.bank + 0.07 * Math.sin(5 * s.x), open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), vee: riding ? [0, 0] : [s.veeL, s.veeR], twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x), // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
+    spin: (riding ? 1.2 * s.spin + 1.6 * s.fallDir : s.spin) + (s.trick ? clamp(0.6 * s.trick.v[0], -7, 7) : 0),
+    bank: s.barrel + side * PRO_TUNING.bank + 0.07 * Math.sin(5 * s.x), open: riding ? 0 : s.open * (s.landing ? 0.3 : 1), vee: riding ? [0, 0] : [s.veeL, s.veeR], twist: 2 * side + 1.2 * s.fallDir * Math.sin(7 * s.x) + (s.trick ? clamp(0.6 * s.trick.v[1], -7, 7) : 0), yaw: s.yaw, wind: s.trick ? clamp(0.6 * s.trick.v[2], -7, 7) : 0, // kazdy przewraca sie troche inaczej, ale ten sam skok zawsze tak samo
   });
   if (s.distance < s.hill.distanceAt(s.hill.endX) - 20) s.doll.end = s.hill.endX - 2;
   return true;

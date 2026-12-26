@@ -9,14 +9,15 @@ import { lying } from '../../core/fall.js';
 // hold: jak mocno dlon trzyma belke (0..1), wtedy reka liczy sie od niej wstecz (body.js). open: palce rozlozone, zeby dlon lapala powietrze (0..1).
 // eyes: dlon przy ramce gogli, cap: prawa dlon na czubku kasku, waist: dlon na biodrze (0..1), fidget: o ile ja wtedy przesuwa (m).
 // v: rozwarcie nart, edge: pochylenie nart na krawedz, heel: uniesienie piety, com: gdzie nad stopami ma byc srodek ciezkosci (m).
+// kick: o ile stopni dziob narty jest wyzej niz tor (szpagat).
 // Pary [lewa, prawa] moga byc rozne.
 const BASE = {
   hipX: 0, hipY: 0.95, side: 0, split: 0, stance: 0.105, torso: 88, bend: 4, head: 90, neck: 0, yaw: 0, roll: 0, twist: 0,
-  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0, open: 0, eyes: 0, cap: 0, waist: 0, fidget: 0,
+  arm: 0, fore: 8, out: 14, flare: 0, v: 0, edge: 0, tilt: 0, skew: 0, knees: 0, heel: 0, com: 0.05, pron: 0, hold: 0, open: 0, eyes: 0, cap: 0, waist: 0, fidget: 0, kick: 0,
 };
 const HIP = 0.172; // m, wysokosc kostki i odstep stawu biodrowego od srodka miednicy
 const LEG = 1.045; // pozy byly strojone dla nogi 82 cm, a postac ma 85,8: dluzsza noga zgina sie pod tymi samymi katami
-const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel', 'hold', 'eyes', 'waist'];
+const PAIRS = ['arm', 'fore', 'out', 'flare', 'heel', 'hold', 'eyes', 'waist', 'kick'];
 
 export function pose(values) {
   const p = { ...BASE, ...values };
@@ -44,7 +45,16 @@ export const POSES = {
   gora: pose({ hipY: 0.95, stance: 0.15, torso: 94, bend: 6, head: 100, arm: 150, fore: 12, out: 30 }), // rece nad glowa: z tej pozy sa faldy na barkach
   // figura w arcade: kolana pod siebie, narty rownolegle, rece przy udach
   salto: pose({ hipX: -0.1, hipY: 0.6, torso: 38, bend: -20, head: 62, arm: 46, fore: 34, out: 14, stance: 0.13, v: 2, edge: 2, com: 0.02 }),
+  // obrot wokol osi ciala: wyprostowany, rece przy piersi, jak lyzwiarz
+  wrzeciono: pose({ hipX: 0, hipY: 0.92, torso: 84, bend: -4, head: 88, arm: [52, 40], fore: [112, 118], out: [10, 8], stance: 0.12, com: 0.02 }),
+  sruba: pose({ hipX: -0.05, hipY: 0.76, torso: 58, bend: -12, head: 72, arm: [60, 48], fore: [96, 104], out: [12, 10], stance: 0.13, v: 2, com: 0.02 }),
+  chwyt: pose({ hipX: -0.16, hipY: 0.44, torso: 22, bend: -24, head: 66, arm: [78, 96], fore: [4, 10], out: [6, 18], stance: 0.14, v: 6, edge: 6, com: 0.02 }),
+  szpagat: pose({ hipX: 0, hipY: 0.74, split: -0.86, stance: 0.14, torso: 84, bend: 2, head: 92, arm: [26, -24], fore: [16, 14], out: [74, 78], flare: 6, kick: [34, -40], com: 0.02, open: 0.9 }),
+  rozkrok: pose({ hipX: 0, hipY: 0.72, stance: 0.62, torso: 80, bend: 10, head: 96, arm: [8, 8], fore: [6, 6], out: [118, 118], v: 24, edge: 14, com: 0.02, open: 1 }),
+  superman: pose({ hipX: 0.08, hipY: 0.95, torso: 82, bend: 14, head: 118, arm: 158, fore: 6, out: 20, stance: 0.16, v: 8, com: 0.1, open: 1 }),
 };
+/** Poza do kazdej figury z core/arcade.js; reszta to zwiniete salto. */
+export const FIGURE = { left: 'sruba', right: 'sruba', left2: 'sruba', right2: 'sruba', heliL: 'wrzeciono', heliR: 'wrzeciono', heliL2: 'wrzeciono', heliR2: 'wrzeciono', corkL: 'sruba', corkR: 'sruba', fullL: 'wrzeciono', fullR: 'wrzeciono', rodeoL: 'sruba', rodeoR: 'sruba', daffy: 'szpagat', spread: 'rozkrok', superman: 'superman', grab: 'chwyt' };
 export const KEYS = Object.keys(POSES.stoi);
 
 const mix = (a, b, k) => a + (b - a) * k;

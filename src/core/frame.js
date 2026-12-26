@@ -35,7 +35,7 @@ export function frameOf(s, ski = null) {
     pro: s.pro || !!s.wind.tilt, arcade: s.arcade, steer: s.steer, side: s.side, held: s.loadT !== null && s.pushT === null && phase === 'inrun' ? s.t - s.loadT : null,
     front: s.front, back: s.back,
     storm: !!s.wind.mad && s.ruin.damage, // wiatr ponad skale z wlaczonymi uszkodzeniami: przewraca drzewa
-    trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
+    trick: s.trick?.kind ?? null, turn: s.turn, barrel: s.barrel, yaw: s.yaw, grab: !!s.trick?.grab, tricks: s.tricks.length, gusts: s.gusts, boost: s.gustT > 0 ? Math.sin((Math.PI * s.gustT) / ARCADE_TUNING.gustTime) : 0,
   };
 }
 
