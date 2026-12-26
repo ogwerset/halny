@@ -50,7 +50,8 @@ export const TUNING = {
   // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek; na gigantach lezy gleboki puch
   minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.8, parallelHold: 3.6, giantHold: 1.6, offBalance: 0.85,
   telemarkFlat: 0.3, telemarkSlope: [9, 21], parallelFlat: 0.65, parallelSlope: [3, 14], // ile z tego zostaje na plaskim i miedzy jakimi nachyleniami (stopnie) ucieka
-  legsHz: 1.55, legsDamping: 0.5, legsMax: 0.36, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
+  legsHz: 1.55, legsDamping: 0.5, legsMax: 0.5, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
+  legsFrom: 4, legsGive: 0.17, legsRise: 5, // sila nog ma granice, wiec mocniejsze uderzenie hamuja dluzej i glebiej: od tylu m/s sa miekkie i o tyle na kazdy nastepny m/s, a przez nastepne legsRise m/s wstawanie zwalnia do spokojnego
   // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac
   glide: 0.3, skid: 0.55, stopAt: 9.5, stopTurn: 1.2, stopRate: 3.6, // hamowanie na wybiegu: tarcie na wprost i bokiem, predkosc (m/s), od ktorej skoczek obraca narty w poprzek, o ile radianow i jak szybko (1/s)
   outrunPull: 6, basin: 0.34, outrunControl: 7, outrunDamping: 2.2, landingKick: 2.5, shake: 2.4,

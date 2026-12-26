@@ -17,6 +17,8 @@ export const SETS = {
   ladowanie: { from: 'ziemia', times: span(-0.5, 0.62, 15), size: 3 },
   odjazd: { from: 'ziemia', times: [0.8, 1.2, 1.6, 2, 2.6, 3.4, 4.2, 5, 6, 7.5], size: 3 },
   dwieNogi: { from: 'ziemia', landing: 'parallel', times: span(-0.4, 1, 15), size: 3 },
+  zWysoka: { from: 'ziemia', hill: 'koniec-swiata', blow: 'Walec na zeskoku', times: [-0.1, 0.03, 0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.7, 1, 1.4, 1.9], size: 3, cols: 6 },
+  zWysokaDwie: { from: 'ziemia', hill: 'koniec-swiata', blow: 'Walec na zeskoku', landing: 'parallel', times: [-0.1, 0.03, 0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.7, 1, 1.4, 1.9], size: 3, cols: 6 },
   przod: { from: 'ziemia', bad: 'przod', times: [-0.8, -0.4, -0.1, 0.05, 0.15, 0.3, 0.45, 0.6, 0.9, 1.2, 1.6, 2, 2.6, 3.2, 4], size: 4.6 },
   tyl: { from: 'ziemia', bad: 'tyl', times: [-0.8, -0.4, -0.1, 0.05, 0.15, 0.3, 0.45, 0.6, 0.9, 1.2, 1.6, 2, 2.6, 3.2, 4], size: 4.6 },
   zPowietrza: { from: 'ziemia', bad: 'bez', times: span(0, 2.8, 15), size: 4 },

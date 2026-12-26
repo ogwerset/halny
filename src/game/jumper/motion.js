@@ -9,7 +9,7 @@ const smooth = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 /** Powolne, nierowne kolysanie -1..1. */
 const drift = (t, hz, p) => (Math.sin(6.283 * hz * t + p) + 0.6 * Math.sin(6.283 * hz * 1.73 * t + p * 2.7)) / 1.6;
 
-const FLOOR = 0.45; // m od kostki do biodra przy najglebszym zgieciu
+const FLOOR = 0.42, SQUAT = [0.2, 0.46]; // m od kostki do biodra przy najglebszym zgieciu; SQUAT: od jakiego ugiecia nog skoczek zaczyna kucac calym cialem i przy jakim kuca do konca
 export const LANDING = {
   prep: 0.36,       // s od wcisniecia ladowania do gotowej pozycji
   level: 0.34,      // s przed ziemia, od ktorych cialo ustawia sie do stoku; narty prowadzi core/ski.js
@@ -90,8 +90,10 @@ function riding(f, out, hill, glad) {
   // w poprzek jazdy: narty na krawedziach, biodra do srodka skretu, barki prosto
   const skid = skidOf(f); if (skid > 0) { mixPoses(out, POSES.skret, skid, out); out.tilt += 24 * skid; out.side += 0.2 * skid; out.roll -= 7 * skid; }
   // cialo przejmuje uderzenie: tulow kladzie sie do przodu, rece opadaja i wracaja
-  const hit = Math.max(0, f.dip) * (1 - smooth((t - 0.9) / 0.5));
-  out.torso -= hit * (telemark ? 70 : 105); out.head -= hit * 14; out.outL -= hit * 46; out.outR -= hit * 40; out.armL += hit * 30; out.armR += hit * 24;
+  const hit = Math.max(0, f.dip) * (1 - smooth((t - 0.9) / 0.5)), squat = smooth((hit - SQUAT[0]) / (SQUAT[1] - SQUAT[0]));
+  out.torso -= soft(hit * (telemark ? 74 : 105), telemark ? 34 : 40); out.head -= hit * 14; out.outL -= hit * 46; out.outR -= hit * 40; out.armL += hit * 30; out.armR += hit * 24;
+  // po mocnym uderzeniu siada nisko: plecy sie zaokraglaja, glowa patrzy przed siebie, rece ida szeroko i do przodu, a stopy rozjezdzaja sie, zeby kolana zmiescily sie obok klatki
+  if (squat > 0) { out.torso -= (telemark ? 15 : 0) * squat; out.bend -= 10 * squat; out.head += 13 * squat; out.outL += 34 * squat; out.outR += 28 * squat; out.armL += 16 * squat; out.armR += 20 * squat; out.foreL += 12 * squat; out.foreR += 9 * squat; out.stance += (telemark ? 0.02 : 0.05) * squat; if (telemark) out.split += 0.06 * squat; }
   // przeciazenie w przejsciu na wybieg
   out.legR -= clamp(f.load - 1, 0, 1.4) * 0.07 * smooth((t - 0.6) / 0.5);
   // ratowanie rownowagi: ciezar ucieka w strone zachwiania, rece kontruja
@@ -135,7 +137,7 @@ export function createMotion() {
     else { pose.phi = mix(pose.phi, phi, Math.min(1, dt * 30)); phiSpeed = 0; }
     // glebiej niz do FLOOR kolana sie nie zegna, wiec im nizej, tym wolniej
     const room = Math.max(0.05, pose.legR - FLOOR - pose.split * 0.12);
-    pose.dip = f.phase === 'outrun' ? room * Math.tanh(f.dip / room) * (1 - smooth((f.landedT - 0.9) / 0.6)) : 0;
+    pose.dip = f.phase === 'outrun' ? (f.dip / (1 + Math.max(0, f.dip / room) ** 4) ** 0.25) * (1 - smooth((f.landedT - 0.9) / 0.6)) : 0;
     if (f.phase === 'gate' || (f.phase === 'inrun' && f.t < 0.03)) seat = f.u; pose.slid = f.phase === 'gate' ? 0 : f.phase === 'inrun' && seat !== null ? Math.abs(f.u - seat) : 9; // tyle zostawil belke za soba
     // drzenie nog na lodzie
     if (f.phase === 'inrun') pose.dip += 0.0035 * Math.min(1.3, f.speed / 26) * drift(f.t, 7.3, 0.6) + clamp(f.load - 1, 0, 1) * (f.pushed ? 0 : 0.02);

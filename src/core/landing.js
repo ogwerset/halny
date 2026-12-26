@@ -66,8 +66,9 @@ export function digIn(s) {
 }
 /** Nogi przejmuja predkosc uderzenia jak amortyzator: siad, lekkie odbicie i spokoj. */
 function bendLegs(s) {
-  const w = 2 * Math.PI * TUNING.legsHz;
-  s.dipV -= (w * w * s.dip + 2 * TUNING.legsDamping * w * s.dipV) * DT; s.dip += s.dipV * DT;
+  const hard = Math.max(0, s.slam - TUNING.legsFrom), w = (2 * Math.PI * TUNING.legsHz) / (1 + TUNING.legsGive * hard);
+  const damping = s.dipV > 0 ? TUNING.legsDamping : lerp(TUNING.legsDamping, 1, Math.min(1, hard / TUNING.legsRise)), end = 1 + 2 * (s.dip / TUNING.legsMax) ** 6; // przy koncu zakresu nogi twardnieja, zamiast stanac w miejscu
+  s.dipV -= (w * w * end * s.dip + 2 * damping * w * s.dipV) * DT; s.dip += s.dipV * DT;
   if (s.dip > TUNING.legsMax) { s.dip = TUNING.legsMax; s.dipV = Math.min(0, s.dipV); }
 }
 

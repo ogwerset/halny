@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as assets from '../src/game/assets.js';
 import { hillById } from '../src/core/hills.js';
 import { createPilot, chooseGate } from '../src/core/pilot.js';
-import { createWind } from '../src/core/wind.js';
+import { createCustomWind, createWind, wildWind } from '../src/core/wind.js';
 import { createJump, prepareLanding, push, release, step, timeToGround } from '../src/core/physics.js';
 import { createSki, stepSki } from '../src/core/ski.js';
 import { frameOf, mixFrames } from '../src/core/frame.js';
@@ -26,9 +26,9 @@ function strip(points) {
   const m = new THREE.Mesh(g, snow); m.receiveShadow = true; snow.side = THREE.DoubleSide; return m;
 }
 let ground = null;
-/** Skok gracza z zadanym wejsciem: landing, kiedy ladowac (s przed ziemia, null = wcale), lean(s), push: false = bez wybicia. */
-function jumpOf(hill, { landing = 'telemark', at = 0.72, bad = null, seed = 7 }) {
-  const wind = createWind(hill, seed), gate = chooseGate(hill, wind.mean);
+/** Skok gracza z zadanym wejsciem: landing, kiedy ladowac (s przed ziemia, null = wcale), lean(s), push: false = bez wybicia, blow: gotowy wlasny wiatr, belka: o ile stopni wyzej. */
+function jumpOf(hill, { landing = 'telemark', at = 0.72, bad = null, seed = 7, blow = null, belka = 0 }) {
+  const wind = blow ? createCustomWind(hill, { on: true, ...wildWind(blow) }, seed) : createWind(hill, seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean) + belka;
   if (!bad) { const p = createPilot(hill, wind, { gate }), s = p.jump; return { s, lean() { if (s.phase === 'flight' && !s.landing && timeToGround(s) < at) prepareLanding(s, landing); return p.lean(); } }; }
   const s = createJump(hill, wind, { gate }), p = createPilot(hill, wind, { gate }); release(s);
   return { s, lean() {

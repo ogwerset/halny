@@ -17,7 +17,7 @@ const LOWEST = 8;
 
 /** Jak skoczek jest ulozony w chwili upadku; te same katy rysuje jumper/poses.js. */
 function figureOf(s) {
-  if (s.phase === 'outrun') { const a = -s.hill.floorSlope(s.x); return { ski: a, legs: a + (86 - 8 * s.balance) * RAD, reach: 0.775 - Math.min(0.24, s.dip), torso: a + (72 + 16 * s.balance) * RAD }; }
+  if (s.phase === 'outrun') { const a = -s.hill.floorSlope(s.x); return { ski: a, legs: a + (86 - 8 * s.balance) * RAD, reach: 0.775 - Math.min(0.32, s.dip), torso: a + (72 + 16 * s.balance) * RAD }; }
   const lie = s.pitch + s.flap + s.turn, prep = s.landing ? clamp(s.landT / 0.35, 0, 1) : 0, figure = lying((s.body - prep * 40 * RAD) / RAD), slope = s.hill.floorSlope(s.x);
   const ski = s.height > 0 ? lie : clamp(skiAim(s), -slope - 3 * RAD, -slope + 3 * RAD); // przy ziemi snieg zdazyl juz polozyc narty prawie plasko
   return { ski, legs: lie + lerp(figure.legs, 88, prep) * RAD, reach: 0.847, torso: lie + lerp(figure.torso, 58, prep) * RAD };
