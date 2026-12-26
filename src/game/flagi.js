@@ -17,6 +17,9 @@ export const FLAGI = {
   CZE: ['Czechy', `${poziome('#fff', '#d7141a')}<path fill="#11457e" d="M0 0 15 10 0 20Z"/>`],
   ITA: ['Włochy', pionowe('#008c45', '#f4f5f0', '#cd212a')],
   FRA: ['Francja', pionowe('#000091', '#fff', '#e1000f')],
+  EST: ['Estonia', poziome('#0072ce', '#111', '#fff')],
+  UKR: ['Ukraina', poziome('#0057b7', '#ffd700')],
+  BUL: ['Bułgaria', poziome('#fff', '#00966e', '#d62612')],
   USA: ['Stany Zjednoczone', `${poziome(...Array.from({ length: 13 }, (_, i) => (i % 2 ? '#fff' : '#b31942')))}<path fill="#0a3161" d="M0 0H12V10.77H0Z"/>${Array.from({ length: 50 }, (_, i) => { const row = Math.floor(i / 11) * 2 + (i % 11 > 5 ? 1 : 0), at = i % 11 > 5 ? i % 11 - 5 : i % 11 + 0.5; return `<circle fill="#fff" cx="${(at * 2).toFixed(1)}" cy="${((row + 1) * 1.077).toFixed(2)}" r=".42"/>`; }).join('')}`],
 };
 export const flaga = (code) => `<svg class="flaga" viewBox="0 0 30 20" preserveAspectRatio="none" role="img" aria-label="${FLAGI[code][0]}">${FLAGI[code][1]}</svg>`;

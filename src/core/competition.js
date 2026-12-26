@@ -1,11 +1,12 @@
-// Konkurs: 24 zawodnikow, dwie serie, w drugiej 12 najlepszych w odwroconej kolejnosci.
+// Konkurs jak w Pucharze Swiata: 50 zawodnikow, dwie serie, w drugiej 30 najlepszych w odwroconej kolejnosci.
 import { createRng } from './rng.js';
 import { createWind, windDuring } from './wind.js';
 import { chooseGate, createPilot, flyOut } from './pilot.js';
 import { distanceFor, judgeJump } from './scoring.js';
 
-export const CUP_POINTS = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7];
-export const FINALISTS = 12;
+export const FINALISTS = 30;
+export const CUP_POINTS = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]; // dalej niz 30. miejsce nie ma punktow
+const BEFORE = 30, EVERY = 40, BREAK = 600; // ilu rywali skacze przed graczem, co ile sekund rusza nastepny i ile trwa przerwa miedzy seriami
 const LOWER_BY = 2, MAX_LOWERED = 6; // stopnie, o ktore jury obniza belke po skoku za HS
 const MEASURED = 3, WORTH = 3;        // z ilu ostatnich skokow jury bierze wiatr i od ilu stopni oplaca sie ruszyc belke
 
@@ -17,7 +18,18 @@ export const RIVALS = [
   ['Timi Zajec', 'SLO', 0.85], ['Johan Forfjord', 'NOR', 0.84], ['Dawid Kubik', 'POL', 0.82], ['Karl Geigner', 'GER', 0.8],
   ['Ren Nikawa', 'JPN', 0.78], ['Antti Aaltola', 'FIN', 0.76], ['Gregor Deschwald', 'SUI', 0.74], ['Piotr Żyłka', 'POL', 0.72],
   ['Naoki Nakahara', 'JPN', 0.69], ['Tate Franzen', 'USA', 0.66], ['Giovanni Bresanin', 'ITA', 0.62],
+  // po numerze na liscie licza sie zapisane puchary i stroje, wiec nowi dochodza zawsze na koncu
+  ['Manuel Fettauer', 'AUT', 0.83], ['Pius Paschold', 'GER', 0.81], ['Kristoffer Sundli', 'NOR', 0.79], ['Lovro Kosmač', 'SLO', 0.79],
+  ['Aleksander Zniszczak', 'POL', 0.77], ['Maximilian Orthuber', 'AUT', 0.77], ['Artti Aigsaar', 'EST', 0.75], ['Stephan Leyhoff', 'GER', 0.75],
+  ['Benjamin Østvik', 'NOR', 0.73], ['Keiichi Satomura', 'JPN', 0.73], ['Peter Prevolnik', 'SLO', 0.72], ['Michael Haybach', 'AUT', 0.71],
+  ['Niko Kytömäki', 'FIN', 0.71], ['Valentin Fouchard', 'FRA', 0.7], ['Paweł Wąsowicz', 'POL', 0.7], ['Felix Hoffstätter', 'GER', 0.69],
+  ['Kevin Bickley', 'USA', 0.68], ['Killian Peierl', 'SUI', 0.68], ['Robin Pedersli', 'NOR', 0.67], ['Jewhen Marusenko', 'UKR', 0.67],
+  ['Žak Mogelnik', 'SLO', 0.66], ['Alex Insamer', 'ITA', 0.65], ['Wasil Zografow', 'BUL', 0.64], ['Eetu Nousila', 'FIN', 0.63],
+  ['Sho Takenami', 'JPN', 0.62], ['Roman Koudelník', 'CZE', 0.61],
 ].map(([name, country, skill], i) => ({ id: `r${i}`, name, country, skill }));
+
+/** Ilu zawodnikow startuje razem z graczem. */
+export const FIELD = RIVALS.length + 1;
 
 /** cup: punkty pucharu po poprzednich konkursach { id: punkty }. Wtedy skacza od ostatniego w klasyfikacji, a lider zamyka stawke w zoltym plastronie. */
 export function createCompetition(hill, player, seed, { wind: given, arcade = false, cup } = {}) {
@@ -26,7 +38,7 @@ export function createCompetition(hill, player, seed, { wind: given, arcade = fa
   entries.push({ id: 'player', name: player.name, country: 'POL', player: true, jumps: [], total: 0 });
   const comp = { hill, wind, day: given ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
-  comp.order.splice(14, 0, entries.at(-1));
+  comp.order.splice(BEFORE, 0, entries.at(-1));
   const won = (e) => cup?.[e.id] ?? 0, most = Math.max(...entries.map(won));
   if (most) { comp.order.sort((a, b) => won(a) - won(b)); for (const e of entries) if (won(e) === most) e.yellow = true; } // przy rownych punktach zostaje kolejnosc z pierwszego konkursu
   comp.order.forEach((e, i) => { e.bib = i + 1; });
@@ -38,7 +50,8 @@ export const ranking = (comp) =>
   comp.entries.filter((e) => e.jumps.length).sort((a, b) => b.jumps.length - a.jumps.length || b.total - a.total || b.bib - a.bib);
 /** Miejsce z remisami: rowne noty daja to samo miejsce. */
 export const placeOf = (comp, entry) => 1 + comp.entries.filter((e) => e.jumps.length > entry.jumps.length || (e.jumps.length === entry.jumps.length && e.total > entry.total)).length;
-export const startTime = (comp) => (comp.round - 1) * 900 + comp.index * 40;
+/** Sekundy zawodow, wedlug ktorych powoli zmienia sie wiatr. */
+export const startTime = (comp) => (comp.round - 1) * (comp.entries.length * EVERY + BREAK) + comp.index * EVERY;
 /** Najlepszy z tych, ktorzy skoczyli juz w tej serii. */
 export const leader = (comp) => ranking(comp).find((e) => e.jumps.length === comp.round) ?? null;
 /** Odleglosc, ktora przy solidnych notach daje biezacemu zawodnikowi prowadzenie; null, gdy otwiera serie. */
@@ -133,7 +146,7 @@ export function restoreCompetition(hill, player, { seed, jumps, started = false,
 // --- puchar ---
 /** Dopisuje punkty konkursu do klasyfikacji pucharu { round, points }. Remis daje obu te same punkty. */
 export function scoreCup(cup, comp) {
-  for (const e of comp.entries) cup.points[e.id] = (cup.points[e.id] ?? 0) + CUP_POINTS[placeOf(comp, e) - 1];
+  for (const e of comp.entries) cup.points[e.id] = (cup.points[e.id] ?? 0) + (CUP_POINTS[placeOf(comp, e) - 1] ?? 0);
   cup.round++;
   delete cup.comp;
 }

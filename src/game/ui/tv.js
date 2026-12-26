@@ -66,7 +66,7 @@ export function createTv(root) {
     jumper(entry, info) {
       who = { entry, info, r: null, fallen: false, speed: 0 }; judges = judgesOf(info.hill); step = 0; steps = false; speedLeft = 0; read = 0; arrow.reset(); long = !!(info.hill.giant || info.wild || info.arcade);
       root.hidden = false; root.className = 'zegar wjazd'; $('.noty', root).innerHTML = $('.czolowka', root).innerHTML = $('.dol', root).innerHTML = $('.panel', root).innerHTML = ''; { const label = $('.wiatr .spon', root); label.textContent = info.own ? 'Własny wiatr' : 'Wiatr'; label.classList.toggle('wlasny', !!info.own); label.classList.toggle('ostry', !!info.wild); }
-      $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${esc(entry.name)}</span>${nation(entry.country)}`;
+      $('.belka', root).innerHTML = `<b class="numer${entry.yellow ? ' lider' : ''}">${entry.bib ?? ''}</b><span class="nazwisko">${entry.player || !entry.name ? esc(entry.name) : surname(entry.name)}</span>${nation(entry.country)}`;
       const { goal, first, best, round, gate, before, season } = info;
       // ile trzeba do prowadzenia, wisi pod wiatrem przez caly skok: tam patrzy sie w locie, gdy pas z nazwiskiem juz zjechal
       { const need = $('.wiatr .pod', root); need.hidden = goal == null; if (goal != null) put($('b', need), `${num(goal)} m`); }

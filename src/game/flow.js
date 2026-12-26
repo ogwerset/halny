@@ -236,22 +236,20 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Tlo wyboru trybu i menu: nikt nie skacze, a uczciwe warunki sie koncza. */
   function rest() { mode = 'menu'; wants = fair = tape = null; input.hold(false); paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
-  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, back, picture, (on) => { fitting = on; });
+  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, back, { ...picture, ruin: () => ruin(() => settings(back)) }, (on) => { fitting = on; });
   /** Gra otwiera sie tutaj: jeden gracz albo multiplayer. */
   function opening() { rest(); ui.start({ one: menu, settings: settled(() => settings(opening)) }); }
   function menu() {
     rest();
     ui.menu(save, hill, {
-      train: settled(train), comp: settled(() => startContest(false)), cup: settled(() => (save.cup ? startContest(true) : pickHills())), fresh: settled(pickHills),
-      set: () => store(), mute: () => act('mute'),
+      train: settled(train), comp: settled(() => startContest(false)), cup: settled(pickHills), mute: () => act('mute'),
       hill: (id) => { const next = hillById(id), step = HILLS.indexOf(next) - HILLS.indexOf(hill); way = Math.abs(step) > HILLS.length / 2 ? -Math.sign(step) : Math.sign(step) || 1; save.hill = id; store(); scenes.want(next); },
       wind: settled(() => ui.wind(save, hill, store, { back: menu, jump: train })),
-      ruin: settled(() => ruin(menu)),
       settings: settled(() => settings(menu)), back: opening,
     });
   }
-  /** Nowy puchar: najpierw gracz wybiera skocznie. Trwajacy znika dopiero, gdy ruszy nastepny. */
-  const pickHills = () => ui.cup(save, { change: () => store(), start: () => { save.cup = null; store(); startContest(true); }, back: menu });
+  /** Puchar: powrot do trwajacego albo wybor skoczni na nowy. Trwajacy znika dopiero, gdy ruszy nastepny. */
+  const pickHills = () => ui.cup(save, { change: () => store(), start: () => { save.cup = null; store(); startContest(true); }, resume: () => startContest(true), back: menu });
   /** then: dokad wraca Gotowe. */
   const ruin = (then) => ui.ruin(save, { change: () => store(), back: then });
   function pause() {

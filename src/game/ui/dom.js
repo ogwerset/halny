@@ -19,6 +19,10 @@ export const option = (act, name, options, value, attr = '') => {
   const shown = options.length === 2 ? `<span class="dwa">${options.map((o) => `<span data-way="${on(o) ? 0 : 1}" aria-current="${on(o)}">${o[1]}</span>`).join('')}</span>` : `<span class="jedna"><b data-way="-1">‹</b><span data-v="${value}">${label}</span><b data-way="1">›</b></span>`;
   return strip(act, name, { value: shown, more, attr: `data-opt ${attr}` }).replace(/<em>|<\/em>/g, '');
 };
+/** Suwak: biala tabliczka z wartoscia jezdzi po zaglebieniu. os: zero jest w srodku, a tor zapelnia sie od niego w te strone, w ktora stoi tabliczka; left: plus jest po lewej. */
+export const slider = (id, { lo, hi, by, value, os = false, left = false }) => `<span class="suwak ${os ? 'os' : ''}"><input type="range" id="${id}" min="${lo}" max="${hi}" step="${by}" value="${value}" ${left ? 'dir="rtl"' : ''}><output for="${id}"><b>‹</b><span></span><b>›</b></output></span>`;
+/** Stawia tabliczke tam, gdzie wartosc, i pisze na niej text. */
+export function slide(input, text, v = +input.value) { const at = (v - input.min) / (input.max - input.min), box = input.parentElement; box.style.setProperty('--gdzie', Math.max(0, Math.min(1, input.dir === 'rtl' ? 1 - at : at)).toFixed(4)); $('output span', box).textContent = text; }
 /** Pas z paleta: ← i → ida po kolei, klik w pole bierze od razu. colors: [[barwa, nazwa], ...]; barwa spoza palety (ze starego zapisu) dochodzi na poczatku. */
 export const palette = (act, name, colors, value) => {
   const all = colors.some(([c]) => c === value) ? colors : [[value, 'Własny'], ...colors];

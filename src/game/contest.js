@@ -145,7 +145,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   function cupTable() {
     const rows = ranked(comp.cupBefore), mine = rows.find((e) => e.player), { round } = save.cup, days = calendar(), over = round >= days.length, behind = rows[0].points - mine.points;
     const sub = `${behind ? `Do lidera ${behind} pkt.` : 'Prowadzisz w pucharze.'} ${over ? 'To był ostatni konkurs.' : `Dalej: ${days[round].name}.`}`;
-    ui.board('standings', { hill: 'Puchar', state: `po ${round} z ${days.length} konkursów`, title: `${mine.place}. miejsce w pucharze`, sub }, rows, [['next', over ? 'Podium pucharu' : 'Następny konkurs'], ['menu', 'Menu']], { next: over ? season : () => startCup(), menu });
+    ui.board('standings', { hill: 'Puchar', state: `po ${round} z ${days.length} konkursów`, title: `${mine.place}. miejsce w pucharze`, sub }, rows.filter((e) => e.points || e.player), [['next', over ? 'Podium pucharu' : 'Następny konkurs'], ['menu', 'Menu']], { next: over ? season : () => startCup(), menu });
   }
   /** Koniec pucharu. Zapis znika dopiero tutaj, gdy gracz zobaczyl podium. */
   function season() {

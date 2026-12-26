@@ -14,16 +14,25 @@ const row = (e, cells, type = '') => `<tr class="${e.player ? 'me' : ''} ${type}
 /** heads: napisy nad kolumnami [napis, na ile kolumn, klasa]. */
 const table = (rows, line, heads, type = '') => `<table class="${type}"><thead><tr>${heads.map(([t, span = 1, right]) => `<th colspan="${span}"${right ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(line).join('')}</tbody></table>`;
 const halves = (rows, line, heads, at = Math.ceil(rows.length / 2)) => table(rows.slice(0, at), line, heads) + table(rows.slice(at), line, heads);
+const FULL = 30, PAGE = 25; // tylu zawodnikow miesci sie na jednej stronie, a gdy jest ich wiecej, tylu na kazdej
+/** Strony listy: na kazdej dwie kolumny, czytane po kolei z gory na dol. Na telefonie z tego samego robi sie jedna dluga lista. */
+const pages = (rows, line, heads, type = '') => { const by = rows.length > FULL ? PAGE : rows.length, out = []; for (let i = 0; i < rows.length; i += by) out.push(rows.slice(i, i + by)); return out.map((part) => `<div class="kartka ${type}" data-od="${part[0].place}" data-do-miejsca="${part.at(-1).place}">${halves(part, line, heads)}</div>`).join(''); };
 
 /** Wspolna rama. info: { hill, state, title, sub }, buttons: [[akcja, napis]]; pierwszy jest pod Enterem. */
 function board(screen, kind, { hill, state, title, sub }, body, buttons, on) {
-  screen.show(`<section class="tabela zegar ${kind}"><header class="gora"><span class="nazwisko">${esc(hill)}</span><span class="stan">${esc(state)}</span></header><div class="wiersze">${body}</div>
-    <footer class="sheet"><h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p></footer>${choices(buttons)}</section>`, on, on.menu, null, { ArrowUp: () => scroll(-1), ArrowDown: () => scroll(1) });
-  const list = $('.wiersze', screen.root); list.style.setProperty('--ciasno', Math.min(1, 12 / Math.max(...[...list.querySelectorAll('tbody')].map((b) => b.rows.length + (b.closest('.kalendarz') ? 1.6 : 0))))); // przy remisie na 12. miejscu dalej idzie wiecej niz 12, a wszyscy maja byc widoczni; kalendarz ma nad soba jeszcze tytul
-  const long = () => list.scrollHeight > list.clientHeight + 2, scroll = (by) => (long() ? list.scrollBy({ top: by * list.clientHeight * 0.5 }) : false);
-  const me = $('tr.me', list); if (me && !kind.includes('dekoracja') && long()) list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+  screen.show(`<section class="tabela zegar ${kind}"><div class="naglowek"><header class="gora"><span class="nazwisko">${esc(hill)}</span><span class="stan">${esc(state)}</span></header><nav class="karty" aria-label="Strony listy"></nav></div><div class="wiersze">${body}</div>
+    <footer class="sheet"><h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p></footer>${choices(buttons, body.split('class="kartka').length > 2)}</section>`, { ...on, karta: (n) => turn(+n) }, on.menu, null, { ArrowUp: () => scroll(-1), ArrowDown: () => scroll(1) });
+  const list = $('.wiersze', screen.root); list.style.setProperty('--ciasno', Math.min(1, 12 / Math.max(...[...list.querySelectorAll('tbody')].map((b) => b.rows.length + (b.closest('.kalendarz') ? 1.6 : 0))))); // 12 pelnych wierszy miesci sie w kolumnie, wiecej robi sie nizszych; kalendarz ma nad soba jeszcze tytul
+  const long = () => list.scrollHeight > list.clientHeight + 2, sheets = [...list.querySelectorAll('.kartka')], paged = () => sheets.length > 1 && getComputedStyle(list).scrollSnapType !== 'none';
+  /** Na szerokim ekranie lista przeskakuje o cala strone, na telefonie jedzie plynnie. */
+  const turn = (n) => list.scrollTo({ top: sheets[Math.max(0, Math.min(sheets.length - 1, n))].offsetTop - sheets[0].offsetTop }), at = () => sheets.findLastIndex((k) => k.offsetTop - sheets[0].offsetTop <= list.scrollTop + list.clientHeight * 0.4);
+  const scroll = (by) => (!long() ? false : paged() ? turn(at() + by) : list.scrollBy({ top: by * list.clientHeight * 0.5 }));
+  const tabs = $('.karty', screen.root), mark = () => { const now = at(); [...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', i === now)); };
+  if (sheets.length > 1) { tabs.innerHTML = sheets.map((k, i) => `<button data-quiet tabindex="-1" data-do="karta" data-v="${i}">${k.dataset.od}-${k.dataset.doMiejsca}</button>`).join(''); list.addEventListener('scroll', mark, { passive: true }); }
+  const me = $('tr.me', list); if (me && !kind.includes('dekoracja') && long()) { if (paged()) turn(sheets.indexOf(me.closest('.kartka'))); else list.scrollTop += me.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2; }
+  mark();
 }
-const choices = (buttons) => `<div class="dalsze gra">${buttons.map(([act, name], i) => `<button data-do="${act}" ${i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${key('Enter')} dalej</p></div>`;
+const choices = (buttons, long = false) => `<div class="dalsze gra">${buttons.map(([act, name], i) => `<button data-do="${act}" ${i ? '' : 'class="primary" autofocus'}>${name}</button>`).join('')}<p class="keys">${key('Enter')} dalej${long ? ` <span class="para">${key('↑')}${key('↓')}</span> lista` : ''}</p></div>`;
 
 const LONG = 7; // od tylu konkursow kalendarz idzie w dwoch kolumnach, bo inaczej wchodzi pod pas z nazwa skoczni
 /** Konkursy pucharu: kto wygral, ktory byl gracz i co jeszcze zostalo. days: [{ name, size, now, first, mine }] */
@@ -39,20 +48,20 @@ export const boards = {
   /** rows: { place: numer, name, country, yellow, player, standing?: miejsce w pucharze, points? } */
   start(screen, info, rows, on) {
     const cup = rows.some((e) => e.points !== undefined);
-    board(screen, 'startowa', info, halves(rows, (e) => row(e, place(e) + who(e) + (cup ? cell(e.standing ? `${e.standing}.` : '', 'r cichy') + cell(e.points, 'r') : '')), [['Nr'], ['Zawodnik', 2], ...(cup ? [['Puchar', 2, 1]] : [])]), [['next', 'Zaczynamy'], ['menu', 'Menu']], on);
+    board(screen, 'startowa', info, pages(rows, (e) => row(e, place(e) + who(e) + (cup ? cell(e.standing ? `${e.standing}.` : '', 'r cichy') + cell(e.points, 'r') : '')), [['Nr'], ['Zawodnik', 2], ...(cup ? [['Puchar', 2, 1]] : [])]), [['next', 'Zaczynamy'], ['menu', 'Menu']], on);
   },
-  /** Przerwa: po lewej ci, ktorzy skacza dalej, po prawej ci, dla ktorych to koniec. through: ilu przechodzi. */
+  /** Przerwa: najpierw strona tych, ktorzy skacza dalej, potem tych, dla ktorych to koniec. through: ilu przechodzi. */
   half(screen, info, rows, through, buttons, on) {
     const line = (e) => row(e, place(e) + who(e) + leap(e.jumps[0]) + cell(num(e.total), 'r suma')), heads = (t) => [['', 1], [t, 2], ['1. skok', 1, 1], ['Nota', 1, 1]];
-    board(screen, 'przerwa', info, table(rows.slice(0, through), line, heads('Do drugiej serii'), 'awans') + table(rows.slice(through), line, heads('Bez awansu'), 'odpadli'), buttons, on);
+    board(screen, 'przerwa', info, pages(rows.slice(0, through), line, heads('Do drugiej serii'), 'awans') + pages(rows.slice(through), line, heads('Bez awansu'), 'odpadli'), buttons, on);
   },
   results(screen, info, rows, buttons, on) {
-    board(screen, 'wyniki', info, halves(rows, (e) => row(e, place(e) + who(e) + leap(e.jumps[0]) + leap(e.jumps[1]) + cell(num(e.total), 'r suma')), [['', 1], ['Zawodnik', 2], ['1. skok', 1, 1], ['2. skok', 1, 1], ['Nota', 1, 1]]), buttons, on);
+    board(screen, 'wyniki', info, pages(rows, (e) => row(e, place(e) + who(e) + leap(e.jumps[0]) + leap(e.jumps[1]) + cell(num(e.total), 'r suma')), [['', 1], ['Zawodnik', 2], ['1. skok', 1, 1], ['2. skok', 1, 1], ['Nota', 1, 1]]), buttons, on);
   },
   /** Podium: trzy stopnie i flagi wciagane na maszty. rest: wiersz gracza, gdy stoi nizej, days: na koniec pucharu zwyciezcy wszystkich konkursow. */
   podium(screen, info, rows, rest, buttons, on, days) { board(screen, `dekoracja ${days ? 'sezon' : ''}`, info, podium(rows, rest) + (days ? calendar(days, false) : ''), buttons, on); },
   /** Klasyfikacja: strzalka mowi, o ile miejsc zawodnik sie przesunal, plus to punkty z tego konkursu. */
   standings(screen, info, rows, buttons, on) {
-    board(screen, 'klasyfikacja', info, halves(rows, (e) => row(e, place(e) + moved(e.moved) + who(e) + cell(e.won ? `+${e.won}` : '', 'r plus') + cell(e.points, 'r suma')), [['', 2], ['Zawodnik', 2], ['Dziś', 1, 1], ['Punkty', 1, 1]]), buttons, on);
+    board(screen, 'klasyfikacja', info, pages(rows, (e) => row(e, place(e) + moved(e.moved) + who(e) + cell(e.won ? `+${e.won}` : '', 'r plus') + cell(e.points, 'r suma')), [['', 2], ['Zawodnik', 2], ['Dziś', 1, 1], ['Punkty', 1, 1]]), buttons, on);
   },
 };

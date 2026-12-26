@@ -8,6 +8,7 @@ import { clamp } from './hill.js';
 const LIMIT = 48000; // krokow, czyli 200 s
 const REACH = 7.5 * RAD; // o tyle kat natarcia slabszego skoczka odbiega od wzorca
 const EDGE = 0.09; // tak blisko przedniej krawedzi leci najlepszy: odrobine nizej na nartach niz wzorzec niesie dalej
+const LUCK = 0.2; // od tej slabosci szczescie juz nie rosnie: bez tego przy 50 osobach co szosty konkurs wygrywal ktos z samego konca listy
 const SPARE = 1.9;   // s do ziemi, od ktorych rywal w arcade odwazy sie na figure
 /** Figury rywala w arcade: im lepszy, tym wiecej, ale kazdy ma swoje. */
 const FIGURES = ['back', 'corkL', 'left', 'daffy', 'fullR', 'front', 'heliR', 'rodeoL', 'right', 'spread'];
@@ -23,7 +24,7 @@ export function createPilot(hill, wind, { gate, skill = 1, rng = null, startTime
   const slack = 1 - skill;
   const tau = TUNING.pushIdeal + g() * (0.012 + slack * 0.08);
   // slabszy leci zbyt wysoko na nartach i hamuje, a czasem ktos przeszarzuje i kladzie sie za nisko
-  const off = REACH * clamp(slack * 1.6 + g() * slack * 1.4, -1.1, 1.6), sway = REACH * slack * 0.5, beat = 1.1 + Math.abs(g()) * 0.4;
+  const off = REACH * clamp(slack * 1.6 + g() * Math.min(slack, LUCK) * 1.4, -1.1, 1.6), sway = REACH * slack * 0.5, beat = 1.1 + Math.abs(g()) * 0.4;
   const landAt = clamp(0.56 + g() * (0.05 + slack * 0.44), 0.12, 0.95);
   const show = arcade && rng ? showFor(skill, rng) : [];
   release(s); load(s);

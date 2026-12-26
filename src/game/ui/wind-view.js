@@ -4,7 +4,7 @@ import { createCustomWind, createWind } from '../../core/wind.js';
 import { step } from '../../core/physics.js';
 import { signed } from './dom.js';
 
-const SKY = [[24, 17, 138], [92, 160, 226]], STORM = [[30, 14, 96], [104, 112, 196]], SNOW = ['#fff', '#dfe3ec'], INK = '#120c68', QUIET = '#4d5590'; // niebo z granatu w blekit, snieg jak biala tabliczka: kolory oprawy ze style.css
+const SKY = [[20, 14, 120], [46, 88, 188]], STORM = [[30, 14, 96], [84, 74, 170]], SNOW = ['#fff', '#dfe3ec'], INK = '#120c68', QUIET = '#4d5590'; // niebo z granatu w blekit, snieg jak biala tabliczka: kolory oprawy ze style.css
 const FOR = '#8df2ac', AGAINST = '#ff9c8c', STILL = '#e6edff', PICKED = '#f6e81c'; // pod narty i w gore, w plecy i w dol, bez wiatru, zaznaczenie
 const PATH_DELAY = 200; // ms od ostatniej zmiany do przeliczenia lotu
 const SEED = 7;

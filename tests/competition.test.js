@@ -20,8 +20,8 @@ for (const hill of HILLS) {
   test(`${hill.name}: pelny konkurs dobiega konca`, () => {
     const c = play(hill, 11, 1);
     const r = ranking(c);
-    assert.equal(r.length, 24);
-    // do drugiej serii wchodzi dwunastu, a przy remisie na ostatnim miejscu wszyscy z tym samym wynikiem
+    assert.equal(r.length, 50);
+    // do drugiej serii wchodzi trzydziestu, a przy remisie na ostatnim miejscu wszyscy z tym samym wynikiem
     const last = r.map((e) => e.jumps[0].total).sort((a, b) => b - a)[FINALISTS - 1]; assert.deepEqual(r.map((e) => e.jumps.length === 2), r.map((e) => e.jumps[0].total >= last));
     for (let i = 1; i < FINALISTS; i++) assert.ok(r[i - 1].total >= r[i].total);
     for (const e of r) for (const j of e.jumps) {
@@ -34,7 +34,7 @@ test('dobry gracz moze wygrac, a slaby odpada', () => {
   const place = (skill) => [1, 2, 3, 4, 5, 6, 7, 8].map((s) => ranking(play(HILLS[2], s, skill)).findIndex((e) => e.player) + 1);
   const good = place(1), bad = place(0.3);
   assert.ok(Math.min(...good) <= 2, `miejsca: ${good}`);
-  assert.ok(bad.reduce((a, b) => a + b) / 8 > 14, `miejsca: ${bad}`);
+  assert.ok(bad.reduce((a, b) => a + b) / 8 > 30, `miejsca: ${bad}`);
 });
 test('to samo ziarno daje te same wyniki', () => {
   assert.deepEqual(ranking(play(HILLS[0], 5, 0.9)).map((e) => e.total), ranking(play(HILLS[0], 5, 0.9)).map((e) => e.total));
@@ -71,7 +71,7 @@ test('klasyfikacja pucharu sumuje punkty z konkursow', () => {
   scoreCup(cup, c); scoreCup(cup, c);
   const rows = cupRanking(cup, 'Test');
   assert.equal(cup.round, 2);
-  assert.deepEqual([rows.length, rows[0].id, rows[0].points, rows[23].points], [24, ranking(c)[0].id, 2 * CUP_POINTS[0], 2 * CUP_POINTS[23]]);
+  assert.deepEqual([rows.length, rows[0].id, rows[0].points, rows[29].points, rows[30].points], [50, ranking(c)[0].id, 2 * CUP_POINTS[0], 2 * CUP_POINTS[29], 0]); // punktuje pierwsza trzydziestka
 });
 
 test('skok rywala ogladany krok po kroku konczy sie tak samo jak policzony od razu', () => {
@@ -111,7 +111,7 @@ test('wyjscie z pucharu po ruszeniu z belki daje 0 punktow, a nie powtorke skoku
   assert.equal(saveCompetition(c).started, undefined);
   const back = restoreCompetition(hill, { name: 'Test' }, wire(saveCompetition(c, true))), me = back.entries.at(-1);
   assert.deepEqual([me.jumps.length, me.jumps[0].quit, me.total, back.round], [1, true, 0, 2]);
-  assert.equal(placeOf(back, me), 24);
+  assert.equal(placeOf(back, me), 50);
   assert.equal(advance(back).finished, true);
   assert.equal(saveCompetition(back).started, undefined);
   // rywale skacza tak samo, jakby gracz skoczyl normalnie z tej samej belki
@@ -135,13 +135,13 @@ test('remis daje to samo miejsce i wpuszcza obu do finalu', () => {
   finishRound(advance(c), 1);
   submitPlayer(c, pilotJump(HILLS[2], c.wind, { gate: c.gate, startTime: startTime(c) }));
   while (c.round === 1) {
-    if (c.index === c.order.length - 1) { // ostatni skok serii: wyrownaj 12. i 13. miejsce
-      const rest = ranking(c); rest[12].total = rest[11].total; rest[12].jumps[0].total = rest[11].total;
+    if (c.index === c.order.length - 1) { // ostatni skok serii: wyrownaj 30. i 31. miejsce
+      const [last, next] = ranking(c).slice(FINALISTS - 1); next.total = next.jumps[0].total = last.total;
     }
     playRival(c);
   }
-  const twelfth = c.entries.filter((e) => placeOf(c, e) <= FINALISTS);
-  assert.equal(c.order.length, twelfth.length);
+  const through = c.entries.filter((e) => placeOf(c, e) <= FINALISTS);
+  assert.equal(c.order.length, through.length);
   assert.ok(c.order.length >= FINALISTS);
 });
 test('jury obniza belke po skoku za HS i oddaje to w punktach', () => {
@@ -170,7 +170,7 @@ test('jury rusza belke, gdy wiatr w ciagu konkursu niesie inaczej niz przy ustaw
       if (!c.moved) { assert.equal(c.gate, from); continue; }
       assert.ok(c.gate >= 1 && c.gate <= hill.gates && c.moved.from === from && c.moved.to === c.gate);
       if (c.moved.why !== 'wind') continue;
-      moves++; const off = winds.slice(-3).reduce((a, b) => a + b, 0) / 3, away = Math.abs(c.gate - c.baseGate) > Math.abs(from - c.baseGate);
+      moves++; const off = winds.slice(-3).reduce((a, b) => a + b, 0) / 3, still = c.baseGate - c.lowered, away = Math.abs(c.gate - still) > Math.abs(from - still); // still: belka bez poprawki na wiatr, po obnizeniach za skoki poza HS
       if (away) assert.ok(off * (c.gate - from) < 0, `${hill.id}/${seed}: wiatr ${off.toFixed(2)}, a belka ${from} -> ${c.gate}`); // niesie mocniej: nizej
     }
   }

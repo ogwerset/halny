@@ -11,7 +11,7 @@ import { siteOf } from '../src/game/sites.js';
 import { judgesOf } from '../src/game/ui/znak.js';
 
 test('kazdy zawodnik ma flage, barwy kraju i trzech roznych sponsorow', () => {
-  assert.equal(new Set(RIVALS.map((r) => r.name)).size, 23); assert.deepEqual(RIVALS.map((r) => r.id), RIVALS.map((_, i) => `r${i}`)); // po id licza sie zapisane puchary
+  assert.equal(new Set(RIVALS.map((r) => r.name)).size, 49); assert.deepEqual(RIVALS.map((r) => r.id), RIVALS.map((_, i) => `r${i}`)); // po id licza sie zapisane puchary
   for (const r of [...RIVALS, { id: 'player', country: 'POL' }]) { assert.ok(FLAGI[r.country] && COUNTRIES[r.country], r.name); const own = sponsorsOf(r.id); assert.equal(new Set(own).size, 3, r.id); for (const id of own) assert.ok(MARKI[id], id); }
 });
 test('kazda skocznia ma wlasny zestaw sponsorow, a sedziowie piec roznych flag', () => {

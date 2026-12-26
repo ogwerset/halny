@@ -12,7 +12,7 @@ import { createCloth } from './cloth.js';
 const RED = '#c8102e', WHITE = '#f3f5f7', INK = '#14263f';
 /** Sponsor tytularny zawodow: jest na kazdym plastronie. */
 const TITLE = 'termavik', PRIVATE = ['helvard', 'nordrak', 'kvikla', 'bankvara', 'dachovar', 'enelvo', 'telvika', 'paczkora', 'kafetora', 'oknovar', 'wodalia', 'granvolt', 'lumirra', 'serowina'];
-/** Trzej sponsorzy zawodnika: rekaw i czolo kasku, bok, udo. id: r0..r22 albo gracz. */
+/** Trzej sponsorzy zawodnika: rekaw i czolo kasku, bok, udo. id: r0..r48 albo gracz. */
 export const sponsorsOf = (id = 'player') => { const at = id === 'player' ? 0 : 1 + Number(id.slice(1)); return [0, 1, 3].map((step) => PRIVATE[(at + step * (1 + (at % 2) * 4)) % PRIVATE.length]); };
 function canvas(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;

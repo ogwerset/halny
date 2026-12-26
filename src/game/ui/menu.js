@@ -1,16 +1,17 @@
 // Menu glowne i pauza. Skocznia stoi na calym ekranie: strzalki w bok zmieniaja ja, w gore i w dol wybieraja tryb. Pasy sa te same co w zegarach (tv.js).
-import { BY_SIZE as HILLS, cupHills } from '../../core/hills.js';
+import { BY_SIZE as HILLS } from '../../core/hills.js';
+import { FIELD } from '../../core/competition.js';
 import { $, key, num, option, redraw, strip, sure } from './dom.js';
 import { modeOf, recordKey } from '../store.js';
 import { NAPIS } from './znak.js';
-import { CONTROL, PHYSICS } from './opcje.js';
+import { styleTag } from './opcje.js';
 import { RIVALS } from './rivals.js';
 import { ruinTag } from './ruin-menu.js';
 import { cupTag } from './cup-menu.js';
 import { strengthOf, windName } from '../../core/wind.js';
 
 /** Skrot do pasa wlasnego wiatru: gotowy zestaw albo sila. Zwykly jest zolty, mocny i ultra pomaranczowe. */
-const windTag = ({ wind }) => (wind.on ? `<span class="wlasny${strengthOf(wind) === 'zwykly' ? '' : ' ostry'}">${windName(wind)}</span>` : 'wyłączony');
+export const windTag = ({ wind }) => (wind.on ? `<span class="wlasny${strengthOf(wind) === 'zwykly' ? '' : ' ostry'}">${windName(wind)}</span>` : 'wyłączony');
 let last = 'train'; // co bylo zaznaczone, gdy gracz wyszedl z menu
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
 let arrived = null; // otwarte menu slucha, ktora skocznia stoi juz na ekranie
@@ -31,7 +32,6 @@ const touch = ({ pro, arcade }) => `<dl class="sciaga">${[row('Przytrzymaj', 'st
 export const sheet = (mode) => `<h2>Sterowanie</h2><div class="tresc"><div class="klawiatura">${controls(mode)}</div><div class="dotyk">${touch(mode)}</div></div>`;
 
 export const showMenu = (screen, save, hill, on) => {
-  const days = cupHills(save.cup).length;
   let at = HILLS.indexOf(hill), timer = 0, stage = hill; // stage: skocznia, ktora naprawde stoi w tle
   const flush = () => { clearTimeout(timer); timer = 0; if (HILLS[at] !== hill) { hill = HILLS[at]; on.hill(hill.id); } };
   const go = (what) => () => { last = what; flush(); on[what](); };
@@ -40,18 +40,13 @@ export const showMenu = (screen, save, hill, on) => {
     $('.skocznia', screen.root).ariaBusy = h !== stage; $('#m-hill').textContent = h.name; $('#m-size').innerHTML = `<span>K ${h.K}</span><span>HS ${h.HS}</span><span>${best ? `${save.wind.on ? 'Własny wiatr' : 'Rekord'} ${num(best)} m` : 'Bez rekordu'}</span>`;
   }
   const turn = (by) => { at = (at + +by + HILLS.length) % HILLS.length; name(); clearTimeout(timer); timer = setTimeout(flush, SETTLE); };
-  /** Dwa wybory na miejscu: w ktorym trybie skacze i jak steruje. Rekord obok zmienia sie razem z nimi. */
-  const SWITCH = { physics: PHYSICS, control: CONTROL }, choice = (what) => option(what, ...SWITCH[what], save[what]);
-  const flip = (what) => (value, el, way = 1) => { if (!+way) return; const [a, b] = SWITCH[what][1]; on.set(what, save[what] = save[what] === a[0] ? b[0] : a[0]); redraw($(`[data-do=${what}]`, screen.root), choice(what)); name(); };
-  /** ← i → na pasie z wyborem zmieniaja wybor, wszedzie indziej skocznie. */
-  const side = (by) => (el) => (el?.dataset.opt === undefined ? turn(by) : flip(el.dataset.do)());
   const item = (what, label, value, more) => strip(what, label, { value, more, attr: `${what === last ? 'autofocus' : ''}` });
-  screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> <span class="sk">skocznia</span><span class="zm">zmiana</span> <span class="sk">${key('Enter')} start</span></p>`}
-    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', '24 zawodników', 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', save.cup ? (save.cup.round < days ? `konkurs ${save.cup.round + 1} z ${days}` : 'podium') : cupTag(save.cupHills), save.cup ? 'Wracasz tam, gdzie skończyłeś' : 'Wybierasz skocznie, wszystkie liczą się razem')}${save.cup ? item('fresh', 'Nowy puchar', '', 'Wybierasz skocznie i zaczynasz od zera') : ''}
-      <hr>${choice('physics')}${choice('control')}${item('wind', 'Własny wiatr', windTag(save), 'Kierunek, siła aż do ultra, kominy i dociski')}${item('ruin', 'Zniszczenia', ruinTag(save), 'Dziury w śniegu, pęknięte narty, bandy, drzewa')}<hr>${item('settings', 'Ustawienia', '', 'Obraz, sterowanie, imię i strój')}${strip('back', 'Wróć', { value: 'do wyboru trybu' })}</nav>
+  screen.show(`<main class="menu gra">${Object.keys(save.best).length ? '' : `<p class="keys"><span class="para">${key('↑')}${key('↓')}</span> wybór <span class="para">${key('←')}${key('→')}</span> skocznia ${key('Enter')} start</p>`}
+    <nav class="pasy"><h1 class="tytul logo spon">${NAPIS}</h1>${item('train', 'Trening', '', 'Skaczesz sam, ile chcesz')}${item('comp', 'Konkurs', `${FIELD} zawodników`, 'Dwie serie na tej skoczni')}${item('cup', 'Puchar', cupTag(save), save.cup ? 'Wracasz do trwającego albo zaczynasz nowy' : 'Kilka konkursów, punkty się sumują')}
+      <hr>${item('wind', 'Własny wiatr', windTag(save), 'Zamiast pogody na skoczni')}${item('settings', 'Ustawienia', styleTag(save), 'Tryb, sterowanie, strój i obraz')}<hr>${strip('back', 'Wróć')}</nav>
     <section class="skocznia"><div class="biala"><button data-quiet tabindex="-1" data-do="turn" data-v="-1" aria-label="Poprzednia skocznia">‹</button><h2 id="m-hill"></h2><button data-quiet tabindex="-1" data-do="turn" data-v="1" aria-label="Następna skocznia">›</button></div><p class="a" id="m-size"></p></section></main>`,
-  { train: go('train'), comp: go('comp'), cup: go('cup'), fresh: go('fresh'), wind: go('wind'), ruin: go('ruin'), settings: go('settings'), physics: flip('physics'), control: flip('control'), turn, mute: () => on.mute(), back: () => { flush(); on.back(); } }, () => { flush(); on.back(); }, () => { clearTimeout(timer); arrived = null; },
-  { ArrowLeft: side(-1), ArrowRight: side(1) });
+  { train: go('train'), comp: go('comp'), cup: go('cup'), wind: go('wind'), settings: go('settings'), turn, mute: () => on.mute(), back: () => { flush(); on.back(); } }, () => { flush(); on.back(); }, () => { clearTimeout(timer); arrived = null; },
+  { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1) });
   arrived = (h) => { stage = h; name(); }; name();
 };
 

@@ -480,6 +480,24 @@ Skoki na klawiaturze i myszy mają działać dokładnie jak dotąd. Zgadzam się
 Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie w pionie, zanim mi pokażesz.
 ```
 
+### Etap językowy. Sześć języków i dokumentacja po angielsku
+
+Dopisany na życzenie Adama 26.12.2026, idzie przed etapem 2: nowe ekrany pokoju powstaną od razu we wszystkich językach.
+
+**Efekt:** gra mówi po angielsku, polsku, niemiecku, norwesku, fińsku i czesku, a dokumentacja projektu jest po angielsku.
+
+**Odbiór:**
+
+- Nowy gracz widzi grę po angielsku.
+- Język zmieniasz selektorem na dole ekranu startowego, bez przeładowania, i wybór się zapisuje.
+- W żadnym z sześciu języków nic się nie ucina ani nie nachodzi, na komputerze i na telefonie w pionie.
+- Nie ma ani jednego napisu, który został po polsku w innym języku.
+- Cała dokumentacja w repozytorium jest po angielsku, a linki między plikami działają.
+
+**Twój ruch:** wybór selektora ze zrzutów.
+
+Prompt jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
+
 ### Etap 2. Pokój na żywo
 
 **Efekt:** 2-8 osób w pokoju, dwie serie, oglądacie się na żywo, serwer liczy wynik.
@@ -691,7 +709,6 @@ Odbiór: punkty z etapu 11 w planie.
 - Metrów za pieniądze, monet, skrzynek, karnetów i abonamentu.
 - Reklam, sklepu i aplikacji przed progiem z sekcji 8.
 - Nagród pieniężnych.
-- Tłumaczeń. Angielski ma sens dopiero przy portalach z grami.
 
 ## 14. Założenia do poprawienia
 
