@@ -7,6 +7,7 @@ import { frameOf, mixFrames } from '../core/frame.js';
 import { createWind, createCustomWind } from '../core/wind.js';
 import { spotRange } from '../core/hands.js';
 import { createRide } from '../core/ride.js';
+import { createGateRide } from './zjazd.js';
 import { FAIR, coarse, createTape, doTo } from '../core/tape.js';
 import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
@@ -41,6 +42,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let goal = null; // ile m daje prowadzenie, a w treningu rekord
   const ride = createRide(); let tape = null, wants = null, source = null, fair = null; // tape: zapis ruchow tego skoku, source: z czego powstal wiatr, wants: ziarno wiatru na skok w uczciwych warunkach, fair: { from: ms ruszenia z belki, n: kroki }, null: zwykly skok
   let start = null; // start: swiatlo startowe, dopoki skoczek siedzi na belce
+  const slide = createGateRide(); let gateNow = 1; // slide: belka jedzie na nowe miejsce, gateNow: gdzie naprawde stoi
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
   function setHill(next) {
@@ -64,10 +66,12 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function stage(next, gate, { suit, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
     frames = []; acc = 0; tape = fair = null; input.hold(false); replay = rig.tape = null; wait = 0; grip = early = false; excitement = 0; paused = false; rival = null;
-    world.setGate(gate); aim(null);
+    gateNow = gate; slide.stop(); world.setGate(gate); aim(null);
     jumper.setLook({ suit, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
   }
+  /** Belka przyjezdza z miejsca from, razem ze skoczkiem. */
+  function moveFrom(from, kept) { if (kept) slide.resume(kept); slide.push(hill.gateU(from) - hill.gateU(gateNow)); world.setGate(gateNow, slide.bar); jumper.snap(slide.seen(frame, hill)); }
   const aim = (far) => { goal = far ?? null; world.setLine(goal); };
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
@@ -96,7 +100,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (trainGate[hill.id]?.key !== key) trainGate[hill.id] = { key, gate: trainingGate(hill, wind) };
     startTraining(wind, trainGate[hill.id].gate, 0);
   }
-  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, country: 'POL' }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });
+  const startTraining = (wind, gate, at) => begin(wind, gate, at, { name: save.name, country: save.country }, { best: save.best[recordKey(hill.id, !!wind.custom, modeOf(save))] });
 
   /** Kroki symulacji mieszczace sie w dt, migawka miedzy dwoma ostatnimi krokami i zdarzenia z tej klatki. */
   function simulate(dt, leanOf) {
@@ -205,7 +209,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const startContest = (cup) => {
     source = null; // wiatr konkursu zmienia sie w trakcie zawodow, wiec z zapisu ruchow nie da sie go jeszcze odtworzyc
     contest = createContest({
-      save, store, ui, audio, begin, watch, menu, setHill,
+      save, store, ui, audio, begin, watch, menu, setHill, moveFrom,
       seed: () => { seed = fixedSeed ?? (Math.random() * 1e9) | 0; return seed; },
       table: () => { mode = 'table'; ui.hud.hide(); ui.tv.hide(); },
     });
@@ -227,16 +231,18 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
 
   // --- menu, pauza, powtorka ---
+  /** Stroj, sprzet i kraj gracza. */
+  const outfit = () => { const { suit, trim, helmet, helmetArt, goggles, skis, country } = save; return { suit, trim, helmet, helmetArt, goggles, skis, country }; };
   /** Pusta skocznia w tle menu: skoczek siedzi na belce. */
   function backdrop() {
     const gate = Math.round(hill.gates / 2), breeze = { mean: 0.5, at: () => 0.5 };
-    world.setGate(gate);
+    gateNow = gate; slide.stop(); world.setGate(gate);
     frame = frameOf(createJump(hill, breeze, { gate }));
-    jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis, number: BIB, yellow: false, country: undefined, id: undefined, place: hill.name }); jumper.snap(frame);
+    jumper.setLook({ ...outfit(), number: BIB, yellow: false, id: undefined, place: hill.name }); jumper.snap(frame);
   }
   /** Tlo wyboru trybu i menu: nikt nie skacze, a uczciwe warunki sie koncza. */
   function rest() { mode = 'menu'; wants = fair = tape = null; input.hold(false); paused = false; contest = null; jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
-  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook({ suit: save.suit, trim: save.trim, helmet: save.helmet, helmetArt: save.helmetArt, goggles: save.goggles, skis: save.skis }); }, back, picture, (on) => { fitting = on; });
+  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook(outfit()); }, back, picture, (on) => { fitting = on; });
   /** Gra otwiera sie tutaj: jeden gracz albo multiplayer. */
   function opening() { rest(); ui.start({ one: menu, settings: settled(() => settings(opening)) }); }
   function menu() {
@@ -320,7 +326,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     if (what === 'gate' && !contest && phase === 'gate') {
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
-      return startTraining(jump.wind, gate, jump.clock);
+      const from = jump.gate, kept = slide.now; startTraining(jump.wind, gate, jump.clock); return moveFrom(from, kept);
     }
     if (main && phase === 'gate') { if (start.go()) go(); else early = true; }
     else if (main && phase === 'inrun') move('push'); // kto tylko stuknal na belce, wybija sie wcisnieciem
@@ -337,7 +343,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   return {
     /** Wiatr nad stokiem w tej chwili skoku, takze w powtorce. W menu wieje tak, jak zwykle na tej skoczni. */
     windAt(x, high) { const w = jump?.wind, t = jump ? jump.clock - jump.t + (frame?.t ?? 0) : 0; return w ? [w.at(t, x, high), w.up?.(t, x, high) ?? 0, w.side?.(t, x, high) ?? 0] : [hill.windBase * 2, 0, 0]; },
-    get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame; },
+    get mode() { return mode; }, get jump() { return jump; }, get frames() { return frames; }, get frame() { return frame && slide.seen(frame, hill); },
     get hill() { return hill; }, get world() { return world; }, get fx() { return fx; }, get excitement() { return excitement; }, get goal() { return goal; },
     /** Jak wazny jest ten skok dla trybun (0-1). */
     get stake() { if (!contest) return 0.35; const last = contest.comp?.round === 2 ? 0.3 : 0; return mode === 'watch' ? 0.35 + last + (rival?.stay > 2 ? 0.2 : 0) : 0.6 + last; },
@@ -385,6 +391,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       else if (mode === 'menu') browse(dt);
       else if (mode === 'table' && contest?.ahead) { scenes.work(); scenes.spare([contest.ahead]); }
       excitement *= Math.exp(-dt * 0.3);
+      if (slide.moving && !paused) { slide.update(dt, frame.phase === 'gate'); world.setGate(gateNow, slide.bar); }
     },
   };
 }

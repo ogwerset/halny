@@ -16,5 +16,6 @@ function around(y) {
 const say = (list) => list.map((x) => x.toFixed(3)).join(' ');
 test('nogawka idzie po nodze: udo, lydka i kolano maja swoje obwody, bez dzwonu nad butem', () => {
   const [low, calf, knee, mid, thigh] = [0.25, 0.4, 0.55, 0.67, 0.78].map((y) => around(y)[0]), all = say([low, calf, knee, mid, thigh]);
-  assert.ok(low < 0.135, all); assert.ok(calf > 0.11 && calf < 0.14, all); assert.ok(knee < 0.14, all); assert.ok(mid > knee, all); assert.ok(thigh > 0.145 && thigh < 0.2, all);
+  // z luzem 2-5 cm w obwodzie: proste rury, ktore trzymaja sie nogi, ale jej nie oblepiaja; dol prawie tak szeroki jak lydka, zeby nie bylo getrow, i nie szerszy, zeby nie bylo dzwonu
+  for (const [w, from, to] of [[low, 0.112, 0.135], [calf, 0.138, 0.16], [knee, 0.145, 0.165], [mid, 0.168, 0.192], [thigh, 0.188, 0.215]]) assert.ok(w > from && w < to, all); assert.ok(low < calf && mid > knee && thigh > mid, all);
 });

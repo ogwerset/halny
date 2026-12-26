@@ -44,7 +44,7 @@ export function* buildWorld(hill, look, assets, quality = 'high') {
     ready: Promise.all(parts.map((p) => p.ready)),
     /** Dopasowuje materialy skoczka do swiatla tej sceny. */
     wear(root) { order(root, FIRST); root.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) lit(m, ctx.masts, { mask: true, soft: true, ...m.userData.cloth }); }); },
-    setGate(gate) { moveGate(anchors, hill, gate); },
+    setGate(gate, off) { moveGate(anchors, hill, gate, off); },
     /** Zielona linia na zeskoku: tyle metrow daje prowadzenie, a w treningu rekord. null ja gasi. */
     setLine(far) { for (const p of parts) p.setLine?.(far); },
     setQuality(q) { for (const p of parts) p.setQuality?.(q); },

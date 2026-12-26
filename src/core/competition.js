@@ -35,7 +35,7 @@ export const FIELD = RIVALS.length + 1;
 export function createCompetition(hill, player, seed, { wind: given, arcade = false, cup } = {}) {
   const wind = given ?? createWind(hill, seed ^ 0x51ed), rng = createRng(seed), gate = chooseGate(hill, wind.gateMean ?? wind.mean);
   const entries = RIVALS.map((r) => ({ ...r, form: Math.min(0.99, r.skill + rng.gauss() * 0.03), jumps: [], total: 0 }));
-  entries.push({ id: 'player', name: player.name, country: 'POL', player: true, jumps: [], total: 0 });
+  entries.push({ id: 'player', name: player.name, country: player.country ?? 'POL', player: true, jumps: [], total: 0 });
   const comp = { hill, wind, day: given ? null : wind, seed, gate, baseGate: gate, lowered: 0, shift: 0, winds: [], moved: null, entries, round: 1, order: [], index: 0, finished: false, ...(arcade ? { arcade } : {}) };
   comp.order = entries.filter((e) => !e.player).sort((a, b) => a.skill - b.skill);
   comp.order.splice(BEFORE, 0, entries.at(-1));
@@ -150,6 +150,6 @@ export function scoreCup(cup, comp) {
   cup.round++;
   delete cup.comp;
 }
-export const cupRanking = (cup, playerName) =>
-  [...RIVALS, { id: 'player', name: playerName, country: 'POL', player: true }]
+export const cupRanking = (cup, player) =>
+  [...RIVALS, { id: 'player', name: player.name, country: player.country ?? 'POL', player: true }]
     .map((e) => ({ ...e, points: cup.points[e.id] ?? 0 })).sort((a, b) => b.points - a.points);

@@ -69,7 +69,7 @@ test('dokonczenie serii nie zmienia wyniku zawodow', () => {
 test('klasyfikacja pucharu sumuje punkty z konkursow', () => {
   const cup = { round: 0, points: {} }, c = play(HILLS[0], 3, 1);
   scoreCup(cup, c); scoreCup(cup, c);
-  const rows = cupRanking(cup, 'Test');
+  const rows = cupRanking(cup, { name: 'Test' });
   assert.equal(cup.round, 2);
   assert.deepEqual([rows.length, rows[0].id, rows[0].points, rows[29].points, rows[30].points], [50, ranking(c)[0].id, 2 * CUP_POINTS[0], 2 * CUP_POINTS[29], 0]); // punktuje pierwsza trzydziestka
 });

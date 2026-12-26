@@ -15,10 +15,10 @@ const BULGE = [3, 29]; // m od progu: na tym odcinku rozbiegu pokazuje skoczka k
 /** front: ile metrow od linii wzroku sprzatac sprzed kamery (FRONT w lit.js); jedna liczba na cale ujecie, bo zmiana w srodku to miganie. */
 /** Ujecia, ktorych nie wybiera sie z menu. lens: srednica zrenicy obiektywu w metrach, od niej zalezy, jak nieostre jest tlo. */
 const SHOTS = {
-  // belka od przodu, jak pokazuja ja transmisje: twarz, numer i nic wiecej
+  // belka od przodu, jak pokazuja ja transmisje: twarz, numer, a za plecami scianka sponsorow na cale tlo
   gate(f) {
     const down = Math.tan(f.slope ?? 0.6), x = f.x + 4.4;
-    return { pos: V(x, f.y - 4.4 * down + 2.15, 1.7), look: V(f.x + 0.12, f.y + 0.78, 0), fov: 23, wide: 1.9, lead: 0, lens: 0.05, cut: 'belka' };
+    return { pos: V(x, f.y - 4.4 * down + 2.15, 0.85), look: V(f.x + 0.12, f.y + 0.78, 0.1), fov: 23, wide: 1.9, lead: 0, lens: 0.05, cut: 'belka' };
   },
   // zza bandy na buli, w strone progu: skoczek wyjezdza z rozbiegu prosto na kamere i przelatuje obok. Kamera stoi tak wysoko, zeby zza krawedzi progu bylo widac ostatnie 20 m rozbiegu
   bulge(f, h) {

@@ -41,8 +41,8 @@ export function createAnchors(hill, look = null) {
   return anchors;
 }
 
-/** Belka jest jedynym punktem, ktory zmienia miejsce. tilt: pochylenie rozbiegu w tym miejscu (radiany, w dol). */
-export function moveGate(anchors, hill, gate) {
-  const { x, y, angle } = hill.inrunAt(hill.gateU(gate));
+/** Belka jest jedynym punktem, ktory zmienia miejsce. tilt: pochylenie rozbiegu w tym miejscu (radiany, w dol), off: ile metrow wyzej belka jeszcze stoi, gdy jedzie (zjazd.js). */
+export function moveGate(anchors, hill, gate, off = 0) {
+  const { x, y, angle } = hill.inrunAt(hill.gateU(gate) + off);
   Object.assign(anchors.gate, { x, y, tilt: angle });
 }

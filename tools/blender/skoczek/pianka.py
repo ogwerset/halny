@@ -27,7 +27,14 @@ TELEMARK = [('noga', .172, 4, 3, .074, 3.6, 16, -3), ('noga', .204, 176, -4, .06
             ('reka', .028, 88, 0, .048, 4.2, 15, 0), ('reka', .062, 94, 5, .054, 4.0, 15, 0), ('reka', .098, 84, -6, .042, 2.6, 16, 0),
             ('reka', .264, 2, 5, .042, 3.4, 12, 2), ('reka', .292, -4, 0, .048, 3.8, 12, 0), ('reka', .322, 6, -6, .040, 2.6, 13, -2), ('reka', .505, 40, 4, .046, 1.4, 12, 0),
             ('tulow', .958, 66, 3, .082, 3.8, 16, .5), ('tulow', .988, 78, -3, .076, 3.4, 16, .5), ('tulow', 1.015, 60, 4, .050, 2.0, 16, 0)]
-DEEP = .0016         # m na jednostke glebokosci z tabel
+DEEP = .0026         # m na jednostke glebokosci z tabel
+# dlugie, miekkie grzbiety luznego materialu miedzy miejscami, ktore go trzymaja: od kroku do kolana, od kolana do buta, od pachy na ramie i skret na przedramieniu. Kolumny jak wyzej, ale grzbiet zamiast bruzdy, a wysokosc w mm
+LONG = [('noga', .690, -28, -62, .130, 4.2, 20, .6), ('noga', .640, 34, -72, .110, 3.4, 20, -.5), ('noga', .700, 128, 68, .110, 3.6, 22, .5), ('noga', .650, -150, 74, .100, 3.2, 20, 0),
+        ('noga', .330, 168, 82, .125, 5.2, 21, .4), ('noga', .300, 112, -74, .110, 4.2, 20, -.4), ('noga', .320, 26, 78, .100, 3.2, 18, .4), ('noga', .310, -96, -80, .110, 3.8, 20, 0),
+        ('noga', .570, 108, -48, .062, 4.4, 13, 1), ('noga', .448, 104, 42, .064, 4.4, 13, -1), ('noga', .562, -112, 46, .056, 3.6, 13, 0),
+        ('reka', .105, -48, 52, .062, 4.4, 14, 1), ('reka', .165, 8, 68, .085, 3.4, 15, .5), ('reka', .190, 158, -66, .080, 3.4, 15, 0), ('reka', .130, 112, 60, .060, 3.0, 15, 0),
+        ('reka', .405, 128, 60, .075, 3.4, 13, .6), ('reka', .420, -22, -62, .075, 3.4, 13, 0), ('reka', .390, 46, 66, .070, 2.8, 13, 0)]
+PULL = {'lot': .75, 'dojazd': .9, 'telemark': 1., 'gora': .8}       # w locie powietrze naciaga material
 FOLDS = {'lot': LOT, 'dojazd': DOJAZD, 'telemark': TELEMARK, 'gora': TELEMARK}
 
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -56,9 +63,19 @@ def swell(p):
     return sum(w * np.sin(p @ k + a) for k, a, w in _WAVES) * .00105
 
 
+def spans(p, pose):
+    """Dlugie grzbiety luzu z tabeli LONG. -> m"""
+    out, parts, side = np.zeros(len(p)), limbs(p), np.where(p[:, 1] < 0, 1, 0); shift = np.random.default_rng(23).uniform(-1, 1, (len(LONG), 2, 4)); slow = np.sin(p @ [31., 17., 23.]) * .004
+    for (part, s0, turn, tilt, half, tall, wide, bow), j in zip(LONG, shift):
+        s, a, r, mine = parts[part]; j = j[side]; du = ((a - np.radians(turn + 14 * j[:, 0]) + np.pi) % (2 * np.pi) - np.pi) * r; ds = s - s0 - .012 * j[:, 1]; t = np.radians(tilt + 7 * j[:, 2])
+        u, v = du * np.cos(t) + ds * np.sin(t), -du * np.sin(t) + ds * np.cos(t) + slow; v = v - bow * u ** 2; end = np.clip(1 - (u / half) ** 2, 0, 1) ** 2
+        out += tall * .001 * (1 + .25 * j[:, 3]) * end * mine * (np.exp(-(v / (wide * .001)) ** 2) - .45 * np.exp(-((np.abs(v) - wide * .0019) / (wide * .0009)) ** 2))       # obok grzbietu material opada
+    return out * PULL[pose]
+
+
 def height(p, pose):
     """-> m: ujemne w bruzdach. Lewa i prawa strona roznia sie o kilka milimetrow, zeby stroj nie byl lustrzany."""
-    out = swell(p); parts = limbs(p); side = np.where(p[:, 1] < 0, 1, 0); shift = np.random.default_rng(11).uniform(-1, 1, (len(FOLDS[pose]), 2, 4))
+    out = swell(p) + spans(p, pose); parts = limbs(p); side = np.where(p[:, 1] < 0, 1, 0); shift = np.random.default_rng(11).uniform(-1, 1, (len(FOLDS[pose]), 2, 4))
     slow = np.sin(p @ [61., 23., 37.]) * .6 + np.sin(p @ [-29., 71., 53.] + 1.3) * .4
     for (part, s0, turn, tilt, half, deep, wide, bow), j in zip(FOLDS[pose], shift):
         s, a, r, mine = parts[part]; j = j[side]

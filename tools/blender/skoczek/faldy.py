@@ -21,6 +21,7 @@ import stroj
 import sprzet
 import szkielet
 import cialo
+import luz
 import pianka
 from cialo import warp
 from krawiec import normals
@@ -108,7 +109,7 @@ def biggest(v, f):
 def cut_out(faces):
     """Kroj: otwarta powierzchnia z rownych czworokatow. -> wierzcholki, sciany, wagi kosci"""
     v, f, w, _ = czlowiek.body()
-    a, b = biggest(*stroj.shell(v, f))
+    a, b = biggest(*stroj.shell(luz.drape(v, w, czlowiek.edges(f)), f))
     common.reset(); o = common.obj('stroj', a, b); common.apply(o, 'SMOOTH', iterations=8, factor=.5)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.quadriflow_remesh(mode='FACES', target_faces=faces, use_mesh_symmetry=False, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=1)
@@ -209,7 +210,7 @@ def rim_links(f):
     e = np.sort(np.concatenate([f[:, [i, (i + 1) % 4]] for i in range(4)]), 1); e, n = np.unique(e, axis=0, return_counts=True); return e[n == 1]
 
 
-KEEP = {'lot': .0, 'dojazd': .4, 'telemark': .15, 'gora': .0}        # ile zostaje z faldy w samym zgieciu, pod kolanem i w pachwinie
+KEEP = {'lot': .3, 'dojazd': .5, 'telemark': .35, 'gora': .2}        # ile zostaje z faldy w samym zgieciu, pod kolanem i w pachwinie
 
 
 def foam(name, x, a, links, rim, body, out, under, room):
@@ -349,10 +350,11 @@ if __name__ == '__main__':
     done = {n: czlowiek.relax(back(n, laid[n], a, ws), links, np.full(len(a), .5), 2) for n in POSES}
     # wyprostowane cialo prawie nie zgina materialu, wiec poprawka z lotu ma byc plynna: bez tego na brzuchu, plecach i przy pasze zostawaly walki po wyrownaniu skretu kosci
     ease = .5 * (1 - np.exp(-((a[:, 2] - .8) / .09) ** 2) * np.exp(-(a[:, 1] / .1) ** 2)) * np.clip(stroj.hem(a) / .06, 0, 1) * (1 - .95 * pit(a)); done['lot'] = czlowiek.relax(done['lot'], links, ease, 300)
+    smooth = bend(warp(a) + done['lot'], ws, bones('lot')); done['lot'] = back('lot', smooth + normals(smooth, tris) * pianka.spans(a, 'lot')[:, None], a, ws)          # dlugie grzbiety luzu maja byc w sylwetce, a nie tylko w mapie
     parts = split_up(a, *[done[n] for n in POSES]); uv, part = wypal.unwrap(a, b)
     np.savez_compressed(OUT, v=a.astype(np.float32).round(5), f=b.astype(np.int32), uv=uv.round(5), plat=part.astype(np.int8), **{k: x.astype(np.float16) for k, x in parts.items()}, **{f'waga_{k}': x.astype(np.float16) for k, x in ws.items()})
     low = {n: bend(warp(a) + done[n], ws, bones(n)) for n in POSES}
-    flat['lot'] = low['lot']          # w locie i w staniu mapa ma dokladac tylko walki pianki, a nie to, co wygladzilo ease
+    flat['lot'] = smooth          # w locie i w staniu mapa ma dokladac tylko walki pianki, a nie to, co wygladzilo ease
     for n in POSES: print(n, 'sredni blad po powrocie (mm):', round(float(np.linalg.norm(low[n] - laid[n], axis=1).mean()) * 1000, 2))
     print(os.path.getsize(OUT) // 1000, 'kB'); tris, corner, _ = wypal.corners(b, uv)
     if '--siatka' in sys.argv: sys.exit()          # sama siatka, bez map

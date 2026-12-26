@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../kit.js';
 import { createGlass } from './glass.js';
+import { createWall } from '../scianka.js';
 import { createStartBar } from '../start-bar.js';
 import { batch, canvasTexture, extrude, later, relief, runPoints, scanned, fuse } from './build.js';
 import { lit, UNDER, UNDER_HEAD, UNDER_TURN } from './lit.js';
@@ -128,9 +129,9 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });
   for (const [set, material] of [[k.concrete, concrete], [k.wood, wood], [k.paint, paint], ...(k.ice.empty ? [] : [[k.ice, createGlacier({ assets, masts, jobs, glow: glowAt('.75') })]]), [k.window, createGlass(look, 1.4)], [lamps, lamp]]) if (!set.empty) object.add(set.mesh(material));
 
-  // belka startowa: jedyna ruchoma czesc
-  const start = createStartBar({ hill, half: W, left: run.left, right: run.right, material: (params) => lit(new THREE.MeshStandardMaterial(params), masts) });
+  // belka startowa ze scianka sponsorow i semaforem: jedyna ruchoma czesc
+  const plain = (params) => lit(new THREE.MeshStandardMaterial(params), masts), start = createStartBar({ hill, half: W, left: run.left, right: run.right, material: plain }), back = createWall({ hill, half: W, material: plain, glow: lights ? 0.34 : 0 });
   const light = createSemaphore({ material: paint });
-  object.add(start.bar, start.fixed, light.object);
-  return { object, ready: Promise.all(jobs), update(dt, state) { start.place(anchors.gate); light.place(anchors.gate); light.show(state.light); }, dispose() { disposeTree(object); } };
+  object.add(start.bar, start.fixed, light.object, back.object);
+  return { object, ready: Promise.all(jobs), update(dt, state) { start.place(anchors.gate); light.place(anchors.gate); back.place(anchors.gate, state.camera); light.show(state.light); }, dispose() { disposeTree(object); } };
 }

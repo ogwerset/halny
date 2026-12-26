@@ -1,11 +1,12 @@
 // Ustawienia gracza w czterech zakladkach: skok, skoczek, obraz i sciaga klawiszy. Kazda zmiana dziala od razu, nie ma czego zatwierdzac. ← i → zmieniaja wartosc zaznaczonego wiersza albo zakladke.
 import { CHOICES } from '../quality.js';
+import { FLAGI, flaga } from '../flagi.js';
 import { GOGLE } from '../gogle.js';
 import { KASKI } from '../kaski.js';
 import { KOLORY } from '../kolory.js';
 import { NARTY } from '../narty.js';
 import { modeOf } from '../store.js';
-import { $, esc, field, key, option, palette, redraw, slide, slider, strip } from './dom.js';
+import { $, esc, field, flagRow, key, option, palette, redraw, slide, slider, strip } from './dom.js';
 import { sheet } from './klawisze.js';
 import { CONTROL, PHYSICS, RUINS, ruinOn, setRuin } from './opcje.js';
 import { RIVALS } from './rivals.js';
@@ -25,16 +26,17 @@ const OPTIONS = {
   helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`),
 };
 const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Tył kasku' };
+const FLAGS = Object.entries(FLAGI).map(([code, [name]]) => [code, name, flaga(code)]);
 const HEAD = { helmet: 'glowa', trim: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych wierszach kamera podchodzi do kasku
 /** [id, nazwa, wiersze]. W zakladce skoczka kamera pokazuje stroj z bliska. */
-const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin']], ['skoczek', 'Skoczek', ['name', 'suit', 'helmet', 'trim', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
+const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'helmet', 'trim', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
 
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): widac skoczka zamiast skoczni, a 'glowa' i 'gogle': sam kask. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
   let tab = 'skok';
   const now = (id) => (id === 'ruin' ? ruinOn(save) : save[id]), set = (id, v) => { if (id === 'ruin') setRuin(save, v); else save[id] = v; };
-  const paint = (id) => palette(id, COLORS[id], KOLORY, save[id]);
-  const draw = (id) => (id in COLORS ? paint(id)
+  const paint = (id) => (id === 'country' ? flagRow(id, 'Kraj', FLAGS, save.country) : palette(id, COLORS[id], KOLORY, save[id])), painted = (id) => id === 'country' || id in COLORS;
+  const draw = (id) => (painted(id) ? paint(id)
     : id === 'assist' ? field('Pomoc w równowadze', slider('assist', { lo: 0, hi: 1, by: 0.05, value: save.assist }), 'Im więcej, tym słabiej rzuca Tobą wiatr')
       : id === 'name' ? field('Imię na tablicy', `<input type="text" id="name" maxlength="22" spellcheck="false" value="${esc(save.name)}">`)
         : id === 'measure' ? strip('measure', 'Zmierz płynność', { value: 'do 2 minut', more: 'Klatki na każdej jakości. Wynik da się skopiować' })
@@ -45,10 +47,10 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
     const values = OPTIONS[id][1].map(([v]) => v); set(id, values[(values.indexOf(now(id)) + +way + values.length) % values.length]);
     redraw($(`[data-do=${id}]`, screen.root), draw(id)); change(); if (id === 'quality') picture.changed();
   }
-  /** to: barwa z kliknietego pola; bez niej nastepna albo poprzednia z palety. Safari nie zaznacza dotknietego przycisku, wiec robimy to sami. */
+  /** to: barwa albo kraj z kliknietego pola; bez tego nastepna albo poprzednia. Safari nie zaznacza dotknietego przycisku, wiec robimy to sami. */
   function dye(id, to, way) {
     screen.pick($(`[data-do=${id}]`, screen.root)); if (!to && !way) return;
-    const at = KOLORY.findIndex(([c]) => c === save[id]); save[id] = to ?? KOLORY[at < 0 ? (way > 0 ? 0 : KOLORY.length - 1) : (at + way + KOLORY.length) % KOLORY.length][0];
+    const all = id === 'country' ? FLAGS : KOLORY, at = all.findIndex(([c]) => c === save[id]); save[id] = to ?? all[at < 0 ? (way > 0 ? 0 : all.length - 1) : (at + way + all.length) % all.length][0];
     redraw($(`[data-do=${id}]`, screen.root), paint(id)); change();
   }
   /** Zmienia zakladke. Zaznaczenie zostaje na niej, wiec strzalkami mozna przejrzec wszystkie. */
@@ -66,10 +68,10 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   const look = () => fitting(tab === 'skoczek' && (HEAD[document.activeElement?.dataset?.do] ?? true));
   const side = (way) => (el) => {
     if (el?.dataset.do === 'karta') return open(TABS[(TABS.findIndex(([v]) => v === tab) + way + TABS.length) % TABS.length][0]);
-    return el?.dataset.opt === undefined ? false : el.dataset.do in COLORS ? dye(el.dataset.do, null, way) : turn(el.dataset.do, way);
+    return el?.dataset.opt === undefined ? false : painted(el.dataset.do) ? dye(el.dataset.do, null, way) : turn(el.dataset.do, way);
   };
-  screen.show(`<main class="plakat panel ustawienia strona gra"><header class="szczyt"><h1 class="logo spon">${NAPIS}</h1></header><section class="lewa"><h2 class="nazwa">Ustawienia</h2><nav class="zakladki" aria-label="Zakładki">${TABS.map(([id, name]) => `<button data-do="karta" data-v="${id}">${name}</button>`).join('')}</nav><div class="lista"></div><p class="podpis"></p><button class="cichy wroc" data-do="back"><i>‹</i>${key('Esc')}<span>Wróć</span></button></section></main>`,
-    { back, measure: picture.measure, karta: (id) => open(id), ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(Object.keys(COLORS).map((id) => [id, (value, el, to) => dye(id, to)])) },
+  screen.show(`<main class="plakat panel ustawienia strona gra"><header class="szczyt"><h1 class="logo spon">${NAPIS}</h1></header><section class="lewa"><h2 class="nazwa">Ustawienia</h2><nav class="zakladki" aria-label="Zakładki">${TABS.map(([id, name]) => `<button data-do="karta" data-v="${id}">${name}</button>`).join('')}</nav><div class="lista"></div><p class="podpis"></p><button class="cichy wroc" data-do="back"><i>‹</i>${key('Esc')}<span>Wróć</span></button></section><p class="obroc">Złap i obróć</p></main>`,
+    { back, measure: picture.measure, karta: (id) => open(id), ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(['country', ...Object.keys(COLORS)].map((id) => [id, (value, el, to) => dye(id, to)])) },
     back, () => { screen.root.removeEventListener('focusin', look); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   open(tab, true); screen.root.addEventListener('focusin', look);
 };

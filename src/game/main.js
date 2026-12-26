@@ -19,6 +19,7 @@ import { costs } from './koszty.js';
 import { createFlow } from './flow.js';
 import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
+import { createFitting } from './przymiarka.js';
 import { createPerf, measureSave, measuring } from './perf.js';
 import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
@@ -57,17 +58,13 @@ function flyover(camera, hill, time) {
   camera.fov = 44; camera.lookAt(x, y - under, 0); camera.updateProjectionMatrix();
 }
 
-/** Przymiarka w ustawieniach: skoczek na belce z bliska, po prawej od pasow, a kamera przechodzi powoli z przodu na bok, zeby bylo widac rekawy i kask. */
-function mirror(camera, f, time) {
-  const tall = camera.aspect < 1, face = near === 'glowa' || near === 'gogle', yaw = near === 'gogle' ? 0.3 + 0.6 * Math.sin(time * 0.5) : face ? 0.95 + 1.15 * Math.sin(time * 0.5) : 0.5 + 0.55 * Math.sin(time * 0.6), away = (tall ? 7.5 : 5.2) * (face ? 0.36 : 1), x = face ? head.x : f.x + 0.25, y = face ? head.y : f.y + 0.62, lean = Math.tan(f.slope) * 0.35; // przy kasku i goglach kamera stoi przy glowie, a kask pokazuje tez od tylu
-  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35 * (away / 5.2), Math.sin(yaw) * away);
-  camera.fov = 26; camera.userData.lens = 0; camera.lookAt(x, y, 0);
-  if (tall) camera.translateY(-0.12 * away); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
-  camera.updateProjectionMatrix();
-}
+/** Przymiarka w ustawieniach: skoczek z bliska, obok listy. Ruch kamery i lapanie skoczka sa w przymiarka.js. */
+const fitting = createFitting({ active: () => near });
 
 perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () => perf.end() });
 
+/** Zmiana calego obrazu (inna skocznia, wejscie do przymiarki) wchodzi miekko. */
+const soften = () => canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
 let time = 0, near = false;
 function tick(now) {
@@ -81,7 +78,8 @@ function tick(now) {
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
   const moved = near !== (near = mode === 'menu' && flow.fitting);
-  if (near) mirror(camera, frame, time);
+  if (moved) { fitting.leave(); soften(); }
+  if (near) fitting.place(camera, frame, head, dt, near);
   else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
@@ -100,7 +98,7 @@ function tick(now) {
   if (ui.covers) return;
   if (perf.blank) return perf.frame(delta, js);
   view.render(world.scene, camera, dt);
-  if (flow.swapped) canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); // nowa skocznia wchodzi miekko
+  if (flow.swapped) soften();
   if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
   if (perf.on) perf.frame(delta, js);
   else if (!flow.busy) governor?.frame(delta, calm);

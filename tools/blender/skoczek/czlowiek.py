@@ -114,6 +114,24 @@ def relax(v, e, amount, rounds):
     return v
 
 
+# promien ramienia wzdluz kosci od barku (0) do lokcia (1), m. Skan ma rece w innej pozie, a po przeniesieniu klatka i plecy ciagnely za soba bark: przy pasze wychodzila plyta 20 na 9 cm
+DELTOID = [-.3, 0, .2, .4, .6, .85], [.056, .060, .0615, .0575, .054, .050]
+
+
+def shoulder(v, s):
+    """Okragle ramie z miesniem nad stawem: po zewnetrznej stronie kolo, a od strony ciala przod i tyl nie szersze niz ono."""
+    q = v * V(1, s, 1); way = unit(ELBOW - SHOULDER); out = np.array([0, -way[2], way[1]]); long = np.linalg.norm(ELBOW - SHOULDER); smooth = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    d = q - SHOULDER; a = d @ way; t = a / long; x, o = d[:, 0] + .002, d @ out; r = np.interp(t, *DELTOID)
+    mine = smooth(q[:, 1] + (q[:, 2] - 1.443) * .36, .105, .185) * (1 - smooth(t, .6, .95)) * smooth(q[:, 2], 1.0, 1.1) * (1 - smooth(q[:, 2], 1.5, 1.55)) * smooth(t, -.5, .0) * (q[:, 1] > 0)
+    top = np.minimum(a, 0)          # nad stawem miesien zamyka sie jak kula
+    far = np.sqrt(x ** 2 + np.maximum(o, 0) ** 2 + top ** 2).clip(1e-4); outer = smooth(o, -.03, .01)
+    grow = np.clip(r / far - 1, -.3, .5) * outer * smooth(far, .02, .04)                       # zewnetrzna polowa: na kolo
+    wide = np.abs(x); lim = r * .72; squeezed = np.where(wide > lim, lim + (r - lim) * np.tanh((wide - lim) / (r - lim)), wide); inner = (squeezed / wide.clip(1e-4) - 1) * (1 - outer)
+    nx, no, na = x * (1 + (grow + inner) * mine), o + np.maximum(o, 0) * grow * mine, a + top * grow * mine
+    q = q + np.outer(nx - x, [1., 0, 0]) + np.outer(no - o, out) + np.outer(na - a, way)
+    return q * V(1, s, 1)
+
+
 def body():
     """-> (wierzcholki u nas, sciany po cztery, wagi {kosc: tablica}, skan)"""
     v, f, *_ = load()
@@ -122,6 +140,9 @@ def body():
     for side, s in (('_L', 1), ('_R', -1)):
         ys, near = out[:, 1] * s, (w['thigh' + side] + w['shin' + side] > .3) * np.clip((.82 - out[:, 2]) / .03, 0, 1)
         out[:, 1] += s * near * np.where(ys < FORK + SOFT, FORK + SOFT * np.exp(np.minimum((ys - FORK) / SOFT, 1) - 1) - ys, 0)
+    for s in (1, -1): out = shoulder(out, s)
+    near = np.linalg.norm(out * [1, 0, 1] + np.abs(out) * [0, 1, 0] - SHOULDER - V(0, -.02, .02), axis=1); ball = np.clip((.15 - near) / .09, 0, 1)
+    out = relax(out, edges(f), ball * .5, 22)        # miesien przechodzi w obojczyk i lopatke bez progu, a nie maleje
     # krocze na gladko: pod pianka i tak nic tam nie widac
     x, y, z = out.T
     soft = np.clip(1 - np.abs(y) / .075, 0, 1) * np.clip((z - .76) / .05, 0, 1) * np.clip((1.02 - z) / .06, 0, 1) * np.clip((x + .02) / .04, 0, 1)

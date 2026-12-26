@@ -29,6 +29,8 @@ export const palette = (act, name, colors, value) => {
   const all = colors.some(([c]) => c === value) ? colors : [[value, 'Własny'], ...colors];
   return strip(act, name, { value: `<span class="barwy">${all.map(([c, label]) => `<i data-way="${c}" style="background:${c}" title="${label}" aria-current="${c === value}"></i>`).join('')}</span>`, more: all.find(([c]) => c === value)[1], attr: 'data-opt data-barwa' }).replace(/<em>|<\/em>/g, '');
 };
+/** Wiersz z flagami: jak paleta, tylko pola to flagi, a nazwa wybranego kraju stoi obok. flags: [[kod, nazwa, rysunek], ...] */
+export const flagRow = (act, name, flags, value) => strip(act, `${name}<small>${flags.find(([c]) => c === value)[1]}</small>`, { value: `<span class="barwy flagi">${flags.map(([c, label, svg]) => `<i data-way="${c}" title="${label}" aria-current="${c === value}">${svg}</i>`).join('')}</span>`, attr: 'data-opt data-barwa' }).replace(/<em>|<\/em>/g, '');
 /** Akcja, ktorej nie da sie cofnac: pierwsze nacisniecie pyta na tym samym przycisku, drugie dziala. Odejscie z niego cofa pytanie. */
 export const sure = (run) => (value, el) => {
   if (el.dataset.pewny) return run();

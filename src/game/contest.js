@@ -11,7 +11,7 @@ import { num, signed } from './ui/dom.js';
 
 const RESULT_TIME = 1.6; // s, tyle wisi wynik rywala
 
-export function createContest({ save, store, ui, audio, begin, watch, menu, table, setHill, seed }) {
+export function createContest({ save, store, ui, audio, begin, watch, menu, table, setHill, moveFrom, seed }) {
   let comp = null, hill = null, final = false, cup = false, seenRound = 1, timer = 0, last = null, shown = null; // shown: belka, ktora gracz widzial ostatnio
   const me = () => comp.entries.at(-1);
 
@@ -56,7 +56,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   /** Jury ruszylo belke, odkad gracz ja ostatnio widzial. */
   function news() {
-    if (comp.gate !== shown) ui.toast(`Jury ${comp.gate < shown ? 'obniża' : 'podnosi'} belkę: ${shown} → ${comp.gate}`, 3);
+    if (comp.gate !== shown) { ui.toast(`Jury ${comp.gate < shown ? 'obniża' : 'podnosi'} belkę na ${comp.gate}`, 3); moveFrom(shown); }
     shown = comp.gate;
   }
   /** Czolowka po skoku entry, licza sie tylko ci, ktorzy maja tyle samo skokow; kto jest dalej niz trzeci, dostaje wlasny wiersz. */
@@ -69,7 +69,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   /** Punkty i miejsca w pucharze przed tym konkursem: { id: { points, place } } albo null przed pierwszym. */
   function table0() {
     if (!cup || !save.cup.round || comp.scored) return comp?.cupBefore ?? null;
-    const all = cupRanking(save.cup, save.name); return comp.cupBefore = Object.fromEntries(all.map((e) => [e.id, { points: e.points, place: 1 + all.filter((o) => o.points > e.points).length }]));
+    const all = cupRanking(save.cup, save); return comp.cupBefore = Object.fromEntries(all.map((e) => [e.id, { points: e.points, place: 1 + all.filter((o) => o.points > e.points).length }]));
   }
   /** Co zegary pisza na belce przed skokiem: ile trzeba do prowadzenia, a pod nazwiskiem pierwszy skok albo miejsce w pucharze. */
   const clocks = (e = current(comp)) => ({ hill, round: comp.round, gate: comp.gate, goal: distanceToLead(comp), first: leader(comp), before: leaps(e)[0], season: table0()?.[e.id] });
@@ -110,7 +110,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   // --- plansze: czolowka, lista, przerwa, podium, wyniki, klasyfikacja ---
   const where = () => (cup ? `Puchar, konkurs ${save.cup.round + 1 - (comp.scored ? 1 : 0)} z ${calendar().length}` : 'Konkurs');
   /** Kalendarz pucharu. Zwyciezcow pisze log w zapisie, starszy zapis go nie ma, wiec tam zostaje sama kolejnosc. */
-  const days = (now = -1) => calendar().map((h, i) => { const done = save.cup.log?.find((d) => d.hill === h.id); return { name: h.name, size: `K ${h.K}`, now: i === now, first: done && { name: done.first === 'player' ? save.name : RIVALS.find((r) => r.id === done.first)?.name ?? '', country: done.first === 'player' ? 'POL' : RIVALS.find((r) => r.id === done.first)?.country }, mine: done?.me }; });
+  const days = (now = -1) => calendar().map((h, i) => { const done = save.cup.log?.find((d) => d.hill === h.id); return { name: h.name, size: `K ${h.K}`, now: i === now, first: done && { name: done.first === 'player' ? save.name : RIVALS.find((r) => r.id === done.first)?.name ?? '', country: done.first === 'player' ? save.country : RIVALS.find((r) => r.id === done.first)?.country }, mine: done?.me }; });
   function opening() {
     table();
     const { sky, flakes, masts } = lookOf(hill), wind = comp.day ?? comp.wind, blow = Math.round((wind.gateMean ?? wind.mean) * 10) / 10, own = !!wind.custom;
@@ -139,7 +139,7 @@ export function createContest({ save, store, ui, audio, begin, watch, menu, tabl
   }
   /** Klasyfikacja pucharu z miejscami. was: to samo sprzed ostatniego konkursu. */
   function ranked(was) {
-    const all = cupRanking(save.cup, save.name);
+    const all = cupRanking(save.cup, save);
     return all.map((e) => { const place = 1 + all.filter((o) => o.points > e.points).length; return { ...e, place, yellow: e.points === all[0].points, won: e.points - (was?.[e.id].points ?? 0), moved: was ? was[e.id].place - place : 0 }; });
   }
   function cupTable() {

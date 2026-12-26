@@ -71,7 +71,7 @@ const SUIT = {
     { vec3 c = diffuseColor.rgb * uSuit; float l = dot(c, vec3(.3, .6, .1)); c = mix(vec3(l), c, .95);
       c *= .975 + .035 * noise3(rest * 9.) + .035 * weave(rest);
       c *= 1. - .16 * smoothstep(.3, .16, length(vec2(fract(rest.y * 250. + .5 * step(.5, fract((rest.x + rest.z) * 125.))) - .5, fract((rest.x + rest.z) * 250.) - .5))) * seen(.0032); // naklucia, przez ktore pianka przepuszcza powietrze
-      c *= mix(1., pressed.z, .85);
+      c *= mix(1., pressed.z, .85 - .5 * bell(rest.y - .9, .08)); // przy biodrach cien z lotu na prostej nodze bylby plama
       // w siadzie krok chowa sie miedzy udami i pod brzegiem plastronu: wypalony cien jest z pozy wyprostowanej, wiec ten trzeba dolozyc
       { float sit = smoothstep(.16, .25, max(uBend.z, uBend.w)); c *= 1. - .66 * sit * smoothstep(-.02, .03, rest.x) * smoothstep(.115, .035, mid + .35 * max(0., rest.y - .93)) * smoothstep(.76, .84, rest.y) * smoothstep(1.06, .98, rest.y); }
       // wdmuchany snieg na dole nogawek
@@ -79,7 +79,7 @@ const SUIT = {
       diffuseColor.rgb = c; }
   `,
   normal: 'normal = pleated(normal, pressed.xy); normal = dent(normal, flap(rest) + weave(rest) * .00003);\n', glow: SATIN,
-  rough: 'roughnessFactor = .5 + .07 * noise3(rest * 31.);\n', gloss: 'material.specularColorBlended *= 1.2; material.specularF90 = .7;\n',
+  rough: 'roughnessFactor = .6 + .08 * noise3(rest * 31.);\n', gloss: 'material.specularF90 = .55;\n',
 };
 // plastron: cienka siatka, ktora marszczy sie skosnie od pach, zbiera nad pasem i sklada miedzy lopatkami, gdy rece ida do tylu
 const BIB = {
