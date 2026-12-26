@@ -94,6 +94,7 @@ function tick(now) {
   view.follow(camera, rig.cut || moved);
   const js = performance.now() - began;
   if (ui.covers) return;
+  if (perf.blank) return perf.frame(delta, js);
   view.render(world.scene, camera, dt);
   if (flow.swapped) canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); // nowa skocznia wchodzi miekko
   if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
