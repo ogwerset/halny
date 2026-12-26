@@ -42,7 +42,6 @@ export function plant({ hill, anchors, ground, rng, masts, sizes, look = { dense
   const left = hill.inrunAt(hill.maxU).x - 75, right = hill.endX + 420, spots = [], kinds = [], lines = sightLines(hill, anchors);
   const add = (x, y, z, t, scale, tone) => { spots.push(x, y, z, rng.range(0, 6.283)); kinds.push(t, scale, rng.next() < 0.5 ? -1 : 1, tone); };
 
-  // galazek w zeskoku nie ma: w ruchu i z boku wygladaly jak oderwane strzepy drzew. Odleglosc pokazuja barwione linie (snow.js)
   const clear = (x, z) => {
     if (taken(hill, x, z)) return false; // stoja tu domy, drogi i wyciagi
     const side = Math.abs(z), half = ground.slopeHalfWidth(hill, x);

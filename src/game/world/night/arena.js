@@ -87,7 +87,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     if (!back) poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
     return o;
   }));
-  { const by = metreStep(hill), [from, to] = metreSpan(hill), big = signScale(hill), near = 3 * big; // przy kazdej kresce na zeskoku stoi jej liczba
+  { const by = metreStep(hill), [from, to] = metreSpan(hill), big = signScale(hill), near = 3 * big; // przy kazdym rzedzie jodelek stoi jego liczba
     for (let d = from; d <= to; d += by) if (Math.abs(d - hill.K) > near && Math.abs(d - hill.HS) > near) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1.15 * big);
     plate('K', '#12408c', '#f4f4f2', hill.xAt(hill.K), 1.7 * big); plate('HS', '#a3231b', '#f4f4f2', hill.xAt(hill.HS), 1.7 * big); }
   const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, { ...front, torn: true });
