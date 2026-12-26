@@ -82,5 +82,11 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 45. **Telefon, kamera:** ma się dać wybrać inną, dziś nie ma jak.
 46. **Dwa osobne tryby na starcie:** „Jeden gracz” i „Multiplayer”, do tego nowe menu.
 47. **Bez „Wyzwij”:** zamiast tego gra w multiplayerze.
+48. **Wiatr w pokoju** taki sam dla wszystkich, wybiera go automat albo autor pokoju.
+49. **Rekordy globalne,** żeby porównywać się z innymi graczami, i tabela w multiplayerze.
+
+## Uwagi po testach nowego menu, 26.12.2026
+
+17 punktów: skoczek i kombinezon, belka, menu, zegary, strzałka wiatru, powtórka. Pełna lista jest w prompcie w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

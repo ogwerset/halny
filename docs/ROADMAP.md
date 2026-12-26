@@ -7,16 +7,16 @@ Stan na 26.12.2026. Wersja 1.0 dla jednego gracza jest odebrana, dźwięk zrobio
 Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa idzie etapami, jeden na rozmowę, a prompt najbliższego jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
 1. **Dwa tryby i telefon:** start z wyborem „Jeden gracz” albo „Multiplayer”, poprawki na telefonie, własny adres, zapis ruchów pod spodem.
-2. **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu.
+2. **Poprawki po testach,** potem **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu, i rekordy globalne.
 3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż.
 4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
 5. **Pierwsze wejście i samouczek.**
-6. **Konta i rekordy.**
+6. **Konta.**
 7. **Publiczny start:** domena, nazwiska, regulamin, monitoring.
 8. **Skok dnia.**
 9. **Sklep z wyglądem, reklamy, aplikacje** (etapy 9-11): dopiero gdy będą gracze.
 
-Wymagania Adama: [WYMAGANIA.md, punkty 36-47](WYMAGANIA.md#tryb-online-i-zarabianie-26122026).
+Wymagania Adama: [WYMAGANIA.md, punkty 36-49](WYMAGANIA.md#tryb-online-i-zarabianie-26122026).
 
 ## Co już wiadomo o trybie online
 
