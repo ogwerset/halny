@@ -5,6 +5,7 @@ import './ui/pismo.css';
 import './style.css';
 import './ui/hud.css';
 import './ui/tv.css';
+import './ui/plansze.css';
 import './ui/wind-editor.css';
 import { HILLS } from '../core/hills.js';
 import * as assets from './assets.js';
@@ -40,7 +41,7 @@ function measure() {
   Object.assign(save, measureSave(save)); governor = null; perf.start();
   perf.end = () => { Object.assign(save, kept); chooseQuality(); flow.home(); };
 }
-const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure } });
+const flow = createFlow({ canvas, save, store: () => { if (!perf?.on) persist(save); }, ui, audio, rig, jumper, touch, quality: { changed: chooseQuality, measure }, prepare: (scene) => view.prepare(scene, rig.camera) });
 
 /** Tlo menu: cala skocznia jak na pocztowce, od domku na gorze do wybiegu, z powolnym obejsciem. */
 function flyover(camera, hill, time) {
@@ -53,10 +54,10 @@ function flyover(camera, hill, time) {
 
 /** Przymiarka w ustawieniach: skoczek na belce z bliska, po prawej od pasow, a kamera przechodzi powoli z przodu na bok, zeby bylo widac rekawy i kask. */
 function mirror(camera, f, time) {
-  const tall = camera.aspect < 1, yaw = 0.5 + 0.55 * Math.sin(time * 0.6), away = tall ? 7.5 : 5.2, x = f.x + 0.25, y = f.y + 0.62, lean = Math.tan(f.slope) * 0.35;
-  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35, Math.sin(yaw) * away);
+  const tall = camera.aspect < 1, face = near === 'glowa' || near === 'gogle', yaw = near === 'gogle' ? 0.3 + 0.6 * Math.sin(time * 0.5) : face ? 0.95 + 1.15 * Math.sin(time * 0.5) : 0.5 + 0.55 * Math.sin(time * 0.6), away = (tall ? 7.5 : 5.2) * (face ? 0.36 : 1), x = face ? head.x : f.x + 0.25, y = face ? head.y : f.y + 0.62, lean = Math.tan(f.slope) * 0.35; // przy kasku i goglach kamera stoi przy glowie, a kask pokazuje tez od tylu
+  camera.position.set(x + Math.cos(yaw) * away, y - Math.cos(yaw) * away * lean + 0.35 * (away / 5.2), Math.sin(yaw) * away);
   camera.fov = 26; camera.userData.lens = 0; camera.lookAt(x, y, 0);
-  if (tall) camera.translateY(-0.9); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
+  if (tall) camera.translateY(-0.12 * away); else camera.translateX(-0.23 * 2 * away * Math.tan((13 * Math.PI) / 180) * camera.aspect);
   camera.updateProjectionMatrix();
 }
 
@@ -76,10 +77,10 @@ function tick(now) {
   jumper.head.getWorldPosition(head);
   const moved = near !== (near = mode === 'menu' && flow.fitting);
   if (near) mirror(camera, frame, time);
-  else if (mode === 'menu') flyover(camera, hill, time);
+  else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
-  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' ? null : rig.current.id });
+  world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' || mode === 'table' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
@@ -93,9 +94,10 @@ function tick(now) {
   const js = performance.now() - began;
   if (ui.covers) return;
   view.render(world.scene, camera, dt);
-  if (ready !== world) { ready = world; Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
+  if (flow.swapped) canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); // nowa skocznia wchodzi miekko
+  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }); }
   if (perf.on) perf.frame(delta, js);
-  else governor?.frame(delta, calm);
+  else if (!flow.busy) governor?.frame(delta, calm);
 }
 function resize() {
   view.resize(innerWidth, innerHeight);

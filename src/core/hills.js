@@ -10,10 +10,22 @@ const DEFS = [
   { id: 'wielki-orlik', name: 'Wielki Orlik', place: 'Lodowa Tarcza', K: 200, HS: 234, tableAngle: 11.3, inrunAngle: 36, inrunRadius: 124, tableLength: 7.8, tableHeight: 3.9, knollAngle: 8.5, landingAngle: 35, hn: 0.585, runoutRadius: 195, outrun: 125, baseInrun: 109, gateStep: 0.65, gates: 56, windBase: 0.3, gust: 0.8 },
   // Giganty: strome w srodku, lagodniejsze w strefie ladowania, dzieki czemu odleglosc wynika z lotu, a nie z przypadku
   { id: 'przepasc', name: 'Przepaść', place: 'Urwisko Północne', giant: true, updraft: 1.02, K: 320, HS: 370, tableAngle: 11, inrunAngle: 37, inrunRadius: 150, tableLength: 8.5, tableHeight: 5.5, knollAngle: 10, landingAngle: 26, hn: 0.62, steepAngle: 41, easeFrom: 0, knollLength: 36, runoutRadius: 300, outrun: 170, baseInrun: 100, gateStep: 1, gates: 70, windBase: 0.2, gust: 0.7 },
+  // Nowsze skocznie maja zeskok z normy FIS (zone, patrz hill.js): inna bula i inna strefa ladowania, wiec leci sie na nich inaczej.
+  // mala: krotki stromy rozbieg w zboczu, 2,8 s w powietrzu
+  { id: 'zajecza-gorka', name: 'Zajęcza Górka', place: 'Osiedle pod Lasem', K: 55, HS: 60, tableAngle: 8.6, inrunAngle: 35.5, inrunRadius: 56, tableLength: 4, tableHeight: 2.4, knollAngle: 5.7, landingAngle: 32, hn: 0.535, zone: { steep: 34.2, before: 11, low: 29, after: 5.5 }, runoutRadius: 56, outrun: 65, baseInrun: 42, gateStep: 0.5, gates: 36, windBase: 0.1, gust: 0.35 },
+  // stara: plaski, wysoki prog i garb zaraz za nim. Leci sie 5 m nad stokiem, a laduje prawie dwa razy twardziej niz gdzie indziej
+  { id: 'hutniczy-garb', name: 'Hutniczy Garb', place: 'Dolina Starej Huty', K: 84, HS: 92, tableAngle: 8, inrunAngle: 32, inrunRadius: 70, tableLength: 5.4, tableHeight: 4.4, knollAngle: 5, landingAngle: 31.2, hn: 0.56, zone: { steep: 34.8, before: 30, low: 27, after: 8.5 }, runoutRadius: 72, outrun: 80, baseInrun: 60, gateStep: 0.5, gates: 46, windBase: 0.1, gust: 0.6 },
+  // nowoczesna, lotna: niski prog i bula, ktora idzie za torem lotu, wiec skoczek wisi 2-3 m nad sniegiem, a wiatr pod narty niesie go daleko za HS
+  { id: 'yukimine', name: 'Yukimine', place: 'Wzgórze nad Miastem', K: 115, HS: 128, tableAngle: 11.7, inrunAngle: 34, inrunRadius: 110, tableLength: 6.8, tableHeight: 2.1, knollAngle: 5, landingAngle: 33, hn: 0.545, zone: { steep: 34.5, before: 20, low: 30.5, after: 13 }, runoutRadius: 120, outrun: 95, baseInrun: 85, gateStep: 0.5, gates: 50, windBase: 0.4, gust: 0.6 },
+  // klasyczny mamut z normy: dluga stroma strefa ladowania, w ktorej jeszcze za punktem K da sie bezpiecznie wyladowac
+  { id: 'velika-senca', name: 'Velika Senca', place: 'Dolina Siedmiu Szczytów', K: 185, HS: 206, tableAngle: 11, inrunAngle: 35, inrunRadius: 125, tableLength: 7.6, tableHeight: 4.6, knollAngle: 8, landingAngle: 32.6, hn: 0.58, zone: { steep: 35.6, before: 42, low: 29.2, after: 21 }, runoutRadius: 175, outrun: 125, baseInrun: 100, gateStep: 0.65, gates: 56, windBase: 0.3, gust: 0.75 },
   { id: 'lodospad', name: 'Lodospad', place: 'Ściana Zorzy', giant: true, updraft: 1.06, K: 560, HS: 640, tableAngle: 11, inrunAngle: 38, inrunRadius: 170, tableLength: 9, tableHeight: 5, knollAngle: 9, landingAngle: 27, hn: 0.62, steepAngle: 39, easeFrom: 0, knollLength: 110, runoutRadius: 420, outrun: 200, baseInrun: 138, gateStep: 1.2, gates: 80, windBase: 0, gust: 0.6 },
   { id: 'koniec-swiata', name: 'Koniec Świata', place: 'Ponad chmurami', giant: true, updraft: 1.03, K: 1000, HS: 1120, tableAngle: 11, inrunAngle: 38, inrunRadius: 190, tableLength: 10, tableHeight: 6, knollAngle: 12, landingAngle: 27, hn: 0.62, steepAngle: 40, easeFrom: 0, knollLength: 70, runoutRadius: 600, outrun: 230, baseInrun: 140, gateStep: 1.2, gates: 90, windBase: 0, gust: 0.5 },
 ];
 
 export const HILLS = DEFS.map(buildHill);
-export const CUP_HILLS = HILLS.filter((h) => !h.giant);
+/** Kolejnosc w menu: od najmniejszej. */
+export const BY_SIZE = [...HILLS].sort((a, b) => a.K - b.K);
+/** Puchar ma zawsze te same piec konkursow: runda w zapisie gry to numer na tej liscie. */
+export const CUP_HILLS = ['mglawy-zleb', 'sorholm', 'krucza-gran', 'monte-ceniza', 'wielki-orlik'].map((id) => HILLS.find((h) => h.id === id));
 export const hillById = (id) => HILLS.find((h) => h.id === id) ?? HILLS[0];

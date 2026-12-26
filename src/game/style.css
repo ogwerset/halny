@@ -2,7 +2,7 @@
    granat to pas z trescia, blekit to drugi wiersz pasa albo pole zaznaczone, biel to tabliczka z tytulem albo wlaczona opcja,
    czerwien to napis na bialej tabliczce, a zolta lampka stoi zawsze w tym jednym miejscu, w ktore trafi Enter.
    Pasy wychodza od krawedzi ekranu i maja zaokraglony tylko rog od strony obrazu, u gory biegnie cienka jasna kreska, pod literami lezy twardy cien. */
-:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a;
+:root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a; --wlasny:linear-gradient(180deg,#ffb632,#f28a00); --wlasny-tusz:#171006; /* wlasny wiatr: jedna pomaranczowa etykieta w menu, edytorze, na zegarach i w tabelach */
   font-family:'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; font-weight:650; letter-spacing:.014em; font-variant-numeric:tabular-nums; }
 :root {
   --granat:linear-gradient(90deg,rgba(36,28,160,.9),rgba(21,15,130,.9) 45%,rgba(40,33,166,.86)); --granat-p:linear-gradient(90deg,rgba(23,16,136,.95),rgba(30,23,150,.95));
@@ -24,8 +24,8 @@ h1,h2,h3,p { margin:0; } h1,h2,h3 { line-height:1.1; font-weight:750; font-size:
 
 /* czesci oprawy */
 .spon { display:flex; width:max-content; align-items:center; background:var(--biel); color:var(--czerwony); text-shadow:none; font-weight:800; line-height:1; } .halny { display:block; height:.86em; fill:var(--czerwony); }
-/* wlasny wiatr: zolto-czarna etykieta, wszedzie ta sama, bo te skoki maja osobne rekordy */
-.wlasny { background:linear-gradient(180deg,#ffec3a,#f4cd05); color:#14120a; text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,#14120a 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas .wlasny { padding:.1em .5em .16em; border-radius:.16em; }
+/* wlasny wiatr: pomaranczowo-czarna etykieta, wszedzie ta sama, bo te skoki maja osobne rekordy */
+.wlasny { background:var(--wlasny); color:var(--wlasny-tusz); text-shadow:none; font-weight:800; } .spon.wlasny::before, h2.wlasny::before { content:''; align-self:stretch; width:1.5em; margin:0 .6em 0 -.72em; background:repeating-linear-gradient(-55deg,var(--wlasny-tusz) 0 .3em,transparent .3em .6em); border-radius:inherit; } .pas .wlasny { padding:.1em .5em .16em; border-radius:.16em; }
 .lampa { display:inline-block; width:.72em; height:.72em; border-radius:50%; flex:none; background:var(--lampa); box-shadow:.05em .08em .1em rgba(8,8,66,.6); }
 .flaga { display:block; width:1.5em; height:1em; flex:none; }
 
@@ -70,12 +70,9 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 .skocznia .biala button { padding:0 .62em; font-size:1.7em; line-height:1.5; color:var(--czerwony); text-shadow:none; } .skocznia .biala button::before { background:none; box-shadow:none; } .skocznia .biala button:active::before { background:#c9d9f0; }
 .skocznia .a { display:flex; gap:1.2em; padding:.36em var(--mp) .42em 1.05em; font-size:1.24em; background:var(--granat); box-shadow:var(--kreska); border-radius:0 0 0 var(--r); } .skocznia .a > :last-child { margin-left:auto; } .skocznia span { white-space:nowrap; }
 .menu .keys { position:absolute; left:var(--m); top:var(--gora); }
-/* obok: sciaga klawiszy, przyciski pod tabela */
+/* obok: sciaga klawiszy */
 .obok { position:absolute; right:0; bottom:var(--dol); width:min(33em, 52vw); max-height:calc(100% - var(--gora) - var(--dol)); display:flex; flex-direction:column; animation:wjazdp .32s .06s cubic-bezier(.2,.8,.25,1) backwards; } .obok > h2 { width:max-content; padding:.42em 1em .46em; font-size:1.24em; background:var(--biel); color:var(--ink); text-shadow:none; border-radius:var(--r) 0 0 0; } .obok .tresc { overflow:auto; scrollbar-width:none; background:var(--granat-p); box-shadow:var(--kreska); border-radius:0 0 0 var(--r); padding:.8em var(--mp) .9em 1.2em; }
 .sciaga { margin:0; display:grid; grid-template-columns:max-content 1fr; gap:.24em 1em; line-height:1.35; } .sciaga dt { white-space:nowrap; } .sciaga dd { margin:0; } .sciaga + .dim { margin-top:.7em; font-size:.94em; } .dotyk { display:none; }
-.sheet.bok { position:absolute; right:0; bottom:var(--dol); width:min(22em, 34vw); display:grid; grid-template-columns:minmax(0,1fr); animation:wjazdp .32s cubic-bezier(.2,.8,.25,1) backwards; } .sheet.bok h2 { width:max-content; max-width:100%; padding:.3em .9em .36em .7em; font-size:1.62em; background:var(--biel); color:var(--ink); text-shadow:none; border-radius:var(--r) 0 0 0; } .sheet.bok .dim { padding:.6em var(--mp) .7em 1.15em; background:var(--granat); box-shadow:var(--kreska); color:#fff; }
-.sheet.bok dl { display:grid; grid-template-columns:max-content 1fr; gap:.1em 1.1em; margin:0 0 .5em; } .sheet.bok dt { opacity:.8; } .sheet.bok dd { margin:0; }
-.sheet.bok .stos { display:grid; gap:.16em; margin-top:.16em; } .sheet.bok .stos button { padding:.52em var(--mp) .58em 1.15em; font-size:1.12em; } .sheet.bok .stos button:last-child::before { border-radius:0 0 0 var(--r); } .sheet.bok .keys { padding:.6em 0 0 1.15em; }
 
 /* po skoku: karta od lewej krawedzi, nad pasem z nazwiskiem */
 .card { position:absolute; left:0; bottom:calc(var(--dolpasa) + var(--pas) + 3.25em); width:min(26em, 100vw); animation:wjazd .32s cubic-bezier(.2,.8,.25,1) backwards; } .card h2 { width:max-content; max-width:100%; font-size:1.3em; padding:.34em .9em .4em var(--m); background:var(--biel); color:var(--ink); text-shadow:none; border-radius:0 var(--r) 0 0; } .card.upadek h2 { color:var(--czerwony); }
@@ -97,23 +94,22 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 
 /* telefon w poziomie: mniej powietrza, zeby wszystko zmiescilo sie w 360-430 px wysokosci */
 @media (max-height:520px) {
-  .gra { --gora:max(2.4vh, env(safe-area-inset-top)); --dol:max(2.4vh, env(safe-area-inset-bottom)); font-size:13.5px; } .pas .t { height:1.92em; } .pasy > .logo { font-size:1.6em; } .sheet.bok { width:17em; } .sheet.bok .keys, .menu .keys { display:none; }
+  .gra { --gora:max(2.4vh, env(safe-area-inset-top)); --dol:max(2.4vh, env(safe-area-inset-bottom)); font-size:13.5px; } .pas .t { height:1.92em; } .pasy > .logo { font-size:1.6em; } .menu .keys { display:none; }
   .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
-  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); } .menu .keys, .sheet.bok .keys { display:none; } .pas .t { height:2.2em; } .pasy { width:94vw; }
+  .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); } .menu .keys { display:none; } .pas .t { height:2.2em; } .pasy { width:94vw; }
   .menu .pasy { bottom:calc(var(--dol) + 7em); max-height:none; } .skocznia { width:100vw; } .skocznia .biala { margin-right:0; border-radius:0; } .skocznia .a { padding-left:var(--m); border-radius:0; }
   .strona { position:absolute; inset:0; overflow:auto; padding:var(--gora) 0 var(--dol); } .strona .pasy, .strona .obok { position:relative; inset:auto; max-height:none; width:94vw; } .strona .obok { width:100vw; margin-top:1.4em; } .strona .obok > h2, .strona .obok .tresc { padding-left:var(--m); border-radius:0; }
   /* na telefonie zaznaczona paleta schodzi do wlasnego wiersza z polami pod palec, a reszta pasow znika, zeby bylo widac skoczka */
   .pas[data-barwa] .opis { display:grid; } .pas:not(:focus) .barwy i:not([aria-current=true]) { display:none; } .pas[data-barwa]:focus .t { height:auto; flex-wrap:wrap; gap:.3em; padding-top:.3em; padding-bottom:.6em; } .pas[data-barwa]:focus .barwy { flex:1 0 100%; gap:.22em; margin:0; } .pas[data-barwa]:focus .barwy i { flex:1; width:auto; height:2.1em; margin:0; }
   .przymiarka .pas:not([data-barwa]):not([data-do=back]), .przymiarka .tytul { visibility:hidden; } .ustawienia .pas .t { height:2.1em; }
   #toast { top:calc(var(--gora) + 10.6em); }
-  .sheet.bok { width:100vw; } .sheet.bok h2 { padding-left:var(--m); border-radius:0 var(--r) 0 0; } .sheet.bok .dim, .sheet.bok .stos button { padding-left:calc(var(--m) + .6em); } .sheet.bok .dim { padding-left:var(--m); }
   .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + 3.7em); } .card.skrot { width:auto; max-width:calc(100vw - var(--z) * 7.75 - 1em); } .card.skrot dl { display:block; } .card dl > div, .card.skrot dl > div { display:grid; grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + .3em); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
   .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }
 @media (pointer:coarse) { .powtorka .keys, .powtorka.stoi .keys, .menu .keys, .klawiatura { display:none; } .dotyk { display:block; } .powtorka .lupa { display:flex; gap:.2em; } .powtorka .lupa button { width:2.4em; text-align:center; } }
-@media (prefers-reduced-motion:reduce) { #toast, .pas, .pas .opis { transition:none; } .pasy, .skocznia, .obok, .card, .sheet.bok { animation:none; } }
+@media (prefers-reduced-motion:reduce) { #toast, .pas, .pas .opis { transition:none; } .pasy, .skocznia, .obok, .card { animation:none; } }
 
 .perf { position:fixed; left:50%; top:16px; transform:translateX(-50%); width:max-content; max-width:min(1100px, calc(100% - 24px)); max-height:calc(100% - 32px); background:var(--granat-p); box-shadow:var(--kreska); border-radius:0 0 8px 0; color:#fff; padding:14px 18px; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; justify-items:start; } .perf pre { margin:0; max-height:100%; overflow:auto; font:600 16px/1.45 'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; text-shadow:var(--cien); white-space:pre-wrap; }
 /* pasek trybu zatrzymanych kadrow (kadr.js) */

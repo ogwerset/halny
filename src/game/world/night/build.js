@@ -117,8 +117,13 @@ export function later(promise, [r, g, b, a = 255], jobs) {
  * Mapa wysokosci (tools/snieg.py) zamieniona raz, przy wczytaniu, na pochylenia: r = wzdluz obrazu, g = w poprzek (0,5 = plasko, zakres +-0,7), b = wypuklosc.
  * size: [m wzdluz, m w poprzek] jednego kafla, mm: ile milimetrow dzieli czern od bieli.
  */
+const slopes = new Map(); // policzone raz na cala gre
 export function relief(assets, name, size, mm, jobs) {
-  return later(assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then(({ image }) => {
+  const key = `${name}|${size}|${mm}`; if (!slopes.has(key)) slopes.set(key, sloped(assets, name, size, mm));
+  return later(slopes.get(key), [128, 128, 128], jobs);
+}
+function sloped(assets, name, size, mm) {
+  return assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then(({ image }) => {
     const { width: w, height: h } = image, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0);
     const px = g.getImageData(0, 0, w, h).data, data = new Uint8Array(w * h * 4), at = (x, y) => px[(((y + h) % h) * w + ((x + w) % w)) * 4];
@@ -127,14 +132,14 @@ export function relief(assets, name, size, mm, jobs) {
       const i = (y * w + x) * 4, v = at(x, y), l = at(x - 1, y), r = at(x + 1, y), u = at(x, y - 1), d = at(x, y + 1), far = (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4;
       data[i] = 127.5 + (r - l) * kx; data[i + 1] = 127.5 + (d - u) * ky; data[i + 2] = Math.max(0, Math.min(255, 127.5 + (v - far) * 3)); data[i + 3] = 255;
     }
-    const t = new THREE.DataTexture(data, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+    const t = new THREE.DataTexture(data, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.shared = true; t.needsUpdate = true;
     return t;
-  }), [128, 128, 128], jobs);
+  });
 }
 
 /** Material ze skanu: kolor i normalne dochodza, gdy plik sie wczyta. size: ile metrow ma jeden kafel. */
 export function scanned(assets, name, size, jobs, { bump = 1, bare = false, ...rest } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, ...rest }), load = (file, srgb) => assets.loadTexture(`skocznia/${file}.webp`, { srgb, repeat: 1 / size }).then((t) => { t.anisotropy = 8; return t.clone(); });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, ...rest }), load = (file, srgb) => assets.loadTexture(`skocznia/${file}.webp`, { srgb, repeat: 1 / size }).then((t) => { t.anisotropy = 8; return t; });
   jobs.push(Promise.all([load(name, true), bare ? null : load(`${name}-normal`, false)]).then(([map, normalMap]) => { m.map = map; if (normalMap) { m.normalMap = normalMap; m.normalScale.setScalar(bump); } m.needsUpdate = true; }));
   return m;
 }

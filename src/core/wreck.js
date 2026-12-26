@@ -5,7 +5,7 @@ import { clamp, lerp } from './hill.js';
 export const WRECK = {
   from: 7, stop: 85, most: 3.2, // m/s w glab sniegu, od ktorych zostaje lej; m/s2, z jakimi ubity snieg zatrzymuje cialo; m, najglebiej
   stands: 0.45,         // ustane ladowanie: reszte biora nogi i narty
-  ahead: 0.2,           // s jazdy, przez ktore cialo orze snieg za lejem, zanim wyjdzie na wierzch
+  ahead: [0.16, 0.24],  // s jazdy, przez ktore cialo orze snieg za lejem, zanim wyjdzie na wierzch: zawsze i o ile dluzej, gdy lej jest plytki i cialo tylko sie po nim slizga
   snap: 9.4, second: 1.1, both: 15, // m/s: peka pierwsza narta, o tyle wiecej trzeba na druga, a od tego lamia sie tez tyly
   limp: 12,             // m/s w snieg, bande albo drzewo: od tylu cialo leci juz bezwladnie
   board: 6,             // m/s w poprzek: banda puszcza
@@ -23,16 +23,22 @@ export const BOARD = 0.95; export const fenceAt = (hill, x) => (x > hill.n * 0.5
 export const behindBoard = (hill, x) => (x > hill.flatX - 45 ? 2.4 : 4.8);
 
 // ---- lej ----
-/** vn: predkosc w glab sniegu, vt: wzdluz stoku. Zwraca null, gdy snieg tylko sie ugial. */
+/**
+ * vn: predkosc w glab sniegu, vt: wzdluz stoku. Zwraca null, gdy snieg tylko sie ugial.
+ * Rodzaj dziury wynika z kata: pionowo w dol zostaje okragla studnia o stromych scianach (well blisko 1), a na skos dluga bruzda, ktora z przodu lagodnie wychodzi na wierzch (well blisko 0). warp: jak krzywy jest brzeg.
+ */
 export function makeHole({ vn, vt, x, z = 0, stands = false }) {
   const W = WRECK, deep = Math.min(W.most, (vn * vn - W.from * W.from) / (2 * W.stop)) * (stands ? W.stands : 1); if (deep < 0.06) return null;
-  const across = 0.6 + 0.55 * deep;
-  return { x, z, deep, across, back: across * 1.05, ahead: across + Math.max(0, Math.min(vt, 45)) * W.ahead * Math.min(1, deep * 2), time: (2 * deep) / vn, age: 0, vn, vt };
+  const along = Math.max(0, Math.min(vt, 45)), well = clamp((vn / (vn + along) - 0.35) / 0.4, 0, 1), across = (0.6 + 0.55 * deep) * (1 - 0.12 * (1 - well));
+  return { x, z, deep, across, back: across * (1.35 - 0.3 * well), ahead: across + along * (W.ahead[0] + W.ahead[1] * Math.exp(-1.2 * deep)), time: (2 * deep) / vn, age: 0, vn, vt, well, warp: (x * 7.3) % 6.283 };
 }
-/** Ksztalt leja: 1 na dnie, 0 na brzegu i dalej. Sciany strome, przednia wybiega dlugo w strone jazdy. */
+/** Ksztalt leja: 1 na dnie, 0 na brzegu i dalej. Sciany strome, przednia wybiega dlugo i lagodnie w strone jazdy, wiec cialo po niej wyjezdza, zamiast sie wybijac. */
 export function shapeOf(h, x, z) {
-  const u = (x - h.x) / (x < h.x ? h.back : h.ahead), w = (z - h.z) / h.across, r = u * u + w * w;
-  return r >= 1 ? 0 : (1 - r) * (1 + 0.4 * r);
+  const u = (x - h.x) / (x < h.x ? h.back : h.ahead), w = (z - h.z) / h.across; let r = u * u + w * w; if (r >= 1) return 0; if (r < 1e-9) return 1;
+  // brzeg nie jest elipsa: trzy i piec wybrzuszen, zawsze do srodka, i tylko na boki, bo os jazdy zostaje dluga
+  const t = Math.atan2(w, u); r *= 1 + 0.16 * Math.abs(w) * (2 + Math.sin(3 * t + h.warp) + Math.sin(5 * t - 2 * h.warp)); if (r >= 1) return 0;
+  const steep = r * r, wall = lerp((1 - r) * (1 + 0.4 * r), 1 - steep * r, h.well), l = Math.sqrt(r), ramp = 1 - l * l * (3 - 2 * l), front = u > 0 ? (u * u) / (u * u + w * w) : 0;
+  return lerp(wall, ramp, front * (1 - 0.75 * h.well));
 }
 /** Jaka czesc glebokosci juz powstala: snieg ustepuje dokladnie tak szybko, jak wbija sie cialo. */
 export const grown = (h) => (h.age >= h.time ? 1 : 1 - (1 - h.age / h.time) ** 2);

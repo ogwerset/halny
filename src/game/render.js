@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, STEPS, ratioFor } from './quality.js';
 
+const BATCH = 5; // ile rzeczy na klatke trafia na karte, gdy scena szykuje sie w tle
+
 export function createRender(canvas) {
   // wygladzanie krawedzi robimy w swoim obrazie, wiec samo okno go nie potrzebuje
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -13,6 +15,23 @@ export function createRender(canvas) {
   renderer.info.autoReset = false; // jedna klatka to kilka przejsc, licznik ma objac wszystkie
   const post = createPost(renderer);
   let step = START, squeeze = 1, wanted = null; // wanted: rozmiar okna, ktory czeka na najblizsze rysowanie
+  // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
+  const target = () => new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.level.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) });
+  const drawn = (scene) => { const list = []; scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) list.push(o); }); return list; };
+  /** Rysuje do malego celu tylko te rzeczy z listy, za to na pewno: takze ukryte, za kadrem i puste gromady, ktore kiedys sie zapelnia. */
+  function trial(scene, camera, small, only) {
+    const mine = new Set(only), changed = [];
+    for (const o of drawn(scene)) {
+      const on = mine.has(o), g = o.geometry, empty = on && o.isInstancedMesh && !o.count, none = on && g.isInstancedBufferGeometry && !g.instanceCount;
+      changed.push([o, o.visible, o.frustumCulled, empty, none]); o.visible = on; if (on) o.frustumCulled = false; if (empty) o.count = 1; if (none) g.instanceCount = 1;
+    }
+    try { renderer.setRenderTarget(small); renderer.render(scene, camera); } finally {
+      renderer.setRenderTarget(null);
+      for (const [o, visible, culled, empty, none] of changed) { o.visible = visible; o.frustumCulled = culled; if (empty) o.count = 0; if (none) o.geometry.instanceCount = 0; }
+    }
+  }
+  /** Raz zlozony program zostaje do konca gry. Inaczej znikalby razem ze stara skocznia i nastepna skladalaby te same od nowa. */
+  function hold() { for (const p of renderer.info.programs) if (!p.held) { p.held = true; p.usedTimes++; } }
   return {
     renderer, post,
     get step() { return step; },
@@ -29,19 +48,21 @@ export function createRender(canvas) {
       renderer.info.reset();
       post.render(scene, camera, scene.userData.post);
     },
-    /** Rysuje raz wszystko, takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
-    warm(scene, camera) {
-      // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
-      const small = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.level.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) }), changed = [];
-      scene.traverse((o) => {
-        if (!o.isMesh && !o.isPoints && !o.isLine) return;
-        const g = o.geometry, empty = o.isInstancedMesh && !o.count, none = g.isInstancedBufferGeometry && !g.instanceCount; // pusta gromada tez sie kiedys zapelni
-        changed.push([o, o.visible, o.frustumCulled, empty, none]); o.visible = true; o.frustumCulled = false; if (empty) o.count = 1; if (none) g.instanceCount = 1;
-      });
-      try { renderer.setRenderTarget(small); renderer.render(scene, camera); } finally {
-        renderer.setRenderTarget(null); small.depthTexture.dispose(); small.dispose();
-        for (const [o, visible, culled, empty, none] of changed) { o.visible = visible; o.frustumCulled = culled; if (empty) o.count = 0; if (none) o.geometry.instanceCount = 0; }
-      }
+    /** Rysuje raz wszystko (albo sama czesc part), takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
+    warm(scene, camera, part = scene) { const small = target(); try { trial(scene, camera, small, drawn(part)); } finally { small.depthTexture.dispose(); small.dispose(); } hold(); },
+    /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe */
+    prepare(scene, camera) {
+      let state = 'start', small = null, left = [];
+      return () => {
+        if (state === 'start') {
+          state = 'wait'; small = target();
+          renderer.setRenderTarget(small); const wait = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null);
+          wait.then(() => { left = drawn(scene); state = 'draw'; }); return false;
+        }
+        if (state === 'wait') return false;
+        trial(scene, camera, small, left.splice(0, BATCH)); if (left.length) return false;
+        small.depthTexture.dispose(); small.dispose(); hold(); return true;
+      };
     },
     info() {
       const { render, memory } = renderer.info;

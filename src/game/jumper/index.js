@@ -1,7 +1,7 @@
 // Skoczek: model z pliku, ruch z migawki skoku (motion.js), cialo policzone od nart w gore (body.js).
 import * as THREE from 'three';
 import { createBody } from './body.js';
-import { createBreakage } from './breakage.js';
+import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
@@ -75,6 +75,12 @@ export function createJumper(assets, look = {}) {
     update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
     snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},
+    /** Kopia do przymiarki swiatla innej skoczni: te same siatki, wlasne materialy. Karta sklada na niej programy, zanim skoczek naprawde tam trafi. */
+    twin() {
+      const object = new THREE.Group(), mine = new Map();
+      root.traverse((o) => { if (!o.isMesh) return; const c = o.clone(false); c.material = mine.get(o.material) ?? copyOf(o.material); mine.set(o.material, c.material); object.add(c); });
+      return { object, dispose() { object.removeFromParent(); for (const m of mine.values()) m.dispose(); } };
+    },
     dispose() { breakage?.dispose(); disposeTree(root); },
   };
 }

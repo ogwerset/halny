@@ -1,3 +1,15 @@
+# W toku: noc 25/26.12.2026 (zapis przed limitem, powrót 3:01)
+
+Gałąź robocza: `ogserwer/stoic-faraday-rlf3rv`. Obok stoją cztery drzewa robocze z własnymi gałęziami `noc/ui`, `noc/kamery`, `noc/swiat`, `noc/skoczek`, jeszcze niescalone.
+
+- **Gotowe w kodzie, bez pełnego kompletu testów:** zmiana skoczni w tle (`src/game/sceny.js`), uderzenie bez przeskoków kości (`ragdoll.js`), śnieg przyjmujący kształt ciała (`world/night/field.js`, `crater.js`), rodzaj dziury zależny od kąta (`wreck.js`).
+- **Migotanie kamer:** przyczyna znaleziona. `riding` w `world/index.js` zgaduje po położeniu, że kamera jedzie obok skoczka, i na ok. 0,5 s wycina pas świata także na kamerach stojących (Reżyser, Wieża TV, Z zeskoku). Poprawka na `noc/kamery`: decyduje ujęcie, nie położenie. Pomiar: `tools/przeskoki.mjs`, `tools/migotanie.mjs`.
+- **Narty, plan:** `BITS` z 4 do 6 (drugie pęknięcie dzioba), miejsca pęknięć losowane z ziarna już na belce (`cracks` w migawce), kawałek wisi chwilę na laminacie zanim odpadnie, ukośny brzeg, długie drzazgi, odklejony pas nadruku, wióry. Siatki przycięte budować na belce po jednej na klatkę, bo teraz pęknięcie kosztuje klatkę 77 ms.
+- **Do zbadania:** przy „Pralce” z trzymaniem w tył (ziarno 2) ciało odbija się jeszcze na ok. 2 m.
+- **Potem:** arcade (ewolucje i combo), scalenie gałęzi, `npm test`, `build`, `controls`, `cup`, `budget`, oględziny, raport 31.
+
+---
+
 # Od czego zacząć następnym razem
 
 Nocna lista i wszystkie uwagi z 25.12.2026 są zrobione, opisuje je [raport 30](raporty/30.md). Ostatnia duża rzecz to skoczek i strój od nowa. Następna noc zaczyna się od feedbacku Adama i kończy o 5:59, a on odbiera koło 10:00. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
