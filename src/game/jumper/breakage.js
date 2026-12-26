@@ -17,7 +17,7 @@ const jag = (z, k) => { const w = (Math.abs(z) - 0.12) / 0.056; return Math.max(
 /** Siatka jako zwykle listy, zeby dalo sie dzielic trojkaty i dokladac wierzcholki. */
 function open(g) {
   const list = Object.entries(g.attributes).map(([name, a]) => { const data = new Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) data[i * a.itemSize + c] = a.getComponent(i, c); return [name, { size: a.itemSize, data }]; });
-  return { at: Object.fromEntries(list), index: Array.from(g.index.array) };
+  return { at: Object.fromEntries(list), index: Array.from(g.index.array.subarray(0, g.userData.levels?.[0][1] ?? g.index.count)) }; // bez krotszych list z lod.js
 }
 /** Dzieli na cztery kazdy trojkat przy pekniecu. */
 function refine(d, cuts) {

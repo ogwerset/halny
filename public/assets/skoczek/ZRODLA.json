@@ -30,5 +30,14 @@
     "pochodzenie": "własne, z symulacji tkaniny",
     "licencja": "własna",
     "narzedzie": "tools/blender/skoczek/faldy.py"
+  },
+  {
+    "pliki": [
+      "lod.bin"
+    ],
+    "czesc": "listy trójkątów lżejszego skoczka na daleki kadr",
+    "pochodzenie": "własne, policzone z skoczek.glb",
+    "licencja": "jak skoczek.glb",
+    "narzedzie": "tools/lod-skoczek.mjs (meshoptimizer, MIT, z paczki Three.js)"
   }
 ]

@@ -1,6 +1,7 @@
 // Skleja czesci modelu o tym samym materiale i szkielecie. Model ma ponad 40 czesci, a kazda rysuje sie trzy razy (obraz i dwa cienie).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { extend } from './lod.js';
 
 const HEAD = new Set(['head', 'gaiter', 'helmet', 'goggles', 'visor', 'label', 'chinstrap', 'buckle']); // czego nie widac jego oczami
 const FLAT = new Set(['visor', 'skin', 'ski_top']); // zaslania je kask albo slizg, wiec nie dokladaja nic do cienia
@@ -21,8 +22,8 @@ function still(g, own, names, like) {
   }
 }
 
-/** Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac. */
-export function pack(model) {
+/** lods: krotsze listy trojkatow (lod.js), lod: kto wybiera miedzy nimi. Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac. */
+export function pack(model, lods, lod) {
   const groups = new Map(), head = [];
   model.updateMatrixWorld(true);
   model.traverse((o) => {
@@ -42,6 +43,7 @@ export function pack(model) {
     const one = new THREE.SkinnedMesh(mergeGeometries(parts), (meshes.find((m) => m.material.vertexColors) ?? first).material);
     one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = !FLAT.has(one.name) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
     if (one.name === 'visor') one.renderOrder = 1; // jasna szyba przepuszcza twarz, wiec rysuje sie po niej
+    extend(one.geometry, parts, lods, first.material.name); lod.use(one);
     if (names.length) { one.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i])); one.morphTargetInfluences = names.map(() => 0); }
     first.parent.add(one);
     for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }

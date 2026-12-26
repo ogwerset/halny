@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createBody } from './body.js';
 import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
+import { createLod, read } from './lod.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
@@ -11,23 +12,23 @@ import { createTumble } from './tumble.js';
 import { PRO_TUNING } from '../../core/tuning.js';
 import { disposeTree } from '../world/kit.js';
 
-const FILE = 'skoczek/skoczek.glb', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
+const FILE = 'skoczek/skoczek.glb', LIGHTER = 'skoczek/lod.bin', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
 const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.115, 1.625, 0);
 const ENDS = { tip: ['7', 1.56, 0.05], tail: ['0', -0.81, 0.01], foot: ['3', 0.05, 0.02] };
 
 export function createJumper(assets, look = {}) {
-  const root = new THREE.Group(), motion = createMotion(), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
+  const root = new THREE.Group(), motion = createMotion(), lod = createLod(root), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
   let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [];
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
-  const ready = Promise.all([assets.loadModel(FILE), ...SHEETS.map(sheet)]).then(([{ scene }, ...sheets]) => {
+  const ready = Promise.all([assets.loadModel(FILE), assets.loadBytes(LIGHTER), ...SHEETS.map(sheet)]).then(([{ scene }, lighter, ...sheets]) => {
     outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);
-    face = pack(scene).head;
+    face = pack(scene, read(lighter), lod).head;
     folds = createFolds(scene, rig, body);
     breakage = createBreakage(scene, rig);
     root.add(scene, breakage.object);
@@ -67,7 +68,7 @@ export function createJumper(assets, look = {}) {
   }
 
   return {
-    root, head, sockets, ready, motion, tumble,
+    root, head, sockets, ready, motion, tumble, lod,
     get body() { return body; },
     setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
     setHeadVisible(on) { for (const o of face) o.visible = on; },

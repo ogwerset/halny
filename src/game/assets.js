@@ -38,10 +38,12 @@ export function loadTexture(path, { srgb = true, repeat = null } = {}) {
   });
 }
 
-/** Surowe bajty; na dzwiek zamienia je modul audio, bo tylko on ma AudioContext. */
-export const loadSound = (path) => once(path, async () => {
+/** Surowe bajty. */
+export const loadBytes = (path) => once(path, async () => {
   const packed = unpack(path); if (packed) return packed;
   const r = await fetch(url(path));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.arrayBuffer();
 });
+/** Na dzwiek zamienia bajty modul audio, bo tylko on ma AudioContext. */
+export const loadSound = loadBytes;
