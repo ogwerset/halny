@@ -6,7 +6,7 @@ export const WRECK = {
   from: 7, stop: 85, most: 3.2, // m/s w glab sniegu, od ktorych zostaje lej; m/s2, z jakimi ubity snieg zatrzymuje cialo; m, najglebiej
   stands: 0.45,         // ustane ladowanie: reszte biora nogi i narty
   ahead: [0.16, 0.24],  // s jazdy, przez ktore cialo orze snieg za lejem, zanim wyjdzie na wierzch: zawsze i o ile dluzej, gdy lej jest plytki i cialo tylko sie po nim slizga
-  snap: 9.4, second: 1.1, both: 15, // m/s: peka pierwsza narta, o tyle wiecej trzeba na druga, a od tego lamia sie tez tyly
+  snap: 9.4, second: 1.1, nose: 10, both: 13, // m/s: peka pierwsza narta, o tyle wiecej trzeba na druga, od tego dziob lamie sie jeszcze raz, a od tego takze tyly
   limp: 12,             // m/s w snieg, bande albo drzewo: od tylu cialo leci juz bezwladnie
   board: 6,             // m/s w poprzek: banda puszcza
 };
@@ -55,8 +55,20 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 /** Najkrotszy obrot z a na b. */
 const arc = (a, b) => { const c = cross(a, b), w = 1 + dot(a, b), l = Math.hypot(...c, w); return l < 1e-6 ? [0, 0, 0, 1] : [c[0] / l, c[1] / l, c[2] / l, w / l]; };
 
-/** Miejsca w migawce: dziob i tyl lewej narty, dziob i tyl prawej. Kazdy to polozenie i obrot czesci, od ktorej sie oderwal, wzgledem (x, y) skoku. */
-export const BITS = ['tipL', 'tailL', 'tipR', 'tailR'];
+/** Miejsca w migawce: przod i tyl lewej narty, przod i tyl prawej, a na koncu same dzioby, gdy przod peknie drugi raz. Kazdy to polozenie i obrot czesci, od ktorej sie oderwal, wzgledem (x, y) skoku. */
+export const BITS = ['tipL', 'tailL', 'tipR', 'tailR', 'noseL', 'noseR'];
+/**
+ * Plan pekniec jednego skoku, znany juz na belce, zeby obraz zdazyl przygotowac przyciete narty: cut w kolejnosci BITS (m od buta), hang: ile s kawalek wisi jeszcze na laminacie, zanim sie urwie (0: odpada od razu).
+ * Laminat z rdzeniem peka tam, gdzie konczy sie plytka wiazania albo gdzie narta wygiela sie najmocniej, wiec za kazdym razem gdzie indziej.
+ */
+export function cracksOf(seed) {
+  const h = (k) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, cut = [0, 0, 0, 0, 0, 0], hang = [0, 0, 0, 0, 0, 0];
+  for (const k of [0, 1]) {
+    const q = k * 10; cut[k * 2] = 0.38 + 0.24 * h(q + 1); cut[k * 2 + 1] = -0.32 - 0.2 * h(q + 2); cut[4 + k] = cut[k * 2] + 0.32 + 0.24 * h(q + 3);
+    [k * 2, k * 2 + 1, 4 + k].forEach((slot, i) => { const u = h(q + 4 + i); hang[slot] = u < 0.6 ? 0.1 + 3.4 * u * u : 0; });
+  }
+  return { cut, hang };
+}
 /**
  * Kawalek jest pretem o dwoch koncach: tyle wystarcza, zeby koziolkowal, odbijal sie jednym koncem i kladl na plasko.
  * at, q: srodek i obrot czesci, z ktorej odpadl; v, w: jej predkosc i obrot; from, to: konce preta w jej ukladzie; kick: m/s, z jaka odskakuje.
@@ -66,8 +78,8 @@ export function createBit({ at, q, v, w, from, to, up = [0, 1, 0], kick, roll = 
   a.v = a.v.map((k, i) => k - 0.6 * kick[i]); // zlamany koniec zostaje, wolny wyskakuje, wiec kawalek zaczyna koziolkowac
   return { a, b, q: [...q], roll, from, axis: unit(to.map((k, i) => k - from[i])), up, long: Math.hypot(...to.map((k, i) => k - from[i])), thick, rub, still: 0 };
 }
-/** Krok 240 Hz. floor(x, z): wysokosc sniegu, slope(x): jego kat, wind: [wzdluz, w gore, w bok], wall: m do band. */
-export function stepBit(o, { floor, slope, wind = [0, 0, 0], wall = 8 }) {
+/** Krok 240 Hz. floor(x, z): wysokosc sniegu, slope(x): jego kat, wind: [wzdluz, w gore, w bok], wall: m do band, pin: { p, v, axis } konca, na ktorym kawalek jeszcze wisi, i kierunek narty za nim. */
+export function stepBit(o, { floor, slope, wind = [0, 0, 0], wall = 8, pin = null }) {
   let low = false; const was = turned(o.q, o.axis);
   for (const e of [o.a, o.b]) {
     const { p, v } = e, rel = [v[0] - wind[0], v[1] - wind[1], v[2] - wind[2]], air = Math.min(0.3, 0.02 * Math.hypot(...rel) * DT);
@@ -80,8 +92,12 @@ export function stepBit(o, { floor, slope, wind = [0, 0, 0], wall = 8 }) {
     const along = unit([was[0] * ny * ny - was[1] * nx * ny, -(was[0] * ny - was[1] * nx) * nx, was[2]]), side = cross(along, [nx, ny, 0]), press = hit + G * ny * DT;
     for (const [n, mu] of [[along, o.rub[0]], [side, o.rub[1]]]) { const u = dot(v, n), k = clamp(u, -mu * press, mu * press); for (let i = 0; i < 3; i++) v[i] -= n[i] * k; }
   }
-  const { a, b } = o, d = b.p.map((k, i) => k - a.p[i]), l = Math.hypot(...d) || 1, n = d.map((k) => k / l), off = (l - o.long) / 2, rate = dot(b.v, n) - dot(a.v, n);
-  for (let i = 0; i < 3; i++) { a.p[i] += n[i] * off; b.p[i] -= n[i] * off; a.v[i] += (n[i] * rate) / 2; b.v[i] -= (n[i] * rate) / 2; }
+  if (pin) { // zawias z wlokien: koniec idzie za narta, a sam kawalek lopocze, ciagnie do prostej i nie zlozy sie calkiem na plasko
+    for (let i = 0; i < 3; i++) { o.a.p[i] = pin.p[i]; o.a.v[i] = pin.v[i]; }
+    const way = unit(o.b.p.map((k, i) => k - pin.p[i])), bent = dot(way, pin.axis), pull = (bent < -0.75 ? 260 : 26) * DT; for (let i = 0; i < 3; i++) o.b.v[i] += (pin.axis[i] - way[i] * bent) * pull - (o.b.v[i] - pin.v[i]) * 5 * DT;
+  }
+  const { a, b } = o, d = b.p.map((k, i) => k - a.p[i]), l = Math.hypot(...d) || 1, n = d.map((k) => k / l), off = (l - o.long) / (pin ? 1 : 2), rate = (dot(b.v, n) - dot(a.v, n)) / (pin ? 1 : 2);
+  for (let i = 0; i < 3; i++) { b.p[i] -= n[i] * off; b.v[i] -= n[i] * rate; if (!pin) { a.p[i] += n[i] * off; a.v[i] += n[i] * rate; } }
   o.q = times(arc(was, n), o.q);
   if (low) { // na sniegu kladzie sie na te strone, na ktora ma blizej
     const s = slope(a.p[0]), up = turned(o.q, o.up), normal = [Math.sin(s), Math.cos(s), 0], to = dot(up, normal) < 0 ? normal.map((k) => -k) : normal, lean = Math.atan2(dot(cross(up, to), n), dot(up, to));

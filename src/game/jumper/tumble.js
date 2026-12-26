@@ -5,7 +5,7 @@ import { SIDES } from './rig.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-const BLEND = 0.18;    // s przejscia z ostatniej pozy lotu albo odjazdu
+const NONE = Q(); const BLEND = 0.18;    // s przejscia z ostatniej pozy lotu albo odjazdu
 const AT = Object.fromEntries(PARTS.map((n, i) => [n, i * 4]));
 
 export function createTumble() {
@@ -32,9 +32,10 @@ export function createTumble() {
         places[`ski_${s}_3`] = body.skiPlace(s, ski, under); body.bent(s, at(`hip${s}`), at(`knee${s}`), at(`ankle${s}`));
       }
       const k = from ? smooth(f.fall.t / BLEND) : 1;
-      if (k < 1) {
-        for (const n in turns) if (from.turns[n]) turns[n] = from.turns[n].clone().slerp(turns[n], k);
-        for (const n in places) places[n] = from.places[n].clone().lerp(places[n], k);
+      if (k < 1) { // gasnie roznica miedzy ostatnia poza a cialem z pierwszej klatki upadku; mieszanie samych poz przeskakiwalo na druga strone, gdy reka obrocila sie o ponad pol obrotu
+        if (!from.off) { from.off = {}; from.gap = {}; for (const n in turns) if (from.turns[n]) from.off[n] = from.turns[n].clone().multiply(turns[n].clone().invert()); for (const n in places) if (from.places[n]) from.gap[n] = from.places[n].clone().sub(places[n]); }
+        for (const n in from.off) turns[n] = NONE.clone().slerp(from.off[n], 1 - k).multiply(turns[n]);
+        for (const n in from.gap) places[n].addScaledVector(from.gap[n], 1 - k);
       } else from = null;
       body.show(turns, places, f.ski);
     },

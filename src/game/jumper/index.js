@@ -44,7 +44,7 @@ export function createJumper(assets, look = {}) {
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
   }
   function place(frame, dt) {
-    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame.fall);
+    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame);
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();
