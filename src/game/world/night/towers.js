@@ -1,5 +1,6 @@
 // Budowle skoczni: na czym stoi rozbieg, domek na gorze, wieza sedziowska. Kazdy typ to jedna funkcja, a ktory dostaje skocznia, mowi sites.js.
 // k: zbiory bryl wedlug materialu { concrete, wood, paint, ice, window }; paint ma wlasna barwe kazdej bryly (ink).
+import * as THREE from 'three';
 import { icefall, ring } from './glacier.js';
 
 const DARK = '#1b1f24', SNOW = '#eef2f6', STEEL = '#5c6670';
@@ -92,10 +93,9 @@ export const RUNS = {
     for (let i = 0; i < n; i++) {
       const a = 0.4 + i * step, b = a + step, h = high(a), x0 = at(a, 0, 0)[0], x1 = at(b, 0, 0)[0], wide = x0 - x1, rise = Math.min(wide / 2 - pier / 2, Math.max(0.6, high((a + b) / 2) - 1.6));
       k.concrete.box([pier, h + 2.4, 2 * W + 0.1], x0, floor(a) + h / 2 - 1.2, 0); if (h > 5) k.concrete.box([pier + 0.5, 0.35, 2 * W + 0.6], x0, at(a, -0.9, 0)[1] - rise - 0.6, 0);
-      const slices = 10, mid = (x0 + x1) / 2, r = wide / 2 - pier / 2;
-      for (let j = 0; j < slices; j++) { // pionowe plastry miedzy lukiem a pomostem
-        const x = mid - r + ((j + 0.5) / slices) * 2 * r, u = a + ((x0 - x) / wide) * step, top = at(u, -0.62, 0)[1], spring = at((a + b) / 2, -1.3, 0)[1] - rise, arch = spring + rise * Math.sqrt(Math.max(0, 1 - ((x - mid) / r) ** 2)); if (top > arch) k.concrete.box([(2 * r) / slices + 0.02, top - arch, 2 * W - 0.1], x, (top + arch) / 2, 0);
-      }
+      const mid = (x0 + x1) / 2, r = wide / 2 - pier / 2, spring = at((a + b) / 2, -1.3, 0)[1] - rise, line = [];
+      for (let j = 0; j <= ARCH; j++) { const turn = Math.PI * (j / ARCH), x = mid - r * Math.cos(turn), top = at(a + ((x0 - x) / wide) * step, -0.62, 0)[1]; line.push([x, Math.min(top, spring + rise * Math.sin(turn)), top, -(x - mid) / (r * r), -Math.sin(turn) / rise]); }
+      k.concrete.put(archWall(line, W - 0.05));
     }
   },
   wstega(k, { hill, at, high, floor, W, max, steel }) {
@@ -122,6 +122,15 @@ function gable(k, x, y, z, long, wide, pitch, color) {
   for (const s of [-1, 1]) { k.paint.ink(color).box([long, 0.14, slope + 0.3], x, y + rise, z + (s * wide) / 4, 0, 0, s * pitch); k.paint.ink(SNOW).box([long + 0.1, 0.24, slope + 0.2], x, y + rise + 0.2, z + (s * wide) / 4, 0, 0, s * pitch); }
 }
 /** Okna z ramami na czterech scianach. */
+const ARCH = 18; // odcinkow luku miedzy filarami
+/** Sciana nad lukiem: dwa lica i podniebienie. line: [x, dol, gora, normalna podniebienia x, y], half: polowa grubosci. */
+function archWall(line, half) {
+  const pos = [], nor = [], uv = [], idx = []; let along = 0;
+  const strip = (rows, flip) => { rows.forEach(([a, b, n, ua, ub], j) => { const at = pos.length / 3; pos.push(...a, ...b); nor.push(...n, ...n); uv.push(...ua, ...ub); if (j) { const q = [at - 2, at, at + 1, at - 2, at + 1, at - 1]; idx.push(...(flip ? q.reverse() : q)); } }); };
+  for (const z of [half, -half]) strip(line.map(([x, low, top]) => [[x, low, z], [x, top, z], [0, 0, Math.sign(z)], [x, low], [x, top]]), z < 0);
+  strip(line.map(([x, low, , nx, ny], j) => { if (j) along += Math.hypot(x - line[j - 1][0], low - line[j - 1][1]); const l = Math.hypot(nx, ny) || 1; return [[x, low, -half], [x, low, half], [nx / l, ny / l, 0], [along, 0], [along, 2 * half]]; }), false);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return new THREE.Mesh(g);
+}
 function glazing(k, [lx, ly, lz], x, y, z, frame, step = 1.1) {
   k.window.box([lx, ly, lz], x, y, z); k.paint.ink(frame);
   for (let i = 0; i <= Math.round(lz / step); i++) for (const s of [-1, 1]) k.paint.box([0.1, ly + 0.05, 0.1], x + (s * lx) / 2, y, z - lz / 2 + (i * lz) / Math.round(lz / step));

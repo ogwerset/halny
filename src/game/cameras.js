@@ -66,7 +66,7 @@ export const CAMERAS = [
     const long = f.phase === 'outrun' ? clamp((f.x - h.flatX) / 30, 0, 1) : 0, off = 1 + long * 0.42;
     // gdy staje, obiektyw dochodzi: cala sylwetka od kasku po narty, nad paskiem z wynikiem
     const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), X = x - near * (ahead - 0.45);
-    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - low * 0.14 - run * 0.1 + near * 0.3, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16 };
+    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - Math.min(low * 0.14, z * 0.09) - run * 0.1 + near * 0.3, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near) / off), wide: 5.2 - 2.7 * near, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16 };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 8, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
