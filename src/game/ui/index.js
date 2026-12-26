@@ -1,6 +1,6 @@
 // Ekrany HTML nad scena 3D: jeden ekran naraz, nakladka skoku i krotkie komunikaty.
 import { $, createScreen } from './dom.js';
-import { showMenu, showPause } from './menu.js';
+import { hillShown, showMenu, showPause } from './menu.js';
 import { showSettings } from './settings.js';
 import { showRuin } from './ruin-menu.js';
 import { showWind } from './wind-editor.js';
@@ -16,6 +16,7 @@ export function createUi() {
   return {
     hud: createHud($('#hud')), tv: createTv($('#tv')),
     menu: (...a) => showMenu(screen, ...a),
+    hillShown,
     settings: (...a) => showSettings(screen, ...a),
     wind: (...a) => showWind(screen, toast, ...a),
     ruin: (...a) => showRuin(screen, ...a),
