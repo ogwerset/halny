@@ -172,7 +172,7 @@ function spring(a, v, to, rate, dt) {
 }
 
 const MASS = { moving: 13, fixed: 9 }; // jak szybko operator lapie zmiane predkosci skoczka (1/s): kamera jadaca obok i teleobiektyw na statywie
-const SLIP = [0.3, 0.55]; // najwyzej tyle polowy kadru moze sie spoznic: w jezdzie i locie, w wywrotce
+const SLIP = [0.4, 1.2]; // najwyzej tyle polowy kadru moze sie spoznic: w jezdzie i locie, w wywrotce
 const KICK = { hz: 3.6, damp: 0.42, most: 0.034 }; // drgniecie operatora przy uderzeniu: jedno tlumione wychylenie, w polowkach wysokosci kadru
 
 /** zoom: { idKamery: krotnosc }, kazda kamera pamieta swoja. Obiekt moze pochodzic z zapisu gry. */
@@ -225,24 +225,24 @@ export function createCameraRig(aspect, zoom = {}) {
       const v = zoomed(framed(seen, camera.aspect), f, hill, near, !seen.fixed && c.id !== 'visor');
       if (v.cut !== lastCut) { snap = true; lastCut = v.cut; }
       cut = snap;
-      const down = f.fall ? smooth(0, 0.7, f.fall.t) : 0; if (v.fixed) v.fov = Math.min(100, v.fov * (1 + 0.55 * down)); // cialo i narty leca kazde w swoja strone: operator z teleobiektywem odjezdza
-      const rate = c.stiff * 1.7, fov = Math.log(Math.tan((v.fov * Math.PI) / 360));
+      const down = f.fall ? smooth(0, 0.7, f.fall.t) : 0; if (v.fixed) v.fov = Math.min(100, v.fov * (1 + 0.8 * down)); // cialo i narty leca kazde w swoja strone: operator z teleobiektywem odjezdza
+      const fell = v.fixed && f.phase === 'crash', rate = c.stiff * 1.7, fov = Math.log(Math.tan((v.fov * Math.PI) / 360));
       // 1. operator prowadzi skoczka ze stala predkoscia i poprawia ja dopiero wtedy, gdy widzi, ze sie rozjezdza (filtr alfa-beta, bez opoznienia przy rownym ruchu)
       if (snap) { held.set(f.x, f.y, 0); if (last && live > 1e-4 && Math.hypot(f.x - at.x, f.y - at.y) < 3) pace.set((f.x - at.x) / live, (f.y - at.y) / live, 0); else pace.set(f.vx || 0, f.vy || 0, 0); }
       else if (live > 1e-5) {
-        const q = Math.exp(-(v.fixed ? MASS.fixed - 2 * down : c.id === 'visor' ? 60 : MASS.moving) * live), gx = f.x - held.x - pace.x * live, gy = f.y - held.y - pace.y * live, a = 1 - q * q, b = ((1 - q) * (1 - q)) / live;
+        const q = Math.exp(-(v.fixed ? (fell ? 6 : MASS.fixed - 2 * down) : c.id === 'visor' ? 60 : MASS.moving) * live), gx = f.x - held.x - pace.x * live, gy = f.y - held.y - pace.y * live, a = 1 - q * q, b = ((1 - q) * (1 - q)) / live;
         held.x += pace.x * live + a * gx; held.y += pace.y * live + a * gy; pace.x += b * gx; pace.y += b * gy;
       }
       at.set(f.x, f.y, 0);
       // 2. pozycja i cel wzgledem skoczka oraz obiektyw plyna na sprezynach. Kamera stojaca trzyma swoje miejsce
-      to.copy(v.look).sub(at); if (snap) { look.copy(to); lookV.set(0, 0, 0); } else spring(look, lookV, to, Math.min(rate, 16), dt);
+      to.copy(v.look).sub(at); if (snap) { look.copy(to); lookV.set(0, 0, 0); } else spring(look, lookV, to, fell ? 9 : Math.min(rate, 16), dt);
       if (v.fixed) { camera.position.copy(v.pos); from.copy(v.pos).sub(at); fromV.set(0, 0, 0); }
       else { to.copy(v.pos).sub(at); if (snap) { from.copy(to); fromV.set(0, 0, 0); } else spring(from, fromV, to, rate, dt); }
       if (snap) { wide = fov; wideV = 0; } else { const w = 8, e = Math.exp(-w * dt), d = wide - fov, q = (wideV + w * d) * dt; wide = fov + (d + q) * e; wideV = (wideV - w * q) * e; }
       camera.fov = (360 / Math.PI) * Math.atan(Math.exp(wide));
       // spoznienie operatora miekko dochodzi do granicy, wiec skoczek nigdy nie ucieka z kadru
-      const away = v.fixed ? v.pos.distanceTo(v.look) : from.distanceTo(look), half = Math.exp(wide) * away, most = lerp(SLIP[0], SLIP[1], f.phase === 'crash' ? smooth(0, 0.35, f.fall?.t ?? 1) : 0) * half * Math.min(1, camera.aspect * 1.4);
-      gap.copy(held).sub(at); const off = gap.length(); if (off > 1e-6) gap.multiplyScalar((most * Math.tanh(off / most)) / off);
+      const away = v.fixed ? v.pos.distanceTo(v.look) : from.distanceTo(look), half = Math.exp(wide) * away, most = lerp(SLIP[0], SLIP[1], f.phase === 'crash' ? smooth(0, 0.1, f.landedT ?? 1) : 0) * half * Math.min(1, camera.aspect * 1.4);
+      gap.copy(held).sub(at); const off = gap.length(); gap.multiplyScalar((1 + (off / most) ** 4) ** -0.25); // w srodku zakresu nic nie zmienia, wiec szarpniecie ciala nie przechodzi na obraz, dopiero przy granicy trzyma
       if (!v.fixed) camera.position.copy(at).add(gap).add(from);
       aim.copy(at).add(gap).add(look);
       if (c.id !== 'visor') { const floor = groundHeight(hill, camera.position.x, camera.position.z) + 0.5, over = camera.position.y - floor; if (f.x > -2 || Math.abs(camera.position.z) > 3) if (over < 0.5) camera.position.y = floor + 0.5 * Math.exp((over - 0.5) / 0.5); } // miekko nad sniegiem
