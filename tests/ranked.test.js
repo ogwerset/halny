@@ -15,8 +15,13 @@ test('ziarno stoi, dopoki gracz z niego nie ruszy, a po skoku jest nowe', () => 
 });
 test('uczciwy skok dostaje wynik raz, a zmienione warunki, cudze ziarno i zly czas nie', () => {
   const go = () => { const s = createSheet(), { seed } = ticket(s, ask, random); depart(s, { ...ask, seed }, 0, random); return { s, seed }; };
-  let { s, seed } = go(), tape = fly(seed); const { r } = arrive(s, structuredClone(tape), took(tape) + 200); assert.ok(counts(r) && r.distance > 40, `${r?.distance}`); assert.equal(arrive(s, tape, took(tape) + 300).why, 'ziarno');
+  let { s, seed } = go(), tape = fly(seed); const { r } = arrive(s, structuredClone(tape), took(tape) + 200); assert.ok(counts(r) && r.distance > 40, `${r?.distance}`); assert.equal(arrive(s, { ...tape, clock: tape.clock + 1 }, took(tape) + 300).why, 'ziarno', 'drugi, inny skok na tym samym wietrze');
   const cases = [['warunki', (t) => ({ ...t, fair: false })], ['warunki', (t) => ({ ...t, wind: { ...t.wind, custom: { base: 3 } } })], ['warunki', (t) => ({ ...t, assist: 1 })], ['warunki', (t) => ({ ...t, hands: null })], ['wersja', (t) => ({ ...t, physics: 1 })], ['ziarno', (t) => ({ ...t, wind: { seed: 1 } })], ['ziarno', (t) => ({ ...t, control: 'hard' })], ['zle', (t) => ({ ...t, clock: 5 })], ['zle', (t) => ({ ...t, moves: 'x' })], ['zle', (t) => ({ ...t, gate: 'duzo' })]];
   for (const [why, change] of cases) { ({ s, seed } = go()); tape = fly(seed); assert.equal(arrive(s, change(tape), took(tape)).why, why, change.toString()); }
   ({ s, seed } = go()); tape = fly(seed); assert.equal(arrive(s, tape, took(tape) + 9000).why, 'wolno'); ({ s, seed } = go()); assert.equal(arrive(s, tape = fly(seed), 0).why, tape.steps * DT > 12 ? 'szybko' : undefined); for (const t of [null, undefined, 5, {}]) assert.equal(arrive(go().s, t, 0).why, 'ziarno');
+});
+test('zgubiona odpowiedz nie kasuje rekordu: powtorka dostaje to samo i nic nie zmienia', () => {
+  const s = createSheet(), { seed } = ticket(s, ask, random), start = { ...ask, seed }, next = depart(s, start, 0, random); assert.deepEqual(depart(s, start, 1500, random), next); assert.equal(s.going.length, 1); assert.equal(s.going[0].at, 0, 'czas biegnie od pierwszego zgloszenia');
+  const tape = fly(seed), first = arrive(s, structuredClone(tape), took(tape) + 200), again = arrive(structuredClone(s), structuredClone(tape), took(tape) + 60000); assert.ok(counts(first.r)); assert.deepEqual(again, first);
+  assert.equal(depart(s, start, 60000, random).why, 'ziarno', 'po czasie stare ziarno juz nie rusza'); const t = createSheet(), other = ticket(t, ask, random).seed, late = fly(other); depart(t, { ...ask, seed: other }, 0, random); assert.equal(arrive(t, late, took(late) + 9000).why, 'wolno'); assert.equal(arrive(t, late, took(late)).why, 'wolno', 'odmowa tez zostaje odmowa');
 });

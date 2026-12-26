@@ -235,7 +235,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
       // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, online, still: online, world: contest ? undefined : said, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => ui.tv.skip() || on(), replay: startReplay, keep, menu: online ? contest.ask : menu });
+      ui.result(r, { note, next, online, still: online, mouse: input.device === 'mouse', world: contest ? undefined : said, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => ui.tv.skip() || on(), replay: startReplay, keep, menu: online ? contest.ask : menu });
     };
     lastResult(!!contest && !now);
   }

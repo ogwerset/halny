@@ -126,7 +126,7 @@ async function zoom() {
   const seen = () => page.evaluate(() => { const c = __halny.rig.camera, f = __halny.frame, d = Math.hypot(c.position.x - f.x, c.position.y - f.y, c.position.z); return 1 / (d * Math.tan((c.fov * Math.PI) / 360)); });
   await page.mouse.move(400, 200);
   for (let i = 1; i <= 6; i++) {
-    await press(g, `Digit${i}`); await g.tick(2); const name = (await look(g)).toast, usual = await seen();
+    await page.evaluate(() => { __halny.rig.take = 0; }); await press(g, `Digit${i}`); await g.tick(2); const name = (await look(g)).toast, usual = await seen();
     await page.mouse.wheel(0, 400); await g.tick(1); await page.waitForTimeout(30); await g.tick(25); const far = await seen();
     await press(g, 'Digit0'); await g.tick(25); await press(g, 'Equal', 'Equal', 'Equal', 'Equal'); await g.tick(25); const close = await seen();
     check(`zoom: ${name}`, far < usual * 0.85 && close > usual * 1.3, `${(far / usual).toFixed(2)}x i ${(close / usual).toFixed(2)}x`);
@@ -143,12 +143,12 @@ async function selection() {
   const g = await openGame({}), { page } = g, now = async () => (await look(g)).focus, lit = () => page.evaluate(() => document.querySelectorAll('#screen :focus').length);
   await press(g, 'ArrowUp'); await page.mouse.move(700, 200); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(30);
   check('klik w tlo nie kasuje zaznaczenia', await now() === 'tryb' && await lit() === 1);
-  { const at = () => page.evaluate(() => [document.querySelector('.menu .nazwa').textContent, document.querySelector('.sk[aria-pressed=true]').dataset.v, document.activeElement.dataset.v ?? document.activeElement.dataset.do].join()), seen = [], tab = () => page.innerText('.zakladki [aria-pressed=true]');
+  { const at = () => page.evaluate(() => [document.querySelector('.menu .nazwa').textContent, document.querySelector('.sk[aria-pressed=true]').dataset.v, document.activeElement.dataset.v ?? document.activeElement.dataset.do].join()), seen = [], tab = async () => (await page.innerText('.zakladki [aria-pressed=true]')).replace(/^\d\s*/, ''); // numer to podpowiedz klawisza
     await page.click('[data-do=sk][data-v=sorholm]'); await page.waitForTimeout(400); seen.push(await at()); await press(g, 'ArrowRight'); seen.push(await at()); await press(g, 'ArrowUp', 'ArrowLeft'); seen.push(await at()); await page.waitForTimeout(400); const kept = (await saved(g)).hill; check('skocznie zmienia klik w zdjecie i strzalki, takze z zielonego przycisku', seen.join(' ') === 'Sørholm,sorholm,sorholm Yukimine,yukimine,yukimine Sørholm,sorholm,go' && kept === 'sorholm', `${seen.join(' ')}, ${kept}`);
     await press(g, 'ArrowUp'); const tabs = []; for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) { await press(g, k); tabs.push(await tab()); } check('tryby zmienia sie strzalkami, w kolko', tabs.join() === 'Konkurs,Puchar,Trening,Puchar,Trening', tabs.join()); await page.click('[data-do=sk][data-v=krucza-gran]'); await page.waitForTimeout(400); }
   await page.hover('[data-do=settings]'); check('najechanie mysza przenosi zaznaczenie', await now() === 'settings' && await lit() === 1);
   await press(g, 'ArrowLeft'); check('klawiatura idzie dalej z tego miejsca', await now() === 'wind');
-  { const list = await page.evaluate(() => [...document.querySelectorAll('.menu button')].filter((b) => b.offsetParent).map((b) => b.dataset.do).join()); check('w menu sa trzy tryby, dwanascie skoczni, moje skoki, wiatr, ustawienia, powrot i jeden zielony przycisk', list === `back,jumps,wind,settings,tryb,tryb,tryb,go,${Array(12).fill('sk')}`, list); }
+  { const list = await page.evaluate(() => [...document.querySelectorAll('.menu button')].filter((b) => b.offsetParent).map((b) => b.dataset.do).join()); check('w menu sa trzy tryby, dwanascie skoczni, moje skoki, wiatr, ustawienia, rekordy graczy, powrot i jeden zielony przycisk', list === `back,jumps,wind,settings,tryb,tryb,tryb,records,go,${Array(12).fill('sk')}`, list); }
   await press(g, 'ArrowRight', 'Enter'); check('ustawienia zaczynaja od pierwszego pola', await now() === 'physics');
   await press(g, 'Enter', 'ArrowDown', 'Enter'); const mode = await saved(g), says = await page.evaluate(() => ['control', 'physics'].map((w) => document.querySelector(`[data-do=${w}] [aria-current=true]`).textContent).join()); check('sterowanie i tryb przelaczaja sie w ustawieniach', mode.control === 'hard' && mode.physics === 'arcade' && says === 'Trudne,Arcade', says);
   await press(g, 'Escape'); { const tag = await page.innerText('[data-do=settings]'); check('menu przypomina o niezwyklym trybie i sterowaniu', /Arcade, trudne/.test(tag), tag.split('\n').join(' ')); } await press(g, 'Enter', 'ArrowDown');

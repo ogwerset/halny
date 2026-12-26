@@ -2,7 +2,7 @@
 import { FAIR } from '../core/tape.js';
 import { newKey, serverOf } from './polaczenie.js';
 
-const WAIT = 7000; // ms na odpowiedz serwera
+const WAIT = 7000, AGAIN = 700; // ms na odpowiedz serwera i do drugiej proby
 /** Dlaczego skok w tych ustawieniach zostaje tylko u gracza: 'wiatr', 'arcade', 'pomoc' albo null, gdy moze wejsc do tabeli. */
 export const barred = (save) => (save.wind.on ? 'wiatr' : save.physics === 'arcade' ? 'arcade' : save.assist !== FAIR.assist ? 'pomoc' : null);
 const quiet = () => new URLSearchParams(globalThis.location?.search).get('test') === '1' && (import.meta.env?.DEV || serverOf() !== location.origin); // proby i pomiary nie pisza do prawdziwej tabeli
@@ -14,6 +14,8 @@ export function createRecords({ save, store }) {
     if (quiet()) return null;
     try { const answer = await fetch(`${serverOf()}/api/${path}`, { signal: AbortSignal.timeout(WAIT), ...(body ? { method: 'POST', body: JSON.stringify({ key: own(), ...body }) } : {}) }); return await answer.json(); } catch { return null; }
   }
+  /** Skok liczy sie raz, a siec bywa zawodna: bez odpowiedzi pytamy jeszcze raz, a serwer poznaje powtorke (core/ranked.js). */
+  const surely = async (path, body) => (await call(path, body)) ?? (quiet() ? null : (await new Promise((r) => { setTimeout(r, AGAIN); }), call(path, body)));
   const keep = (at, answer) => { if (Number.isInteger(answer?.seed)) seeds.set(at, answer.seed); return answer; };
   let hash = null; const mine = async () => (hash ??= [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`halny:${own()}`)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('')); // tym skrotem baza podpisuje moje wiersze
   return {
@@ -25,11 +27,11 @@ export function createRecords({ save, store }) {
       let left = null; return {
         seed, off: false, // off: pauza w trakcie skoku
         /** Skoczek rusza: ziarno jest zuzyte, a serwer wydaje nastepne. */
-        go() { seeds.delete(at); going.add(at); left = call('skok/ruszyl', { hill, control, seed }).then((a) => { going.delete(at); return keep(at, a); }); },
+        go() { seeds.delete(at); going.add(at); left = surely('skok/ruszyl', { hill, control, seed }).then((a) => { going.delete(at); return keep(at, a); }); },
         /** -> { better, place, distance }, { why } albo null bez polaczenia */
         async end(tape, distance) {
           const known = best.get(at); if (known && distance < known.distance) return { better: false, ...known };
-          const start = await left; if (!start) return null; if (start.why) return start; const a = await call('skok/koniec', { ...who(), tape }); if (a?.place) best.set(at, { place: a.place, distance: a.distance }); return a;
+          const start = await left; if (!start) return null; if (start.why) return start; const a = await surely('skok/koniec', { ...who(), tape }); if (a?.place) best.set(at, { place: a.place, distance: a.distance }); return a;
         },
       };
     },

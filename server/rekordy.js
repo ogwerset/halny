@@ -4,8 +4,8 @@ import { PHYSICS } from '../src/core/tuning.js';
 const TABLE = `CREATE TABLE IF NOT EXISTS rekordy (skocznia TEXT NOT NULL, sterowanie TEXT NOT NULL, gracz TEXT NOT NULL, imie TEXT NOT NULL, kraj TEXT NOT NULL, odleglosc REAL NOT NULL, punkty REAL NOT NULL, wiatr REAL NOT NULL, belka INTEGER NOT NULL, sprzet TEXT NOT NULL, skad TEXT NOT NULL, fizyka INTEGER NOT NULL, kiedy INTEGER NOT NULL, zapis TEXT NOT NULL, PRIMARY KEY (skocznia, sterowanie, fizyka, gracz)) WITHOUT ROWID`;
 const ORDER = 'CREATE INDEX IF NOT EXISTS rekordy_kolejnosc ON rekordy (skocznia, sterowanie, fizyka, odleglosc DESC, punkty DESC, kiedy)';
 export const TOP = 50;
-let made = null; // tabela zaklada sie sama przy pierwszym uzyciu
-const db = async (env) => { made ??= env.REKORDY.batch([env.REKORDY.prepare(TABLE), env.REKORDY.prepare(ORDER)]).catch((e) => { made = null; throw e; }); await made; return env.REKORDY; };
+let made = false; // tabela zaklada sie sama przy pierwszym uzyciu. Sama flaga, bez wspolnej obietnicy: Cloudflare nie pozwala jednemu zapytaniu czekac na prace innego
+const db = async (env) => { if (!made) { await env.REKORDY.batch([env.REKORDY.prepare(TABLE), env.REKORDY.prepare(ORDER)]); made = true; } return env.REKORDY; };
 
 /** Klucz gracza zna tylko jego przegladarka i serwer w tej chwili. W bazie stoi skrot, z ktorego klucza nie da sie odtworzyc. */
 export async function idOf(key) { const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`halny:${key}`)); return [...new Uint8Array(sum)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join(''); }

@@ -362,6 +362,7 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.
 - **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
 - **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.
+- **Zgubiona odpowiedź:** `ruszyl` i `koniec` gra wysyła drugi raz po 0,7 s. Serwer poznaje powtórkę (to samo ziarno w ciągu 20 s, ten sam zapis) i oddaje tę samą odpowiedź, a czas liczy od pierwszego zgłoszenia.
 - **Bez bazy albo bez sieci** gra działa dalej, a rekord zostaje w przeglądarce.
 
 ## Uchwyt do testów
