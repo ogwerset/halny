@@ -121,6 +121,7 @@ face = shaped('head', (v, f), 'skin', 0, None); fine = face.vertex_groups.new(na
 for i, k in enumerate(1 - twarz.detail(v)): fine.add([i], float(k), 'REPLACE')
 common.apply(face, 'DECIMATE', ratio=9600 / len(f), vertex_group='gesto', vertex_group_factor=8); face.vertex_groups.clear()
 finish(face, skin_weights(('neck', 'head', 'chest')), twarz.complexion)
+ball, tone = twarz.eyes(); rigid('eyes', ball, 'skin', 'head', tint=tone)
 rigid('gaiter', twarz.gaiter(body, quads), 'black', skin_weights(('neck', 'head', 'chest')))
 shell = shaped('helmet', glowa.helmet(), 'helmet', 6, 5200)
 v, f = common.arrays(shell); solid = twarz.tree(v, f); common.bpy.data.objects.remove(shell)
@@ -168,7 +169,7 @@ for o, _ in objects:
     if o.name in ('visor',): continue
     v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
 whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
-LIGHT = {'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8, 'collar': .8}
+LIGHT = {'eyes': .6, 'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8, 'collar': .8}
 for o, tint in objects:
     if o.name.startswith('rod'): common.set_color(o, np.full(len(common.arrays(o)[0]), .4))      # metal
     amount = LIGHT.get(o.name.split('_')[0])
