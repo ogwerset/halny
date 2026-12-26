@@ -6,8 +6,7 @@ Etap 1 trybu online i poprawki po nim (konkurs 50 zawodników, nowe menu, ustawi
 
 Wszystkie 17 punktów i uwagi zgłoszone w trakcie są zrobione, spis w [raporcie 36](raporty/36.md).
 
-- **Na `main`:** punkty 1-17 w wersji z pierwszego wrzucenia.
-- **Na gałęzi `ogserwer/brave-feynman-pe9a8z`, czeka na ok Adama:** palec bez bujania, głęboki przysiad przy lądowaniu za daleko (fizyka 2), wybierak z belką i stałymi wierszami, wiatr w dawnym stylu, „Skacz” bez świateł, raport 36.
+- **Wszystko jest na `main`,** razem z fizyką 2 (palec bez bujania, głęboki przysiad), wybierakiem z belką, wiatrem w dawnym stylu i raportem 36.
 - **Do sprawdzenia na sprzęcie Adama:** film z powtórki w Safari, Firefoksie i w aplikacji na Maca, palec w locie na iPhonie.
 
 ## 1. Prompt na następną rozmowę: pokój na żywo i rekordy globalne
