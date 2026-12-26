@@ -5,12 +5,12 @@ Etap 1 trybu online jest zbudowany ([raport](raporty/34.md)), ale nieodebrany. N
 ```text
 Halny online, domknięcie etapu 1 (repo ogwerset/halny). Przeczytaj docs/raporty/34.md i docs/PULAPKI.md.
 
-Wybieram start nr …. Zostaw tylko tę wersję, usuń pozostałe razem z adresem ?start=. Sprawdź na komputerze i na telefonie w pionie, uzupełnij raport i STAN.md, a do NASTEPNA-ROZMOWA.md wpisz prompt etapu 2.
+Wybieram font nr … na nazwy trybów. Sprawdź na komputerze i na telefonie w pionie, uzupełnij raport i STAN.md, a do NASTEPNA-ROZMOWA.md wpisz prompt etapu 2.
 ```
 
 ## Czeka na Adama
 
-- **Wybór startu** z drugiej trójki zrzutów (26.12.2026). Pierwszą odrzucił: ciężka i nieczytelna. Pasek pozycji jest już wybrany.
+- **Wybór kroju pisma** na nazwy trybów, z trzech zrzutów (26.12.2026): 1 Archivo wąskie i pochylone (jest w grze), 2 Alfa Slab One jak w logo, 3 League Gothic wersalikami. Start i pasek pozycji są już wybrane.
 - **Cloudflare:** podłączenie repozytorium. Do scalenia z `main` gałęzią produkcyjną jest `ogserwer/hopeful-pasteur-divw1h`, potem trzeba ją zmienić na `main`.
 - **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.

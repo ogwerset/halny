@@ -1,4 +1,4 @@
 [
-  { "plik": "open-sans-*-wdth-normal.woff2", "autor": "The Open Sans Project Authors (Steve Matteson)", "zrodlo": "https://www.npmjs.com/package/@fontsource-variable/open-sans (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-24", "zmiany": "bez zmian, tylko znaki latin i latin-ext" },
+  { "plik": "archivo-*-wdth-*.woff2", "autor": "The Archivo Project Authors (Omnibus-Type)", "zrodlo": "https://www.npmjs.com/package/@fontsource-variable/archivo (6.0.0)", "licencja": "SIL Open Font License 1.1, tekst w OFL.txt", "data": "2026-12-26", "zmiany": "bez zmian, tylko znaki latin i latin-ext" },
   { "plik": "napis HALNY w ../znak.js", "autor": "JM Solé (Alfa Slab One)", "zrodlo": "https://www.npmjs.com/package/@fontsource/alfa-slab-one (5.3.1)", "licencja": "SIL Open Font License 1.1, tekst w OFL-alfa-slab.txt", "data": "2026-12-25", "zmiany": "piec liter zamienionych na sciezke SVG i pochylonych, pliku kroju nie ma w grze" }
 ]

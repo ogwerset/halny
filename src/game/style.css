@@ -3,7 +3,7 @@
    czerwien to napis na bialej tabliczce, a zolta lampka stoi zawsze w tym jednym miejscu, w ktore trafi Enter.
    Pasy wychodza od krawedzi ekranu i maja zaokraglony tylko rog od strony obrazu, u gory biegnie cienka jasna kreska, pod literami lezy twardy cien. */
 :root { --ink:#120c68; --czerwony:#cf1229; --zolty:#f6e81c; --cichy:#cdd8ff; --ostrzega:#ffd21a; --zle:#ff5a4e; --dobrze:#5fe08a; --wlasny:linear-gradient(180deg,#ffec52,#f2cd00); --ostry:linear-gradient(180deg,#ffb632,#f28a00); --wlasny-tusz:#171006; /* wlasny wiatr: zolta etykieta, a mocny i ultra pomaranczowa (klasa ostry); w menu, edytorze, na zegarach i w tabelach */
-  font-family:'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; font-weight:650; letter-spacing:.014em; font-variant-numeric:tabular-nums; }
+  font-family:'Halny Pismo','Arial Narrow',sans-serif; font-stretch:80%; font-weight:650; letter-spacing:.014em; word-spacing:.09em; font-variant-numeric:tabular-nums; }
 :root {
   --granat:linear-gradient(90deg,rgba(36,28,160,.9),rgba(21,15,130,.9) 45%,rgba(40,33,166,.86)); --granat-p:linear-gradient(90deg,rgba(23,16,136,.95),rgba(30,23,150,.95));
   --blekit:linear-gradient(180deg,rgba(126,192,244,.84),rgba(58,130,206,.86)); --blekit-p:linear-gradient(180deg,#86c4f4,#3d86d2);

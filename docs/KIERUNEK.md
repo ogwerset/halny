@@ -124,7 +124,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Granatowe szkło z gradientem, pod nim jasnoniebieski pas, jasna kreska na górnej krawędzi, cień pod pismem. Belka od krawędzi do krawędzi, noty A-E w osobnych polach. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Skrót klubu i barwy podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm.
 - **Skóra „Skos”** (grafit i pomarańcz) już nie obowiązuje, Adam uznał ją za niespójną z resztą.
 - **Menu:** skocznia stoi na całym ekranie, ← → ją zmienia.
-- **Krój:** Open Sans zwężony do 80% (OFL), w zegarach i na wszystkich napisach w scenie.
+- **Krój:** Archivo zwężone do 80% (OFL, od 26.12.2026, wcześniej Open Sans), w zegarach i na wszystkich napisach w scenie.
 
 ## Wyczucie
 

@@ -59,7 +59,7 @@ src/game/
             interfejs gry: index.js  dom.js  menu.js  cup-menu.js  settings.js  wind-editor.js  wind-view.js  result.js  plansze.js  rivals.js  figury.js  hud.js  hud.css
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
-            pismo/  Open Sans i Alfa Slab One (OFL)
+            pismo/  Archivo (OFL), licencja Alfa Slab One
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md
 docs/raporty/NN.md       raport z każdego etapu
