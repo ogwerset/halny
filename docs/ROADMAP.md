@@ -6,8 +6,8 @@ Stan na 26.12.2026. Wersja 1.0 dla jednego gracza jest odebrana, dźwięk zrobio
 
 Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa idzie etapami, jeden na rozmowę, a prompt najbliższego jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
-1. **Wyzwanie w linku:** duch znajomego w tym samym wietrze, bez serwera.
-2. **Pokój na żywo:** konkurs dla 2-8 osób z linku.
+1. **Dwa tryby i telefon:** start z wyborem „Jeden gracz” albo „Multiplayer”, poprawki na telefonie, własny adres, zapis ruchów pod spodem.
+2. **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu.
 3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż.
 4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
 5. **Pierwsze wejście i samouczek.**
@@ -16,7 +16,7 @@ Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa i
 8. **Skok dnia.**
 9. **Sklep z wyglądem, reklamy, aplikacje** (etapy 9-11): dopiero gdy będą gracze.
 
-Wymagania Adama: [WYMAGANIA.md, punkty 36-43](WYMAGANIA.md#tryb-online-i-zarabianie-26122026).
+Wymagania Adama: [WYMAGANIA.md, punkty 36-47](WYMAGANIA.md#tryb-online-i-zarabianie-26122026).
 
 ## Co już wiadomo o trybie online
 
@@ -35,7 +35,7 @@ Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 - **Czekanie na belce to przewaga.** Zegar wiatru chodzi, gdy gracz siedzi. To samo wykonanie skoku przy starcie między 0 a 30 s daje na Kruczej Grani od 120,5 do 133 m i od 100,7 do 126,5 pkt, już po przeliczniku. Online wszyscy muszą dostać ten sam wiatr.
 - **Liczba klatek wpływa na wybicie.** Puszczenie klawisza trafia do gry dopiero w następnej klatce, przy 30 FPS do 33 ms później. Wybicie 33 ms za wcześnie zabiera na K122 11 m, tyle samo za późno nic. Ruch trzeba liczyć z godziny zdarzenia, a nie z klatki.
 - **Poniżej 10 FPS gra zwalnia,** więc na słabym sprzęcie jest więcej czasu na reakcję.
-- **Klawiatura, mysz i palec** sterują inaczej. Nie zmierzone, czy któreś daje przewagę.
+- **Palec ma trudniej niż klawiatura:** nieruchomy daje upadek po około 1 s, a przy puszczonym klawiszu skoczek leci dalej przez całe 2 s pomiaru. Poprawia to etap 1. Myszy i dalszych różnic nikt nie porównał.
 - **Suwak asysty** zmienia fizykę. W rankingu musi być jeden, wspólny.
 - **Powtórka zapisuje klatki, a nie ruchy.** Do ducha i sprawdzania na serwerze trzeba dodać zapis ruchów.
 - **Prawdziwe Safari i Firefox** niesprawdzone. Przy sztucznie zaburzonej ostatniej cyfrze obliczeń 0 z 180 skoków zmieniło wynik, a z zapisu ruchów odtwarza się 180 na 180. Przeglądarki sprawdza etap 1.

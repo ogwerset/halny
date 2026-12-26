@@ -4,8 +4,8 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 
 ## 1. Decyzja w skrócie
 
-- **Co budujemy:** „Ze znajomymi”. Wysyłasz link, wchodzi 2-8 osób, skaczecie po kolei i oglądacie się na żywo. Dwie serie, wspólna tabela.
-- **Od czego zaczynamy:** od „wyzwania w linku”. Znajomy otwiera link, widzi twojego ducha i skacze w tym samym wietrze. Działa bez serwera, a buduje dokładnie to, czego potrzebuje konkurs na żywo.
+- **Co budujemy:** „Multiplayer”. Na starcie gry wybierasz jeden z dwóch osobnych trybów: „Jeden gracz” albo „Multiplayer”. W multiplayerze zakładasz pokój, wysyłasz link, wchodzi 2-8 osób, skaczecie po kolei i oglądacie się na żywo. Dwie serie, wspólna tabela.
+- **Od czego zaczynamy:** od nowego startu z dwoma trybami, poprawek na telefonie i własnego adresu gry. Pod spodem powstaje zapis ruchów, bez którego nie ma uczciwego multiplayera. Pokój na żywo jest zaraz potem, w etapie 2.
 - **Gdzie stoi:** Cloudflare, które już masz. Do pokazania znajomym 0 USD, od publicznego startu 5 USD miesięcznie.
 - **Konto:** niepotrzebne do gry. Pytamy dopiero, gdy ktoś chce zachować rekordy.
 - **Pieniądze:** dopiero gdy ludzie wracają. Teraz zostawiamy tylko miejsce w budowie.
@@ -33,11 +33,11 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 - **Pojedynek z duchem:** skaczesz przeciwko zapisanemu skokowi znajomego, kiedy chcesz.
 - **Konkurs na żywo:** pokój, kolejka, oglądanie, tabela.
 
-**Na start konkurs na żywo, tak wybrałeś.** Ja polecałem Skok dnia, bo nie potrzebuje ludzi o tej samej porze. Godzę to tak: pojedynek z duchem jest etapem 1, konkurs na żywo etapami 2-3, a Skok dnia dochodzi w etapie 8 z tych samych klocków.
+**Na start konkurs na żywo, tak wybrałeś.** Ja polecałem Skok dnia, bo nie potrzebuje ludzi o tej samej porze. Pojedynku z duchem jako osobnej funkcji nie ma: bez przycisku „Wyzwij”, tak zdecydowałeś 26.12.2026. Duch zostaje w pokoju, we własnej kolejce. Skok dnia dochodzi w etapie 8 z tych samych klocków.
 
 **Jak przebiega konkurs:**
 
-- **Pokój:** 2-8 osób z linku, bez konta. Domyślnie 4 miejsca i Krucza Grań. Zakładający wybiera skocznię, liczbę miejsc i sterowanie.
+- **Pokój:** 2-8 osób, bez konta. Wchodzisz z linku albo wpisujesz w menu krótki kod. Domyślnie 4 miejsca i Krucza Grań. Zakładający wybiera skocznię, liczbę miejsc i sterowanie.
 - **Komputer:** wypełnia wolne miejsca. Jego skoki to tylko wpis w tabeli, nikt na nie nie czeka.
 - **Dwie serie:** pierwsza w losowej kolejności, druga od ostatniego do prowadzącego. Wszyscy ludzie skaczą dwa razy, bez odpadania.
 - **Czas [założenie: 25 s na skok]:** 4 osoby około 3,5 minuty, 8 osób niecałe 7 minut.
@@ -60,7 +60,8 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 
 - **Klatki nie mogą kosztować metrów.** Wybicie 33 ms za wcześnie zabiera na K122 11 m [pomiar]. Bierzemy dokładny czas zdarzenia z przeglądarki, a nie klatkę, w której gra je zauważyła.
 - **Bez zwalniania.** Dziś poniżej 10 FPS gra zwalnia i daje więcej czasu. Online czas płynie zawsze tak samo, najwyżej rwie się obraz.
-- **Klawiatura, mysz i palec** sterują inaczej, a przewaga nie jest zmierzona. Przy wyniku stoi mała ikona urządzenia, a po 500 skokach porównujemy mediany. Dopiero wtedy decydujemy o osobnych tabelach.
+- **Palec ma dziś trudniej niż klawiatura [pomiar].** Na Kruczej Grani, bez wiatru, nieruchomy palec daje upadek po około 1 s, a przy puszczonym klawiszu skoczek leci dalej przez całe 2 s pomiaru. Palec podaje siłę mięśni, a klawiszowi pomaga `src/core/hands.js`. Etap 1 to zmienia: znacznik na pasku idzie za palcem.
+- **Reszta różnic** między klawiaturą, myszą i palcem nie jest zmierzona. Przy wyniku stoi mała ikona urządzenia, a po 500 skokach porównujemy mediany. Dopiero wtedy decydujemy o osobnych tabelach.
 - **Kto skacze później, widział, co robi wiatr.** Tak samo jest w prawdziwym konkursie. Odwrócona druga seria to częściowo wyrównuje.
 
 **Sprawdzanie na serwerze:**
@@ -85,7 +86,35 @@ Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: 
 
 ## 5. Ekrany
 
-W menu dochodzi **jeden pas: „Ze znajomymi”**. Do tego trzy nowe widoki: zaproszenie, samouczek i pokój. Reszta to istniejące plansze i zegary. Nowy gracz widzi na początku trzy pozycje (Ze znajomymi, Trening, Konkurs), pozostałe są pod „Więcej” [założenie, bo menu wybierałeś sam].
+Gra otwiera się na wyborze: **„Jeden gracz” albo „Multiplayer”**. To dwa osobne tryby, każdy z własnym menu. Kto wchodzi z linku, trafia prosto do pokoju. Dochodzą: ekran startu, zaproszenie, pokój i samouczek, reszta to istniejące plansze i zegary.
+
+**Start: dwa tryby**
+
+```text
+KOMPUTER
+┌──────────────────────────────────────────┐
+│ HALNY                                    │
+│                                          │
+│ ▌JEDEN GRACZ    trening, konkurs, puchar │
+│  MULTIPLAYER    2-8 osób na żywo         │
+│                                          │
+│  Ustawienia                              │
+└──────────────────────────────────────────┘
+
+TELEFON
+┌──────────────────────┐
+│ HALNY                │
+│                      │
+│ [   JEDEN GRACZ    ] │
+│ [   MULTIPLAYER    ] │
+│                      │
+│ Ustawienia           │
+└──────────────────────┘
+```
+
+- **Jeden gracz:** Trening, Konkurs, Puchar, a niżej fizyka, sterowanie, własny wiatr i zniszczenia. Wszystko, co jest dziś.
+- **Multiplayer:** „Stwórz pokój” i „Dołącz kodem”. Nic więcej.
+- **Wygląd:** wybierasz z 2-3 wersji na zrzutach w etapie 1, w grafice transmisji jak reszta gry.
 
 **1. Pierwsze wejście z linku**
 
@@ -307,7 +336,7 @@ TELEFON
 
 ## 7. Konta i dane
 
-- **Bez konta:** cała gra dla jednej osoby, wyzwania z linku, pokoje, duch, samouczek.
+- **Bez konta:** cała gra dla jednej osoby, pokoje, duch, samouczek.
 - **Z kontem:** rekordy na wszystkich urządzeniach, tabela świata, później kupione rzeczy.
 - **Kiedy pytamy:** raz, po pobiciu rekordu albo wygranym konkursie: „Zapisać na stałe?”. Nigdy przed pierwszym skokiem.
 - **Jak:** kod na maila albo Google. Bez haseł. Logowanie Apple dopiero z aplikacją w App Store.
@@ -409,34 +438,44 @@ To nie jest porada prawna. Punkty 1-3 pokaż prawnikowi przed etapem 7.
 - Sprawdzenie okiem gracza na komputerze i telefonie w pionie, zanim cokolwiek pokażesz Adamowi. Testów nie wyłączamy.
 - Bez nowych ekranów ponad ten plan.
 - Zakupy, zakładanie usług i publikacja tylko za wyraźną zgodą w prompcie.
-- Fizyka i wygląd dla jednego gracza są odebrane i się nie zmieniają.
+- Fizyka i wygląd dla jednego gracza są odebrane i się nie zmieniają. Wyjątki na życzenie Adama: menu, wygląd paska pozycji i sterowanie palcem w etapie 1.
 
-### Etap 1. Wyzwanie w linku
+### Etap 1. Dwa tryby i telefon
 
-**Efekt:** skaczesz, klikasz „Wyzwij”, wysyłasz link. Znajomy widzi twojego ducha i skacze w tym samym wietrze. Skok mieści się w samym linku, więc serwer i baza są niepotrzebne.
+**Efekt:** gra pod własnym adresem, z nowym startem i porządnym sterowaniem na telefonie. Znajomi mogą w nią zagrać u siebie, każdy sam. Razem gracie od etapu 2.
 
 **Odbiór:**
 
-- Link otwarty na innym telefonie pokazuje twój skok z tą samą odległością i notą.
-- Czekanie na belce 0 i 30 s daje ten sam wiatr.
-- Ducha włączasz i wyłączasz jednym przyciskiem.
-- Po skoku widać oba wyniki obok siebie i przycisk „Odeślij”.
+- Po otwarciu gry wybierasz „Jeden gracz” albo „Multiplayer” (do etapu 2 z dopiskiem „wkrótce”).
+- Na telefonie pasek pozycji jest czysty, bez jasnozielonego prostokąta.
+- Pasek wygląda tak, jak wybrałeś ze zrzutów, i pokazuje to samo co dziś.
+- Przesuwasz palec i trzymasz: znacznik idzie za nim i tam zostaje.
+- Przycisk „Kamera” zmienia ujęcie w trakcie skoku i pamięta wybór.
+- Na komputerze skacze się dokładnie tak jak przedtem.
+- iPhone w trybie testowym pokazuje ten sam wynik skoku co serwer.
 
-**Twój ruch:** w panelu Cloudflare podłączasz repozytorium do nowego programu, kilka kliknięć według instrukcji z rozmowy.
+**Twój ruch:** wybór menu i paska ze zrzutów oraz podłączenie repozytorium w panelu Cloudflare, kilka kliknięć według instrukcji z rozmowy.
 
 ```text
-Halny online, etap 1: wyzwanie w linku (repo ogwerset/halny).
+Halny online, etap 1: dwa tryby na starcie i telefon (repo ogwerset/halny).
 
-Jeśli na main nie ma docs/PLAN-ONLINE.md, zacznij od: git fetch origin ogserwer/upbeat-sagan-33wq7h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (całość, zwłaszcza sekcje 4, 10 i 12) i docs/PULAPKI.md.
+Jeśli na main nie ma docs/PLAN-ONLINE.md, zacznij od: git fetch origin ogserwer/upbeat-sagan-33wq7h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (całość, zwłaszcza sekcje 4, 5, 10 i 12) i docs/PULAPKI.md.
 
-Zbuduj:
-1. src/core/tape.js: zapis ruchów skoku (ster 60 razy na sekundę, akcje z numerem kroku, ziarno wiatru, belka, sterowanie, numer fizyki) i odtworzenie, które daje ten sam wynik.
-2. Uczciwe warunki dla wyzwania: zegar wiatru rusza przy odbiciu od belki, asysta 0,12, zwykła fizyka, bez pauzy w locie i bez zwalniania poniżej 10 FPS. Wejście liczone z czasu zdarzenia, a nie z klatki.
-3. Ducha: lżejszy, półprzezroczysty skoczek z zapisu, włączany jednym przyciskiem.
-4. „Wyzwij” na planszy wyniku po treningu: link z zapisem w adresie. Otwarcie linku pokazuje, kto wyzywa i ile skoczył, potem skok i porównanie obu wyników.
-5. Sprawdzenie, czy telefon, Safari, Firefox i Node liczą to samo: różnice pokaż w trybie testowym.
+A. Telefon, najpierw to:
+1. Dziwne paski na pasku pozycji w locie. Przyczyna: .cel::before z src/game/ui/tv.css (linia 33, znaczek celu w tabeli) łapie też zielone pole wskaźnika .gauge .cel z hud.css i dokłada jasnozielony prostokąt w białej ramce. Rozdziel klasy i sprawdź, czy .gora, .dol i inne wspólne nazwy nie przeciekają tak samo. Potem obejrzyj cały pasek na telefonie, w prostym i trudnym sterowaniu, i usuń wszystko, co wygląda jak śmieć.
+2. Pasek ma działać sprawniej. Dziś palec podaje siłę mięśni prosto do fizyki (grab() w src/core/hands.js), więc znacznik rusza po około 0,25 s i nie staje tam, gdzie palec, a nieruchomy palec kończy się upadkiem po około 1 s. Zrób tak, żeby palec ustawiał miejsce na pasku, a znacznik szedł za nim. Liczenie w src/core, bo serwer musi je znać. Fizyki lotu, klawiatury i myszy nie zmieniaj. Pokaż pomiar przed i po oraz to, czy palec nie dostał przewagi nad klawiaturą. Znacznik przesuwaj bez przeliczania układu strony.
+3. Pasek ma też ładniej wyglądać, na telefonie i na komputerze. Ma cieszyć oko i być czytelny kątem oka w trakcie lotu, ale bez komplikowania: te same informacje (pozycja, dobre pole, granice), żadnych nowych liczb ani wskaźników. Grafika transmisji jak zegary. Pokaż mi 2-3 wersje na zrzutach z lotu, razem z wersjami menu z punktu 5, i poczekaj na mój wybór.
+4. Wybór kamery na telefonie. W trakcie skoku są tylko + i −, a kamerę zmienia wyłącznie klawisz C i 1-6. Dodaj przycisk „Kamera” obok nich: stuknięcie to następna z sześciu, wybór się zapisuje.
 
-Gra dla jednej osoby ma działać dokładnie jak dotąd. Zgadzam się na hosting pod halny.smakuwa.com w moim Cloudflare, ukryty przed wyszukiwarkami, na darmowym planie: przeprowadź mnie przez kliknięcia. Nic nie kupuj.
+B. Nowe menu:
+5. Gra otwiera się na wyborze dwóch osobnych trybów: „Jeden gracz” i „Multiplayer”. Jeden gracz ma wszystko, co dziś. Multiplayer do etapu 2 ma dopisek „wkrótce”. Najpierw pokaż mi 2-3 wersje na zrzutach z komputera i telefonu w pionie i poczekaj na mój wybór. Grafika transmisji jak w reszcie gry. Żadnego przycisku „Wyzwij”.
+
+C. Fundament pod multiplayer, niewidoczny dla gracza:
+6. src/core/tape.js: zapis ruchów skoku (ster, akcje z numerem kroku, ziarno wiatru, belka, sterowanie, urządzenie, numer fizyki) i odtworzenie, które daje ten sam wynik.
+7. Uczciwe warunki jako osobny tryb skoku, na razie bez wejścia z menu: zegar wiatru rusza przy odbiciu od belki, asysta 0,12, zwykła fizyka, bez pauzy w locie i bez zwalniania poniżej 10 FPS, wejście liczone z czasu zdarzenia, a nie z klatki.
+8. Sprawdzenie w trybie testowym, czy mój iPhone, Safari, Firefox i Node liczą to samo.
+
+Skoki na klawiaturze i myszy mają działać dokładnie jak dotąd. Zgadzam się na hosting pod halny.smakuwa.com w moim Cloudflare, ukryty przed wyszukiwarkami, na darmowym planie: przeprowadź mnie przez kliknięcia. Nic nie kupuj. Jeśli wszystkiego będzie za dużo na jedną rozmowę, kolejność jest A, B, C.
 
 Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie w pionie, zanim mi pokażesz.
 ```
@@ -447,6 +486,7 @@ Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie
 
 **Odbiór:**
 
+- „Multiplayer” na starcie otwiera „Stwórz pokój” i „Dołącz kodem”, już bez dopisku „wkrótce”.
 - Mac i iPhone w jednym pokoju kończą cały konkurs.
 - Skok drugiej osoby widzisz w trakcie, najwyżej z sekundą opóźnienia.
 - Tabela na obu ekranach jest identyczna.
@@ -455,7 +495,7 @@ Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie
 ```text
 Halny online, etap 2: pokój na żywo. Przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), raport z etapu 1 i docs/PULAPKI.md.
 
-Zbuduj „Ze znajomymi”: pokój z linku na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów, wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami. Ekrany według szkiców 1, 3, 5 i 6, na istniejących planszach.
+Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów, wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami. Ekrany według szkiców 1, 3, 5 i 6, na istniejących planszach.
 
 Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju. Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs. Zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie.
 
@@ -511,14 +551,13 @@ Odbiór: punkty z etapu 4 w planie. Napisz wprost, czego nie da się sprawdzić 
 - Dajesz telefon komuś, kto nie zna gry, i nic nie mówisz. Po samouczku ląduje własny skok.
 - Samouczek da się pominąć i włączyć ponownie w ustawieniach.
 - Dotknięcie wiatru, not i belki na planszy wyniku wyjaśnia je jednym zdaniem.
-- Nowy gracz widzi w menu trzy pozycje i „Więcej”.
 
 ```text
 Halny online, etap 5: pierwsze wejście i samouczek. Przeczytaj docs/PLAN-ONLINE.md (sekcja 5), docs/WYMAGANIA.md i raporty z poprzednich etapów.
 
-Zbuduj samouczek z trzech prawdziwych skoków (wybicie, lot, lądowanie), w których resztę robi src/core/pilot.js, osobno dla klawiatury, myszy i palca. Po każdym skoku jedno zdanie, co poszło nie tak i ile kosztowało. Do tego wyjaśnienia liczb po dotknięciu na planszy wyniku i krótsze menu dla nowego gracza. Grafika jak w reszcie gry, bez nowych stylów.
+Zbuduj samouczek z trzech prawdziwych skoków (wybicie, lot, lądowanie), w których resztę robi src/core/pilot.js, osobno dla klawiatury, myszy i palca. Po każdym skoku jedno zdanie, co poszło nie tak i ile kosztowało. Do tego wyjaśnienia liczb po dotknięciu na planszy wyniku. Grafika jak w reszcie gry, bez nowych stylów.
 
-Najpierw pokaż mi zrzuty menu i samouczka na komputerze i telefonie, potem dokończ.
+Najpierw pokaż mi zrzuty samouczka na komputerze i telefonie, potem dokończ.
 
 Odbiór: punkty z etapu 5 w planie.
 ```
@@ -642,6 +681,7 @@ Odbiór: punkty z etapu 11 w planie.
 
 ## 13. Czego świadomie nie robimy na start
 
+- Wyzwań wysyłanych linkiem i przycisku „Wyzwij”.
 - Publicznej listy pokoi, losowych rywali i lig.
 - Czatu tekstowego i głosowego.
 - Skakania wszystkich naraz.

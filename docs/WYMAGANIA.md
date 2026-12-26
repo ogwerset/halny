@@ -68,7 +68,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 
 ## Tryb online i zarabianie, 26.12.2026
 
-Następna rozmowa to samo planowanie, bez kodu. Kodowanie dopiero w kolejnych, po akceptacji planu.
+Plan przyjęty 26.12.2026, budowa idzie etapami.
 
 36. **Płynność** na różnych urządzeniach ma być w porządku.
 37. **Wyniki** mają się dobrze wyświetlać.
@@ -78,5 +78,9 @@ Następna rozmowa to samo planowanie, bez kodu. Kodowanie dopiero w kolejnych, p
 41. **Prostota:** całość nie może być przekombinowana ani skomplikowana.
 42. **Infrastruktura i hosting** dobrze zaplanowane.
 43. **Przygotowanie pod rozbudowę:** reklamy na telefonie i w sieci, zakupy w grze, konta graczy.
+44. **Telefon, pasek pozycji w locie:** usunąć dziwne paski, ma działać sprawniej i ładniej wyglądać, bez komplikowania.
+45. **Telefon, kamera:** ma się dać wybrać inną, dziś nie ma jak.
+46. **Dwa osobne tryby na starcie:** „Jeden gracz” i „Multiplayer”, do tego nowe menu.
+47. **Bez „Wyzwij”:** zamiast tego gra w multiplayerze.
 
-Mapa: [ROADMAP.md](ROADMAP.md).
+Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).
