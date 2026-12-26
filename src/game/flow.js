@@ -46,7 +46,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Menu: skocznia powstaje w tle, a na ekranie stoi poprzednia. Zapas robi sie sam, najpierw w te strone, w ktora gracz idzie. */
   function browse(dt) {
-    const to = scenes.arrived; if (to === hill) scenes.take(hill); else if (to) { setHill(to); backdrop(); swapped = true; }
+    const to = scenes.arrived; if (to === hill) scenes.take(hill); else if (to) { setHill(to); backdrop(); swapped = true; } if (to) ui.hillShown(hill);
     scenes.work(); if (scenes.busy || (calm += dt) < SPARE) return;
     const at = HILLS.indexOf(hill), near = [way, -way, 2 * way].map((k) => HILLS[(at + k + 2 * HILLS.length) % HILLS.length]); scenes.spare(near);
   }
