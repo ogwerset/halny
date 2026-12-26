@@ -1,4 +1,6 @@
-# Stan na 26.12.2026
+# Stan na 26.12.2026, wersja 1.0
+
+Adam odebrał wygląd i fizykę 26.12.2026. Dalej idą kolejno: dźwięk, hosting, multiplayer.
 
 ## Co działa
 

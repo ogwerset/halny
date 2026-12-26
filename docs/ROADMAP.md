@@ -60,14 +60,13 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 ## Co dalej, po kolei
 
-1. **Drugi pomiar płynności** na iPhonie i pierwszy na Macu, przez „Zmierz płynność” w Ustawieniach. Od niego zależy, czy zadanie 60 (słabsze laptopy i telefony) w ogóle jest potrzebne. Jeśli tak, następne w kolejce są śnieg i okolica, bo po skoczku to one kosztują najwięcej.
-2. **Okolica w locie z boku:** domy, trasa i światła za przerzedzonym lasem. Najbardziej widoczna luka w obrazie.
-3. **Miasta nocą:** więcej świateł i rodzajów domów, najbardziej pod Yukimine.
-4. **Brakujące plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów.
-5. **Spiker i trybuny,** które wiedzą, o co toczy się skok (42).
-6. **Wydanie** (62): własny adres, strona i spis licencji. Rusza dopiero na słowo Adama.
+Wygląd i fizyka są odebrane, to wersja 1.0 (Adam, 26.12.2026).
 
-**Decyzje Adama, które blokują resztę:** kiedy scalić gałąź z `main` i czy gra ma dostać własny adres. Uwagi po graniu mają pierwszeństwo przed tą listą.
+1. **Dźwięk:** każda skocznia brzmi inaczej, w głosach ludzi słychać emocje, od razu wiadomo, że to skoki, a w menu nie leci tło ze skoczni.
+2. **Hosting** (62): własny adres, strona i spis licencji.
+3. **Multiplayer:** zasady i warianty w rozdziale [Perspektywa](#perspektywa).
+
+**Potem, w dowolnej chwili:** drugi pomiar płynności na iPhonie i pierwszy na Macu (od niego zależy zadanie 60), okolica w locie z boku, miasta nocą, brakujące plansze, spiker (42).
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 

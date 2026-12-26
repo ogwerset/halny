@@ -1,9 +1,9 @@
 # Od czego zacząć następnym razem
 
-Uwagi z 25.12 opisuje [raport 31](raporty/31.md), a z ostatniego dnia, 26.12.2026, [raport 32](raporty/32.md). Wszystkie są zrobione. Najnowsza wersja jest na gałęzi `ogserwer/stoic-faraday-rlf3rv`. Pod linkiem jest wersja z rana 26.12, a `main` jest starszy. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Uwagi z 25.12 opisuje [raport 31](raporty/31.md), a z ostatniego dnia, 26.12.2026, [raport 32](raporty/32.md). Wszystkie są zrobione. Adam odebrał wygląd i fizykę jako wersję 1.0, jest na `main` i pod linkiem. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
-Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv, link do grania: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
+Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na main, link do grania: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
 Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/32.md, a docs/INTERFEJSY.md przed budowaniem.
 

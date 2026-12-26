@@ -4,7 +4,7 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 
 ![Halny w grze: linia prowadzenia na Wielkim Orliku, lądowanie na Przepaści, lot i odjazd na Kruczej Grani](docs/raporty/32-w-grze.jpg)
 
-**Status: grywalna wersja jednoosobowa.** Zagraj: [claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf](https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Wersja 1.0, jeden gracz.** Zagraj: [claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf](https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Co jest w grze
 
