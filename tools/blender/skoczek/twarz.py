@@ -5,6 +5,7 @@ from mathutils.bvhtree import BVHTree
 
 import common
 from cialo import ELBOW, WRIST
+from czlowiek import load
 from krawiec import normals
 from sdf import V, unit
 from stroj import tri
@@ -21,14 +22,27 @@ def pick(v, f, keep):
 
 
 def face(v, f, w):
-    """Twarz od brwi w dol, szczeka i szyja. Reszta glowy siedzi w kasku i nie powstaje."""
+    """Twarz od czola w dol, szczeka i szyja. Reszta glowy siedzi w kasku i nie powstaje."""
     x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
     neck = w['neck'] + w['head'] > .3
     return pick(v, f, neck & (z > gaiter_top(.5 + .5 * np.cos(np.arctan2(y, x + .02))) - .024) & (z < FACE_TOP) & (x > -.05) & (y < .079) & ~((y > .066) & (x < .03) & (z > 1.6)))
 
 
-FACE_TOP = 1.652       # wyzej sa gogle, wiec oczu i czola nie ma
+FACE_TOP = 1.702       # wyzej jest kask; oczy i brwi widac przez przezroczysta szybe nocna
 LIPS = .108, 1.577     # x i z ust po dopasowaniu glowy
+
+
+def eyes():
+    """Galki oczne ze skanu, sam przod. -> (wierzcholki, trojkaty), odcien: bialko, teczowka i zrenica"""
+    *_, v, f = load(); top, head = V(-.011, 0, 1.584), V(.035, 0, 1.51); v = top + (v - head) * 1.03          # tak samo jak glowa w czlowiek.fit
+    f = tri(f); vs, fs, tone, at = [], [], [], 0
+    for s in (1, -1):
+        mine = v[:, 1] * s > 0; c = .5 * (v[mine].min(0) + v[mine].max(0)); r = .5 * np.ptp(v[mine], axis=0).min()
+        a, b = np.meshgrid(np.radians([0, 13, 15, 27, 30, 55, 80]), np.linspace(0, 2 * np.pi, 14, endpoint=False), indexing='ij')      # pierscienie od zrenicy na zewnatrz
+        p = c + r * np.stack([np.cos(a), np.sin(a) * np.cos(b), np.sin(a) * np.sin(b)], -1).reshape(-1, 3); n = 14; i = np.arange(6 * n).reshape(6, n); j = np.roll(i, -1, 1)
+        q = np.concatenate([np.stack([i[:, :], j[:, :], j + n], -1).reshape(-1, 3), np.stack([i, j + n, i + n], -1).reshape(-1, 3)]); vs.append(p); fs.append(q + at); at += len(p)
+        tone.append(np.repeat([.03, .03, .24, .2, 1., 1., .8], n))
+    return (np.concatenate(vs), np.concatenate(fs)), np.concatenate(tone)
 
 
 def seam(y):

@@ -23,7 +23,7 @@ LIMBS = [('shoulder', 'chest', 'clav', 'shoulder'), ('upperarm', 'shoulder', 'sh
 # Cel to wymiary ze zdjec w szerokosciach kasku (raport 31): udo 0,75-0,85, kolano 0,55-0,6, lydka 0,6-0,65, biodra 1,6-1,8, pas 1,4-1,5
 GIRTH = {'hips': (1.05, 1.08), 'spine': (1.01, 1.05), 'chest': (.96, 1.05), 'neck': (.97, .97), 'head': (1.03, 1.03),
          'shoulder': (.98, .98), 'upperarm': (1.12, 1.07, 1.03), 'forearm': (1.03, 1.08, 1.06), 'hand': (1.03, 1.03),
-         'thigh': (1.05, 1.12, 1.18, 1.19, 1.19), 'shin': (1.19, 1.19, 1.21, 1.20, 1.04), 'foot': (1.03, 1.03)}
+         'thigh': (1.05, 1.12, 1.18, 1.19, 1.19), 'shin': (1.18, 1.15, 1.15, 1.17, 1.04), 'foot': (1.03, 1.03)}
 FORK, SOFT = .011, .02        # m: tyle od srodka zaczyna sie udo pod krokiem, zeby nogawki sie nie zlewaly, i na ilu m sie do tego uklada
 BACK = .10           # o tyle glebsze plecy na wysokosci lopatek: pod pianka grzbiet jest zaokraglony, a nie plaski
 

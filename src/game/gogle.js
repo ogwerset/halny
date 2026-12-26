@@ -22,7 +22,7 @@ export const gogleOf = (id) => GOGLE.find((m) => m.id === id) ?? GOGLE[0];
 export const gogleRywala = (n) => GOGLE[(n * 7 + 1) % GOGLE.length];
 
 /** Pola w teksturze kasku, ulamki szerokosci i wysokosci: te same liczby co LABEL..FOAM w glowa.py, wysokosc liczona od gory obrazka. */
-export const POLA = { napis: [0.42, 0.58, 0.84, 0.94], pasek: [0.41, 0.59, 0.74, 0.82], ramka: [0.41, 0.4725, 0.655, 0.725], klamra: [0.4725, 0.5275, 0.655, 0.725], gabka: [0.5275, 0.59, 0.655, 0.725] };
+export const POLA = { napis: [0.42, 0.58, 0.84, 0.94], pasek: [0.41, 0.59, 0.74, 0.82], klamra: [0.41, 0.4725, 0.655, 0.725], ramka: [0.4725, 0.5275, 0.655, 0.725], gabka: [0.5275, 0.59, 0.655, 0.725] };
 export function drawGogle(g, w, h, { frame, strap, ink, clip, brand: id }) {
   const box = ([a, b, c, d], fill, grow = 0) => { g.fillStyle = fill; g.fillRect(a * w - grow, c * h - grow, (b - a) * w + 2 * grow, (d - c) * h + 2 * grow); }, bands = Array.isArray(strap) ? strap : [strap], wide = 0.14 / bands.length;
   box(POLA.ramka, frame); box(POLA.klamra, clip); box(POLA.gabka, '#121417');
