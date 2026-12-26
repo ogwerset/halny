@@ -3,7 +3,7 @@
 export const RAD = Math.PI / 180;
 export const DT = 1 / 240;
 /** Numer fizyki. Kazda zmiana, po ktorej ten sam ruch daje inny skok, musi go podniesc: stare zapisy ruchow i rekordy online przestaja wtedy pasowac. Pilnuje tego tests/tape.test.js. */
-export const PHYSICS = 1;
+export const PHYSICS = 2;
 export const G = 9.81;
 export const RHO = 1.2;
 export const MASS = 64;
@@ -31,6 +31,7 @@ export const TUNING = {
   vee: { after: 0.06, over: 0.42, rest: 16 * RAD, flow: 4 * RAD, wind: 0.8 * RAD, up: 0.2 * RAD, push: 0.34, deep: 3.6 * RAD, stand: 3.5 * RAD, hz: 1.5, damping: 0.42, gust: 1.1 * RAD, cross: 1.5 * RAD, skew: 5.5 * RAD, calm: 0.7 * RAD, least: 13 * RAD, most: 22 * RAD, lift: 0.02 },
   // reka gracza ponad pomiar z tunelu, decyzja projektowa: m2 na rad. lift i time: ile i jak dlugo niesie szybkie podniesienie nart, sink: jaka czesc tego zabiera pchniecie w dol, up: opor za stanie wyzej, down: ile oporu znika, gdy skoczek lezy nizej
   hand: { lift: 1.5, time: 0.4, sink: 0.5, up: 2.4, down: 0, from: 0.8, jerk: 0.12, most: 0.6, full: 125, long: 225, least: 0.25, slack: 0.12 },
+  touch: { drag: 0.025, from: 140, to: 200 }, // m2: staly opor skoku prowadzonego palcem, rosnie miedzy tymi punktami K, zeby palec na lotach nie mial latwiej niz klawiatura
   bodyHz: 2.2, bodyDamping: 0.85, layRate: 0.34, layPress: 0.16, layHard: 0.25, dragLay: 0.16, layFree: 2.6, // jak szybko cialo idzie za reka; rad/s, z jaka da sie klasc zaraz za progiem, i ile s to trwa
   // uklad skoczek-narty jako jedno cialo w pradzie. Rownowaga jest chwiejna jak na linie: kazde odchylenie od wzorcowego kata samo rosnie, a zatrzymuje je tylko cialo.
   // Do tylu jest hamulec: skoczek staje w powietrzu jak spadochron i laduje blisko. Do przodu nie ma nic, za krawedzia prad lapie narty z gory
@@ -52,6 +53,7 @@ export const TUNING = {
   // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek; na gigantach lezy gleboki puch
   minPrep: 0.1, telemarkPrep: 0.36, telemarkHold: 2.8, parallelHold: 3.6, giantHold: 1.6, offBalance: 0.85,
   telemarkFlat: 0.3, telemarkSlope: [9, 21], parallelFlat: 0.65, parallelSlope: [3, 14], // ile z tego zostaje na plaskim i miedzy jakimi nachyleniami (stopnie) ucieka
+  squatHold: 5.6, squatFlat: 0.85, squatFrom: 0.75, squatDip: 0.2, squatGive: 0.4, squatRise: 0.8, squatCalm: 0.45, // za daleko na zwykle dwie nogi: kto zdazyl sie przygotowac i leci rowno, ten siada prawie na narty. m rownowaznego upadku na stoku i ile z tego na plaskim, od jakiej czesci zwyklej granicy zaczyna siadac, o ile m glebiej schodza biodra, o ile miekciej ida w dol, o ile wolniej wstaje i o ile slabiej nim rzuca, bo siedzi nisko
   legsHz: 1.55, legsDamping: 0.5, legsMax: 0.5, // nogi po dotknieciu sniegu: sprezyna z tlumieniem, m
   legsFrom: 4, legsGive: 0.17, legsRise: 5, // sila nog ma granice, wiec mocniejsze uderzenie hamuja dluzej i glebiej: od tylu m/s sa miekkie i o tyle na kazdy nastepny m/s, a przez nastepne legsRise m/s wstawanie zwalnia do spokojnego
   // odjazd: |tilt| ponizej `basin` prostuje sie samo, powyzej trzeba ratowac

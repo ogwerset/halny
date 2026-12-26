@@ -14,7 +14,7 @@ const HANDS = {
   alone: 0.7, lose: 1,     // s: tyle po puszczeniu trzyma sie sam i tak szybko traci czucie
   heavy: 0.36,              // glowa ciagnie do przodu, wiec bez steru nikt nie stoi idealnie na srodku
   giant: { rest: 0.1, press: 0.2, raise: 1, alone: 2.5, lose: 4 }, // na gigancie lot trwa kilkadziesiat sekund: klawisz przesuwa kat, do ktorego skoczek dazy, w ulamkach drogi do krawedzi
-  finger: { feel: 3, calm: 0.3, kick: 0.2, reach: 1.5, quick: 0.04, still: 0.03, sway: [0.03, 0.1], wide: [125, 185], beat: 4.4, ask: [0.05, 0.1], over: 0.12, side: 0.35 }, // palec: jak mocno skoczek wraca do wskazanego miejsca, jak gasi rozped i jak wyrywa za palcem, ile rad na sekunde miejsce moze sie przesunac i z jakim wygladzeniem (s), od jakiego ruchu miejsca (rad/s) palec prowadzi, a nie stoi, o ile rad i w jakim rytmie (rad/s) skoczek stale balansuje na skoczni do K125 i od K185, od jakiego braku do przodu i na jakim odcinku prosi o to samo co ↑, o ile rad za krawedz wolno wskazac, boki jak przy klawiszu
+  finger: { feel: 4.5, calm: 0.8, kick: 0.5, reach: 1.5, quick: 0.04, still: 0.03, ask: [0.04, 0.12], over: 0.12, side: 0.35 }, // palec: jak mocno skoczek wraca do wskazanego miejsca, jak gasi rozped i jak wyrywa za palcem, ile rad na sekunde miejsce moze sie przesunac i z jakim wygladzeniem (s), od jakiego ruchu miejsca (rad/s) palec prowadzi, a nie stoi, od jakiego braku do przodu i na jakim odcinku prosi o to samo co ↑, o ile rad za krawedz wolno wskazac, boki jak przy klawiszu
 };
 
 /** Mysz, a na sniegu takze palec: drazek idzie prosto do fizyki, ale kto dociaga go do konca, ten prosi o to samo co klawisz ↑. */
@@ -37,19 +37,20 @@ export const holdSide = (s, steer) => (s.arcade && Math.abs(steer) > 0.9 ? steer
 /**
  * Palec w locie. at: wskazane miejsce w rad od wzorcowego kata, ujemne do przodu, czyli to samo, co pokazuje wskaznik (balance razy droga do krawedzi). down: czy palec lezy na ekranie.
  * Nieruchomy palec trzyma miejsce. Podniesiony dziala jak puszczony klawisz, a kto w locie nie dotknal ekranu ani razu, ten nie prowadzi wcale.
- * Skoczek nie jest posagiem: caly czas balansuje o wlos wokol wskazanego miejsca. Bez tego palec niosl na mamucie do 6% dalej niz najlepsza klawiatura (tools/palec.mjs).
+ * Znacznik stoi przy palcu i sam sie nie buja: rusza nim tylko palec i wiatr. Na lotach takie trzymanie nioslo o 4-7% dalej niz najlepsza klawiatura, wiec s.touched dostaje tam staly opor (TUNING.touch, tools/palec.mjs).
  */
 export function follow(s, at, down) {
   if (!down && !s.led) return hold(s, 0);
+  s.touched = true;
   const H = HANDS, F = H.finger, T = TUNING, ideal = idealAttack(s), off = s.attack - s.flap - ideal, rest = Math.max(needOf(s), H.lay * (1 - s.open)), spot = clamp(at, ...spotRange(s));
   if (!s.led) { s.led = true; s.spot = spot; s.spotV = 0; }
   const move = clamp(spot - s.spot, -F.reach * DT, F.reach * DT); s.spot += move; s.spotV += (move - s.spotV * DT) / F.quick;
   s.free = down || s.landing || s.trick || s.airTime < H.calm ? 0 : s.free + DT;
   s.idle = Math.abs(s.spotV) > F.still ? 0 : s.idle + DT; // samo stanie w miejscu nie niesie: liczy sie tylko ruch palca
   const { alone, lose } = s.hill.giant ? H.giant : H, lost = clamp((s.free - alone) / lose, 0, 1), own = clamp((H.own - s.airTime) / 0.4, 0, 1);
-  const to = s.spot + lerp(...F.sway, clamp((s.hill.K - F.wide[0]) / (F.wide[1] - F.wide[0]), 0, 1)) * Math.sin(F.beat * s.airTime), miss = off - to, turn = (T.idealPath - 1) * s.sinking; // turn: tor opada, wiec narty musza stale isc za nim w dol
+  const to = s.spot, miss = off - to, turn = (T.idealPath - 1) * s.sinking; // turn: tor opada, wiec narty musza stale isc za nim w dol
   if (s.arcade && down && (at > s.back || at < -s.front)) { s.press = +(at < 0); return Math.sign(at); } // palec za krawedzia to polecenie: salto
-  s.press = clamp((off - s.spot - F.ask[0]) / F.ask[1], 0, 1) * (1 - lost);
+  s.press = clamp((miss - F.ask[0]) / F.ask[1], 0, 1) * (1 - lost);
   const kept = s.hill.giant && !s.arcade ? leanFor(s, ideal + to) : -rest + (T.damping * turn - T.unstable * to) / T.grip - (F.feel + H.reflex * own * (miss > 0)) * miss - F.calm * (s.spin - turn - s.spotV) + F.kick * s.spotV;
   return clamp(lerp(kept, -rest - H.gone * off - H.heavy, lost), -1, 1);
 }

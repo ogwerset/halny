@@ -5,6 +5,7 @@ import { hillById } from '../src/core/hills.js';
 import { chooseGate, pilotJump } from '../src/core/pilot.js';
 import { createWind } from '../src/core/wind.js';
 import { createRng } from '../src/core/rng.js';
+import { judgeJump } from '../src/core/scoring.js';
 import { upgrade } from '../src/game/store.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
 
@@ -95,4 +96,11 @@ test('stary zapis: domyslna asysta przechodzi na nowa, wlasna zostaje', () => {
   assert.equal(upgrade({ assist: 0.35, name: 'A' }).assist, undefined);
   assert.equal(upgrade({ assist: 0.8 }).assist, 0.8);
   assert.equal(upgrade({ v: 2, assist: 0.35 }).assist, 0.35);
+});
+test('za daleko na dwie nogi da sie ustac w glebokim przysiadzie: do ok. 15 m za HS, z nizsza nota, a telemark, spoznienie i krzywy lot dalej konczy sie upadkiem', () => {
+  const h = hillById(K122), over = (up, more = {}) => { const w = createWind(h, 1); return playJump(h, w, { gate: Math.min(h.gates, gateFor(h, w) + up), ...PLAYERS['bezbledny'], type: 'parallel', ...more }); };
+  const usual = over(2), far = [10, 14, 18, 22].map((up) => over(up)).filter((s) => s.distance > h.HS + 8 && s.distance < h.HS + 18);
+  assert.ok(far.length >= 2 && far.every((s) => !s.fall && s.squat > 0.25), far.map((s) => `${s.distance} ${s.fall} ${s.squat}`).join(', '));
+  assert.equal(usual.squat, 0); const style = (s) => judgeJump(s, createRng(1)).style; assert.ok(style(far[0]) < style(usual) - 3, `${style(far[0])} ${style(usual)}`);
+  for (const [name, more] of Object.entries({ telemark: { type: 'telemark' }, spoznione: { land: 0.2 }, krzywo: { to: 0.75 } })) assert.ok(over(14, more).fall, name);
 });

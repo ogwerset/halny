@@ -131,7 +131,8 @@ function handOn(s, prep) {
   const H = TUNING.hand, off = clamp(s.attack - s.flap - idealAttack(s), -s.front, H.most), k = !s.led || s.trick || s.wind.wild || s.hill.giant ? 0 : s.open * (1 - prep) * Math.min(1, s.hill.K / H.full) * clamp((H.long - s.hill.K) / (H.long - H.full), H.least, 1); // led: kto niczego nie dotknal, ten nic nie dostaje; im dluzszy lot, tym wiecej z kazdego stopnia zbiera sie samo
   s.flow += ((off - s.flow) * DT) / (H.time * (0.1 + 0.9 * smooth((s.airTime - H.from) / 0.6))); // zaraz za progiem narty podnosza sie same, wiec to sie nie liczy
   const late = clamp(off - s.flow, -H.jerk, H.jerk) * (1 - clamp((s.idle - 0.3) / 0.5, 0, 1)); // kto nic nie trzyma, tego tylko obraca
-  return { lift: k * H.lift * (late < 0 ? H.sink * late : late), drag: k * off * (off > 0 ? H.up * Math.min(2, off / H.slack) : H.down) }; // drobna korekta prawie nic nie kosztuje, a zadarte narty hamuja z kwadratem
+  const pay = s.touched ? TUNING.touch.drag * clamp((s.hill.K - TUNING.touch.from) / (TUNING.touch.to - TUNING.touch.from), 0, 1) * s.open * (1 - prep) : 0; // palec trzyma kat bez bledu, a klawisz i mysz nie
+  return { lift: k * H.lift * (late < 0 ? H.sink * late : late), drag: pay + k * off * (off > 0 ? H.up * Math.min(2, off / H.slack) : H.down) }; // drobna korekta prawie nic nie kosztuje, a zadarte narty hamuja z kwadratem
 }
 
 /** Narty na kostkach: podmuch podrywa dzioby, szybki ruch ciala do przodu tez, a kostki sciagaja je z powrotem z lekkim rozkolysaniem. */

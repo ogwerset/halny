@@ -22,7 +22,7 @@ export function frameOf(s, ski = null) {
     pushed: s.pushT !== null, pushAge: s.pushT === null ? 0 : s.t - s.pushT, takeoff: s.takeoff,
     air: s.airTime, height: flying ? s.height : 0, ttg: flying ? timeToGround(s) : landed ? 0 : FAR,
     distance: s.distance, landing: s.landing, landAge: s.landT + s.landedT,
-    landedT: s.landedT, swerve: s.swerve, impact: s.impact, dip: s.dip, load: s.load, safe: s.safe,
+    landedT: s.landedT, swerve: s.swerve, impact: s.impact, dip: s.dip, squat: s.squat, load: s.load, safe: s.safe,
     wind: s.windNow, windUp: s.windUp, windSide: flying ? s.windSide : 0, gust: flying ? s.gust : 0, rise: flying ? s.windUp - s.upMean : 0, // gust i rise: o ile teraz wieje mocniej niz przed chwila, wzdluz stoku i w gore
     ski: ski?.was || (ski && s.doll) ? { l: { ...ski.l }, r: { ...ski.r } } : rigid(s),
     // upadek: polozenia stawow wzgledem (x, y), turns: obroty pietnastu czesci (PARTS w ragdoll.js, po cztery liczby), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem

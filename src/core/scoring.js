@@ -42,7 +42,7 @@ export function judgeJump(s, rng, baseGate = s.gate) {
   let landing = 0;
   if (s.fall) landing = s.fall === 'balance' ? 7 : 9;
   else {
-    if (s.landing === 'parallel') landing += 2.5;
+    if (s.landing === 'parallel') landing += 2.5 + 3 * s.squat; // gleboki przysiad to blad: im glebszy, tym drozszy
     // twarde ladowanie i ratowanie sie na odjezdzie
     landing += clamp((s.strain - 0.5) * 2.5, 0, 1.5) + clamp((s.sway - 0.25) * 3, 0, 2);
   }
@@ -54,7 +54,7 @@ export function judgeJump(s, rng, baseGate = s.gate) {
     distance: s.distance, notes, dropped: [notes.indexOf(sorted[0]), notes.lastIndexOf(sorted[4])],
     style, ...p, wind,
     speed: s.takeoffSpeed * 3.6, takeoff: s.takeoff, tau: s.tau, landing: s.landing, fall: s.fall,
-    airTime: s.airTime, height: s.maxHeight, impact: s.impact, landT: s.landT, sway: s.sway,
+    airTime: s.airTime, height: s.maxHeight, impact: s.impact, landT: s.landT, sway: s.sway, squat: s.squat,
     ...(tricks.length ? { tricks: [...tricks], trickPts } : {}),
     total: r1(Math.max(0, p.distancePts + style + p.windPts + p.gatePts + trickPts)),
   };
