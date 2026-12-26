@@ -40,3 +40,9 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Przyciski w trakcie skoku słuchają `pointerdown`,** a nie `click`. W narzędziach klikaj prawdziwą myszą albo dotykiem w środek przycisku, `element.click()` nic nie zrobi.
 - **Znacznik przed ziemią przesuwa się sam** o kilkanaście pikseli, bo zmienia się pole równowagi. Czy coś go rusza, sprawdzaj, puszczając ten sam skok drugi raz bez tego czegoś.
 - **Nagrywanie filmu w Chromium z chmury** nie ma H.264, więc plik wychodzi jako mp4 z VP9 i Opusem. Zwykły Chrome wybierze co innego.
+- **Drugi przycisk myszy** przy wciśniętym pierwszym nie wysyła `pointerdown`, tylko `pointermove` ze zmienionym `buttons`. Kto chce wykryć oba, słucha `mousedown`.
+- **Mysz po dotknięciu:** telefon dosyła po palcu fałszywe `mousedown` i `mousemove`. `input.js` przez sekundę po dotknięciu myszy nie słucha.
+- **Baza D1 przy wydaniu z GitHuba:** token Workers Builds nie ma prawa zakładać bazy, więc wpis bez `database_id` wywraca całe wydanie. Bazę trzeba założyć w panelu, a obszaru UE nie da się potem zmienić.
+- **Czerwone „Workers Builds: halny” na gałęziach** jest od początku i nic nie znaczy, wydaje się tylko `main`.
+- **Lokalny `wrangler dev`** nie zna obszarów Durable Objects, dlatego `tools/serwer.mjs` czyści `OBSZAR`. Baza lokalna jest osobna.
+- **Dwie przeglądarki i testy naraz** duszą maszynę w chmurze: obraz na żywo wygląda wtedy na spóźniony, a testy przekraczają czas. Puszczaj po kolei.

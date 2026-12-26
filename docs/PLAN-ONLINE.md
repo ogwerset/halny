@@ -524,6 +524,8 @@ Na koniec: raport 36 z listą 17 punktów i tym, co z każdym, oraz prompt etapu
 
 ### Etap 2. Pokój na żywo i rekordy globalne
 
+**Stan 26.12.2026:** zbudowany i sprawdzony na dwóch przeglądarkach ([raport 37](raporty/37.md)), czeka na bazę i wydanie. W trakcie Adam zmienił sterowanie myszą na takie jak w DSJ, więc „mysz bez zmian” z promptu niżej jest nieaktualne.
+
 **Efekt:** 2-8 osób w pokoju na żywo z wynikiem liczonym na serwerze i tabela rekordów wszystkich graczy.
 
 **Odbiór:**

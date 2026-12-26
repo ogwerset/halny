@@ -60,6 +60,9 @@ export function prepareLanding(s, type) {
   emit(s, 'prepare', { landing: type });
 }
 
+/** Mysz: drugi przycisk tuz po pierwszym zmienia telemark na dwie nogi. O sposobie ladowania decyduje dopiero dotkniecie sniegu, wiec skok nic na tym nie traci. */
+export function bothFeet(s) { if (s.phase === 'flight' && !s.fall && s.landing === 'telemark' && s.landT < TUNING.bothIn) s.landing = 'parallel'; }
+
 /** Arcade: podmuch pod narty. Zwraca false, gdy nie ma czym dmuchnac. */
 export function gust(s) {
   if (s.phase !== 'flight' || s.fall || s.gusts < 1 || s.gustT > 0 || s.landing) return false;

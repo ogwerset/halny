@@ -99,7 +99,7 @@ function tick(now) {
   audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd, ear: ear.listen(dt, camera, frame, world.anchors.stands, hill), goal: flow.goal, stake: flow.stake, light: flow.light });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut, light: flow.light });
-    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, light: flow.light, touching: flow.touching, shot: rig.index, name: rig.current.name, zoom: rig.zoom, gate: flow.gate, gates: flow.hill.gates });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, mouse: flow.mouse, light: flow.light, touching: flow.touching, shot: rig.index, name: rig.current.name, zoom: rig.zoom, gate: flow.gate, gates: flow.hill.gates });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;

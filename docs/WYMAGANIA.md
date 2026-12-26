@@ -10,7 +10,7 @@ Zebrane z rozmów od 22.12.2026. Punkty 1-35 są zrobione i odebrane jako wersja
 4. **Feel jak w DSJ.** Fizyka, balans i kamery mają dawać to samo wrażenie co Deluxe Ski Jump 4, na którym gra ma się mocno wzorować.
 5. **Wbudowany edytor wiatru.** Jest pierwsza wersja.
 6. **„Odklejone” wielkie skocznie** na bardzo długie loty, ale z realistycznym zachowaniem. Są trzy.
-7. **Pełna obsługa z klawiatury** na laptopie, obok myszy. Jest.
+7. **Pełna obsługa z klawiatury** na laptopie, obok myszy. Jest, mysz według punktu 58.
 8. **Działanie w przeglądarce.** Jest.
 
 ## Granica ustalona w rozmowie
@@ -88,5 +88,19 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 ## Uwagi po testach nowego menu, 26.12.2026
 
 17 punktów: skoczek i kombinezon, belka, menu, zegary, strzałka wiatru, powtórka. Pełna lista jest w prompcie w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
+
+## Wieczorem 26.12.2026, w trakcie etapu 2
+
+50. **Reakcje po skoku:** więcej cieszynek i okazywania zawodu.
+51. **Koniec odliczania na belce** to od razu 0 punktów, tak samo **wybicie jeszcze na najeździe**, które da się przewinąć.
+52. **Po lądowaniu** jedno kliknięcie od razu pokazuje noty.
+53. **Kamera TV i powtórka:** za każdym razem inne ujęcia, bez planszy zaglądającej zza skoczka.
+54. **Klawisze 1, 2 i 3** wybierają tryb w menu.
+55. **Wiatr w starym stylu,** pasujący do dolnej belki. **Wyniki zawodów** jak w transmisji i czytelne, a widok po zawodach na środku ekranu.
+56. **Własny wiatr** także w zawodach i w multiplayerze.
+57. **Zniszczenia** realistyczniejsze i brutalniejsze. Powtórka pamięta wiatr i to, czy były włączone.
+58. **Mysz i gładzik jak w DSJ:** oba przyciski to wybicie, ruch pochyla, oba albo dwuklik lądują na dwie nogi, lewy telemarkiem. Zastępuje wcześniejsze „mysz bez zmian”.
+59. **Próg:** wybicie za wcześnie albo za późno ma mocniej skracać skok, jak w prawdziwych zawodach. Do zrobienia w następnej rundzie.
+60. **Wiatr na dole:** podmuchy w końcówce lotu mają dawać więcej metrów. Do zrobienia w następnej rundzie.
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

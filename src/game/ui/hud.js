@@ -27,41 +27,42 @@ const skis = (step) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
 export function createHud(root) {
-  let grip = true, hints = true, onTouch = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0; // picked: numer kamery z tej klatki
-  const tap = (what) => `${what} ${onTouch ? '' : key('Spacja')} ${pro ? 'na progu' : 'w zielonym polu'}`;
-  const save = (f) => (f.balance < 0 ? (onTouch ? 'Palec w dół: do pionu' : `${key('↓')} do pionu`) : (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`));
+  let grip = true, hints = true, onTouch = false, byMouse = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0; // picked: numer kamery z tej klatki
+  const by = (touch, mouse, keys) => (onTouch ? touch : byMouse ? mouse : keys); // ta sama rada dla palca, myszy i klawiatury
+  const tap = (what) => `${what} ${by('', '', key('Spacja'))} ${pro ? 'na progu' : 'w zielonym polu'}`;
+  const save = (f) => (f.balance < 0 ? by('Palec w dół: do pionu', 'Mysz w dół: do pionu', `${key('↓')} do pionu`) : by('Palec w górę: na narty', 'Mysz w górę: na narty', `${key('↑')} na narty`));
   /** Na belce: w konkursie rusza sie dopiero na zielonym. */
   const gate = ({ on, windy, left }) => {
-    if (on === 'green') return `${left !== null && left <= 5 ? `Zostało ${left} s! ` : ''}${onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')}`}`;
+    if (on === 'green') return `${left !== null && left <= 5 ? `Zostało ${left} s! ` : ''}${by('Przytrzymaj palec', 'Kliknij', `Przytrzymaj ${key('Spacja')}`)}`;
     return windy ? 'Wiatr poza korytarzem, jury czeka' : 'Czekaj na zielone';
   };
   /** Po ladowaniu i w upadku nic juz nie trzeba robic: jedno klikniecie pokazuje noty. */
-  const skip = () => (onTouch ? 'Dotknij: noty' : `${key('Spacja')} noty`);
+  const skip = () => by('Dotknij: noty', 'Klik: noty', `${key('Spacja')} noty`);
   function hint(f, light, touching) {
     if (online) return ''; // cudzego skoku na zywo nie da sie pominac
-    if (watching) return onTouch ? 'Dotknij: następny. Przytrzymaj: Twoja kolejka' : `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`;
-    if (f.phase === 'gate') return !training && light ? gate(light) : onTouch ? 'Przytrzymaj palec' : `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`;
+    if (watching) return by('Dotknij: następny. Przytrzymaj: Twoja kolejka', 'Klik: następny. Przytrzymaj: Twoja kolejka', `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`);
+    if (f.phase === 'gate') return !training && light ? gate(light) : by('Przytrzymaj palec', 'Kliknij, żeby ruszyć', `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`);
     if (!hints) return '';
     if (f.fall) return noteLeft > 0 && f.fall.cause === 'early' ? note : f.fall.t > 0.4 ? skip() : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
     if (f.phase === 'inrun') {
       if (f.pushed) return '';
       if (noteLeft > 0) return note;
-      return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : onTouch ? 'Dotknij' : 'Wciśnij') : '';
+      return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : by('Dotknij', 'Klik', 'Wciśnij')) : '';
     }
-    if (f.phase === 'outrun') return f.safe || Math.abs(f.balance) < 0.3 ? (f.landedT > 0.4 ? skip() : '') : f.balance > 0 ? `${onTouch ? 'W przód' : `${key('↑')} w przód`}` : `${onTouch ? 'W tył' : `${key('↓')} w tył`}`;
+    if (f.phase === 'outrun') return f.safe || Math.abs(f.balance) < 0.3 ? (f.landedT > 0.4 ? skip() : '') : f.balance > 0 ? by('W przód', 'Mysz w górę', `${key('↑')} w przód`) : by('W tył', 'Mysz w dół', `${key('↓')} w tył`);
     if (touching === false && f.air > LOOSE && !f.landing && !f.trick && f.ttg > LANDING.span) return 'Połóż palec i prowadź';
     if (!arcade && !f.landing && f.ttg > LANDING.span && Math.abs(f.balance) > WARN) return save(f);
     if (noteLeft > 0) return note;
     if (f.landing) return '';
-    if (f.ttg < LANDING.span && wild && f.windUp < -SLAM) return onTouch ? 'Docisk! Ląduj na dwie nogi' : `Docisk! ${key('X')} na dwie nogi`;
-    if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return onTouch ? 'Daleko! Ląduj na dwie nogi' : `Daleko! ${key('X')} na dwie nogi`;
-    if (f.ttg < LANDING.span && f.air > 0.8) return onTouch ? (pro ? 'Ląduj' : 'Ląduj w zielonym polu') : `${key('Spacja')} telemark ${key('X')} dwie nogi`;
-    if (arcade && !f.trick && f.gusts >= 1 && f.boost === 0 && f.ttg > 1 && f.ttg < 3) return onTouch ? 'Dotknij: podmuch' : `${key('Spacja')} podmuch`;
+    if (f.ttg < LANDING.span && wild && f.windUp < -SLAM) return by('Docisk! Ląduj na dwie nogi', 'Docisk! Oba przyciski: dwie nogi', `Docisk! ${key('X')} na dwie nogi`);
+    if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return by('Daleko! Ląduj na dwie nogi', 'Daleko! Oba przyciski: dwie nogi', `Daleko! ${key('X')} na dwie nogi`);
+    if (f.ttg < LANDING.span && f.air > 0.8) return by(pro ? 'Ląduj' : 'Ląduj w zielonym polu', 'Lewy: telemark. Oba: dwie nogi', `${key('Spacja')} telemark ${key('X')} dwie nogi`);
+    if (arcade && !f.trick && f.gusts >= 1 && f.boost === 0 && f.ttg > 1 && f.ttg < 3) return by('Dotknij: podmuch', 'Klik: podmuch', `${key('Spacja')} podmuch`);
     if (arcade && !f.trick && f.tricks === 0 && f.ttg > 2) return onTouch ? '' : `Trzymaj ${key('↓')} salto ${key('Q')}${key('E')} helikopter ${key('F')} poza`;
     if (arcade && f.trick && f.tricks < 2 && !f.landing) return onTouch ? 'Machnij palcem: łączysz figury' : `${key('←')}${key('→')}${key('↑')}${key('↓')} łączy figury ${key('Spacja')} chwyt`;
-    if (pro && Math.abs(f.side) > 0.45) return f.side > 0 ? `${onTouch ? '' : key('←')} w lewo` : `${onTouch ? '' : key('→')} w prawo`;
+    if (pro && Math.abs(f.side) > 0.45) return f.side > 0 ? `${by('', 'Mysz', key('←'))} w lewo` : `${by('', 'Mysz', key('→'))} w prawo`;
     if (Math.abs(f.balance) > WARN) return save(f);
-    return f.balance > BEST[1] ? (onTouch ? 'Palec w górę: na narty' : `${key('↑')} na narty`) : '';
+    return f.balance > BEST[1] ? by('Palec w górę: na narty', 'Mysz w górę: na narty', `${key('↑')} na narty`) : '';
   }
   const say = (html) => { if (html !== shown) { shown = html; const el = $('#h-hint'); el.innerHTML = html && `<span>${html}</span>`; el.hidden = !html; } };
   return {
@@ -100,9 +101,9 @@ export function createHud(root) {
       const gauge = $('#h-gauge'), was = gauge.hidden; gauge.hidden = false; const box = gauge.getBoundingClientRect(), rail = $('.rail', gauge).getBoundingClientRect(); gauge.hidden = was;
       return { rad: (rail.height * AIR) / 100, side: (rail.width * SCALE) / 100, x: rail.left + rail.width / 2, y: rail.top + rail.height * (0.5 + (AIR * REST) / 100), box: was ? new DOMRect(-1e4, 0, 0, 0) : box };
     },
-    update(dt, f, { paused, grip: holding = true, light = null, touching = null, shot = 0, name = '', zoom = 1, gate: stand = 0, gates = 0 }) {
+    update(dt, f, { paused, grip: holding = true, mouse = false, light = null, touching = null, shot = 0, name = '', zoom = 1, gate: stand = 0, gates = 0 }) {
       if (root.hidden) return;
-      noteLeft -= dt; grip = holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
+      noteLeft -= dt; grip = holding; byMouse = mouse && !holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
       say(paused ? '' : hint(f, light, touching));
       picked = shot; if (!watching && f.phase === 'gate') { put($('.kamera', root), name); put($('.skala', root), `Zoom ${num(zoom)}×`); if (training) { put($('.belki', root), `Belka ${stand}`); for (const b of root.querySelectorAll('[data-gate]')) b.disabled = stand === (b.dataset.gate > 0 ? 1 : gates); } } root.classList.toggle('jedzie', f.phase !== 'gate'); // kamere i zoom wybiera sie na belce, potem wybierak zjezdza
       const flight = f.phase === 'flight'; root.classList.toggle('lot', flight && !watching); near = flight && (near || arcade || f.ttg < BUTTONS); root.classList.toggle('wysoko', !near);

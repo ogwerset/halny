@@ -1,47 +1,45 @@
 # Od czego zacząć następnym razem
 
-Etap 1 trybu online i poprawki po nim (konkurs 50 zawodników, nowe menu, ustawienia, edytor wiatru) są na `main`: raporty [34](raporty/34.md) i [35](raporty/35.md). Po nich poszły poprawki po testach Adama: raport [36](raporty/36.md), stan niżej. Teraz etap 2: pokój na żywo i rekordy globalne. Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i mysz jak w DSJ są gotowe na gałęzi `ogserwer/magical-cerf-gxt5ju`: [raport 37](raporty/37.md). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
 
-## 0. Stan listy, 26.12.2026 wieczorem
+## 0. Wydanie etapu 2, w tej kolejności
 
-Wszystkie 17 punktów i uwagi zgłoszone w trakcie są zrobione, spis w [raporcie 36](raporty/36.md).
+1. **Baza rekordów, klika Adam:** Cloudflare, D1 SQL Database, Create Database, nazwa `halny-rekordy`, Data location: Specify jurisdiction, European Union. Obszaru nie da się potem zmienić, a z GitHuba baza sama nie powstanie, bo tamten token nie ma do niej prawa. Tak samo druga, testowa: `halny-rekordy-proba`.
+2. **Numer bazy** (`database_id`) trzeba wpisać do `wrangler.jsonc`. Bez niego całe wydanie padnie, a na stronie zostanie stara wersja.
+3. **Ok Adama na `main`.**
+4. **Po wydaniu:** `https://halny.smakuwa.com/api/stan` ma oddać `"przez": null`. Każda inna wartość znaczy, że ruch idzie przez smakuwa-proxy. Propozycja dla Adama: osobna trasa `halny.smakuwa.com/*` bez programu (Worker: None). Tras smakuwy nie ruszamy sami.
+5. **Próba:** Mac i iPhone w jednym pokoju kończą konkurs, rekord z jednego widać na drugim.
 
-- **Wszystko jest na `main`,** razem z fizyką 2 (palec bez bujania, głęboki przysiad), wybierakiem z belką, wiatrem w dawnym stylu i raportem 36.
-- **Do sprawdzenia na sprzęcie Adama:** film z powtórki w Safari, Firefoksie i w aplikacji na Maca, palec w locie na iPhonie.
-
-## 1. Prompt na następną rozmowę: pokój na żywo i rekordy globalne
+## 1. Prompt na następną rozmowę: próg, wiatr na dole i pokój odporny na życie
 
 ```text
-Halny online, etap 2: pokój na żywo i rekordy globalne (repo ogwerset/halny). Najpierw sprawdź, czy na main są poprawki po moich testach (docs/raporty/36.md). Jeśli ich nie ma, powiedz mi, na której gałęzi leżą, i dociągnij ją do swojej. Potem przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), docs/raporty/34.md, 35.md i 36.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Halny: próg i wiatr na dole, a potem etap 3 online (repo ogwerset/halny). Najpierw sprawdź, czy etap 2 jest na main i czy https://halny.smakuwa.com/api/stan odpowiada. Jeśli nie, dokończ kroki z sekcji 0 w docs/NASTEPNA-ROZMOWA.md. Potem przeczytaj docs/PLAN-ONLINE.md (sekcje 2-5, 12), docs/raporty/37.md, docs/INTERFEJSY.md (Online, Mysz i gładzik), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
-A. POKÓJ NA ŻYWO. Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób z krajami, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów (src/core/tape.js), wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli.
-- Wiatr jest taki sam dla wszystkich. Autor pokoju wybiera: automat albo jego własny wiatr z edytora. Dziś uczciwe warunki w tape.js nie dopuszczają własnego wiatru, więc trzeba to zmienić.
-- Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami.
-- Wygląd: szkice 1, 3, 5 i 6 z planu mówią, co jest na ekranie, a nie jak wygląda. Wejście i pokój w stylu nowego menu (src/game/ui/plakat.css), oglądanie, tabela i podium na istniejących zegarach i planszach. Zacznij od serwera i zasad, ekran pokoju pokaż mi po drodze na zrzutach z komputera i telefonu w pionie, ale nie czekaj z resztą na odpowiedź.
-- Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju.
-- Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs.
+Zacznij od moich uwag po graniu w pokoju i myszą, jeśli je tu dopisałem.
 
-B. REKORDY GLOBALNE. Rekordy zapisują się na serwerze, żeby można się było porównać z innymi graczami. Tabela skoczni jest w obu trybach: w multiplayerze i u jednego gracza.
-- Bez konta: imię, kraj i losowy klucz w przeglądarce. Konta dochodzą w etapie 6 i przejmą te rekordy.
-- Liczą się tylko skoki sprawdzone na serwerze, w uczciwych warunkach i w pogodzie skoczni, osobno dla prostego i trudnego sterowania, z wiatrem przy wyniku. Ziarno wiatru wydaje serwer. Arcade, własny wiatr i zmieniona pomoc zostają rekordami lokalnymi, a gra mówi to wprost.
-- Skoki z pokoju z automatycznym wiatrem też liczą się do tabeli.
-- Baza D1 z obszarem „eu” ustawionym przy zakładaniu, osobna testowa. Zgadzam się na ich założenie na darmowym planie.
+A. FIZYKA, NAJPIERW, zanim ludzie zaczną bić rekordy.
+- Zepsuty próg, czyli wybicie za wcześnie albo za późno, ma mocniej skracać skok, tak jak w prawdziwych zawodach. Najpierw znajdź w źródłach, ile naprawdę kosztuje błąd, i pokaż mi liczby przed zmianą i po.
+- Podmuchy na dole, w końcówce lotu nad zeskokiem, mają dawać więcej metrów.
+- Stan przed zmianą, z komputerowym graczem i w ciszy, jest w docs/raporty/37.md: spóźnienie o 50 ms prawie nic nie kosztuje, a pośpiech o 50 ms już dużo.
+- Bezbłędny skok bez wiatru ma lądować tam, gdzie dziś. Nowe kary i nagrody mają być takie same dla klawiatury, myszy, palca i komputera.
+- Po zmianie: PHYSICS w górę, node tools/tasmy.mjs, node tools/przeliczniki.mjs, raport balansu i ryzyka. Tabela rekordów zaczyna się wtedy od zera.
 
-Cloudflare: zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie, nic nie kupuj. Sprawdź najpierw, czy repozytorium jest już podłączone. Jeśli nie, buduj i testuj lokalnie, a mnie przeprowadź przez kliknięcia. Dwie rzeczy do sprawdzenia na początku:
-- Czy przeliczenie skoku (do 27 ms) mieści się w darmowym planie w Durable Object. Zwykły Worker ma tam 10 ms.
-- Czy ruch gry nie idzie przez smakuwa-proxy. Trasa *.smakuwa.com/* miałaby pierwszeństwo i zjadała wspólny limit 100 tys. zapytań dziennie. Jeśli tak, zaproponuj mi wyjątek, sam tras smakuwy nie ruszaj.
+B. ETAP 3: POKÓJ ODPORNY NA ŻYCIE.
 
-Zasady: języki robimy na końcu, więc nowe ekrany są po polsku, ich napisy trzymaj w jednym pliku, a serwer niech wysyła id, nie gotowe zdania. Tryb „Jeden gracz”, fizyka, klawiatura i mysz zostają bez zmian, dochodzi tylko tabela rekordów. Na main wrzucasz po moim ok. Jeśli obu części będzie za dużo na jedną rozmowę, skończ A, a B zostaw na następną z gotowym promptem.
+Już jest: powrót po zerwaniu i po odświeżeniu strony, dosyłanie ruchów, przejęcie roli gospodarza, sprawdzanie zegara skoku, następny konkurs w tym samym pokoju. Zbuduj resztę: zasady zerwań z sekcji 4 do końca (30 s na dosłanie ruchów, dwa zielone światła), ducha prowadzącego albo wybranej osoby we własnej kolejce, trzy reakcje bez czatu, „Skaczesz następny” z dźwiękiem, niegasnący ekran telefonu.
 
-Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie.
+Napisz testy na każdy przypadek zerwania, także z opóźnioną i gubiącą siecią. Nowe napisy tylko w src/online/teksty.js. Na main wrzucasz po moim ok.
+
+Odbiór: tabela „przed i po” dla progu i wiatru na dole, a do tego punkty z etapu 3 w planie, na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie. Przygotuj mi krótką listę, co mam zrobić na telefonie, żeby to sprawdzić.
 ```
 
 ## Czeka na Adama
 
-- **Cloudflare:** podłączenie repozytorium, gałąź produkcyjna `main`.
-- **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”.
+- **Kroki z sekcji 0:** baza i ok na `main`.
+- **Mysz i gładzik:** czy czułość pasuje i czy sam lewy na progu nie przeszkadza.
+- **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”. Do tego palec w locie i film z powtórki w Safari.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
-- **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)). Jeśli telefon ma mniej niż 30 FPS, etap 4 (płynność) idzie przed etapem 2.
+- **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)). Jeśli telefon ma mniej niż 30 FPS, etap 4 (płynność) idzie przed etapem 3.
 
 ## Zasady przy budowie, na kolejne rozmowy
 
@@ -50,5 +48,5 @@ Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, 
 - Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie.
 - Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji. Bez prawdziwych marek. Zawodnicy mają prawdziwe flagi krajów i nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026).
 - Testów nie wyłączaj ani nie rozluźniaj. Budżet obrazu jest w [ROADMAP.md](ROADMAP.md#zostaje-bez-zmian).
-- Bez zakupów, pobierania modeli i PR, dopóki Adam nie poprosi. Hosting tylko pod halny.smakuwa.com, na darmowym planie.
+- Bez zakupów, pobierania modeli i PR, dopóki Adam nie poprosi. Na `main` dopiero po jego ok, bo `main` sam się wydaje. Hosting tylko pod halny.smakuwa.com, na darmowym planie.
 - Rzeczy już sprawdzone, których nie warto odkrywać drugi raz: [PULAPKI.md](PULAPKI.md).

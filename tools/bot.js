@@ -5,16 +5,16 @@ window.__bot = ({ input = 'key', tau = 0.26, delay = 0.15, to = 0.15, hand = 2, 
   const bot = { on: true, inputs: 0 }, held = new Set(), canvas = document.querySelector('#stage'), lag = Math.round(delay * 60);
   let my = innerHeight / 2, origin = my, waited = 0, seen = [], phase = '', press = 0.2, dir = 0;
   const key = (type, code) => { bot.inputs++; dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true })); };
-  const point = (type, button) => { bot.inputs++; canvas.dispatchEvent(new PointerEvent(type, { clientX: innerWidth / 2, clientY: my, button, pointerType: 'mouse', bubbles: true, cancelable: true })); };
-  const down = () => (input === 'key' ? key('keydown', 'Space') : point('pointerdown', 0)), up = () => (input === 'key' ? key('keyup', 'Space') : point('pointerup', 0));
-  const tap = (code, button) => { if (input === 'key') { key('keydown', code); key('keyup', code); } else { point('pointerdown', button); point('pointerup', button); } };
+  const point = (type, button, buttons = 0) => { bot.inputs++; canvas.dispatchEvent(new MouseEvent(type, { clientX: innerWidth / 2, clientY: my, button, buttons, bubbles: true, cancelable: true })); };
+  const down = () => (input === 'key' ? key('keydown', 'Space') : tap('', 0)), up = () => { if (input === 'key') return key('keyup', 'Space'); point('mousedown', 0, 1); point('mousedown', 2, 3); point('mouseup', 0, 2); point('mouseup', 2, 0); }; // mysz: klik rusza, a oba przyciski wybijaja
+  const tap = (code, button) => { if (input === 'key') { key('keydown', code); key('keyup', code); } else { point('mousedown', button, button === 2 ? 2 : 1); point('mouseup', button); } };
   const hold = (code, on) => { if (on === held.has(code)) return; held[on ? 'add' : 'delete'](code); key(on ? 'keydown' : 'keyup', code); };
   /** want: wychylenie, ktore ma byc; now: gdzie jest dzwignia, a na sniegu 0, bo tam klawisz sam wraca. */
   const steer = (want, now = 0) => {
     // klawisz jest zero-jedynkowy: wciska powyzej 0,12 roznicy, puszcza ponizej 0,04
     if (input === 'key') { for (const [code, v] of [['ArrowUp', now - want], ['ArrowDown', want - now]]) hold(code, v > (held.has(code) ? 0.04 : 0.12)); return; }
-    my = Math.max(1, Math.min(innerHeight - 1, origin + Math.max(-1, Math.min(1, want)) * innerHeight * 0.2));
-    dispatchEvent(new PointerEvent('pointermove', { clientX: innerWidth / 2, clientY: my, movementY: 1, pointerType: 'mouse', bubbles: true }));
+    const was = my; my = Math.max(1, Math.min(innerHeight - 1, origin + Math.max(-1, Math.min(1, want)) * innerHeight * 0.2));
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: innerWidth / 2, clientY: my, movementY: my - was, bubbles: true })); // movementY: gra schowala kursor i liczy sam ruch
   };
   /** Klawiatura w locie: ↑, gdy dzioby ida w gore, ↓, gdy skoczek kladzie sie za nisko, a miedzy nimi nic. */
   const typed = (v, air) => {

@@ -15,6 +15,7 @@ export const TUNING = {
   pushSpeed: 2.6,      // m/s prostopadle do progu przy pelnym wybiciu
   pushTime: 0.3,       // s, tyle trwa prostowanie
   pushIdeal: 0.26,     // s przed progiem: ruch konczy sie rowno z progiem
+  bothIn: 0.3,         // s od pierwszego przycisku myszy, w ktorych drugi zmienia telemark na dwie nogi
   pushAfter: 0.4,      // s za progiem, przez ktore spoznione wybicie jeszcze cos robi: nie niesie, tylko obraca na glowe
   tooEarly: 0.3, trip: -1.6, // s przed dobrym momentem: od tylu skoczek traci rownowage i spada z progu; rad/s, z jaka leci przez dzioby
   aimLift: 0.1, aimSpin: 0.22, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty

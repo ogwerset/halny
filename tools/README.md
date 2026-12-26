@@ -5,6 +5,9 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 ## Czy gra działa
 
 - **`npm run controls`** (`controls.mjs`): klawiatura, mysz, dotyk i wszystkie ekrany, krok po kroku
+- **`mysz.mjs`:** mysz i gładzik prawdziwymi zdarzeniami, od startu do lądowania
+- **`dwoje.mjs`:** dwie przeglądarki, komputer i telefon, rozgrywają konkurs w pokoju; `psoty.mjs`: zerwania, odświeżenia i złe kody; `rekordy.mjs`: rekord z jednej przeglądarki w tabeli drugiej
+- **`pokoj.mjs`:** sztuczni gracze przez sieć bez obrazu, `serwer.mjs` stawia do tego lokalny serwer (program `wrangler` bierze z npx albo ze zmiennej `WRANGLER`)
 - **`npm run cup`** (`cup.mjs`): cały konkurs albo puchar z samej klawiatury
 - **`npm run risk`** (`risk.mjs`): jak często upadają różne typy graczy
 - **`npm run wild`** (`wild.mjs`): losowe chore wiatry, czy każdy skok się kończy

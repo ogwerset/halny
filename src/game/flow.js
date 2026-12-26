@@ -9,7 +9,7 @@ import { spotRange } from '../core/hands.js';
 import { createRide } from '../core/ride.js';
 import { createGateRide } from './zjazd.js';
 import { forceOf, num } from './ui/dom.js';
-import { FAIR, coarse, createTape, doTo, finishTape } from '../core/tape.js';
+import { FAIR, coarse, createTape, doTo, finishTape, judgeTape } from '../core/tape.js';
 import { createCoast, settled } from '../core/coast.js';
 import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
@@ -108,7 +108,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Skoczek rusza z belki: swiatlo wraca na czerwone. */
   function go(at = input.stamp) {
-    release(jump); load(jump); center(); grip = input.holding; early = false; contest?.started();
+    release(jump); load(jump); center(); grip = input.gripping; input.capture(); early = false; contest?.started();
     tape = createTape(jump, { wind: source, hands: ride.state, by: input.device, fair: wants !== null });
     if (wants !== null) { fair = { from: at, n: 0 }; acc = 0; input.hold(true); }
     contest?.launched?.(tape); chase?.go();
@@ -207,7 +207,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function finish(taken = tape?.cut(), jump_ = jump, now = false) {
     const jump = jump_, kind = contest ? (contest.cup ? 'Puchar' : 'Konkurs') : 'Trening';
     mode = 'result'; ui.hud.hide(); fair = null; input.hold(false);
-    if (contest?.online) { ui.tv.hide(); return contest.submit(jump, taken, (v) => { if (mode === 'result' && contest?.online) verdict(v, contest.turn, jump, taken, kind, now); }); }
+    if (contest?.online) { ui.tv.hide(); const full = judgeTape(taken, jump); return contest.submit(jump, taken, (v) => { if (mode === 'result' && contest?.online) verdict({ ...v, r: { ...full, ...v.r } }, contest.turn, jump, taken, kind, now); }); }
     let r, shown = {}, note, next, on;
     if (contest) {
       ({ r, shown, note, next } = contest.submit(jump));
@@ -341,7 +341,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const openRecords = (back, control = save.control) => ui.records(save, { hill: hill.id, control }, { back, table: records.table, sign: () => { store(); return records.sign(); } });
   function pause() {
     paused = true; const since = performance.now(); if (fair) { chase.off = true; input.hold(false); } // skok na rekord wolno zatrzymac, ale wtedy zostaje tylko u gracza
-    const back = () => { paused = false; if (fair) { fair.from += performance.now() - since; input.hold(true); } ui.clear(); };
+    const back = () => { paused = false; if (jump?.phase !== 'gate') input.capture(); if (fair) { fair.from += performance.now() - since; input.hold(true); } ui.clear(); };
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
     ui.pause(save, { resume: back, restart: train, wind: () => ui.wind(save, hill, store, { back: train, jump: train }), menu, change: store, again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup);
   }
@@ -401,6 +401,10 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'zoom') {
       const z = rig.zoomBy(v); store(); if (mode === 'play' && jump?.phase === 'gate') return;
       return ui.toast(z === 1 ? 'Zwykły kadr' : `Zoom ${z.toFixed(1).replace('.', ',')}x`);
+    }
+    if (what === 'click' || what === 'two') { // mysz: drugi przycisk i dwuklik przychodza po pierwszym, wiec poprawiaja to, co zaczal
+      const air = mode === 'play' && !paused && jump.phase === 'flight' && !jump.fall, two = what === 'two'; if (mode === 'play' && !paused && jump.phase === 'inrun' && !jump.fall && jump.t < TAP) return;
+      if (air && jump.landing) return two ? move('both') : undefined; what = air && two && jump.pushT !== null ? 'parallel' : 'main';
     }
     const main = what === 'main' || what === 'touch';
     if (mode === 'replay' && filming) { if (what === 'pause' || what === 'blur') dropFilm(); return; }
@@ -472,6 +476,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get fitting() { return fitting; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */
     get grip() { return grip; },
+    /** Skok mysza albo gladzikiem: podpowiedzi mowia wtedy o przyciskach, a nie o klawiszach. */
+    get mouse() { return input.device === 'mouse'; },
     /** Skok palcem: czy lezy na ekranie. Przy klawiaturze i myszy null. */
     get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
@@ -506,7 +512,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     setSeed(n) { fixedSeed = n; if (n !== null) seed = n; },
     /** now: chwila klatki w ms, ten sam zegar co zdarzenia przegladarki. */
     update(dt, now = performance.now()) {
-      online.tick(); if (waiting) return await_();
+      online.tick(); if (mode !== 'play' || paused) input.free(); if (waiting) return await_();
       if (leaving && !--leaving) loading.hide(); // pierwszy obraz nowej skoczni juz jest
       if (mode === 'play' && !paused) play(dt, now);
       else if (mode === 'watch' && !paused) playRival(dt);

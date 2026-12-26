@@ -7,10 +7,10 @@ import { createRng } from './rng.js';
 import { judgeJump } from './scoring.js';
 import { IDLE, createRide } from './ride.js';
 import { createCoast, settled } from './coast.js';
-import { createJump, gust, load, prepareLanding, push, release, step, trick, grab as clutch } from './physics.js';
+import { createJump, gust, load, prepareLanding, push, release, step, trick, bothFeet, grab as clutch } from './physics.js';
 
 /** Wszystko, co gracz moze zrobic ze skokiem oprocz steru. */
-const DO = { push: (s) => push(s), land: (s, how) => prepareLanding(s, how), gust: (s) => gust(s), trick: (s, kind) => trick(s, kind), clutch: (s) => clutch(s) };
+const DO = { push: (s) => push(s), land: (s, how) => prepareLanding(s, how), both: (s) => bothFeet(s), gust: (s) => gust(s), trick: (s, kind) => trick(s, kind), clutch: (s) => clutch(s) };
 export const doTo = (s, what, value) => DO[what](s, value);
 /** Uczciwe warunki: ruch zaokraglony do 1/1000, zanim trafi do fizyki. Zapis jest wtedy krotszy, a dalej co do bitu ten sam. */
 export const coarse = (now) => { const out = { ...now }; for (const k of ['y', 'x', 'spot', 'aside']) out[k] = Math.round(out[k] * 1000) / 1000 || 0; return out; };

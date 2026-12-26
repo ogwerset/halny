@@ -30,6 +30,13 @@ test('noty z zapisu sa takie same przy kazdym liczeniu, a w uczciwych warunkach 
   const { tape } = human('krucza-gran', 5, { fair: true }), one = judgeTape(tape, again(tape)), two = judgeTape(tape, again(tape)); assert.deepEqual(one, two); assert.ok(one.total > 50);
 });
 
+test('oba przyciski myszy: drugi zaraz po pierwszym zmienia telemark na dwie nogi, spozniony juz nie', () => {
+  const { tape } = human('krucza-gran', 5, { fair: true }), at = tape.moves.findIndex((m) => m[1] === 'land'), from = tape.moves[at][0]; assert.equal(tape.moves[at][2], 'telemark');
+  const both = (after) => again({ ...tape, moves: [...tape.moves, [from + after, 'both']].sort((a, b) => a[0] - b[0]) }); // 240 krokow na sekunde
+  assert.equal(checkTape({ ...tape, moves: [...tape.moves, [from + 24, 'both']].sort((a, b) => a[0] - b[0]) }), null); assert.equal(again(tape).landing, 'telemark');
+  const early = both(24), late = both(90); assert.equal(early.landing, 'parallel'); assert.equal(late.landing, 'telemark'); assert.ok(Math.abs(early.distance - again(tape).distance) < 0.01);
+});
+
 test('zly zapis nie jest skokiem', () => {
   const { tape } = human('krucza-gran', 5, { fair: true }), bad = (change) => checkTape({ ...structuredClone(tape), ...change }); assert.equal(checkTape(tape), null);
   for (const change of [{ physics: PHYSICS + 1 }, { hill: 'nie-ma' }, { steps: 1e9 }, { steps: 0 }, { wind: {} }, { assist: 1 }, { clock: 3 }, { arcade: true }, { moves: [[5, 'push'], [4, 'push']] }, { moves: [[5, 'constructor']] }, { moves: [[5, 'to', { y: null }]] }, { moves: [[5, 'to', { gate: 9 }]] }, { moves: [[5, 'to', { y: 50 }]] }, { moves: [[5, 'to', { ky: 0.5 }]] }, { moves: [[5, 'to', { by: 'bot' }]] }]) assert.ok(bad(change), JSON.stringify(change));

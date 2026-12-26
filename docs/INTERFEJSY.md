@@ -19,13 +19,16 @@ src/core/
   ski.js          ugięcie nart
   fall.js         przebieg upadku
   physics.js      lot, rozbieg, odjazd; strojenie w tuning.js, siły w aero.js, lądowanie w landing.js
-  ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia
+  ragdoll.js      ciało przy upadku: 15 brył z masą, ludzkie zakresy stawów, zderzenia, koziołkowanie, zerwany kask
   pro.js arcade.js   trudne sterowanie i figury
   wreck.js        co się psuje przy uderzeniu: lej, pękające narty, przebita banda; progi w `WRECK`, przełączniki w `RUIN`
   hands.js        ręce gracza w locie: ster (−1..1) na pochylenie dla step()
   ride.js         surowy ruch gracza (klawisze, drążek, palec) na ster: jedna droga dla gry i zapisu
   keys.js         jak klawisz zamienia się w płynny ster
-  tape.js         zapis ruchów skoku i odtworzenie, uczciwe warunki
+  tape.js         zapis ruchów skoku i odtworzenie, uczciwe warunki, skok na żywo z kawałków
+  coast.js        dojazd za gracza, gdy po lądowaniu kliknie po noty
+  room.js         pokój online: zasady, kolejka, terminy, wyniki (działa na serwerze)
+  ranked.js       skok na rekord wszystkich graczy: ziarno, czas, ocena (działa na serwerze)
   start.js        światło startowe: czerwone, żółte, zielone z odliczaniem
   wind.js         wiatr naturalny i z edytora, zmiana w trakcie konkursu (windDuring)
   hill.js hills.js pilot.js scoring.js competition.js rng.js
@@ -62,6 +65,8 @@ src/game/
             plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
             pismo/  Archivo (OFL), licencja Alfa Slab One
+src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
+server/      index.js (adresy /api/)  pokoj.js (Durable Object pokoju)  sedzia.js (Durable Object gracza)  rekordy.js (baza D1)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md
 docs/raporty/NN.md       raport z każdego etapu
@@ -103,7 +108,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `wind`, `windUp`, `windSide` | wiatr wzdłuż stoku (plus pod narty), w pionie (plus w górę) i z boku (plus w prawo) |
 | `gust`, `rise` | w locie: o ile m/s wieje teraz mocniej niż przed chwilą, wzdłuż stoku i w górę; to rzuca ciałem |
 | `ski` | `{ l: { tip, tail, turn }, r: { tip, tail, turn } }`: ugięcie końców w metrach, plus w górę, i `turn`, czyli o ile radianów ta narta stoi inaczej niż `pitch` |
-| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok. Zniszczenia: `slam` to prędkość w głąb śniegu przy pierwszym zetknięciu, `torn` to samo dla stroju i gogli (0 przy wyłączonych uszkodzeniach), `broken` mówi, gdzie pękła narta (dziób i tył lewej, dziób i tył prawej), `bits` to jej oderwane kawałki według `BITS` z `wreck.js`, `breach` wyrwa w bandzie `{ side, from, to, x, v, speed, going, age }`, `tree` drzewo trafione ciałem, `limp` ciało bez napięcia mięśni |
+| `fall` | `null` albo `{ cause, dir, t, spin, speed, hit, up, z, free, points, turns }`: `points` to płaska lista `x, y, z` stawów względem `(x, y)`, `turns` to obroty tych samych brył jako kwaterniony po cztery liczby, wprost dla szkieletu modelu, `free` mówi, które narty się wypięły, `hit` to prędkość ostatniego uderzenia w śnieg i cichnie w 0,05 s, `up` i `z` to położenie środka ciała nad stokiem i w bok. Zniszczenia: `slam` to prędkość w głąb śniegu przy pierwszym zetknięciu, `torn` to samo dla stroju i gogli (0 przy wyłączonych uszkodzeniach), `broken` mówi, gdzie pękła narta (dziób i tył lewej, dziób i tył prawej), `bits` to jej oderwane kawałki według `BITS` z `wreck.js`, `breach` wyrwa w bandzie `{ side, from, to, x, v, speed, going, age }`, `tree` drzewo trafione ciałem, `limp` ciało bez napięcia mięśni, `cap` zerwany kask (położenie względem `(x, y)` i obrót, siedem liczb) albo `null` |
 | `cracks` | plan pęknięć nart na ten skok, znany już na belce: `cut` (m od buta, kolejność `BITS`) i `hang` (ile s kawałek wisi na laminacie); `null`, gdy łamanie nart jest wyłączone |
 | `hole` | `null` albo lej w śniegu `{ x, z, deep, across, back, ahead, time, age, vn, vt, well, warp }`; `well` 1: studnia, 0: długa bruzda; kształt liczy `bowl()` z `wreck.js`, tak samo dla fizyki i dla obrazu |
 | `storm` | wiatr ponad skalę przy włączonych uszkodzeniach: drzewa się przewracają |
@@ -115,7 +120,7 @@ mixFrames(a, b, k)      // -> JumpFrame między a i b, k 0..1; przy zmianie fazy
 | `pro`, `steer`, `side` | trudne sterowanie: czy włączone, ster na boki, przechył |
 | `arcade`, `trick`, `turn`, `barrel`, `yaw`, `grab`, `tricks`, `gusts`, `boost` | arcade: czy włączona, trwająca figura, jej obrót w trzech osiach (salto, beczka, helikopter), chwyt narty, liczba udanych figur, zapas podmuchów i siła trwającego 0..1 |
 
-`fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe), `blown` (wiatr cofnął skoczka za próg). `fall.dir`: -1 przód, 1 tył.
+`fall.cause`: `tumble` (przekręcenie do przodu), `stall` (zerwanie noszenia), `unprepared` (brak przygotowania), `impact` (za mocne uderzenie), `balance` (utrata równowagi po lądowaniu lub na odjeździe), `blown` (wiatr cofnął skoczka za próg), `early` (wybicie jeszcze na najeździe, 0 punktów). `fall.dir`: -1 przód, 1 tył.
 
 Pola, których dany tryb nie liczy, `frameOf` wypełnia wartościami neutralnymi. Listę pól sprawdza `tests/frame.test.js`.
 
@@ -183,6 +188,8 @@ Czyta stan skoku, nie zapisuje do niego. Parametry i jednostki są w `SKI`.
 - **Dziura:** `makeHole` dobiera kształt do kąta i prędkości, `bowl()` jest wspólny dla fizyki i obrazu. `yieldTo` w `ragdoll.js` ugina śnieg pod każdą częścią ciała osobno, `mire` hamuje ją w leju.
 - **Ślad na śniegu:** `world/night/field.js` to siatka wysokości, w którą `crater.js` odciska ciało z kolejnych migawek. Po skoku w inne miejsce powtórki ślad powstaje od nowa z tego samego nagrania.
 - **Pęknięcia nart:** plan na cały skok robi `cracksOf(ziarno)`, sześć kawałków w kolejności `BITS`. Kawałek wisi `hang` sekund na laminacie (`pin` w `stepBit`), potem odpada. Siatki przycięte buduje `jumper/breakage.js` już na belce; zalążek siatki musi mieć te same atrybuty co gotowa, inaczej program składa się w klatce uderzenia (pilnuje tego `tests/wreck.test.js`, a całą grę `tools/nowe.mjs`).
+- **Koziołkowanie:** `catchOn` w `ragdoll.js`. Rozpędzone ciało co chwilę zahacza o śnieg i przewraca się przez to miejsce. Liczby są w `CATCH`, a obrót zawsze kosztuje więcej prędkości, niż daje.
+- **Kask:** od `WRECK.helmet` m/s w śnieg albo w bandę pękają paski i `stepCap` prowadzi go osobno. Wyłącza go `damage: false`.
 - **Po zatrzymaniu ciała** `stepLoose` prowadzi odpięte narty i kawałki dalej, aż spadną, a `jump.done` czeka na nie najwyżej 14 s. Bryły śniegu w `crater.js` lecą wtedy na czasie obrazu.
 - **Wejście w upadek:** `tumble.js` miesza pozę lotu z ciałem i trzyma jedną stronę obrotu (`from.way`), dlatego dłoń nie przeskakuje przez ciało. Pilnuje tego `tests/przejscie.test.js`; gracz `drop` w `tools/players.mjs` robi do tego upadki.
 
@@ -339,6 +346,24 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 `mac/` to projekt Xcode z tą samą grą w `WKWebView`. Styk ma dwa miejsca, oba w `store.js`: aplikacja wstawia przed startem `window.__APLIKACJA = { zapis }`, a gra odsyła zapis przez `webkit.messageHandlers.zapis`. Nowy rodzaj pliku w `public/assets/` trzeba dopisać do `Pliki.swift` (pilnuje tego `mac.test.js`). Budowanie: [mac/README.md](../mac/README.md).
 
+## Mysz i gładzik
+
+`input.js` słucha zdarzeń myszy, a nie `pointer`: drugi przycisk przy wciśniętym pierwszym nie wysyła `pointerdown`. Wysyła dwie akcje, `click` (lewy) i `two` (oba, prawy albo dwuklik do 280 ms), a `flow.js` zamienia je na to, co pasuje do chwili: start, wybicie, lądowanie, podmuch, noty.
+
+- **Drugi przycisk przychodzi po pierwszym,** więc lewy od razu zaczyna telemark, a `both` (`bothFeet` w `physics.js`) zmienia go na dwie nogi, jeśli minęło mniej niż `TUNING.bothIn`. W zapisie skoku to osobny ruch.
+- **Ster nie wymaga trzymania przycisku.** Kto ruszył spacją i nie dotyka strzałek, temu ruch myszy sam oddaje ster. Strzałka zabiera go z powrotem.
+- **Kursor znika na czas skoku** (`capture()`, blokada wskaźnika), żeby ruch nie kończył się na krawędzi okna. Esc oddaje go i robi pauzę. Gdy przeglądarka odmówi blokady, ster działa dalej.
+
+## Online
+
+- **Pokój** to zwykły obiekt i czyste funkcje: `join`, `leave`, `act(room, id, wiadomość, now)`, `tick`, `wakeAt`. Każda oddaje listę wiadomości do wysłania. Durable Object tylko trzyma połączenia, zapisuje stan i budzi się na terminy z `TIMES`.
+- **Skok na żywo:** gracz co 0,1 s wysyła nowe ruchy (`mv`), a u innych liczy go od nowa `followTape`. Na końcu idzie cały zapis (`end`) i tylko on daje wynik. `judged()` sprawdza warunki, początek zgodny z tym, co płynęło na żywo, i czas.
+- **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `trwa`, `wersja`…), zdania są w `teksty.js`.
+- **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.
+- **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
+- **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.
+- **Bez bazy albo bez sieci** gra działa dalej, a rekord zostaje w przeglądarce.
+
 ## Uchwyt do testów
 
-`window.__halny` jest dostępny w trybie deweloperskim i po dodaniu `?test=1`. Daje `jump`, `mode`, `frames`, `rig`, `renderer`, `act`, `setSeed(n)`. Narzędzia z `tools/` korzystają wyłącznie z niego i ze zdarzeń klawiatury i myszy.
+`window.__halny` jest dostępny w trybie deweloperskim i po dodaniu `?test=1`. Daje `jump`, `mode`, `frames`, `rig`, `renderer`, `act`, `setSeed(n)`, `flow`, `save`, `tape`. Narzędzia z `tools/` korzystają wyłącznie z niego i ze zdarzeń klawiatury i myszy.

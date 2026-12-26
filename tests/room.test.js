@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, PHYSICS } from '../src/core/tuning.js';
+import { createLive } from '../src/online/podglad.js';
 import { hillById } from '../src/core/hills.js';
 import { ranking, placeOf } from '../src/core/competition.js';
 import { WIND_PRESETS, DEFAULT_WILD, cleanWind } from '../src/core/wind.js';
@@ -70,6 +71,13 @@ test('ogladajacy widzi co do bitu ten sam skok, takze gdy wszedl w polowie', () 
   log.push(...act(g.room, id, { t: 'end', tape }, now + 100)); const seen = (first) => { const f = followTape(headOf(view, null)); for (const m of first) { if (m.t === 'go') f.start(m.hands); if (m.t === 'mv') assert.ok(f.feed(m.n, m.at, m.m)); while (f.step()) f.jump.events.length = 0; } return f; };
   const whole = playTape(tape), a = seen(log), b = seen([...late, ...log.slice(log.findIndex((m) => m.t === 'mv' && m.n > 600))]); assert.equal(a.n, steps); assert.equal(b.n, steps);
   for (const f of [a, b]) { assert.equal(f.jump.distance, whole.distance); assert.equal(f.jump.x, whole.x); assert.equal(judgeTape(tape, f.jump).total, entryOf(g.room, id).total); }
+});
+test('cudzy skok na zywo idzie najwyzej o sekunde z tylu, a po przestoju sieci szybko nadrabia', () => {
+  const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const view = viewOf(g.room, g.now), { moves, hands, steps } = roomJump(view, { seed: 4 }), live = createLive(headOf(view, null)); live.start(hands);
+  // kawalek co 0,1 s dochodzi po 0,05-0,2 s, a miedzy 4. i 5. sekunda siec stoi. Obraz ma 60 klatek na sekunde
+  const post = []; let at = 0; for (let n = 24, i = 0; n <= steps; n += 24, i++) { const m = moves.slice(at).filter(([k]) => k <= n), t = n / 240 + 0.05 + 0.15 * ((i * 0.618) % 1); post.push([Math.max(t > 4 && t < 5 ? 5 : t, post.at(-1)?.[0] ?? 0), n, at, m]); at += m.length; }
+  const late = []; for (let t = 0; t < steps / 240; t += 1 / 60) { while (post[0]?.[0] <= t) { const [, n, from, m] = post.shift(); assert.ok(live.feed(n, from, m)); } for (let k = live.due(1 / 60); k > 0; k--) assert.ok(live.step()); live.jump.events.length = 0; late.push([t, t - (live.lag >= 0 ? live.jump.t : 0)]); }
+  const worst = (a, b) => Math.max(...late.filter(([t]) => t > a && t < b).map(([, l]) => l)); assert.ok(worst(0.7, 4) < 0.8, worst(0.7, 4)); assert.ok(worst(7, steps / 240) < 0.8, worst(7, steps / 240)); assert.ok(late.every(([, l]) => l >= 0));
 });
 test('zerwanie nie wywraca pokoju: na belce, w locie i w poczekalni', () => {
   const g = open(3, { seats: 3 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const a = currentId(g.room); g.out(a); assert.equal(g.room.stage, 'gate'); g.wait(TIMES.gate); assert.equal(entryOf(g.room, a).jumps[0].void, 'late');

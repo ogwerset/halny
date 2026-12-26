@@ -5,7 +5,7 @@ import { newKey, serverOf } from './polaczenie.js';
 const WAIT = 7000; // ms na odpowiedz serwera
 /** Dlaczego skok w tych ustawieniach zostaje tylko u gracza: 'wiatr', 'arcade', 'pomoc' albo null, gdy moze wejsc do tabeli. */
 export const barred = (save) => (save.wind.on ? 'wiatr' : save.physics === 'arcade' ? 'arcade' : save.assist !== FAIR.assist ? 'pomoc' : null);
-const quiet = () => new URLSearchParams(globalThis.location?.search).get('test') === '1' && serverOf() !== location.origin; // proby i pomiary nie pisza do prawdziwej tabeli
+const quiet = () => new URLSearchParams(globalThis.location?.search).get('test') === '1' && (import.meta.env?.DEV || serverOf() !== location.origin); // proby i pomiary nie pisza do prawdziwej tabeli
 
 export function createRecords({ save, store }) {
   const seeds = new Map(), going = new Set(), best = new Map(), key = (hill, control) => `${hill}:${control}`; // seeds: wydane ziarna, best: moj wynik w tabeli, jesli go znamy
