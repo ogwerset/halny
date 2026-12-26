@@ -332,7 +332,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     update(dt) {
       if (mode === 'play' && !paused) play(dt);
       else if (mode === 'watch' && !paused) playRival(dt);
-      else if (mode === 'result' && !jump.done) simulate(dt, () => 0);
+      else if (mode === 'result' && !jump.done) { simulate(dt, () => 0); if (frames.at(-1).t < frame.t) frames.push(frame); } // odpiete narty jeszcze spadaja
       else if (mode === 'replay') playReplay(dt);
       else if (mode === 'menu') browse(dt);
       excitement *= Math.exp(-dt * 0.3);

@@ -6,6 +6,7 @@ import { hillById, HILLS } from '../src/core/hills.js';
 import { chooseGate } from '../src/core/pilot.js';
 import { step } from '../src/core/physics.js';
 import { createCustomWind, createWind, WILD_PRESETS, wildWind } from '../src/core/wind.js';
+import { PARTS } from '../src/core/ragdoll.js';
 import { BITS, bowl, cracksOf, grown, halfWidth, makeHole, shapeOf, WRECK } from '../src/core/wreck.js';
 import { createBreakage } from '../src/game/jumper/breakage.js';
 import { playJump } from '../tools/players.mjs';
@@ -77,4 +78,12 @@ test('przyciete narty powstaja przed skokiem, a kawalki skladaja sie na cala nar
   for (const g of parts) for (const v of g.attributes.position.array) if (!Number.isFinite(v)) assert.fail('zepsuty wierzcholek'); const sum = parts.reduce((n, g) => n + areaOf(g), 0), full = areaOf(whole[0]) * 2;
   assert.ok(Math.abs(sum / full - 1) < 0.06, `z kawalkow wychodzi ${(100 * sum / full).toFixed(0)}% narty`);
   b.place({ cracks, fall: null }); const back = []; scene.traverse((o) => { if (o.isSkinnedMesh) back.push(o.geometry); }); assert.deepEqual(back.map((g) => g.uuid), whole.map((g) => g.uuid), 'po powrocie na belke narty sa znowu cale');
+});
+test('gdy cialo juz lezy, narty i kawalki spadaja dalej, a cialo ani drgnie', () => {
+  for (const [name, seed] of [['Taran z boku', 2], ['Pralka', 1], ['Taran z boku', 5]]) {
+    const hill = hillById('krucza-gran'), wind = createCustomWind(hill, wildWind(name), seed), s = playJump(hill, wind, { gate: chooseGate(hill, wind.gateMean ?? wind.mean) }); let lying = null, moved = 0, flew = 0;
+    const loose = () => { const r = s.doll, over = (x, y, z) => y - hill.floor(x) + bowl({ ...s.hole, age: 9 }, x, z), list = (r.bits ?? []).filter(Boolean).map((o) => over(...o.a.p)); for (const [k, n] of ['ski_L', 'ski_R'].entries()) if (r.free[k]) { const b = PARTS.indexOf(n) * 3; list.push(over(r.X[b], r.X[b + 1], r.X[b + 2])); } return Math.max(...list); };
+    for (let i = 0; i < 6000 && !s.done; i++) { step(s, 0); if (s.stopped === false) continue; const now = [...s.doll.X.slice(0, 9)]; if (lying) moved = Math.max(moved, ...now.map((v, k) => Math.abs(v - lying[k]))); else { lying = now; flew = loose(); } }
+    assert.ok(s.done, `${name} ${seed}: skok sie nie konczy`); assert.ok(flew > 1, `${name} ${seed}: nic nie leci, wiec test niczego nie sprawdza`); assert.ok(loose() < 0.6, `${name} ${seed}: cos wisi ${loose().toFixed(1)} m nad sniegiem`); assert.ok(moved < 1e-9, `cialo rusza sie o ${moved}`);
+  }
 });

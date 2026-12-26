@@ -317,6 +317,17 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
   r.calm = touched && r.speed < 0.4 ? r.calm + DT : 0;
   marks(r);
 }
+const LOOSE = { slow: 0.3, still: 0.25, slide: 7, most: 14 }; // m/s i s, po ktorych odpieta narta albo kawalek juz lezy; s, po ktorych nie czekamy na to, co jeszcze zjezdza po sniegu, i na nic
+/** Cialo juz lezy, a odpiete narty i kawalki leca dalej, az spadna. Zwraca prawde, gdy wszystko lezy. */
+export function stepLoose(r, hill, wind) {
+  const l = (r.loose ??= { t: 0, calm: 0 }); if (l.calm > LOOSE.still || l.t > (l.air ? LOOSE.most : LOOSE.slide)) return true;
+  const mine = PARTS.map((n, b) => b).filter((b) => !(isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1])), kept = mine.map((b) => [r.X.slice(b * 3, b * 3 + 3), r.Q.slice(b * 4, b * 4 + 4)]), { com, calm } = r; l.t += DT;
+  if (mine.length < PARTS.length || r.bits?.some(Boolean)) stepRagdoll(r, hill, wind); else { l.calm = 9; return true; }
+  mine.forEach((b, i) => { r.X.set(kept[i][0], b * 3); r.Q.set(kept[i][1], b * 4); r.V.fill(0, b * 3, b * 3 + 3); r.W.fill(0, b * 3, b * 3 + 3); }); r.com = com; r.calm = calm; r.vx = r.vy = r.vz = r.speed = r.hit = 0;
+  const fast = Math.max(0, ...PARTS.map((n, b) => (mine.includes(b) ? 0 : Math.hypot(r.V[b * 3], r.V[b * 3 + 1], r.V[b * 3 + 2]))), ...(r.bits ?? []).filter(Boolean).flatMap((o) => [Math.hypot(...o.a.v), Math.hypot(...o.b.v)])); l.calm = fast < LOOSE.slow ? l.calm + DT : 0;
+  l.air = [...PARTS.flatMap((n, b) => (mine.includes(b) ? [] : [[r.X[b * 3], r.X[b * 3 + 1]]])), ...(r.bits ?? []).filter(Boolean).map((o) => o.a.p)].some(([x, y]) => y - hill.floor(x) > 0.5);
+  return false;
+}
 /**
  * Ubity snieg ustepuje pod kazda czescia ciala osobno: dno ucieka spod niej tak szybko, jak ona sie wbija, i staje po drodze v2 / 2a. Uderzenie trwa wtedy kilka klatek, a nie jeden krok.
  * W slizgu cialo wychodzi powoli na wierzch, ale nie do konca. dig: ile sie ugnie, pace: predkosc uderzenia, dug: ile s to juz trwa, sunk: ile m ponizej powierzchni jest teraz dno.

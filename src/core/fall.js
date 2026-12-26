@@ -1,5 +1,5 @@
 // Upadek: przyczyna, kierunek i chwila, w ktorej skok przejmuje cialo z ragdoll.js. Bez grafiki i bez losowania.
-import { createRagdoll, stepRagdoll } from './ragdoll.js';
+import { createRagdoll, stepLoose, stepRagdoll } from './ragdoll.js';
 import { clamp, lerp } from './hill.js';
 import { skiAim } from './ski.js';
 import { DT, PRO_TUNING, RAD } from './tuning.js';
@@ -55,7 +55,7 @@ export function stepFall(s, along, up) {
   s.v = Math.max(0, r.vx * Math.cos(now) - r.vy * Math.sin(now));
   s.load += (1 + r.hit * 0.35 - s.load) * Math.min(1, (r.hit > 0 ? 200 : 9) * DT);
   if (s.stopped === false && (r.calm > STILL || s.landedT > LONGEST)) { s.stopped = true; s.v = 0; }
-  if (s.stopped !== false) { s.v = 0; if (s.landedT > 2) s.done = true; }
+  else if (s.stopped !== false) { s.v = 0; if (stepLoose(r, hill, [0, 0, 0]) && s.landedT > 2) s.done = true; } // narta albo kawalek w powietrzu doleci na snieg takze wtedy, gdy cialo juz lezy
   return false;
 }
 

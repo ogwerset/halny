@@ -88,16 +88,17 @@ export function createNightCrater({ hill, ground, masts, assets, quality }) {
     }
     rest = Math.max(0, ...flights.map((o) => o.t)); lumps.count = many;
   }
-  function fly(h) {
+  function fly(age) {
     flights.forEach((o, i) => {
-      const t = Math.min(h.age, o.t); at.set(o.x + o.v[0] * t, o.y + o.v[1] * t - (G * t * t) / 2, o.z + o.v[2] * t); q.setFromAxisAngle(axis.set(...o.axis).normalize(), o.spin * t);
-      lumps.setMatrixAt(i, m.compose(at, q, size.set(...o.wide).multiplyScalar(o.big * Math.min(1, 0.3 + h.age * 12))));
+      const t = Math.min(age, o.t); at.set(o.x + o.v[0] * t, o.y + o.v[1] * t - (G * t * t) / 2, o.z + o.v[2] * t); q.setFromAxisAngle(axis.set(...o.axis).normalize(), o.spin * t);
+      lumps.setMatrixAt(i, m.compose(at, q, size.set(...o.wide).multiplyScalar(o.big * Math.min(1, 0.3 + age * 12))));
     }); lumps.instanceMatrix.needsUpdate = true;
   }
-  setQuality(quality); let settled = -1;
+  setQuality(quality); let settled = -1, extra = 0;
   return {
     object, setQuality, ready: Promise.all(jobs),
-    update(dt, { frame: f }) {
+    update(dt, { frame: f, rate = 1 }) {
+      extra = last && f.t === last.t ? extra + dt * rate : 0; // skok sie rozstrzygnal i migawka stoi, a bryly maja doleciec na ziemie
       if (f !== last) {
         if (f.phase === 'gate') tape = []; // nowy skok
         const end = tape.at(-1), far = last ? f.t - last.t : 0; if (f.fall && (!end || f.t > end.t)) tape.push(f);
@@ -106,7 +107,7 @@ export function createNightCrater({ hill, ground, masts, assets, quality }) {
       }
       const h = f.hole; lumps.visible = !!h; if (!h) { shown = ''; return; }
       const key = `${h.x.toFixed(3)}|${h.deep.toFixed(3)}`; if (key !== shown) { shown = key; settled = -1; launch(h); }
-      const age = Math.min(h.age, Math.max(h.time, rest)); if (age !== settled) { fly(h); settled = age; }
+      const age = Math.min(h.age + extra, Math.max(h.time, rest)); if (age !== settled) { fly(age); settled = age; }
     },
     /** Dla testow i narzedzi. */
     get field() { return field; },
