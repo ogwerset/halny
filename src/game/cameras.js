@@ -82,7 +82,7 @@ export const CAMERAS = [
   { id: 'visor', name: 'Oczami skoczka', stiff: 30, view(f, h, anchors, head) {
     // w locie kamera siedzi z tylu na kasku, jak na nagraniach zawodnikow: po bokach widac dzioby rozlozonych nart
     const [dx, dy] = dirOf(f), open = f.phase === 'flight' ? clamp(f.vOpen ?? 0, 0, 1) * (f.landing ? clamp(1 - (f.landAge ?? 0) / 0.22, 0, 1) : 1) : 0, back = 0.46 * open * open * (3 - 2 * open), low = clamp(1.3 - (f.height ?? 9) / 7, 0, 1) * clamp((f.x - 30) / 20, 0, 1);
-    return { pos: V(head.x + 0.22 - dx * back, head.y + 0.1 + back * (0.2 + 0.4 * low) - dy * back, head.z), look: V(head.x + dx * 12, head.y + dy * 12 - (f.phase === 'flight' ? 1.4 - 1.1 * low * open : 0), 0), fov: 86, near: 0.08 + back * (0.8 + 0.28 * low) }; // wlasny kolnierz zostaje przed plaszczyzna obrazu, a przy prostowaniu sie do ladowania pod kadrem
+    return { pos: V(head.x + 0.22 - dx * back, head.y + 0.1 + back * (0.2 + 0.4 * low) - dy * back, head.z), look: V(head.x + dx * 12, head.y + dy * 12 - (f.phase === 'flight' ? 1.4 - 1.1 * low * open : 0), 0), fov: 86, near: (f.fall ? 0.08 : 0.2) + back * (0.8 + 0.28 * low) }; // wlasny kolnierz zostaje przed plaszczyzna obrazu, a przy prostowaniu sie do ladowania pod kadrem
   } },
   { id: 'runout', name: 'Z zeskoku', stiff: 6, view(f, h, { outrun }) {
     // Dlugi teleobiektyw naprzeciw skoczni trzyma skoczka duzego przez caly skok; im wyzej nad zeskokiem, tym wiecej stoku musi byc pod nim widac, zeby bylo wiadomo, kiedy ladowac.

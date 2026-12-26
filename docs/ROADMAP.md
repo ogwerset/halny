@@ -1,19 +1,23 @@
 # Mapa rozbudowy Halnego
 
-Stan na 25.12.2026, po nocy nad realizmem ([raport 30](raporty/30.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
+Stan na 26.12.2026, po drugiej nocy ([raport 31](raporty/31.md)). Mapa zaakceptowana przez Adama. Mikropłatności odłożone, multiplayer po odbiorze wersji jednoosobowej.
 
 ## Gdzie jesteśmy
 
 - **Zrobione:** 01, 02, 10, 11, 30, 31, 40. Do tego fizyka i kamery z 32.
 - **Zrobione i przyjęte:** 17 (światło, mgła, jakość).
-- **W grze, czekają na ocenę Adama:** wszystko z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
-- **Zrobione przy okazji w całości albo w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 20 (kamery), 22 (dźwięk), 41 (linia, lista startowa, czołówka), 44 (przeliczniki), 50-52 (wygląd skoczni), 61 (menu i klawiatura).
+- **W grze, czekają na ocenę Adama:** wszystko z [raportu 31](raporty/31.md): 13 uwag po graniu, cztery nowe skocznie z okolicą, plansze konkursu i pucharu, 26 figur arcade. Z [raportu 30](raporty/30.md): skoczek od nowa, narty, pozycja ciała w locie, kamery, śnieg, zawody. Wcześniejsze: [27](raporty/27.md) płynność, [28](raporty/28.md) sterowanie i tryby, [18](raporty/18.md) kibice i stadion.
+- **Zrobione przy okazji w całości albo w dużej części:** 14 (wywrotki), 19 (pył, ślady, oddech), 20 (kamery), 22 (dźwięk), 41 (linia, lista startowa, czołówka, podium), 44 (przeliczniki), 50-52 (wygląd skoczni), 61 (menu i klawiatura).
 - **Wycofane:** odklejki z 26 i telegazeta z 24, na prośbę Adama.
-- **Nie zaczęte:** 42 (spiker), 43 (puchar w CI), 60, 62. Z 41 zostało podium, z 44 punkty pomiarowe wiatru i belka na życzenie trenera.
+- **Nie zaczęte:** 42 (spiker), 43 (puchar w CI), 60, 62. Z 44 zostały punkty pomiarowe wiatru i belka na życzenie trenera.
 
-**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, brak spikera i to, że nikt nie zmierzył płynności na prawdziwym komputerze ani nie ocenił dźwięku na słuch.
+**Diagnoza.** Skok, skoczek i oprawa trzymają jeden poziom. Najsłabsze miejsca to trybuny z bliska, pusty las w tle lotu z boku, brak spikera i to, że nikt nie zmierzył płynności na prawdziwym komputerze ani nie ocenił dźwięku na słuch.
 
-## W toku: uwagi Adama z 25.12, po południu
+## Zrobione: uwagi Adama z 25.12 wieczorem, po graniu
+
+Trzynaście uwag, wszystkie zrobione w nocy 25/26.12, czekają na ocenę Adama. Po kolei i z tym, co odstaje: [raport 31](raporty/31.md).
+
+## Uwagi Adama z 25.12, po południu
 
 Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
@@ -46,7 +50,7 @@ Mają pierwszeństwo przed resztą mapy. Kolejność robocza, stan w nawiasie.
 
 1. **Adam gra i ocenia.** Do tego „Zmierz płynność” w Ustawieniach na Macu.
 2. **Poprawki z jego uwag,** mają pierwszeństwo przed mapą.
-3. **Potem do wyboru:** 42 spiker i trybuny znające stawkę, 41 podium, 60 słabsze laptopy.
+3. **Potem do wyboru:** 42 spiker i trybuny znające stawkę, okolica widoczna w locie z boku, 60 słabsze laptopy.
 
 Powiązane dokumenty: [kierunek i klimat](KIERUNEK.md), [interfejsy](INTERFEJSY.md), [stan i braki](STAN.md), [źródła](ZRODLA.md), [prompty zadań](zadania/).
 

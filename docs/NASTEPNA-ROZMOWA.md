@@ -1,23 +1,11 @@
-# W toku: noc 25/26.12.2026 (zapis przed limitem, powrót 3:01)
-
-Gałąź robocza: `ogserwer/stoic-faraday-rlf3rv`. Obok stoją cztery drzewa robocze z własnymi gałęziami `noc/ui`, `noc/kamery`, `noc/swiat`, `noc/skoczek`, jeszcze niescalone.
-
-- **Gotowe w kodzie, bez pełnego kompletu testów:** zmiana skoczni w tle (`src/game/sceny.js`), uderzenie bez przeskoków kości (`ragdoll.js`), śnieg przyjmujący kształt ciała (`world/night/field.js`, `crater.js`), rodzaj dziury zależny od kąta (`wreck.js`).
-- **Migotanie kamer:** przyczyna znaleziona. `riding` w `world/index.js` zgaduje po położeniu, że kamera jedzie obok skoczka, i na ok. 0,5 s wycina pas świata także na kamerach stojących (Reżyser, Wieża TV, Z zeskoku). Poprawka na `noc/kamery`: decyduje ujęcie, nie położenie. Pomiar: `tools/przeskoki.mjs`, `tools/migotanie.mjs`.
-- **Narty, plan:** `BITS` z 4 do 6 (drugie pęknięcie dzioba), miejsca pęknięć losowane z ziarna już na belce (`cracks` w migawce), kawałek wisi chwilę na laminacie zanim odpadnie, ukośny brzeg, długie drzazgi, odklejony pas nadruku, wióry. Siatki przycięte budować na belce po jednej na klatkę, bo teraz pęknięcie kosztuje klatkę 77 ms.
-- **Do zbadania:** przy „Pralce” z trzymaniem w tył (ziarno 2) ciało odbija się jeszcze na ok. 2 m.
-- **Potem:** arcade (ewolucje i combo), scalenie gałęzi, `npm test`, `build`, `controls`, `cup`, `budget`, oględziny, raport 31.
-
----
-
 # Od czego zacząć następnym razem
 
-Nocna lista i wszystkie uwagi z 25.12.2026 są zrobione, opisuje je [raport 30](raporty/30.md). Ostatnia duża rzecz to skoczek i strój od nowa. Następna noc zaczyna się od feedbacku Adama i kończy o 5:59, a on odbiera koło 10:00. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
+Wszystkie 13 uwag z 25.12.2026 wieczorem jest zrobione, opisuje je [raport 31](raporty/31.md). Teraz Adam gra i ocenia, a 26.12.2026 to ostatni dzień pracy. Nowa wersja jest na gałęzi `ogserwer/stoic-faraday-rlf3rv`, `main` i link mają jeszcze poprzednią. Ten plik ma prompt na kolejną rozmowę, listę do sprawdzenia i rzeczy, których nie warto odkrywać drugi raz.
 
 ```text
-Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Aktualna wersja jest na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
+Pracujemy dalej nad Halnym, moją przeglądarkową grą o skokach narciarskich (repo ogwerset/halny, Three.js i Vite). Najnowsza wersja jest na gałęzi ogserwer/stoic-faraday-rlf3rv, starsza na main i pod linkiem: https://claude.ai/artifact/DqVQHFL8YmcGzfW7zc7ckf
 
-Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/30.md, a docs/INTERFEJSY.md przed budowaniem.
+Przeczytaj docs/NASTEPNA-ROZMOWA.md, docs/STAN.md, docs/KIERUNEK.md i docs/raporty/31.md, a docs/INTERFEJSY.md przed budowaniem.
 
 Moje uwagi po graniu: [wklej]. Są ważniejsze niż mapa.
 
@@ -26,7 +14,7 @@ ZASADY
 - Patrz na grę tak jak ja: kamera gracza, komputer i telefon w pionie. Zielone testy to za mało.
 - Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie.
 - Halny to osobna gra. Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji, ze spisem w docs/ZRODLA.md. Bez prawdziwych marek. Zawodnicy mają prawdziwe flagi krajów i nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026).
-- Nic nie kupuj i nie pobieraj modeli beze mnie. Robisz sam, bez dzielenia między agentów.
+- Nic nie kupuj i nie pobieraj modeli beze mnie. Pracę możesz dzielić między agentów.
 - Testów nie wyłączaj ani nie rozluźniaj.
 - Budżet: na high 200 wywołań rysowania i 1,5 mln trójkątów z cieniami, na low 100 i 400 tys.
 - Bez PR i bez wrzucania na hosting, dopóki nie poproszę.
@@ -36,22 +24,25 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 
 ## Co sprawdzić w grze
 
-- **Sylwetka i strój:** rozbieg, lot z przodu i z tyłu, odjazd po lądowaniu. Czy nogi, pachy i pośladki wyglądają jak u człowieka.
-- **Narty:** Ustawienia, pas „Narty” na dole, 12 modeli.
-- **Zniszczenia i orkan:** Menu, „Zniszczenia”, potem skok na Przepaści.
-- **Lot:** pięć skoków pod rząd na Kruczej Grani, w tym jeden z za wczesną spacją.
-- **Dźwięk:** cały skok ze słuchawkami, bo tego z chmury nie da się ocenić.
-- **Mac:** „Zmierz płynność” w Ustawieniach.
+- **Płynność:** „Zmierz płynność” w Ustawieniach na Macu, potem przełącz w menu kilka skoczni pod rząd, najlepiej z dziennej na nocną. Tego z chmury nie da się ocenić.
+- **Upadek:** Krucza Grań, własny wiatr „Kafar”, kamera z boku, potem powtórka. Czy uderzenie jest płynne i czy narty łamią się wiarygodnie.
+- **Nowe skocznie:** Zajęcza Górka, Hutniczy Garb, Yukimine, Velika Senca. Które mają wejść do pucharu.
+- **Kamery:** Reżyser na trzech różnych skokach, Wieża TV i Z zeskoku.
+- **Sylwetka:** rozbieg i lot z przodu, czy skoczek nie jest już za chudy.
+- **Arcade:** Przepaść albo Lodospad, salto + Q albo E w trakcie, potem F.
+- **Puchar:** choć jeden konkurs do końca, z podium i klasyfikacją.
+- **Dźwięk:** cały skok ze słuchawkami.
 
 ## Kandydaci na dalszy ciąg
 
-- **Strój w ruchu:** zagniecenia przy kolanie i w pachwinie na rozbiegu, drżenie materiału od pędu.
-- **Twarz:** ruch oczu i ust, różne rysy zawodników.
-- **Światło:** odbicia od śniegu i reflektorów liczone lokalnie.
+- **Okolica w locie z boku:** domy, trasa i światła za przerzedzonym lasem, bo dziś tło to prawie sam las. To najbardziej widoczna luka.
+- **Miasta nocą:** więcej świateł pod Yukimine, więcej rodzajów domów i aut.
 - **Spiker i trybuny,** które wiedzą, o co toczy się skok (zadanie 42).
-- **Podium** po konkursie i pucharze (reszta zadania 41).
-- **Słabsze laptopy** po pomiarze na Macu (zadanie 60).
+- **Plansze:** zdjęcie zawodnika z gry, rekord życiowy, plansza sędziów, flagi na wietrze.
+- **Teleobiektyw** przy najmocniejszych uderzeniach i dźwig na gigantach.
+- **Strój w ruchu:** zagniecenia przy kolanie i w pachwinie na rozbiegu, drżenie materiału od pędu.
 - **Trybuny z bliska:** dziś to płaskie obrazki.
+- **Słabsze laptopy** po pomiarze na Macu (zadanie 60).
 
 ## Dla Claude: czego nie sprawdzać drugi raz
 
@@ -78,3 +69,7 @@ Pisz po polsku, na „ty”, krótko i konkretnie.
 - **Klatki z nagrań:** `*.us.archive.org` jest zablokowany, więc `archive.org` pokazuje opis, ale nie oddaje filmu. Zostają miniatury z `i.ytimg.com`.
 - **Aplikacja na Maca:** `gh api -X POST repos/ogwerset/halny/actions/workflows/mac.yml/dispatches -f ref=main` buduje ją w ok. 1,5 minuty. Gotowego pliku nie da się pobrać do chmury (serwer GitHuba z plikami jest zablokowany), Adam pobiera go sam ze strony przebiegu.
 - **Rozstaw nóg:** w locie noga ma być prosta od biodra do kostki także z przodu, pilnuje tego `tests/rozstaw.test.js`. Buty 53 cm od siebie wynikają z V i stykających się tyłów nart.
+- **Szare smugi i dziury na jednej klatce:** kamera, która zaczyna rysować bliżej niż ok. 0,2 m, potrafi zgubić na klatkę kawałek długiej siatki i przebija spod niej stok. Najpierw sprawdź `camera.near`, potem szukaj dalej.
+- **Canvas 2D maluje dopiero przy odczycie:** porcja pracy w tle musi kończyć się `getImageData`, inaczej cały koszt wraca w jednej klatce (`world/night/shade.js`).
+- **Czas zmiany skoczni z chmury:** karta programowa nie ma `KHR_parallel_shader_compile`, więc składanie shaderów blokuje klatkę tylko tu. Skoki do ok. 0,6 s przy zmianie dnia na noc to właśnie to.
+- **Dwie kopie gry naraz** ze wspólnym `node_modules` psują sobie nawzajem pamięć podręczną Vite. Porównanie ze starą wersją rób po kolei.

@@ -181,7 +181,7 @@ Czyta stan skoku, nie zapisuje do niego. Parametry i jednostki są w `SKI`.
 
 ## Arcade
 
-`src/core/arcade.js`: `TRICKS` to lista 23 figur jako dane (obroty w trzech osiach albo poza), `trick(s, rodzaj)` zaczyna albo dokłada następną w trakcie poprzedniej (`JOIN`), `grab(s)` dokłada chwyt, `nextPose(s)` podaje kolejną pozę. Udane figury zapisują się jako tekst: `+` na początku to figura połączona, `*` na końcu chwyt. Czyta to `readTrick`, punkty i mnożnik liczy `trickList`. Nowa figura to wpis w `TRICKS`, poza w `FIGURE` (`jumper/poses.js`) i nazwa w `ui/figury.js`. Arkusz wszystkich figur: `node tools/figury.mjs`.
+`src/core/arcade.js`: `TRICKS` to lista 26 figur jako dane (obroty w trzech osiach albo poza), `trick(s, rodzaj)` zaczyna albo dokłada następną w trakcie poprzedniej (`JOIN`), `grab(s)` dokłada chwyt, `nextPose(s)` podaje kolejną pozę. Udane figury zapisują się jako tekst: `+` na początku to figura połączona, `*` na końcu chwyt. Czyta to `readTrick`, punkty i mnożnik liczy `trickList`. Nowa figura to wpis w `TRICKS`, poza w `FIGURE` (`jumper/poses.js`) i nazwa w `ui/figury.js`. Arkusz wszystkich figur: `node tools/figury.mjs`.
 
 ## Ciało w powietrzu
 

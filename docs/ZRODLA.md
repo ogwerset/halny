@@ -133,6 +133,15 @@ Obejrzane i zmierzone do zadania 12. Kadrów nie ma w repo, model nie zawiera ż
 
 Wymiary nart i miejsce buta pochodzą dziś z rysunków w [przepisach FIS o sprzęcie 2025/26](https://assets.fis-ski.com/f/252177/x/378627bb31/merged-specifications-for-cc_jp_nc_competiton-equipment_2025_26-marked-up.pdf).
 
+## Druga noc, raport 31
+
+Obejrzane 25-26.12.2026 do [raportu 31](raporty/31.md). Same miniatury i strony z instrukcji, niczego z nich nie ma w repo ani w grze.
+
+- **Sylwetka zawodnika:** [1](https://www.youtube.com/watch?v=HlrEg9MAtVY), [2](https://www.youtube.com/watch?v=gvGPbNHx7Aw), [3](https://www.youtube.com/watch?v=hp6JkoEoxCM), [4](https://www.youtube.com/watch?v=PPUfn6nHIos). Szerokości liczone w średnicach kasku.
+- **Plansze konkursu:** Willingen 2001 [1](https://www.youtube.com/watch?v=0uV72d0pwe8), [2](https://www.youtube.com/watch?v=LUuEFZo-M7Q), Oberstdorf 2022 [1](https://www.youtube.com/watch?v=Djt8dR6owx0), [2](https://www.youtube.com/watch?v=Otq3Op1R044). Kolejność i zawartość plansz: [FIS Broadcaster Manual, skoki, 2021/22](https://assets.fis-ski.com/f/252177/8daddb225d/fis-broadcaster-manual-sj-2122.pdf) i [narciarstwo alpejskie, 2022/23](https://assets.fis-ski.com/f/252177/1d4272fa7d/fis-broadcaster-manual-ski-alpine.pdf).
+- **Okolice skoczni:** [Sapporo, Okurayama](https://www.youtube.com/watch?v=xvWqNbp8H_8), [Zakopane](https://www.youtube.com/watch?v=qAI0PhzXdto), [Wielka Krokiew](https://www.youtube.com/watch?v=7BupmIejyaA). Zajęcza Górka, Hutniczy Garb, Velika Senca i Sørholm powstały bez zdjęcia wzorcowego.
+- **Kształt zeskoku nowych skoczni:** [norma budowy skoczni FIS 2018](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf).
+
 ## Noc nad realizmem
 
 Obejrzane 24-25.12.2026 do [raportu 30](raporty/30.md). Same miniatury i klatki, kadrów nie ma w repo.
