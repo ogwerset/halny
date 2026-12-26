@@ -97,10 +97,10 @@ const HOUSES = {
   miasto: { walls: ['#c9c6c0', '#aeb2b6', '#d8d4cc', '#8f979e', '#bfae9c'], gable: null, base: '#8a8a88', size: [[18, 14], [24, 15], [15, 15]], floors: [4, 7, 5], pitch: 0, eave: 0 },
 };
 
-function house(P, { style = 'podhale', seed = 0, plain = false }) {
+function house(P, { style = 'podhale', seed = 0, plain = false, dark = false }) {
   const o = HOUSES[style] ?? HOUSES.podhale, r = (k) => { const v = Math.sin((seed + 0.13) * 91.7 * k + k * 7.3) * 43758.5; return v - Math.floor(v); }, pick = (list, k) => list[Math.floor(r(k) * list.length)], i = Math.floor(r(1) * o.size.length), [l, w] = o.size[i], many = o.floors[i], h = many * 2.8 + 0.35, hex = pick(o.walls, 2), gable = o.gable ? pick(o.gable, 3) : hex;
   if (!o.pitch) { // kamienica z plaskim dachem
-    const tall = many * (0.8 + 0.7 * r(5)) * 3.2 + 1; P.walls(l, w, tall, hex, r(6) < 0.5 ? PANES.biuro : PANES.blok, seed).box(0, tall - 0.02, 0, l, 0.02, w, hex, { top: ROOFTOP }); if (!plain) P.box(l * 0.2, tall, 0, 4, 2.6, 4, hex, { top: SNOW }); return tall;
+    const tall = many * (0.8 + 0.7 * r(5)) * 3.2 + 1; P.walls(l, w, tall, hex, dark ? 0 : r(6) < 0.5 ? PANES.biuro : PANES.blok, seed).box(0, tall - 0.02, 0, l, 0.02, w, hex, { top: ROOFTOP }); if (!plain) P.box(l * 0.2, tall, 0, 4, 2.6, 4, hex, { top: SNOW }); return tall;
   }
   if (plain) { P.walls(l, w, h, hex, PANES.dom, seed, many); P.roof(l, w, h, o.pitch, { eave: o.eave, gable, hex: o.roof ?? SNOW, hip: 0 }); return h; }
   P.walls(l + 0.16, w + 0.16, 0.75, o.base); P.walls(l, w, h, many > 1 && o.gable ? pick([o.walls.at(-2), '#ded3c0', hex], 4) : hex, PANES.dom, seed, many);
@@ -209,7 +209,7 @@ export const BUILD = {
   lampa(P, { high = 7.5, reach = 1.2, white = false }, { night }) { P.turn(0, 0, [[-1, 0.11], [high, 0.07]], 3, '#6a7278').rod([0, high, 0], [0, high + 0.35, reach], 0.05, '#6a7278').glow(night ? 1 : 0).box(0, high + 0.22, reach, 0.3, 0.12, 0.6, night ? (white ? '#eef6ff' : '#ffc27a') : '#8d9499').glow(0); },
 };
 const smoothstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Tylko sciany i dach, dla domow w dali. */
+/** Tylko sciany i dach, dla domow w dali. dark: bez okien, bo z kilometra swieca tylko punkty (okolica.js). */
 export const farHouse = (P, o) => house(P, { ...o, plain: true });
 /** Wymiary jednej wielkiej plyty okien w stylu, zeby shader wiedzial, jaka czesc komorki to szyba. */
 export const STYLES = [[0, 0, 0], [0.4, 0.46, 0.52], [0.56, 0.52, 0.5], [0.62, 0.66, 0.5], [0.7, 0.5, 0.52], [0.22, 0.15, 0.13], [0.9, 0.8, 0.46], [0.98, 0.98, 0.5]];

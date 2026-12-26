@@ -58,7 +58,7 @@ export function planOf(ctx) {
 /** Nawierzchnia i plamy lamp do shadera sniegu, gor i budynkow. */
 export const PLAN = /* glsl */`uniform sampler2D tPlan; uniform vec4 uPlan; uniform float uLamps;
   vec3 plan(vec2 p){ vec2 q = (p - uPlan.xy) * uPlan.zw, e = smoothstep(vec2(0.), vec2(.012), q) * smoothstep(vec2(1.), vec2(.988), q); return texture2D(tPlan, q).rgb * e.x * e.y; }
-  vec3 lampLight(vec3 t){ return (vec3(1., .56, .22) * t.g + vec3(.78, .9, 1.) * t.b) * uLamps; }
+  vec3 lampLight(vec3 t){ return (vec3(1.6, .84, .29) * t.g + vec3(1.05, 1.2, 1.34) * t.b) * uLamps; }
   // ubity snieg, koleiny, na koncu mokry asfalt z resztkami sniegu; grain: szum -0,3..0,3
   vec3 paved(vec3 c, float r, float grain){ c = mix(c, c * vec3(.80, .83, .87), smoothstep(.12, .42, r)); return mix(c, vec3(.075, .08, .088), smoothstep(.62, .86, r + grain * .5) * .86); }\n`;
 
@@ -157,10 +157,10 @@ export function* createNightSurroundings(ctx) {
   // dalekie miasto: male domy bez drobiazgow i swiatla ulic
   for (const f of o.far) {
     const roads = 9, spot = () => { if (f.grid) return [f.x + rng.range(-f.l, f.l), f.z + rng.range(-f.w, f.w)]; const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()); return [f.x + Math.cos(a) * r * f.l, f.z + Math.sin(a) * r * f.w]; }, snap = (v, by) => Math.round(v / by) * by;
-    for (let i = 0; i < f.houses; i++) { if (pause()) yield; let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next() }); }
+    for (let i = 0; i < f.houses; i++) { if (pause()) yield; let [x, z] = spot(); if (f.grid) { x = snap(x, 74) + rng.range(-20, 20); z = snap(z, 60) + rng.range(-16, 16); } P.at(x, far(x, z) - 1.5, z, (rng.next() < 0.5 ? 0 : Math.PI / 2) + (f.grid ? 0 : rng.range(-0.5, 0.5))); farHouse(P, { style: f.style, seed: rng.next(), dark: f.grid }); }
     if (look.lights > 0) for (let i = 0; i < f.lamps; i++) { // latarnie wzdluz ulic, reszta rozsypana
-      let [x, z] = spot(); if (f.grid) { if (i % 3) x = snap(x, 74) - 37; else z = snap(z, 60) - 30; } else if (i % 4) { const k = i % roads; z = f.z + ((k / (roads - 1)) * 2 - 1) * f.w * 0.92 + Math.sin(x * 0.011 + k) * 14; x = f.x + (x - f.x) * Math.sqrt(Math.max(0.08, 1 - ((z - f.z) / f.w) ** 2)); }
-      spark(x, far(x, z) + 7, z, 6, rng.next() < 0.78 ? 1 : 0.2, rng.range(0.9, 2.6) * (f.grid ? 2.4 : 1.3));
+      let [x, z] = spot(); if (f.grid) { if (i % 4 === 0) z = [-190, -40, 130][i % 3]; else if (i % 4 === 1) x = snap(x, 148) - 37; } else if (i % 4) { const k = i % roads; z = f.z + ((k / (roads - 1)) * 2 - 1) * f.w * 0.92 + Math.sin(x * 0.011 + k) * 14; x = f.x + (x - f.x) * Math.sqrt(Math.max(0.08, 1 - ((z - f.z) / f.w) ** 2)); }
+      spark(x, far(x, z) + (f.grid ? 12 + 26 * rng.next() ** 2 : 7), z, f.grid ? 8 : 6, rng.next() < (f.grid ? 0.5 : 0.78) ? 1 : 0.2, rng.range(0.9, 2.6) * (f.grid ? 7 : 1.8));
     }
   }
   const main = P.count; for (const i of o.items) if (SMALL.has(i.kind)) { if (pause()) yield; build(i); }
