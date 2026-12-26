@@ -114,7 +114,7 @@ TELEFON
 
 - **Jeden gracz:** Trening, Konkurs, Puchar, a niżej fizyka, sterowanie, własny wiatr i zniszczenia. Wszystko, co jest dziś.
 - **Multiplayer:** „Stwórz pokój” i „Dołącz kodem”. Nic więcej.
-- **Wygląd:** wybierasz z 2-3 wersji na zrzutach w etapie 1, w grafice transmisji jak reszta gry.
+- **Wygląd:** wybrany w etapie 1, duże napisy na obrazie skoczni. Szkice niżej mówią, co jest na ekranie, a nie jak wygląda: wejście i pokój idą w stylu nowego menu ([raport 35](raporty/35.md)), oglądanie i wyniki w grafice transmisji.
 
 **1. Pierwsze wejście z linku**
 
@@ -299,7 +299,7 @@ TELEFON
 - **Cloudflare:** działa, 9 programów (m.in. `smakuwa-proxy`, `smakuwa-fe`). Bazy D1 i magazyn KV puste, R2 niewłączone.
 - **Supabase:** plan darmowy, 3 projekty, wszystkie uśpione.
 - **Vercel:** podłączony, ale bez dostępu do twojego zespołu. Domen nie widać.
-- **Gra dziś:** prywatny link na claude.ai, bez własnego adresu.
+- **Gra dziś:** link na claude.ai, bez własnego adresu.
 
 **Warianty, koszt miesięcznie:**
 
@@ -480,24 +480,6 @@ Skoki na klawiaturze i myszy mają działać dokładnie jak dotąd. Zgadzam się
 Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie w pionie, zanim mi pokażesz.
 ```
 
-### Etap językowy. Sześć języków i dokumentacja po angielsku
-
-Dopisany na życzenie Adama 26.12.2026, idzie przed etapem 2: nowe ekrany pokoju powstaną od razu we wszystkich językach.
-
-**Efekt:** gra mówi po angielsku, polsku, niemiecku, norwesku, fińsku i czesku, a dokumentacja projektu jest po angielsku.
-
-**Odbiór:**
-
-- Nowy gracz widzi grę po angielsku.
-- Język zmieniasz selektorem na dole ekranu startowego, bez przeładowania, i wybór się zapisuje.
-- W żadnym z sześciu języków nic się nie ucina ani nie nachodzi, na komputerze i na telefonie w pionie.
-- Nie ma ani jednego napisu, który został po polsku w innym języku.
-- Cała dokumentacja w repozytorium jest po angielsku, a linki między plikami działają.
-
-**Twój ruch:** wybór selektora ze zrzutów.
-
-Prompt jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
-
 ### Etap 2. Pokój na żywo
 
 **Efekt:** 2-8 osób w pokoju, dwie serie, oglądacie się na żywo, serwer liczy wynik.
@@ -511,11 +493,19 @@ Prompt jest w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 - Miejsca bez ludzi zajmuje komputer.
 
 ```text
-Halny online, etap 2: pokój na żywo. Przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), raport z etapu 1 i docs/PULAPKI.md.
+Halny online, etap 2: pokój na żywo (repo ogwerset/halny). Zacznij od: git fetch origin ogserwer/hopeful-pasteur-divw1h && git merge FETCH_HEAD na swojej gałęzi. Potem przeczytaj docs/PLAN-ONLINE.md (sekcje 3-6, 10, 12), docs/raporty/34.md i 35.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
-Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów, wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami. Ekrany według szkiców 1, 3, 5 i 6, na istniejących planszach.
+Zbuduj tryb „Multiplayer”: „Stwórz pokój” i „Dołącz kodem”, pokój z linku albo kodu na 2-8 osób bez konta, lista osób, start przez gospodarza, dwie serie (losowa kolejność, potem odwrócona), transmisja skoku z zapisu ruchów (src/core/tape.js), wynik liczony na serwerze przez src/core, wspólna tabela i podium. Wolne miejsca zajmuje komputer, jego skoki to tylko wpis w tabeli. Serwer: Cloudflare Worker i jeden Durable Object na pokój, obszar „eu”, usypianie między wiadomościami.
 
-Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju. Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs. Zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie.
+Wygląd: szkice 1, 3, 5 i 6 z planu mówią, co jest na ekranie, a nie jak wygląda. Wejście do pokoju i pokój robisz w stylu nowego menu (src/game/ui/plakat.css: skocznia w tle, duże pochylone napisy, jeden zielony przycisk), a oglądanie, tabelę i podium na istniejących zegarach i planszach. Zacznij od serwera i zasad. Ekran pokoju pokaż mi po drodze na zrzutach z komputera i telefonu w pionie, ale nie czekaj z resztą na odpowiedź.
+
+Języki robimy na końcu, więc nowe ekrany są po polsku. Wszystkie ich napisy trzymaj w jednym pliku, a serwer niech wysyła id, nie gotowe zdania.
+
+Zerwania, reakcje i rewanż są w etapie 3: tu wystarczy, że zerwanie nie wywraca pokoju. Dodaj test, w którym kilku sztucznych graczy rozgrywa cały konkurs. Tryb „Jeden gracz”, fizyka, klawiatura i mysz zostają bez zmian.
+
+Zgadzam się na wydanie pod halny.smakuwa.com na darmowym planie, nic nie kupuj. Sprawdź najpierw, czy Cloudflare jest już podłączony do repozytorium. Jeśli nie, buduj i testuj lokalnie, a mnie przeprowadź przez kliknięcia. Na main wrzucasz po moim ok.
+
+Moje uwagi po testach nowego menu wpadną w trakcie, osobną wiadomością.
 
 Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie.
 ```
@@ -601,6 +591,38 @@ Zbuduj logowanie kodem z maila i przez Google, bez haseł, na sprawdzonej biblio
 Zgadzam się na założenie baz i na plan płatny za 5 USD miesięcznie, resztę wydatków uzgodnij ze mną. Na koniec przejrzyj całość pod kątem bezpieczeństwa.
 
 Odbiór: punkty z etapu 6 w planie.
+```
+
+### Etap językowy. Sześć języków i dokumentacja po angielsku
+
+Dopisany na życzenie Adama 26.12.2026. Idzie jako ostatni przed publicznym startem, tak zdecydował tego samego dnia: najpierw cały tryb online, potem tłumaczymy wszystko naraz.
+
+**Efekt:** gra mówi po angielsku, polsku, niemiecku, norwesku, fińsku i czesku, a dokumentacja projektu jest po angielsku.
+
+**Odbiór:**
+
+- Nowy gracz widzi grę po angielsku.
+- Język zmieniasz selektorem na dole ekranu startowego, bez przeładowania, i wybór się zapisuje.
+- W żadnym z sześciu języków nic się nie ucina ani nie nachodzi, na komputerze i na telefonie w pionie.
+- Nie ma ani jednego napisu, który został po polsku w innym języku.
+- Cała dokumentacja w repozytorium jest po angielsku, a linki między plikami działają.
+
+**Twój ruch:** wybór selektora ze zrzutów.
+
+```text
+Halny, etap językowy: sześć języków i dokumentacja po angielsku (repo ogwerset/halny). Przeczytaj docs/STAN.md, docs/PLAN-ONLINE.md (sekcja 12), docs/INTERFEJSY.md, docs/PULAPKI.md i raporty z poprzednich etapów.
+
+A. Języki w grze:
+1. Domyślny jest angielski. Do tego polski, niemiecki, norweski (bokmål), fiński i czeski.
+2. Wszystkie napisy przenieś do słowników, po jednym pliku na język, także te z src/core (nazwy skoczni i miejsc, gotowe wiatry, figury, przyczyny upadku), te rysowane na canvasie (tablice, plastrony) i te z multiplayera, które od etapu 2 leżą w jednym pliku. Zapisy gracza trzymają id, a nie przetłumaczone nazwy. Nazwy własne skoczni zostają.
+3. Selektor języka na dole ekranu startowego, w stylu reszty startu i menu (ui/start.css, ui/plakat.css). Pokaż mi 2-3 wersje na zrzutach z komputera i telefonu w pionie i poczekaj na mój wybór. Zmiana działa od razu i się zapisuje.
+4. Słownictwo ma być z transmisji skoków w danym kraju (np. K-point, Anlauf, tilløp, vauhti, nájezd), a nie dosłownym tłumaczeniem z polskiego. Sprawdź je w wynikach i regulaminach, a czego nie jesteś pewien, wypisz mi.
+5. Liczby, przecinek i kropka dziesiętna, liczba mnoga i <html lang> według języka.
+6. Test pilnuje, że każdy język ma wszystkie klucze i że w innym języku nie został polski napis. Narzędzia i testy, które dziś szukają polskich napisów, mają szukać kluczy.
+
+B. Dokumentacja: cała po angielsku (README, docs, raporty, archiwum), z poprawionymi linkami i nazwami plików. Rozmowa ze mną dalej po polsku.
+
+Fizyki, klawiatury i myszy nie zmieniaj. Odbiór: punkty z etapu językowego w docs/PLAN-ONLINE.md, sekcja 12. Sprawdź każdy język na komputerze i na telefonie w pionie, zanim mi pokażesz.
 ```
 
 ### Etap 7. Publiczny start
