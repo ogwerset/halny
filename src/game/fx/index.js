@@ -75,7 +75,7 @@ export function createFx({ hill, look, rng, quality }) {
       // slad zaczyna sie tam, gdzie dotknal pierwszy koniec, i ciagnie sie za ostatnim, ktory lezy; pod mocnym dociskiem jest glebszy i szerszy
       // w poprzek jazdy narta zeskrobuje pas tak szeroki, jak sama jest dluga
       const base = 0.058 + 0.03 * ski.press + 0.05 * Math.min(1, Math.abs(skew) * 1.5), wide = Math.min(1, Math.max(0, (Math.abs(skew) - 0.12) / 0.5)), half = base + wide * long * Math.abs(skew) * 0.5;
-      tracks.draw(side, !!last, last && last.at.x + ((tail.at.x + tip.at.x) / 2 - last.at.x) * wide, last && last.at.z + ((tail.at.z + tip.at.z) / 2 - last.at.z) * wide, half, 0.44 + 0.22 * ski.press - 0.35 * wide);
+      tracks.draw(side, !!last && !(f.hole && shapeOf(f.hole, last.at.x, last.at.z) > 0), last && last.at.x + ((tail.at.x + tip.at.x) / 2 - last.at.x) * wide, last && last.at.z + ((tail.at.z + tip.at.z) / 2 - last.at.z) * wide, half, 0.44 + 0.22 * ski.press - 0.35 * wide);
     }
   }
   /** Uderzenie, po ktorym zostaje lej: snieg wylatuje z niego korona na boki i w gore, a za nia stoi chmura, ktora opada kilka sekund. */

@@ -1,7 +1,6 @@
 // Snieg, ktory przyjmuje ksztalt tego, co w niego uderzylo: siatka wysokosci w kafelkach, ktore powstaja dopiero tam, gdzie cos go dotknelo.
 // Kazdy odcisk obniza wezly pod soba i wypycha wal na boki. Bez Three.js, same tablice; rysuje je crater.js.
 const N = 32, W = N + 1, NODES = W * W; // oczek w kafelku i wezlow z brzegiem wspolnym dla sasiadow
-const HIDE = 0.05;   // m: nietkniety wezel chowa sie pod prawdziwy snieg, zeby obie powierzchnie nie mrugaly
 const DUG = -0.012;  // m: od takiej glebokosci siatka zeskoku musi zniknac
 const STEEP = 2.1;   // tangens: stromszy brzeg sie osypuje
 const REST = 1.4;    // s, przez ktore swiezy brzeg jeszcze sie sypie
@@ -13,13 +12,14 @@ const ROUGH = (() => { const s = 64, raw = Float32Array.from({ length: s * s }, 
 /** height(x, z): powierzchnia sniegu przed uderzeniem, cell: bok oczka w m, most: ile najwyzej kafelkow. */
 export function createField({ height, cell, most }) {
   const count = most * NODES, h = new Float32Array(count), base = new Float32Array(count), low = new Float32Array(count), seen = new Uint8Array(count), quads = new Uint8Array(most * N * N);
-  const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), deep = new Float32Array(count), lid = new Float32Array(count * 3), pitIndex = new Uint32Array(most * N * N * 6), lidIndex = new Uint32Array(most * N * N * 6);
+  const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), deep = new Float32Array(count * 3), // deep: ile m pod sniegiem, ile nad nim, spadek stoku
+    lid = new Float32Array(count * 3), pitIndex = new Uint32Array(most * N * N * 6), lidIndex = new Uint32Array(most * N * N * 6);
   const slots = new Map(), tiles = []; let pits = 0, lids = 0; const dirty = new Set(), side = cell * N;
   const keyOf = (i, j) => i * 65536 + j + 32768;
   function tile(i, j, make = true) {
     const key = keyOf(i, j); let t = slots.get(key); if (t || !make || tiles.length >= most) return t ?? null;
     t = { i, j, slot: tiles.length, fresh: 0 }; slots.set(key, t); tiles.push(t); const o = t.slot * NODES;
-    for (let b = 0; b < W; b++) for (let a = 0; a < W; a++) { const k = o + b * W + a, x = (i * N + a) * cell, z = (j * N + b) * cell, y = height(x, z); base[k] = y; position[k * 3] = lid[k * 3] = x; position[k * 3 + 2] = lid[k * 3 + 2] = z; position[k * 3 + 1] = y - HIDE; lid[k * 3 + 1] = y + 0.012; }
+    for (let b = 0; b < W; b++) for (let a = 0; a < W; a++) { const k = o + b * W + a, x = (i * N + a) * cell, z = (j * N + b) * cell, y = height(x, z); base[k] = y; position[k * 3] = lid[k * 3] = x; position[k * 3 + 2] = lid[k * 3 + 2] = z; position[k * 3 + 1] = y; lid[k * 3 + 1] = y + 0.012; deep[k * 3 + 2] = (height(x - 0.5, z) - height(x + 0.5, z)); }
     dirty.add(t); return t;
   }
   /** Woła each(k, x, z) dla kazdego wezla w prostokacie; wezly wspolne ida do wszystkich kafelkow, w ktorych leza. */
@@ -36,9 +36,11 @@ export function createField({ height, cell, most }) {
   function list(t, a0, a1, b0, b1) {
     const o = t.slot * NODES, q = t.slot * N * N;
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
-      const k = o + b * W + a, n = q + b * N + a, had = quads[n]; if (had === 3) continue; const r = k + 1, d = k + W, e = d + 1;
+      const k = o + b * W + a, n = q + b * N + a, had = quads[n]; if (had === 7) continue; const r = k + 1, d = k + W, e = d + 1;
       if (!(had & 1) && (seen[k] || seen[r] || seen[d] || seen[e])) { quads[n] |= 1; pitIndex.set([k, d, r, r, d, e], pits); pits += 6; }
-      if (!(had & 2) && Math.min(h[k], h[r], h[d], h[e]) < DUG) { quads[n] |= 2; lidIndex.set([k, d, r, r, d, e], lids); lids += 6; }
+      // tarcza osobno na kazdy trojkat: tam, gdzie jej nie ma, brzeg moze sie kruszyc (crater.js), bo pod spodem jest zwykly snieg
+      if (!(had & 2) && Math.min(h[k], h[r], h[d]) < DUG) { quads[n] |= 2; lidIndex.set([k, d, r], lids); lids += 3; }
+      if (!(had & 4) && Math.min(h[e], h[r], h[d]) < DUG) { quads[n] |= 4; lidIndex.set([r, d, e], lids); lids += 3; }
     }
   }
   const field = {
@@ -91,7 +93,7 @@ export function createField({ height, cell, most }) {
         const o = t.slot * NODES, [w, e, n, s] = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([i, j]) => tile(t.i + i, t.j + j, false));
         const y = (k) => base[k] + h[k];
         for (let b = 0; b < W; b++) for (let a = 0; a < W; a++) {
-          const k = o + b * W + a; position[k * 3 + 1] = base[k] + (seen[k] ? h[k] : -HIDE); deep[k] = Math.max(0, -h[k]);
+          const k = o + b * W + a; position[k * 3 + 1] = base[k] + h[k]; deep[k * 3] = Math.max(0, -h[k]); deep[k * 3 + 1] = Math.max(0, h[k]);
           const l = a > 0 ? y(k - 1) : w ? y(w.slot * NODES + b * W + N - 1) : 2 * y(k) - y(k + 1), r = a < N ? y(k + 1) : e ? y(e.slot * NODES + b * W + 1) : 2 * y(k) - y(k - 1), u = b > 0 ? y(k - W) : n ? y(n.slot * NODES + (N - 1) * W + a) : 2 * y(k) - y(k + W), d = b < N ? y(k + W) : s ? y(s.slot * NODES + W + a) : 2 * y(k) - y(k - W);
           const nx = (l - r) / (2 * cell), nz = (u - d) / (2 * cell), len = Math.sqrt(nx * nx + 1 + nz * nz); normal[k * 3] = nx / len; normal[k * 3 + 1] = 1 / len; normal[k * 3 + 2] = nz / len;
         }

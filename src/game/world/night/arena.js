@@ -13,6 +13,7 @@ import { SOCK, SOCK_SHAPE, sockPose } from './socks.js';
 import { JUDGES } from './towers.js';
 import { MARKI } from '../../marki.js';
 import { brand, logo, text } from '../../pismo.js';
+import { metreSpan, metreStep, signScale } from './snow.js';
 import { siteOf } from '../../sites.js';
 
 const STEEL = '#4a525a', HEIGHT = 0.95, PRINT = 48; // m bandy na jeden pelny nadruk
@@ -86,8 +87,9 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     if (!back) poles.tube([x + 0.04, on(x, z), z], [x + 0.04, y + w / 4, z], 0.03, 6);
     return o;
   }));
-  for (let d = Math.ceil((hill.K * 0.6) / 10) * 10; d <= hill.HS + 10; d += 10) if (Math.abs(d - hill.K) > 3 && Math.abs(d - hill.HS) > 3) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1);
-  plate('K', '#12408c', '#f4f4f2', hill.xAt(hill.K), 1.7); plate('HS', '#a3231b', '#f4f4f2', hill.xAt(hill.HS), 1.7);
+  { const by = metreStep(hill), [from, to] = metreSpan(hill), big = signScale(hill), near = 3 * big; // przy kazdej kresce na zeskoku stoi jej liczba
+    for (let d = from; d <= to; d += by) if (Math.abs(d - hill.K) > near && Math.abs(d - hill.HS) > near) plate(String(d), '#e9ecee', '#14304c', hill.xAt(d), 1.15 * big);
+    plate('K', '#12408c', '#f4f4f2', hill.xAt(hill.K), 1.7 * big); plate('HS', '#a3231b', '#f4f4f2', hill.xAt(hill.HS), 1.7 * big); }
   const face = lit(new THREE.MeshStandardMaterial({ map: signs(plates), roughness: 0.6 }), masts, { ...front, torn: true });
   object.add(fuse(plates.flatMap(hang)));
 

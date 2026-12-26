@@ -9,6 +9,12 @@ import { siteOf } from '../../sites.js';
 const OUTSIDE = [0.35, 0.8, 1.4, 2.2, 3.4, 5, 7, 9.5, 12.5, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98, 118, 142, 170];
 
 /** Gdzie leza znaki na zeskoku: poczatek niebieskiego pasa, K, HS, linia upadku, poczatek zielonego pasa (m od progu w poziomie). Kazdy pas ma dlugosc od K do HS. */
+/** Ile razy wieksze sa znaki na zeskoku i tablice przy bandach: na malej skoczni jak w przepisach, na mamucie i gigancie tyle, zeby bylo je widac z lotu. */
+export const signScale = (hill) => Math.min(4, Math.max(1, hill.K / 125));
+/** Co ile metrow biegnie kreska w poprzek zeskoku. */
+export const metreStep = (hill) => (hill.K > 260 ? 50 : 10);
+/** Pierwsza i ostatnia kreska. Wyzej nikt nie laduje, a nizej jest juz wybieg. */
+export const metreSpan = (hill) => { const by = metreStep(hill); return [Math.ceil((hill.K * 0.6) / by) * by, Math.floor((hill.HS * 1.08) / by) * by]; };
 export const marks = (hill) => { const k = hill.xAt(hill.K), hs = hill.xAt(hill.HS), low = hill.fallLine; return [hill.xAt(2 * hill.K - hill.HS), k, hs, low, Math.max(hs + 2, low - (hs - k))]; };
 
 /** Losowosc dla betonu i lodu na rozbiegu. */
@@ -17,15 +23,45 @@ export const NOISE = /* glsl */`
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 `;
 
+/**
+ * Skad na sniegu bierze sie cien: mapa z shade.js (drzewa), banda i oslony masztow. Czytaja to zeskok i dziury po upadku (crater.js), wiec wykopany snieg jest tak samo jasny jak ten obok.
+ * gHalf: polowa szerokosci stoku. veilAt: ile swiatla dochodzi za bandy (1: cale). SHADE(tilt, below): cien bandy; tilt to spadek stoku, below ile m pod jego powierzchnia lezy ten punkt.
+ */
+const OPEN_HEAD = /* glsl */`
+  uniform sampler2D tShade; uniform vec4 uHill, uShade; uniform float uVeil; float gShade = 0., gHalf = 8.;
+  float halfAt(float x){ return mix(8., 17., smoothstep(0., uHill.y, x)); }
+  float treeShade(vec2 p){ return texture2D(tShade, (p - uShade.xy) * uShade.zw).r; }
+  float veilAt(vec2 p, float out_){ float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
+    return mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75)); }
+`;
+const openShade = (tilt, below = '0.') => /* glsl */`
+  shadeL *= 1. - .93 * gShade * step(.5, uOpen);
+  if (vWorld.x > 0.) {
+    float g = ${tilt}, z = vWorld.z, low = ${below};
+    float fL = (z > -gHalf ? -gHalf : 1e4), tL = (fL - z) / min(dL.z, -1e-3), hL = tL * (dL.y + g * dL.x) - low;
+    float fR = (z < gHalf ? gHalf : -1e4), tR = (fR - z) / max(dR.z, 1e-3), hR = tR * (dR.y + g * dR.x) - low;
+    if (tL > 0.) shadeL *= .12 + .88 * smoothstep(.72, 1.25, hL);
+    if (tR > 0.) shadeR *= .12 + .88 * smoothstep(.72, 1.25, hR);
+    #ifndef ONE_SUN
+    if (z < -gHalf) { float t = (-gHalf - z) / max(dR.z, 1e-3); shadeR *= .15 + .85 * smoothstep(.7, 1.3, t * (dR.y + g * dR.x) - low); }
+    #endif
+    if (z > gHalf) { float t = (gHalf - z) / min(dL.z, -1e-3); shadeL *= .15 + .85 * smoothstep(.7, 1.3, t * (dL.y + g * dL.x) - low); }
+  }
+`;
+/** Swiatlo zeskoku dla innych rzeczy ze sniegu: uniforms(ctx), head, shade(tilt, below). */
+export const OPEN = { head: OPEN_HEAD, shade: openShade, uniforms: ({ hill, shade, look }) => ({ ...shade.uniforms, uVeil: { value: look.veil }, uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) } }) };
+
+const LASER = 0.9; // jak mocno swieci zielona linia prowadzenia
+
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform sampler2D tShade; uniform vec4 uHill, uShade, uLines; uniform float uGreen, uBeat, uClose; uniform vec4 uCliff; uniform float uVeil, uWoods;
-  vec2 gSlope = vec2(0.); float gShade = 0., gRough = .8, gGroom = 0., gHalf = 8.;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform vec4 uLines; uniform float uGreen, uBeat, uClose; uniform vec4 uMetres; float gBeat = 0.; uniform vec4 uCliff; uniform float uWoods;
+  vec2 gSlope = vec2(0.); float gRough = .8, gGroom = 0.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
 const COLOR = /* glsl */`
   vec2 p = vWorld.xz, px = dFdx(p), py = dFdy(p); float w = max(length(px), length(py)) * .7;
-  gHalf = mix(8., 17., smoothstep(0., uHill.y, p.x));
+  gHalf = halfAt(p.x);
   float out_ = abs(p.y) - gHalf;
   gGroom = (1. - smoothstep(-.3, .25, out_)) * step(0., p.x);
   float field = texture2D(tField, p / 46.).r - .62, field2 = texture2D(tField, p.yx / 13.).r - .62;
@@ -95,47 +131,34 @@ const COLOR = /* glsl */`
   }
   // znaki wedlug przepisow FIS (ICR 417.3): czerwony barwnik na HS po 5 m od brzegu, a wzdluz band pasy: niebieski do K, czerwony od K do HS, zielony przed linia upadku
   float side_ = gHalf - abs(p.y), wet = clamp(.72 + 1.5 * comb.z + 1.1 * grain.x + .9 * field2, .12, 1.), rag = .05 * grain.y + .10 * field2; // farba z opryskiwacza: poszarpany brzeg, przeswity
-  float strip = gGroom * smoothstep(.25 + w, .19 - w * .5, abs(side_ - .82 + rag)) * wet;
-  float hs = gGroom * smoothstep(.17 + w, .11 - w * .5, abs(p.x - uLines.z + rag)) * mix(.45, 1., smoothstep(5.3, 4.7, side_ + 4. * rag)) * wet; // na srodku, gdzie jezdza skoczkowie, starta
+  float big_ = uMetres.w, dye = .55 + .45 * wet, strip = gGroom * smoothstep(.25 * big_ + w, .19 * big_ - w * .5, abs(side_ - .55 - .27 * big_ + rag)) * wet;
+  float worn = mix(.72, 1., smoothstep(5.3, 4.7, side_ + 4. * rag)), hs = gGroom * smoothstep(.2 * big_ + w, .14 * big_ - w * .5, abs(p.x - uLines.z + rag)) * worn * dye; // na srodku, gdzie jezdza skoczkowie, bardziej starta
+  float kay = gGroom * smoothstep(.2 * big_ + w, .14 * big_ - w * .5, abs(p.x - uLines.y + rag)) * worn * dye;
+  // kreska co 10 m, na gigantach co 50: cienka, zeby skoczek i widz mieli od czego liczyc odleglosc
+  float nth = floor(vFar / uMetres.x + .5) * uMetres.x, metre = gGroom * smoothstep(.1 * big_ + w, .05 * big_ - w * .5, abs(vFar - nth + rag)) * step(uMetres.y - .5, nth) * step(nth, uMetres.z + .5) * worn * dye;
   float low_ = gGroom * smoothstep(.14 + w, .09 - w * .5, abs(p.x - uLines.w + rag)) * smoothstep(.1, .5, side_) * wet; // linia upadku w poprzek
-  snowColor = mix(snowColor, vec3(.035, .10, .46), strip * step(uLines.x, p.x) * step(p.x, uLines.y) * .85);
+  snowColor = mix(snowColor, vec3(.05, .13, .42), metre * .78);
+  snowColor = mix(snowColor, vec3(.035, .10, .46), max(strip * step(uLines.x, p.x) * step(p.x, uLines.y) * .85, kay * .9));
   snowColor = mix(snowColor, vec3(.60, .03, .045), max(strip * step(uLines.y, p.x) * step(p.x, uLines.z), hs) * .88);
   snowColor = mix(snowColor, vec3(.02, .27, .10), max(strip * step(uGreen, p.x) * step(p.x, uLines.w) * .85, low_ * .6));
-  // linia, za ktora trzeba wyladowac, zeby prowadzic: rzucana na snieg swiatlem, wiec ma rowny brzeg i nie zna faktury
-  float beat = uBeat > 0. ? gGroom * smoothstep(.17 + w, .10 - w * .5, abs(p.x - uBeat)) * smoothstep(.1, .5, side_) : 0.;
-  snowColor = mix(snowColor, vec3(.0, .78, .13), beat * .92);
+  // linia, za ktora trzeba wyladowac, zeby prowadzic: laser rzucany na snieg, wiec ma rowny brzeg, nie zna faktury i swieci sam (glow), takze w cieniu
+  if (uBeat > 0.) { float off = abs(p.x - uBeat), ends = gGroom * smoothstep(.1, .5, side_), core = smoothstep(.2 * big_ + w, .11 * big_ - w * .5, off); gBeat = ends * (core + .16 * exp(-off * off / (1.1 * big_ * big_)));
+    snowColor = mix(snowColor, vec3(.0, .62, .10), ends * core * .95); }
   // cien drzew: w dzien zabiera slonce (SHADE), a pod sama korona takze niebo
-  gShade = texture2D(tShade, (p - uShade.xy) * uShade.zw).r;
+  gShade = treeShade(p);
   snowColor *= 1. - gShade * mix(.42, .22, step(.5, uOpen));
   // drogi i place wokol skoczni; blask latarni dochodzi osobno (glow)
   snowColor = paved(snowColor, plan_.r, field + field2); gRough = mix(gRough, .55, smoothstep(.6, .9, plan_.r)); vec3 lamps_ = snowColor * lampLight(plan_);
   // za bandami swiatlo masztow odcinaja oslony i las
-  float veil = p.x > 0. ? smoothstep(.0, 1.8, out_) : smoothstep(-3., 1.5, out_ + 5.);
-  snowColor *= mix(1., .1, uVeil * veil * (1. - smoothstep(uHill.y + 20., uHill.z + 10., p.x) * .4) * (1. - smoothstep(uHill.z, uHill.z + 40., p.x) * .75));
+  snowColor *= veilAt(p, out_);
   diffuseColor.rgb *= snowColor * under(vWorld);
 `;
 const NORMAL = /* glsl */`
   { vec3 N = normalize(vWorldN), T = normalize(vec3(N.y, -N.x, 0.)), B = cross(T, N);
     normal = normalize((viewMatrix * vec4(normalize(N - T * gSlope.x - B * gSlope.y), 0.)).xyz); }
 `;
-// cien bandy na sniegu: czy promien w strone masztow przechodzi nad jej krawedzia
-const SHADE = /* glsl */`
-  shadeL *= 1. - .93 * gShade * step(.5, uOpen);
-  if (vWorld.x > 0.) {
-    float g = vWorldN.x / max(vWorldN.y, .2), z = vWorld.z;
-    float fL = (z > -gHalf ? -gHalf : 1e4), tL = (fL - z) / min(dL.z, -1e-3), hL = tL * (dL.y + g * dL.x);
-    float fR = (z < gHalf ? gHalf : -1e4), tR = (fR - z) / max(dR.z, 1e-3), hR = tR * (dR.y + g * dR.x);
-    if (tL > 0.) shadeL *= .12 + .88 * smoothstep(.72, 1.25, hL);
-    if (tR > 0.) shadeR *= .12 + .88 * smoothstep(.72, 1.25, hR);
-    #ifndef ONE_SUN
-    if (z < -gHalf) { float t = (-gHalf - z) / max(dR.z, 1e-3); shadeR *= .15 + .85 * smoothstep(.7, 1.3, t * (dR.y + g * dR.x)); }
-    #endif
-    if (z > gHalf) { float t = (gHalf - z) / min(dL.z, -1e-3); shadeL *= .15 + .85 * smoothstep(.7, 1.3, t * (dL.y + g * dL.x)); }
-  }
-`;
-
 export function createNightSnow(ctx) {
-  const { hill, ground, masts, assets, look, shade, quality } = ctx;
+  const { hill, ground, masts, assets, look, quality } = ctx;
   const x0 = hill.inrunAt(hill.maxU).x - 90, x1 = hill.endX + 60, xs = [], jobs = [];
   for (let x = x0; x < -1.5; x += 3) xs.push(x);
   // rzedy tak geste, zeby luk stoku nie odstawal od siatki o wiecej niz 3 mm: na gigantach wystarcza znacznie rzadsze
@@ -152,8 +175,9 @@ export function createNightSnow(ctx) {
     for (const [k, o] of cols) { const z = k * half + Math.sign(k) * o * (o > 0 ? 1 : 0); pos.push(x, ground.groundHeight(hill, x, z), z); }
   }
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(), metres = metreSpan(hill);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('far', new THREE.Float32BufferAttribute(xs.flatMap((x) => { const d = x > 0 ? hill.distanceAt(x) : -1e3; return cols.map(() => d); }), 1)); // odleglosc skoku w tym miejscu
   const close = { value: 0 }, sharpness = new Map(), load = (name, sharp) => assets.loadTexture(`snieg/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { sharpness.set(t, sharp); t.anisotropy = close.value ? 16 : sharp; return t; });
   const wall = (name) => later(assets.loadTexture(`skocznia/${name}.webp`, { srgb: false, repeat: 1 }).then((t) => { t.anisotropy = 4; return t; }), [128, 128, 128], jobs);
   const beat = { value: -1 }, setQuality = (q) => { close.value = q === 'ultra' ? 1 : 0; for (const [t, usual] of sharpness) if (t.anisotropy !== (q === 'ultra' ? 16 : usual)) { t.anisotropy = q === 'ultra' ? 16 : usual; t.needsUpdate = !!t.image; } }, material = lit(new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.55 }), masts, {
@@ -161,10 +185,10 @@ export function createNightSnow(ctx) {
       tFine: later(load('gladki-normal', 4), [128, 128, 255], jobs), tSteps: later(load('udeptany-normal', 2), [128, 128, 255], jobs), tField: later(load('pole', 1), [158, 158, 158], jobs),
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
       tCliff: wall('skala'), tFall: siteOf(hill).ice ? wall('naciek') : { value: null },
-      ...shade.uniforms, ...planOf(ctx).uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uVeil: { value: look.veil }, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
-      uHill: { value: new THREE.Vector4(hill.n, hill.flatX, hill.endX, 0) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close,
+      ...OPEN.uniforms(ctx), ...planOf(ctx).uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
+      uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close, uMetres: { value: new THREE.Vector4(metreStep(hill), ...metres, signScale(hill)) },
     },
-    head: `${HEAD}\n${UNDER_HEAD}\n${PLAN}`, glow: 'totalEmissiveRadiance += lamps_;', color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: SHADE, soft: true, matte: true,
+    head: `${OPEN.head}\n${HEAD}\n${UNDER_HEAD}\n${PLAN}`, attrs: 'attribute float far;\n', pass: 'varying float vFar;\n', vertex: 'vFar = far;\n', glow: 'totalEmissiveRadiance += lamps_ + vec3(.02, 1., .16) * gBeat * LASER;'.replace('LASER', LASER.toFixed(2)), color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: OPEN.shade('vWorldN.x / max(vWorldN.y, .2)'), soft: true, matte: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true; setQuality(quality);
