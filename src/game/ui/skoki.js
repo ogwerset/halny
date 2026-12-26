@@ -1,11 +1,11 @@
 // Moje skoki: lista zapisanych skokow. Enter odtwarza, Delete albo krzyzyk usuwa po drugim nacisnieciu.
-import { MOST, hillOf, stale } from '../skoki.js';
-import { esc, key, num } from './dom.js';
+import { MOST, hillOf, stale, termsOf } from '../skoki.js';
+import { esc, key, num, termsSay } from './dom.js';
 import { NAPIS } from './znak.js';
 
 const day = (at) => new Date(at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
 const row = (it) => {
-  const old = stale(it); return `<div class="skok"><button class="wiersz" data-do="graj" data-v="${it.id}" ${old ? 'aria-disabled="true"' : ''}><span><b>${esc(hillOf(it).name)}</b><small>${esc(it.name)}, ${it.kind.toLowerCase()}, ${day(it.at)}</small></span><em>${old ? 'starsza wersja gry' : `<b>${num(it.distance)} m</b><i>${it.fall ? 'upadek' : `${num(it.total)} pkt`}</i>`}</em></button><button class="usun" data-do="usun" data-v="${it.id}" aria-label="Usuń ten skok"><span>×</span></button></div>`;
+  const old = stale(it); return `<div class="skok"><button class="wiersz" data-do="graj" data-v="${it.id}" ${old ? 'aria-disabled="true"' : ''}><span><b>${esc(hillOf(it).name)}</b><small>${esc(it.name)}, ${it.kind.toLowerCase()}, ${day(it.at)}</small><small class="war">${termsSay(termsOf(it))}</small></span><em>${old ? 'starsza wersja gry' : `<b>${num(it.distance)} m</b><i>${it.fall ? 'upadek' : `${num(it.total)} pkt`}</i>`}</em></button><button class="usun" data-do="usun" data-v="${it.id}" aria-label="Usuń ten skok"><span>×</span></button></div>`;
 };
 /** on: { play(skok), back() } */
 export const showJumps = (screen, jumps, on, toast) => {

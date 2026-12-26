@@ -8,6 +8,7 @@ export const WRECK = {
   ahead: [0.16, 0.24],  // s jazdy, przez ktore cialo orze snieg za lejem, zanim wyjdzie na wierzch: zawsze i o ile dluzej, gdy lej jest plytki i cialo tylko sie po nim slizga
   snap: 9.4, second: 1.1, nose: 10, both: 13, // m/s: peka pierwsza narta, o tyle wiecej trzeba na druga, od tego dziob lamie sie jeszcze raz, a od tego takze tyly
   limp: 12,             // m/s w snieg, bande albo drzewo: od tylu cialo leci juz bezwladnie
+  helmet: 9, helmetBoard: 9, // m/s w snieg i w bande: pekaja paski i kask zostaje w sniegu bez glowy
   board: 6,             // m/s w poprzek: banda puszcza
 };
 
@@ -107,3 +108,21 @@ export function stepBit(o, { floor, slope, wind = [0, 0, 0], wall = 8, pin = nul
 }
 /** Srodek czesci, od ktorej kawalek odpadl, gdyby dalej byla cala: obraz rysuje ja cala i przycina. */
 export const placeOf = (o) => { const r = turned(o.q, o.from); return o.a.p.map((k, i) => k - r[i]); };
+
+// ---- kask ----
+const CAP = 0.14; // m, promien skorupy
+/** Kask zerwany z glowy: kula, ktora odbija sie, toczy i w koncu lezy. at, q, v, w: polozenie, obrot i predkosci glowy, kick: m/s, z jaka odskakuje. */
+export const createCap = ({ at, q, v, w, kick }) => ({ p: [...at], q: [...q], v: v.map((k, i) => k + kick[i]), w: [...w] });
+export function stepCap(o, { floor, slope, wind = [0, 0, 0], wall = 8 }) {
+  const { p, v, w } = o, rel = v.map((k, i) => k - wind[i]), air = Math.min(0.3, 0.012 * Math.hypot(...rel) * DT); for (let i = 0; i < 3; i++) { v[i] -= rel[i] * air; } v[1] -= G * DT; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+  if (Math.abs(p[2]) > wall) { p[2] = Math.sign(p[2]) * wall; v[2] *= -0.4; }
+  const a = slope(p[0]), n = [Math.sin(a), Math.cos(a), 0], deep = CAP - (p[1] - floor(p[0], p[2])) * n[1];
+  if (deep > 0) {
+    const out = Math.min(deep, 0.04), vn = dot(v, n); for (let i = 0; i < 3; i++) p[i] += n[i] * out;
+    if (vn < 0) { const back = -vn * (vn < -1 ? 1.38 : 1); for (let i = 0; i < 3; i++) v[i] += n[i] * back; }
+    // slizga sie, dopoki nie zacznie sie toczyc: tarcie przy sniegu ciagnie oba ruchy do siebie
+    const spin = cross(w, n.map((k) => -k * CAP)), slip = v.map((k, i) => k + spin[i]), l = Math.hypot(...slip); if (l > 1e-6) { const k = Math.min(l * 0.28, 0.5 * (Math.max(0, -vn) + G * n[1] * DT)) / l; for (let i = 0; i < 3; i++) v[i] -= slip[i] * k; const t = cross(n.map((c) => -c * CAP), slip.map((c) => -c * k)); for (let i = 0; i < 3; i++) w[i] += t[i] / (0.55 * CAP * CAP); }
+    const roll = Math.exp(-(Math.abs(a) < 0.08 ? 2.2 : 0.55) * DT); for (let i = 0; i < 3; i++) { v[i] *= roll; w[i] *= roll; } // miekki snieg bierze swoje takze z toczenia, a skorupa ma daszek, wiec nie jedzie w nieskonczonosc
+  }
+  const r = Math.hypot(...w); if (r > 1e-6) { const k = Math.min(r, 45); o.q = times(about(w.map((c) => c / r), k * DT), o.q); const m = Math.hypot(...o.q); o.q = o.q.map((c) => c / m); }
+}

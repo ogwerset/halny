@@ -20,7 +20,7 @@ import { createInput } from './input.js';
 import { createReplay } from './replay.js';
 import { modeOf, ruinOf, recordKey } from './store.js';
 import { download, sharer } from './film.js';
-import { MOST, createJumps, framesOf, hillOf, jumpOf } from './skoki.js';
+import { MOST, airOf, createJumps, framesOf, hillOf, jumpOf, termsOf } from './skoki.js';
 
 const AFTER_SAFE = 1, AFTER_FALL = 3.2; // s od ustania skoku albo upadku na snieg do karty wyniku
 const SKIP_FROM = 0.4; // s od ladowania albo od poczatku upadku: od tej chwili jedno klikniecie pokazuje noty. Wczesniej to jeszcze ta sama spacja, ktora ladowala
@@ -89,11 +89,13 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Belka przyjezdza z miejsca from, razem ze skoczkiem. */
   function moveFrom(from, kept) { if (kept) slide.resume(kept); slide.push(hill.gateU(from) - hill.gateU(gateNow)); world.setGate(gateNow, slide.bar); jumper.snap(slide.seen(frame, hill)); }
   const aim = (far) => { goal = far ?? null; world.setLine(goal); };
+  /** Reakcja po skoku: turn liczy skoki tego zawodnika, wiec za kazdym razem jest inna. Zapis skoku pamieta swoja, zeby powtorka byla taka sama. */
+  const turns = new Map(), feel = (name, kept = null) => { const turn = kept?.turn ?? (turns.get(name) ?? [...name].reduce((n, c) => n + c.charCodeAt(0), 0)); turns.set(name, turn + 1); const mood = kept ?? { turn, goal }; jumper.setMood(mood); return mood; };
   /** entry: kto skacze, info: co pokaza zegary na belce (seria, lider, potrzebna odleglosc albo rekord) */
   function begin(wind, gate, at, entry, info, { pro, arcade } = modeOf(save)) {
     const even = wants !== null; if (even) arcade = FAIR.arcade;
     stage(createJump(hill, wind, { gate, assist: even ? FAIR.assist : save.assist, startTime: at, pro, arcade, ruin: even ? FAIR.ruin : ruinOf(save) }), gate, save, entry.bib, entry.yellow);
-    who = { bib: entry.bib ?? null, yellow: !!entry.yellow, name: entry.name, look: outfit() }; aim(info.round ? info.goal : info.best);
+    who = { bib: entry.bib ?? null, yellow: !!entry.yellow, name: entry.name, look: outfit() }; aim(info.round ? info.goal : info.best); who.mood = feel(entry.name);
     ui.tv.jumper(entry, { hill, gate, force: forceOf(wind), wild: !!wind.wild, arcade, ...info });
     ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
     start = createStart({ free: !contest });
@@ -184,8 +186,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     mode = 'result'; ui.hud.hide(); input.hold(false); mine = null; const { r, shown, note, next } = contest.forfeit(); audio.event({ type: 'verdict', first: false, mine: true, slow: false });
     lastResult = () => { ui.tv.result(r, { ...shown, mine: true }); ui.result(r, { note, next, touch, kept: true, still: true }, { next: contest.turn, menu }); }; lastResult();
   }
-  /** Co jeszcze zalezy od gracza: po ladowaniu i w upadku juz nic, co warto ogladac do konca. */
-  const decided = () => wait > SKIP_FROM || (jump.fall ? jump.fallT > SKIP_FROM : jump.phase === 'outrun' && jump.landedT > SKIP_FROM);
+  /** Co jeszcze zalezy od gracza: po ladowaniu i po spalonym wybiciu juz nic. Upadek w locie leci do sniegu, bo gracz jeszcze naciska klawisze. */
+  const decided = () => wait > SKIP_FROM || (jump.fall ? jump.fall === 'early' && jump.fallT > SKIP_FROM : jump.phase === 'outrun' && jump.landedT > SKIP_FROM);
   /** Jedno klikniecie i sa noty. Reszte skoku liczy zapis ruchow, a obraz spokojnie dojezdza za karta wyniku. */
   function hurry() {
     if (jump.safe || jump.phase === 'crash') return finish(tape?.cut(), jump, true);
@@ -202,7 +204,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       r = judgeJump(jump, createRng(wants !== null ? seed : seed + jump.t * 1000), jump.gate);
       shown = { total: r.total }; next = 'Kolejny skok'; on = train; if (wants === null) seed++;
     }
-    mine = taken?.wind ? jumpOf(taken, r, { ...who, kind, place: shown.place ?? null }) : null;
+    mine = taken?.wind ? jumpOf(taken, r, { ...who, kind, place: shown.place ?? null, air: airOf(frames) }) : null;
     const wild = !!jump.wind.wild, own = !!jump.wind.custom, key = recordKey(hill.id, own, jump), record = wants === null && !r.fall && r.distance > (save.best[key] ?? 0);
     if (record) { save.best[key] = r.distance; store(); }
     audio.event({ type: 'verdict', first: !r.fall && (record || (shown.place === 1 && !!shown.top)), mine: true, slow: !!contest });
@@ -218,7 +220,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   // --- rywal na ekranie ---
   /** full: caly skok od belki, w przeciwnym razie samo ladowanie. falls: ten skok skonczy sie upadkiem. */
   function watch(pilot, { gate, look, bib, yellow, full, falls, goal: line }) {
-    stage(pilot.jump, gate, look, bib, yellow); aim(line);
+    stage(pilot.jump, gate, look, bib, yellow); aim(line); feel(look.id ?? String(bib));
     rival = { pilot, falls, hold: full ? RIVAL_WAIT : 0, stay: full ? 2.2 : 1.1 };
     if (!full) {
       const s = pilot.jump;
@@ -297,7 +299,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     jumper.snap(frame); ui.tv.hide(); rig.select(DIRECTOR); rig.tape = { land: replay.land }; winding = 0;
     openDeck();
   }
-  const openDeck = () => { deck = ui.replayBar(replay, { wind: (way) => { winding = way; }, end: endReplay, act, keep: () => { if (keep()) openDeck(); }, film: startFilm }, { kept: !mine || jumps.has(mine.id), film: !!mine && !!film.kind }); };
+  const openDeck = () => { deck = ui.replayBar(replay, { wind: (way) => { winding = way; }, end: endReplay, act, keep: () => { if (keep()) openDeck(); }, film: startFilm }, { kept: !mine || jumps.has(mine.id), film: !!mine && !!film.kind, terms: mine && termsOf(mine) }); };
   /** Skok trafia na liste. -> czy sie udalo */
   function keep() {
     if (!mine || jumps.has(mine.id)) return false;
@@ -308,7 +310,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function openJumps(at = null) { rest(); ui.jumps(jumps, { at, back: ready(menu), play: (it) => reach(hillOf(it), () => playKept(it)) }); }
   /** Skok z listy: obraz liczy sie z zapisanych ruchow, a skoczek ma stroj z tamtego dnia. */
   function playKept(it) {
-    const done = framesOf(it.tape); stage(done.jump, done.jump.gate, it.look, it.bib ?? BIB, it.yellow); frames = done.frames; mine = from = it; startReplay();
+    const done = framesOf(it.tape); stage(done.jump, done.jump.gate, it.look, it.bib ?? BIB, it.yellow); feel(it.name ?? '', it.mood); frames = done.frames; mine = from = it; startReplay();
   }
   /** Film: powtorka leci raz od poczatku w tempie transmisji i nagrywa sie razem z podpisami. */
   function startFilm() {

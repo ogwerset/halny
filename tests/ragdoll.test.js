@@ -101,3 +101,7 @@ test('upadek z nieba miesci sie w czasie jednej klatki obrazu', () => {
   while (!s.done && n < 2400) { step(s, 0); n++; }
   assert.ok(((performance.now() - from) / n) * (1 / 60 / DT) < 4, 'ponad 4 ms na klatke');
 });
+test('rozpedzone cialo koziolkuje, a z wylaczonymi uszkodzeniami tylko sunie', () => {
+  const rolls = (ruin) => [1, 2, 3].map((seed) => { let turn = 0; const b = PARTS.indexOf('hips') * 3; crash(K122, { ...KINDS['na plecy'], ruin }, seed, ({ doll: { W }, stopped }) => { if (stopped === false) turn += Math.hypot(W[b], W[b + 1], W[b + 2]) * DT; }); return turn / (2 * Math.PI); }).reduce((a, v) => a + v, 0) / 3;
+  const all = { holes: true, breaks: true, damage: true }, wild = rolls(all), tame = rolls({ ...all, damage: false }); assert.ok(wild > 3 && wild > tame + 0.7, `${wild.toFixed(1)} i ${tame.toFixed(1)} obrotu`);
+});

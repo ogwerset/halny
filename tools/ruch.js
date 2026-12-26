@@ -66,7 +66,8 @@ window.__ruch = {
     return info;
   },
   /** Zblizenia: w kazdej chwili z times wszystkie widoki { on: kosc, az, el, size, up, ahead }. Wiersz to chwila, kolumna to widok. */
-  near({ hill: id = 'krucza-gran', from = 'ziemia', times, views, w = 480, h = 480, r = 6, ...jump }) {
+  near({ hill: id = 'krucza-gran', from = 'ziemia', times, views, w = 480, h = 480, r = 6, mood = null, ...jump }) {
+    jumper.setMood(mood);
     const hill = hillById(id), dry = jumpOf(hill, jump); let zero = 0;
     if (from !== 'belka') while (!(from === 'prog' ? dry.s.phase === 'flight' : from === 'upadek' ? dry.s.fall : from === 'linia' ? dry.s.safe : dry.s.phase === 'outrun' || dry.s.phase === 'crash')) { step(dry.s, dry.lean()); zero = dry.s.t; }
     if (ground) scene.remove(...ground);

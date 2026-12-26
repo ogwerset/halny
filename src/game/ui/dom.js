@@ -5,6 +5,13 @@ import { toward } from './toward.js';
 export const windClass = (force) => (force ? `wlasny${{ mocny: ' ostry', ultra: ' ultra' }[force] ?? ''}` : '');
 /** Sila wiatru z edytora, ktory wieje w tym skoku; null: pogoda skoczni. */
 export const forceOf = (wind) => (wind.custom ? (wind.mad ? 'ultra' : wind.wild ? 'mocny' : 'zwykly') : null);
+/** Sredni wiatr skoku slowami: sila i strona, z ktorej wialo najmocniej. air: airOf() ze skoki.js */
+export function airSay(air) {
+  if (!air) return ''; const [along, up, side] = air, force = Math.hypot(...air), most = Math.max(...air.map(Math.abs)); if (force < 0.1) return 'cisza';
+  return `${num(force)} m/s ${Math.abs(along) === most ? (along > 0 ? 'pod narty' : 'w plecy') : Math.abs(side) === most ? 'z boku' : up > 0 ? 'w górę' : 'w dół'}`;
+}
+/** Warunki skoku przy powtorce i na liscie. terms: termsOf() ze skoki.js */
+export const termsSay = ({ air, force, ruin }) => `<span${force ? ` class="${windClass(force)}"` : ''}>${force ? { zwykly: 'własny wiatr', mocny: 'własny, mocny', ultra: 'własny, ultra' }[force] : 'pogoda skoczni'}</span>${air ? `<span>${airSay(air)}</span>` : ''}<span>zniszczenia: ${ruin ? 'tak' : 'nie'}</span>`;
 /** Skok bez punktow (noJump w core/scoring.js): co stoi w tabeli zamiast odleglosci. */
 export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany' };
 export const $ = (s, el = document) => el.querySelector(s);

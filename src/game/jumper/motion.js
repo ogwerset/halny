@@ -25,7 +25,7 @@ for (const [side, k] of [['L', 1], ['R', 1.13]]) Object.assign(LIMBS, { [`arm${s
 const soft = (x, m) => m * Math.tanh(x / m);
 
 /** Poza, do ktorej cialo dazy, i sprezystosc (1/s, wieksza = szybciej). rest: ile juz siedzi na belce, glad: ile minelo od linii upadku, hill: do reakcji po skoku. */
-export function aim(f, out, { rest = 0, glad = 0, hill = null } = {}) {
+export function aim(f, out, { rest = 0, glad = 0, hill = null, mood = null } = {}) {
   if (f.phase === 'gate') { mixPoses(POSES.belka, POSES.belka, 0, out); idle(rest, out); return 9; }
   if (f.phase === 'inrun') {
     const sit = smooth(f.t / 0.75);
@@ -39,7 +39,7 @@ export function aim(f, out, { rest = 0, glad = 0, hill = null } = {}) {
     return 60; // odbicie jest wprost z fizyki
   }
   if (f.phase === 'flight') return flying(f, out);
-  return riding(f, out, hill, glad);
+  return riding(f, out, hill, glad, mood);
 }
 
 /** Trudne sterowanie na sniegu: cialo ucieka nad nartami w te strone, w ktora ciagnie je gracz. */
@@ -81,7 +81,7 @@ function flying(f, out) {
 /** Jak mocno skoczek hamuje bokiem nart, 0-1. */
 const skidOf = (f) => f.phase === 'outrun' ? smooth(Math.sin(f.swerve) * 1.15) * smooth(f.speed / 3.2) : 0;
 
-function riding(f, out, hill, glad) {
+function riding(f, out, hill, glad, mood) {
   const t = f.landedT, telemark = f.landing === 'telemark', hold = LANDING.hold[f.landing] ?? 0.9;
   const landed = POSES[telemark ? 'telemark' : 'dwieNogi'];
   mixPoses(landed, POSES.luz, smooth((t - hold) / 0.75), out);
@@ -105,7 +105,7 @@ function riding(f, out, hill, glad) {
   out.roll += (0.8 + 2.2 * busy) * drift(t, 0.8, 2); out.side += 0.012 * busy * drift(t, 0.8, 2);
   if (f.pro && !f.safe) sway(f, out, 1.5);
   // reakcja po linii upadku, tylko gdy skok sie udal
-  if (f.safe) cheer(glad, f, hill, out);
+  if (f.safe) cheer(glad, f, hill, out, mood ?? undefined);
   return t < 0.5 ? 24 : t < hold ? 15 : 7;
 }
 
@@ -117,7 +117,7 @@ function axis(f) {
 
 export function createMotion() {
   const goal = {}, speed = {}, pose = { ...POSES.belka, phi: 0, ski: 0, skiL: 0, skiR: 0, dip: 0, grip: 0, slid: 0 }; // ski: kat nart do poziomu, srednio i kazdej z osobna
-  const info = { rest: 0, glad: 0, hill: null };
+  const info = { rest: 0, glad: 0, hill: null, mood: null };
   let phiSpeed = 0, seat = null; // seat: gdzie na rozbiegu stala belka
   for (const key of KEYS) speed[key] = 0;
   /** Sprezyna z tlumieniem krytycznym, dokladna dla kazdego dt. */
@@ -156,8 +156,8 @@ export function createMotion() {
       }
       return finish(f, dt);
     },
-    /** hill: do reakcji po skoku. */
-    set({ hill = info.hill }) { info.hill = hill; },
+    /** hill, mood: do reakcji po skoku (moodOf w moods.js). */
+    set({ hill = info.hill, mood = info.mood }) { info.hill = hill; info.mood = mood; },
     snap(f) {
       info.rest = info.glad = 0; aim(f, goal, info);
       for (const key of KEYS) { pose[key] = goal[key]; speed[key] = 0; }

@@ -1,6 +1,7 @@
 // Zlamane narty: siatka narty przycieta w miejscach pekniec, a kawalki, ktore odpadly, leca albo wisza osobno wedlug migawki (core/wreck.js).
 // Laminat nie peka rowno: brzeg jest ukosny i zebaty, z rdzenia stercza drzazgi, a pas nadruku odkleja sie i zawija, zostawiajac gole drewno na drugim kawalku.
 import * as THREE from 'three';
+import { HEAD_AT } from '../../core/ragdoll.js';
 import { BITS } from '../../core/wreck.js';
 
 const SKIS = [['L', -1], ['R', 1]], CENTRE = [0.1, 0.012, 0.12]; // srodek narty w pozie stojacej, ten sam co w ragdoll.js
@@ -108,8 +109,20 @@ export function copyOf(m) { const { userData, onBeforeCompile } = m; m.userData 
 // Zanim narta peknie, kawalki maja po jednym zerowym trojkacie z tymi samymi atrybutami: karta sklada dla nich program przed skokiem (render.js, warm), a nie w klatce uderzenia
 const NOTHING = splinters(Array(9).fill(0), Array(9).fill(1)), seed = (g) => { const s = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) s.setAttribute(name, new a.constructor(a.array.slice(0, 3 * a.itemSize), a.itemSize, a.normalized)); s.setIndex([0, 0, 0]); return s; };
 
+/** Cienka kominiarka spod kasku: model nie ma pod nim czaszki, wiec bez niej glowa bylaby pusta. Brzeg idzie nad brwiami i schodzi za uszami w komin. */
+function hood() {
+  const AT = [-0.004, 1.716, 0], N = 40, M = 16, at = [], index = []; // srodek czaszki w pozie stojacej
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), front = Math.max(0, Math.min(1, (c + 0.05) / 0.75)), low = -0.15 + 0.142 * front * front * (3 - 2 * front), tall = 0.112, end = Math.acos(Math.max(-0.98, low / tall)), e = (j / M) * end, r = low < -tall && e > Math.PI / 2 ? 1 : Math.sin(e);
+    const down = low < -tall ? (e < Math.PI / 2 ? Math.cos(e) * tall : (low * (e - Math.PI / 2)) / (end - Math.PI / 2)) : Math.cos(e) * tall, fold = 1 + 0.008 * Math.sin(a * 9 + e * 4) * Math.sin(e) ** 2;
+    at.push(AT[0] + c * r * (c > 0 ? 0.101 : 0.094) * fold, AT[1] + down, AT[2] + s * r * 0.0815 * fold);
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = i * (M + 1) + j, l = k + M + 1; index.push(k, k + 1, l, l, k + 1, l + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+}
+
 /** scene: wczytany model po pack(), rig: kosci. Kawalki musza istniec od razu, bo swiat ubiera materialy przy wczytaniu. */
-export function createBreakage(scene, rig) {
+export function createBreakage(scene, rig, cap = []) {
   const object = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), made = new Map(); // made: gotowe czesci, klucz: narta i oba konce
   const skis = SKIS.map(([S, s]) => {
     const meshes = []; scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton.bones[0].name.startsWith(`ski_${S}`)) meshes.push(o); });
@@ -123,6 +136,11 @@ export function createBreakage(scene, rig) {
     const parts = [...ski.meshes, null].map((m) => { const o = new THREE.Mesh(m ? seed(m.geometry) : NOTHING, m ? copyOf(m.material) : wood); if (m) o.name = m.material.name; o.castShadow = !!m && m.castShadow; o.receiveShadow = true; o.frustumCulled = false; body.add(o); return o; });
     return { group, parts, ski };
   });
+  // kask: te same siatki co na glowie, tylko bez kosci
+  const shell = new THREE.Group(), inner = new THREE.Group(); inner.position.set(...HEAD_AT).negate(); shell.add(inner); shell.visible = false; object.add(shell);
+  const loose = cap.map((m) => { const o = new THREE.Mesh(m.geometry, copyOf(m.material)); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = true; o.frustumCulled = false; o.renderOrder = m.renderOrder; inner.add(o); return o; });
+  const under = new THREE.Mesh(hood(), new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.95, side: THREE.DoubleSide })), skull = rig.bones.get('head'); under.visible = false; under.frustumCulled = false; under.castShadow = under.receiveShadow = true;
+  if (skull) { under.matrixAutoUpdate = false; under.matrix.compose(skull.at, skull.q, new THREE.Vector3(1, 1, 1)).invert(); skull.bone.add(under); }
   const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wood, CHIPS), tint = new THREE.Color(); chips.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(chips.geometry.attributes.position.count * 3).fill(1), 3)); chips.visible = false; chips.frustumCulled = false; object.add(chips);
   for (let i = 0; i < CHIPS; i++) chips.setColorAt(i, tint.setRGB(...(i % 3 ? WOOD : GLASS).map((v) => v * (0.8 + 0.5 * hash(i + 3)))));
   let shown = '', plan = null, queue = []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), axis = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3();
@@ -166,8 +184,11 @@ export function createBreakage(scene, rig) {
     place(f) {
       const fall = f?.fall, broken = fall?.broken ?? [0, 0, 0, 0, 0, 0], key = broken.some(Boolean) ? broken.map((v) => v.toFixed(3)).join() : ''; ready(f?.cracks ?? null); if (key !== shown) { shown = key; build(broken); }
       if (fall?.bits) pieces.forEach(({ group }, i) => { if (!group.visible) return; const b = fall.bits, j = i * 7; group.position.set(b[j], b[j + 1], b[j + 2]); group.quaternion.set(b[j + 3], b[j + 4], b[j + 5], b[j + 6]).normalize(); });
+      const off = fall?.cap; if (off) { if (!shell.visible) loose.forEach((o, i) => { o.material.map = cap[i].material.map; o.material.blendColor?.copy(cap[i].material.blendColor); }); shell.position.set(off[0], off[1], off[2]); shell.quaternion.set(off[3], off[4], off[5], off[6]).normalize(); } shell.visible = under.visible = !!off;
       if (fall?.snap) spray(fall, f.x, f.y); else chips.visible = false;
     },
+    get capless() { return shell.visible; },
+    get under() { return under; },
     dispose() { drop(); chips.dispose(); },
   };
 }

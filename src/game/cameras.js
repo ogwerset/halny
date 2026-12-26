@@ -236,7 +236,7 @@ export function createCameraRig(aspect, zoom = {}) {
       // uderzenie: raz przy zetknieciu ze sniegiem, a gdy cialo po chwili odbije sie i spadnie jeszcze raz mocno, juz tylko slabo
       if (last && !snap && !cut) {
         if (last.phase === 'flight' && f.phase !== 'flight' && f.phase !== 'gate') bump(f.fall ? clamp(0.55 + (f.fall.slam || 0) * 0.03, 0.55, 1) : clamp(0.18 + (f.impact || 0) * 0.08, 0.18, 0.5));
-        else if ((f.fall?.hit ?? 0) > 5 && f.fall.hit > last.hit + 2) bump(0.3);
+        else if ((f.fall?.hit ?? 0) > 5 && f.fall.hit > last.hit + 2) bump(clamp(f.fall.hit / 15, 0.3, 0.8));
       }
       const own = CAMERAS[index], c = tape && own.id === TAPE.id ? TAPE : own;
       turned = !!f.fall && (turned || f.fall.z > 4);

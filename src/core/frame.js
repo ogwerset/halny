@@ -3,7 +3,7 @@
 import { timeToGround } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING, TUNING } from './tuning.js';
-import { bitsFrom, pointsFrom, turnsFrom } from './ragdoll.js';
+import { bitsFrom, capFrom, pointsFrom, turnsFrom } from './ragdoll.js';
 import { skiAim } from './ski.js';
 
 /** Bez symulacji nart: proste, pod katem, ktorego chce skoczek. */
@@ -26,8 +26,8 @@ export function frameOf(s, ski = null) {
     wind: s.windNow, windUp: s.windUp, windSide: flying ? s.windSide : 0, gust: flying ? s.gust : 0, rise: flying ? s.windUp - s.upMean : 0, // gust i rise: o ile teraz wieje mocniej niz przed chwila, wzdluz stoku i w gore
     ski: ski?.was || (ski && s.doll) ? { l: { ...ski.l }, r: { ...ski.r } } : rigid(s),
     // upadek: polozenia stawow wzgledem (x, y), turns: obroty pietnastu czesci (PARTS w ragdoll.js, po cztery liczby), free: wypiete narty, hit: predkosc ostatniego uderzenia ciala w snieg (m/s), cichnie w 0,05 s; nowe uderzenie to wzrost, up: ile srodek ciala jest nad stokiem
-    // slam: m/s w glab sniegu przy pierwszym zetknieciu (0: jeszcze leci), torn: to samo dla stroju i gogli (0: uszkodzenia wylaczone), broken: gdzie pekla narta (m od buta; dziob i tyl lewej, dziob i tyl prawej, 0: cala), bits: oderwane kawalki wedlug BITS w wreck.js, breach i tree: wyrwa w bandzie i drzewo, w ktore uderzylo cialo ({ side, x, v, age }, wyrwa od from do to), limp: cialo leci bezwladnie
-    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], slam: s.slam, torn: s.ruin.damage ? s.slam : 0, broken: [...s.doll.broken], bits: bitsFrom(s.doll, s.x, s.y), snap: s.doll.snap ?? null, breach: s.doll.breach && { ...s.doll.breach }, tree: s.doll.tree && { ...s.doll.tree }, limp: s.doll.limp, points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
+    // slam: m/s w glab sniegu przy pierwszym zetknieciu (0: jeszcze leci), torn: to samo dla stroju i gogli (0: uszkodzenia wylaczone), broken: gdzie pekla narta (m od buta; dziob i tyl lewej, dziob i tyl prawej, 0: cala), bits: oderwane kawalki wedlug BITS w wreck.js, breach i tree: wyrwa w bandzie i drzewo, w ktore uderzylo cialo ({ side, x, v, age }, wyrwa od from do to), limp: cialo leci bezwladnie, cap: zerwany kask (polozenie i obrot, null: na glowie)
+    fall: s.fall && { cause: s.fall, dir: s.fallDir, t: s.fallT, spin: s.fallSpin, speed: landed ? s.v : Math.hypot(vx, vy), hit: s.doll.felt ?? 0, up: s.bounce, z: s.doll.com[2], free: [...s.doll.free], slam: s.slam, torn: s.ruin.damage ? s.slam : 0, broken: [...s.doll.broken], bits: bitsFrom(s.doll, s.x, s.y), snap: s.doll.snap ?? null, cap: capFrom(s.doll, s.x, s.y), breach: s.doll.breach && { ...s.doll.breach }, tree: s.doll.tree && { ...s.doll.tree }, limp: s.doll.limp, points: pointsFrom(s.doll, s.x, s.y), turns: turnsFrom(s.doll) },
     cracks: s.ruin.breaks ? s.cracks : null, // plan pekniec, zeby obraz przygotowal przyciete narty przed skokiem
     hole: s.hole && { ...s.hole }, // lej po uderzeniu z duzej wysokosci: srodek, glebokosc, polosie, czas powstawania i wiek (wreck.js)
     u: s.u,
@@ -52,6 +52,6 @@ export function mixFrames(a, b, k) {
   const side = (p, q) => ({ tip: lerp(p.tip, q.tip, k), tail: lerp(p.tail, q.tail, k), turn: lerp(p.turn, q.turn, k) });
   out.ski = { l: side(a.ski.l, b.ski.l), r: side(a.ski.r, b.ski.r) };
   if (a.hole && b.hole) out.hole = { ...b.hole, age: lerp(a.hole.age, b.hole.age, k) };
-  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)), bits: a.fall.bits && b.fall.bits ? b.fall.bits.map((v, i) => lerp(a.fall.bits[i], v, k)) : b.fall.bits, turns: b.fall.turns.map((q, i) => lerp(a.fall.turns[i], q, k)) } : { ...b.fall };
+  if (b.fall) out.fall = a.fall ? { ...b.fall, t: lerp(a.fall.t, b.fall.t, k), spin: lerp(a.fall.spin, b.fall.spin, k), speed: lerp(a.fall.speed, b.fall.speed, k), up: lerp(a.fall.up, b.fall.up, k), z: lerp(a.fall.z, b.fall.z, k), points: b.fall.points.map((p, i) => lerp(a.fall.points[i], p, k)), cap: a.fall.cap && b.fall.cap ? b.fall.cap.map((v, i) => lerp(a.fall.cap[i], v, k)) : b.fall.cap, bits: a.fall.bits && b.fall.bits ? b.fall.bits.map((v, i) => lerp(a.fall.bits[i], v, k)) : b.fall.bits, turns: b.fall.turns.map((q, i) => lerp(a.fall.turns[i], q, k)) } : { ...b.fall };
   return out;
 }

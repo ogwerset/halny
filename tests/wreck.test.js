@@ -80,10 +80,15 @@ test('przyciete narty powstaja przed skokiem, a kawalki skladaja sie na cala nar
   b.place({ cracks, fall: null }); const back = []; scene.traverse((o) => { if (o.isSkinnedMesh) back.push(o.geometry); }); assert.deepEqual(back.map((g) => g.uuid), whole.map((g) => g.uuid), 'po powrocie na belke narty sa znowu cale');
 });
 test('gdy cialo juz lezy, narty i kawalki spadaja dalej, a cialo ani drgnie', () => {
-  for (const [name, seed] of [['Taran z boku', 2], ['Pralka', 1], ['Taran z boku', 5]]) {
+  for (const [name, seed] of [['Taran z boku', 1], ['Pralka', 1], ['Taran z boku', 5]]) {
     const hill = hillById('krucza-gran'), wind = createCustomWind(hill, wildWind(name), seed), s = playJump(hill, wind, { gate: chooseGate(hill, wind.gateMean ?? wind.mean) }); let lying = null, moved = 0, flew = 0;
     const loose = () => { const r = s.doll, over = (x, y, z) => y - hill.floor(x) + bowl({ ...s.hole, age: 9 }, x, z), list = (r.bits ?? []).filter(Boolean).map((o) => over(...o.a.p)); for (const [k, n] of ['ski_L', 'ski_R'].entries()) if (r.free[k]) { const b = PARTS.indexOf(n) * 3; list.push(over(r.X[b], r.X[b + 1], r.X[b + 2])); } return Math.max(...list); };
     for (let i = 0; i < 6000 && !s.done; i++) { step(s, 0); if (s.stopped === false) continue; const now = [...s.doll.X.slice(0, 9)]; if (lying) moved = Math.max(moved, ...now.map((v, k) => Math.abs(v - lying[k]))); else { lying = now; flew = loose(); } }
     assert.ok(s.done, `${name} ${seed}: skok sie nie konczy`); assert.ok(flew > 1, `${name} ${seed}: nic nie leci, wiec test niczego nie sprawdza`); assert.ok(loose() < 0.6, `${name} ${seed}: cos wisi ${loose().toFixed(1)} m nad sniegiem`); assert.ok(moved < 1e-9, `cialo rusza sie o ${moved}`);
   }
+});
+test('mocne uderzenie zrywa kask: toczy sie po sniegu i lezy, zwykly upadek i wylaczone uszkodzenia zostawiaja go na glowie', () => {
+  const hill = hillById('krucza-gran'), jump = (ruin) => fall(hill, createCustomWind(hill, wildWind('Pralka'), 3), { ruin: { holes: true, breaks: true, damage: true, ...ruin } }), a = jump({}), b = jump({});
+  const { cap } = a.doll, up = cap.p[1] - hill.floor(cap.p[0]) + bowl(a.hole, cap.p[0], cap.p[2]); assert.ok(Math.hypot(...cap.v) < 0.5 && up > 0 && up < 0.3, `kask ${up.toFixed(2)} m nad sniegiem`); assert.ok(Math.abs(Math.hypot(...cap.q) - 1) < 1e-6); assert.deepEqual(cap, b.doll.cap);
+  assert.equal(jump({ damage: false }).doll.cap, null); assert.equal(fall(hill, createWind(hill, 3), { hold: -1 }).doll.cap, null);
 });

@@ -1,6 +1,6 @@
 // Interfejs po skoku: co wyszlo, co poprawic i co dalej. Wynik pokazuja zegary (tv.js).
 import { TUNING } from '../../core/physics.js';
-import { esc, key, num, signed, windClass } from './dom.js';
+import { esc, key, num, signed, termsSay, windClass } from './dom.js';
 import { figuresOf } from './figury.js';
 
 const ms = (s) => `${Math.round(s * 1000)} ms`;
@@ -39,9 +39,9 @@ const speedName = (v) => `${String(v).replace('.', ',')}×`;
 
 const STIR = ['pointermove', 'pointerdown', 'keydown'];
 /** Pasek powtorki. replay: createReplay(), on: { wind(way), end(), act(co, ile), keep(), film() }, kept: skok jest juz na liscie, film: da sie go nagrac -> { show(frame) }: os z progiem i ladowaniem, przyciski, tempa i odczyt. */
-export const showReplayBar = (screen, replay, on, { kept = true, film = false } = {}) => {
+export const showReplayBar = (screen, replay, on, { kept = true, film = false, terms = null } = {}) => {
   const { marks } = replay, quiet = 'data-quiet tabindex="-1"', mark = (at, name) => (at === null ? '' : `<i class="chwila" style="left:${at * 100}%"><span>${name}</span></i>`);
-  screen.show(`<section class="powtorka gra" aria-label="Powtórka"><div class="os" role="slider" aria-label="Miejsce w powtórce" aria-valuemin="0" aria-valuemax="100"><b class="gotowe"></b>${mark(marks.takeoff, 'Próg')}${mark(marks.touchdown, 'Lądowanie')}<b class="glowka"></b></div>
+  screen.show(`<section class="powtorka gra" aria-label="Powtórka">${terms ? `<p class="war">${termsSay(terms)}</p>` : ''}<div class="os" role="slider" aria-label="Miejsce w powtórce" aria-valuemin="0" aria-valuemax="100"><b class="gotowe"></b>${mark(marks.takeoff, 'Próg')}${mark(marks.touchdown, 'Lądowanie')}<b class="glowka"></b></div>
     <div class="pulpit"><div class="tasma"><button ${quiet} data-do="rewind" aria-label="Od początku">${START}</button><button ${quiet} data-way="-1" aria-label="Przewijaj wstecz">${BACK}</button><button ${quiet} class="graj" data-do="toggle" aria-label="Odtwarzaj albo zatrzymaj"></button><button ${quiet} data-way="1" aria-label="Przewijaj w przód">${ON}</button></div>
       <div class="tempa" role="group" aria-label="Tempo"><button ${quiet} data-do="tv" aria-label="Tempo z transmisji">TV</button>${replay.rates.map((v, n) => `<button ${quiet} data-do="tempo" data-v="${n}">${speedName(v)}</button>`).join('')}</div>
       <p class="odczyt"><span></span><span></span><span></span></p>

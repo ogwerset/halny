@@ -3,8 +3,8 @@
 // Bez losowania i bez grafiki. Metoda: XPBD dla bryl sztywnych (Muller i in., 2020), wiele malych krokow zamiast wielu powtorzen.
 // Uklad: x w strone lotu, y w gore, z w prawo; metry. Poza spoczynkowa (obroty zerowe) to stojacy model skoczka.
 import { DT, G, RAD } from './tuning.js';
-import { clamp } from './hill.js';
-import { behindBoard, BITS, bowl, cracksOf, createBit, fenceAt, halfWidth, placeOf, RUIN, sinking, stepBit, WRECK } from './wreck.js';
+import { clamp, lerp } from './hill.js';
+import { behindBoard, BITS, bowl, cracksOf, createBit, createCap, fenceAt, halfWidth, placeOf, RUIN, sinking, stepBit, stepCap, WRECK } from './wreck.js';
 
 const SIDES = [['L', -1], ['R', 1]], both = (f) => SIDES.flatMap(([S, s]) => f(S, s));
 export const REST = { waist: [0, 1.159, 0], neck: [-0.012, 1.5, 0], hip: [0, 1.009, 0.094], knee: [0.012, 0.58, 0.108], ankle: [-0.012, 0.152, 0.12], toe: [0.165, 0.045, 0.12], shoulder: [-0.014, 1.478, 0.185], elbow: [-0.014, 1.221, 0.363], wrist: [0.016, 1.011, 0.508] };
@@ -28,6 +28,8 @@ const MASS = BODIES.map((b) => b[1]), INV = MASS.map((m) => 1 / m), LONG = BODIE
 // bezwladnosc bryly obrotowej: wokol osi dlugiej i w poprzek
 // reka jest cienka, wiec wokol wlasnej osi krecilaby sie od byle czego: rekaw, rekawica i miesnie licza sie jak dodatkowa masa z dala od osi
 const ALONG = BODIES.map(([n, m, , , , d], i) => 1 / (isSki[i] ? 0.03 : ((m * d * d) / 7) * (/arm/.test(n) ? 5 : 1))), ACROSS = BODIES.map(([, m, , , l, d]) => 1 / (m * (l * l + d * d) / 12));
+/** Srodek glowy w pozie stojacej: wokol niego kreci sie kask. */
+export const HEAD_AT = CENTRE[ID.head];
 const local = (name, p) => sub(p, CENTRE[ID[name]]);
 
 // Punkty na ciele: do rysowania, sladow i testow. Kolejnosc jest umowa z reszta gry
@@ -109,6 +111,7 @@ const MIRE = { drag: 3, up: 14, deep: 0.7 }; // 1/s: jak szybko w leju ginie pre
 const PIVOT = { from: 0.7, grow: 0.8, rate: 2.4, gain: 16, most: 5.5, least: 4 }; // skoczek w slizgu obraca sie nogami w dol stoku: po ilu s, jak szybko sie za to bierze, rad/s, 1/s, rad/s2 (tyle da odepchniecie sie rekami od sniegu), od ilu m/s juz mu sie nie chce
 const SPIN = PARTS.map((n) => (n.startsWith('ski') ? 90 : /arm|foot/.test(n) ? 42 : 30)); // rad/s, szybciej zadna czesc sie nie kreci: reka miotacza dochodzi do 40
 const DAZE = { from: 2.5, full: 7, most: 0.8, lasts: 0.7 }; // m/s ponad kopniecia, od ktorych cialo wiotczeje i przy ktorych zostaje mu 20% sily; s, po ktorych wraca
+const CATCH = { from: 9, full: 21, spin: [4, 9.5], pop: [0.9, 2.6], cost: [0.7, 2.2], lasts: 0.09, gap: [0.42, 0.95], tone: 0.4 }; // m/s, od ktorych cialo zahacza o snieg i koziolkuje, i przy ktorych juz w pelni; rad/s, m/s w gore i m/s straconej predkosci na jedno zahaczenie, slabe i pelne; s, przez ktore trwa, s przerwy; tyle napiecia zostaje, zeby cialo obrocilo sie w calosci
 const LIMP = 1.5;        // s, po tylu miesnie slabna do 37%
 const AIR_DRAG = 0.008, PLATE = 0.1; // opor ciala i plaszczyzny narty
 
@@ -216,7 +219,7 @@ export function createRagdoll({ ruin = RUIN, cracks = cracksOf(0), hill, x, y, v
   let deep = 0;
   for (const c of TOUCH) { turnBy(Q0, c.b, c.at[0], c.at[1], c.at[2], P1); const px = X0[c.b * 3] + P1[0], a = hill.floorSlope(px); deep = Math.max(deep, c.r / Math.cos(a) + hill.floor(px) - X0[c.b * 3 + 1] - P1[1]); }
   if (deep < 1 || x > 5) for (let i = 0; i < B; i++) X0[i * 3 + 1] += deep; // przy samym progu gleboko znaczy: pod stolem, a nie pod sniegiem
-  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), wall: new Float64Array(TOUCH.length), ruin, breach: null, tree: null, cracks, over: false, limp: false, knock: 0, dazed: 0, seek: 0, p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), sunk: new Float64Array(TOUCH.length), dig: new Float64Array(TOUCH.length), dug: new Float64Array(TOUCH.length), pace: new Float64Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
+  const now = centre(X0), r = { X: X0, Q: Q0, V, W, X1: new Float64Array(B * 3), Q1: new Float64Array(B * 4), V0: new Float64Array(TOUCH.length), press: new Float64Array(TOUCH.length), ground: new Float64Array(TOUCH.length * 5), wall: new Float64Array(TOUCH.length), ruin, breach: null, tree: null, cracks, over: false, limp: false, knock: 0, dazed: 0, seek: 0, p: new Float64Array(POINTS.length * 3), feet: [now[0] - x, now[1] - y], free: [false, false], spots: TOUCH.map((c) => c.at), off: new Uint8Array(TOUCH.length), sunk: new Float64Array(TOUCH.length), dig: new Float64Array(TOUCH.length), dug: new Float64Array(TOUCH.length), pace: new Float64Array(TOUCH.length), marks: [...MARK_AT], broken: [0, 0, 0, 0, 0, 0], bits: null, hole: null, slam: 0, slamT: 0, flex: new Float64Array(4), wrench: new Float64Array(6), strain: [0, 0], t: 0, sliding: 0, brake: 0, calm: 0, cap: null, trip: null, catchT: 0.03, catches: 0, contact: false, hit: 0, com: now, vx, vy, vz: 0, speed: Math.hypot(vx, vy), end: Infinity };
   marks(r); return r;
 }
 function marks(r) { for (let i = 0; i < MARK_AT.length; i++) { const [b, x, y, z, end] = r.marks[i]; turnBy(r.Q, b, x, end < 0 ? y : y + r.flex[(PARTS[b] === 'ski_L' ? 0 : 2) + end] * (end ? 1 : 0.78), z, P1); for (let k = 0; k < 3; k++) r.p[i * 3 + k] = r.X[b * 3 + k] + P1[k]; } }
@@ -252,7 +255,7 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
   }
   boards(r, hill); if (r.hole) mire(r, hill);
   // mocne uderzenie odbiera sily: im szybciej w snieg, tym slabiej trzymaja miesnie, a wracaja po sekundzie
-  r.dazed *= Math.exp(-DT / DAZE.lasts); const tone = r.limp ? 0.03 : (0.06 + 0.94 * Math.exp(-r.t / LIMP)) * (1 - Math.min(DAZE.most, r.dazed)), was = r.com;
+  r.dazed *= Math.exp(-DT / DAZE.lasts); let tone = r.limp ? 0.03 : (0.06 + 0.94 * Math.exp(-r.t / LIMP)) * (1 - Math.min(DAZE.most, r.dazed)); const was = r.com; if (r.trip || r.ruin.damage && r.speed > CATCH.from) tone = Math.max(tone, CATCH.tone);
   r.seek += ((r.limp || !r.sliding ? 0 : clamp((r.speed - 3) / 9, 0, 1) * clamp((r.sliding - 0.35) / 0.6, 0, 1)) - r.seek) * Math.min(1, 4 * DT);
   const load = [0, 0, 0, 0, 0, 0], under = [false, false]; let touched = false, hit = r.knock; r.knock = 0; r.dazed = Math.max(r.dazed, clamp((hit - DAZE.from) / (DAZE.full - DAZE.from), 0, 1));
   for (let n = 0; n < PARTS_OF_STEP; n++) {
@@ -309,7 +312,10 @@ export function stepRagdoll(r, hill, wind = [0, 0]) {
   }
   if (r.ruin.breaks && r.slam > WRECK.snap && r.t - r.slamT < 0.6) snapSkis(r, press);
   if (r.bits) r.bits.forEach((o, slot) => { if (o) stepBit(o, { pin: hangs(r, slot), floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wz], wall: halfWidth(hill, o.a.p[0]) - EDGE + (r.breach && Math.sign(o.a.p[2]) === r.breach.side ? 3 : 0) }); });
-  if (touched && !r.limp && r.sliding > PIVOT.from && r.speed > PIVOT.least) pivot(r, hill);
+  if (r.ruin.damage && !r.cap && (r.slam > WRECK.helmet && r.t - r.slamT > 0.05 || r.breach?.v > WRECK.helmetBoard)) loseHelmet(r);
+  if (r.cap) stepCap(r.cap, { floor: (x, z) => hill.floor(x) - bowl(r.hole, x, z), slope: hill.floorSlope, wind: [wind[0], wind[1], wz], wall: halfWidth(hill, r.cap.p[0]) - EDGE + (r.breach && Math.sign(r.cap.p[2]) === r.breach.side ? 3 : 0) });
+  if (r.ruin.damage) catchOn(r, hill, touched);
+  if (touched && !r.limp && !r.trip && r.sliding > PIVOT.from && r.speed > PIVOT.least) pivot(r, hill);
   bendSkis(r);
   if (touched) r.sliding += DT; r.brake = r.limp ? 0 : SNOW.heels * clamp((r.sliding - BRAKE[0]) / BRAKE[1], 0, 1);
   r.com = centre(P); r.contact = touched; r.hit = hit; r.felt = Math.max(hit, (r.felt ?? 0) * FADING); // slad uderzenia, zeby nie zginelo miedzy klatkami obrazu
@@ -322,10 +328,10 @@ const LOOSE = { slow: 0.3, still: 0.25, slide: 7, most: 14 }; // m/s i s, po kto
 export function stepLoose(r, hill, wind) {
   const l = (r.loose ??= { t: 0, calm: 0 }); if (l.calm > LOOSE.still || l.t > (l.air ? LOOSE.most : LOOSE.slide)) return true;
   const mine = PARTS.map((n, b) => b).filter((b) => !(isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1])), kept = mine.map((b) => [r.X.slice(b * 3, b * 3 + 3), r.Q.slice(b * 4, b * 4 + 4)]), { com, calm } = r; l.t += DT;
-  if (mine.length < PARTS.length || r.bits?.some(Boolean)) stepRagdoll(r, hill, wind); else { l.calm = 9; return true; }
+  if (mine.length < PARTS.length || r.cap || r.bits?.some(Boolean)) stepRagdoll(r, hill, wind); else { l.calm = 9; return true; }
   mine.forEach((b, i) => { r.X.set(kept[i][0], b * 3); r.Q.set(kept[i][1], b * 4); r.V.fill(0, b * 3, b * 3 + 3); r.W.fill(0, b * 3, b * 3 + 3); }); r.com = com; r.calm = calm; r.vx = r.vy = r.vz = r.speed = r.hit = 0;
-  const fast = Math.max(0, ...PARTS.map((n, b) => (mine.includes(b) ? 0 : Math.hypot(r.V[b * 3], r.V[b * 3 + 1], r.V[b * 3 + 2]))), ...(r.bits ?? []).filter(Boolean).flatMap((o) => [Math.hypot(...o.a.v), Math.hypot(...o.b.v)])); l.calm = fast < LOOSE.slow ? l.calm + DT : 0;
-  l.air = [...PARTS.flatMap((n, b) => (mine.includes(b) ? [] : [[r.X[b * 3], r.X[b * 3 + 1]]])), ...(r.bits ?? []).filter(Boolean).map((o) => o.a.p)].some(([x, y]) => y - hill.floor(x) > 0.5);
+  const fast = Math.max(0, ...PARTS.map((n, b) => (mine.includes(b) ? 0 : Math.hypot(r.V[b * 3], r.V[b * 3 + 1], r.V[b * 3 + 2]))), ...(r.bits ?? []).filter(Boolean).flatMap((o) => [Math.hypot(...o.a.v), Math.hypot(...o.b.v)]), r.cap ? Math.hypot(...r.cap.v) : 0); l.calm = fast < LOOSE.slow ? l.calm + DT : 0;
+  l.air = [...PARTS.flatMap((n, b) => (mine.includes(b) ? [] : [[r.X[b * 3], r.X[b * 3 + 1]]])), ...(r.bits ?? []).filter(Boolean).map((o) => o.a.p), ...(r.cap ? [r.cap.p] : [])].some(([x, y]) => y - hill.floor(x) > 0.5);
   return false;
 }
 /**
@@ -352,7 +358,7 @@ function mire(r, hill) {
   const { X: P, V } = r;
   for (let b = 0; b < B; b++) {
     const j = b * 3; if (isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1]) continue; const under = Math.min(1, Math.max(0, hill.floor(P[j]) - P[j + 1] + 0.12) / MIRE.deep, bowl(r.hole, P[j], P[j + 2]) * 1.6); if (under <= 0) continue;
-    const a = hill.floorSlope(P[j]), nx = Math.sin(a), ny = Math.cos(a), vn = V[j] * nx + V[j + 1] * ny, vt = V[j] * ny - V[j + 1] * nx, kt = Math.exp(-MIRE.drag * under * DT), kn = vn > 0 ? Math.exp(-MIRE.up * DT) : 1;
+    const a = hill.floorSlope(P[j]), nx = Math.sin(a), ny = Math.cos(a), vn = V[j] * nx + V[j + 1] * ny, vt = V[j] * ny - V[j + 1] * nx, kt = Math.exp(-MIRE.drag * under * DT), kn = vn > 0 && !r.trip ? Math.exp(-(r.catches ? 0.3 : 1) * MIRE.up * DT) : 1;
     V[j] = vt * kt * ny + vn * kn * nx; V[j + 1] = -vt * kt * nx + vn * kn * ny; V[j + 2] *= kt;
   }
 }
@@ -424,6 +430,32 @@ function pivot(r, hill) {
     const i = b * 3, x = P[i] - com[0], y = P[i + 1] - com[1], z = P[i + 2] - com[2]; V[i] += wy * z; V[i + 1] -= wx * z; V[i + 2] += wx * y - wy * x; W[i] += wx; W[i + 1] += wy;
   }
 }
+/** Paski puszczaja: kask leci dalej tak, jak leciala glowa, i jeszcze troche w gore i w bok. */
+function loseHelmet(r) {
+  const b = ID.head, i = b * 3, side = Math.sin(9 * r.X[0]) > 0 ? 1 : -1, e = Math.min(1.7, Math.max(r.slam, r.breach?.v ?? 0) / 11);
+  r.cap = createCap({ at: r.X.subarray(i, i + 3), q: r.Q.subarray(b * 4, b * 4 + 4), v: [Math.min(30, r.V[i]), Math.max(-2, r.V[i + 1]), r.V[i + 2]], w: r.W.subarray(i, i + 3), kick: [1.8 * e, 3.6 * e, side * 2.4 * e] });
+}
+/**
+ * Koziolkowanie: rozpedzone cialo co chwile zahacza o snieg barkiem, biodrem albo kolanem i przewraca sie przez to miejsce, raz przez glowe, raz bokiem.
+ * Obrot i podskok sa z predkosci jazdy: cost to zawsze wiecej, niz one biora, wiec energii nie przybywa. Wybor zalezy od samego skoku, wiec ten sam skok koziolkuje zawsze tak samo.
+ */
+function catchOn(r, hill, touched) {
+  const h = (k) => { const v = Math.sin((r.catches + 1) * 12.9898 + k * 37.719 + r.slam * 78.233) * 43758.5453; return v - Math.floor(v); };
+  r.catchT -= DT;
+  if (!r.trip) {
+    if (r.catchT > 0 || !touched || r.speed < CATCH.from) return;
+    const k = clamp((r.speed - CATCH.from) / (CATCH.full - CATCH.from), 0, 1), a = hill.floorSlope(r.com[0]), nx = Math.sin(a), ny = Math.cos(a), vt = r.vx * ny - r.vy * nx, l = Math.hypot(vt, r.vz) || 1, fx = (vt / l) * ny, fy = (-vt / l) * nx, fz = r.vz / l;
+    // przez glowe w strone jazdy, a do tego troche sruby wokol kierunku jazdy i troche mlynka na plasko
+    const over = 0.75 + 0.25 * h(1), roll = 0.9 * (h(2) - 0.5), flat = 0.7 * (h(3) - 0.5), axis = unit([(ny * fz) * over + fx * roll + nx * flat, (-nx * fz) * over + fy * roll + ny * flat, (nx * fy - ny * fx) * over + fz * roll]), w = lerp(...CATCH.spin, k) * (0.8 + 0.4 * h(4));
+    r.trip = { axis, w, up: lerp(...CATCH.pop, k) * (0.7 + 0.6 * h(5)), slow: lerp(...CATCH.cost, k) / Math.max(1, r.speed), n: [nx, ny] }; r.catchT = CATCH.lasts; r.catches++;
+  }
+  const { X: P, V, W, com, trip: t } = r, k = DT / CATCH.lasts, [ax, ay, az] = t.axis, j = ID.hips * 3, now = W[j] * ax + W[j + 1] * ay + W[j + 2] * az, w = Math.max(0, Math.min(1, (t.w - now) / t.w)) * t.w * k, wx = ax * w, wy = ay * w, wz = az * w, up = t.up * k, keep = 1 - t.slow * k; // kto juz sie kreci w te strone, tego nie rozkreca bardziej
+  for (let b = 0; b < B; b++) {
+    if (isSki[b] && r.free[PARTS[b] === 'ski_L' ? 0 : 1]) continue; const i = b * 3, x = P[i] - com[0], y = P[i + 1] - com[1], z = P[i + 2] - com[2];
+    V[i] = V[i] * keep + wy * z - wz * y + t.n[0] * up; V[i + 1] = V[i + 1] * keep + wz * x - wx * z + t.n[1] * up; V[i + 2] = V[i + 2] * keep + wx * y - wy * x; W[i] += wx; W[i + 1] += wy; W[i + 2] += wz;
+  }
+  if (r.catchT <= 0) { r.trip = null; r.catchT = lerp(...CATCH.gap, h(6)); }
+}
 const FADING = Math.exp(-1 / 240 / 0.05); // uderzenie cichnie w 0,05 s
 
 /** Snieg pod jedna kula: wypycha ja na powierzchnie i hamuje najwyzej tyle, na ile pozwala nacisk. */
@@ -470,3 +502,5 @@ export const pointsFrom = (r, x, y) => Array.from(r.p, (a, i) => a - (i % 3 === 
 export const turnsFrom = (r) => Array.from(r.Q);
 /** Kawalki wedlug BITS: polozenie wzgledem (x, y) i obrot czesci, z ktorej odpadly, po siedem liczb. null, dopoki wszystko jest cale. */
 export const bitsFrom = (r, x, y) => r.bits && r.bits.flatMap((o) => { if (!o) return [0, 0, 0, 0, 0, 0, 1]; const [px, py, pz] = placeOf(o); return [px - x, py - y, pz, ...o.q]; });
+/** Zerwany kask: polozenie wzgledem (x, y) i obrot, siedem liczb. null, dopoki siedzi na glowie. */
+export const capFrom = (r, x, y) => r.cap && [r.cap.p[0] - x, r.cap.p[1] - y, r.cap.p[2], ...r.cap.q];

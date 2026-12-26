@@ -26,7 +26,7 @@ function play(crash) {
     if (i % 4) continue;
     const f = frameOf(j); for (const o of Object.values(sockets)) { o.position.set(f.x, f.y, 0); o.updateMatrixWorld(); }
     fx.update(4 * DT, { frame: f, sockets, camera: new THREE.PerspectiveCamera(), time: f.t, rate: 1 }); snow.update(4 * DT, { frame: f });
-    if (f.fall) body.push([f.x + f.fall.points[0], f.fall.points[2]]);
+    if (f.fall) body.push([f.x + f.fall.points[0], f.fall.points[2], Math.min(...Array.from({ length: f.fall.points.length / 3 }, (_, k) => f.y + f.fall.points[k * 3 + 1] - hill.floor(f.x + f.fall.points[k * 3])))]);
     if (f.phase !== 'crash' && f.phase !== 'outrun') continue;
     for (const o of parts()) {
       const p = o.geometry.getAttribute('position'), n = Math.min(p.count, o.geometry.drawRange.count); if (!o.visible || !n || n === Infinity) continue;
@@ -40,8 +40,9 @@ test('upadek: pyl i bruzda, wszystkie polozenia sa liczbami', () => {
   const { j, seen, body, field } = play(true); assert.ok(j.fall); assert.ok(seen.puffs > 200, `klebow ${seen.puffs}`);
   // bruzda to wglebienie w sniegu tam, gdzie sunelo cialo, a nie pasek narysowany z wierzchu
   assert.ok(field.pits / 6 > 600, `oczek ${field.pits / 6}`); for (const a of [field.position, field.normal, field.deep]) for (let i = 0; i < field.tiles.length * field.NODES * 3; i++) if (!Number.isFinite(a[i])) assert.fail('zepsuty wierzcholek bruzdy');
-  const lowest = (x, z) => { let low = 0; for (let a = -8; a <= 8; a++) for (let b = -8; b <= 8; b++) low = Math.min(low, field.at(x + a * field.cell, z + b * field.cell)); return low; }, under = body.map(([x, z]) => lowest(x, z)), long = Math.hypot(body.at(-1)[0] - body[0][0]);
-  assert.ok(long > 10, `droga ciala ${long.toFixed(1)} m`); assert.ok(under.filter((v) => v < -0.02).length > under.length * 0.6, 'cialo sunie, a sniegu nie rusza'); assert.ok(Math.min(...under) > -0.6, `bruzda ${Math.min(...under).toFixed(2)} m przy zwyklym upadku`);
+  const lowest = (x, z) => { let low = 0; for (let a = -8; a <= 8; a++) for (let b = -8; b <= 8; b++) low = Math.min(low, field.at(x + a * field.cell, z + b * field.cell)); return low; }, lies = body.filter(([, , up]) => up < 0.09), under = lies.map(([x, z]) => lowest(x, z)), long = Math.hypot(body.at(-1)[0] - body[0][0]);
+  // cialo koziolkuje, wiec miedzy uderzeniami jest w powietrzu i sladu tam nie ma
+  assert.ok(lies.length > 30, `cialo na sniegu ${lies.length} z ${body.length}`); assert.ok(long > 10, `droga ciala ${long.toFixed(1)} m`); assert.ok(under.filter((v) => v < -0.02).length > under.length * 0.6, 'cialo sunie, a sniegu nie rusza'); assert.ok(Math.min(...under) > -0.6, `bruzda ${Math.min(...under).toFixed(2)} m przy zwyklym upadku`);
   assert.equal(lowest(body[0][0], 6), 0, 'slad tam, gdzie ciala nie bylo');
 });
 test('udane ladowanie: pyl i slad nart', () => { const { j, seen } = play(false); assert.equal(j.fall, null); assert.ok(seen.puffs > 60, `klebow ${seen.puffs}`); assert.ok(seen.tracks > 30, `sladu ${seen.tracks}`); });

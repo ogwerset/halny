@@ -8,7 +8,10 @@ import { createTape, playTape } from '../src/core/tape.js';
 import { IDLE, createRide } from '../src/core/ride.js';
 import { DT } from '../src/core/tuning.js';
 import { fileName, kindOf, sizeOf, withLength } from '../src/game/film.js';
-import { MOST, createJumps, framesOf, jumpOf, read, stale } from '../src/game/skoki.js';
+import { readFileSync } from 'node:fs';
+import { airSay, termsSay } from '../src/game/ui/dom.js';
+import { MOST, airOf, createJumps, framesOf, jumpOf, read, stale, termsOf } from '../src/game/skoki.js';
+import { MOODS, moodOf } from '../src/game/jumper/moods.js';
 import { human } from '../tools/tasmy.mjs';
 import { doTo } from '../src/core/tape.js';
 
@@ -48,4 +51,16 @@ test('webm dostaje dlugosc, a reszta pliku zostaje bez zmian', () => {
   const info = [0x2a, 0xd7, 0xb1, 0x83, 0x0f, 0x42, 0x40, 0x4d, 0x80, 0x81, 65], file = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x80, 0x18, 0x53, 0x80, 0x67, 0x01, 255, 255, 255, 255, 255, 255, 255, 0x15, 0x49, 0xa9, 0x66, 0x80 + info.length, ...info, 0x16, 0x54, 0xae, 0x6b, 0x80, ...new Array(20).fill(7)]);
   const out = withLength(file, 12345), view = new DataView(out.buffer), at = 21 + 8 + info.length; assert.equal(view.getUint16(at), 0x4489); assert.equal(view.getFloat64(at + 3), 12345); assert.deepEqual([...out.slice(at + 11)], [...file.slice(21 + 1 + info.length)]); assert.equal(view.getUint32(25), info.length + 11);
   assert.deepEqual(withLength(out, 5), out); const other = new Uint8Array(50); assert.deepEqual(withLength(other, 5), other);
+});
+test('przy skoku zostaje, jaki byl wiatr i czy byly zniszczenia', () => {
+  const [tape] = JSON.parse(readFileSync(new URL('../src/game/proba/tasmy.json', import.meta.url))).tapes, fly = (wind, windUp, windSide) => ({ phase: 'flight', wind, windUp, windSide }), it = { ...kept(tape), air: airOf([{ phase: 'inrun', wind: 9 }, fly(1, 0, 0), fly(2, 0, 1)]) };
+  assert.deepEqual(it.air, [1.5, 0, 0.5]); assert.equal(airOf([{ phase: 'inrun' }]), null); assert.deepEqual(termsOf(it), { air: it.air, force: null, ruin: true });
+  assert.equal(airSay(it.air), '1,6 m/s pod narty'); assert.equal(airSay([-2, 0, 0]), '2,0 m/s w plecy'); assert.equal(airSay([1, 0, -8]), '8,1 m/s z boku'); assert.equal(airSay([0, -20, 0]), '20,0 m/s w dół'); assert.equal(airSay([0, 0, 0.05]), 'cisza');
+  const own = { ...tape, ruin: { holes: false, breaks: false, damage: false }, wind: { seed: 1, custom: { wild: { on: true, mad: true } } } }; assert.deepEqual(termsOf(kept(own)), { air: null, force: 'ultra', ruin: false }); assert.match(termsSay(termsOf(kept(own))), /ultra.*zniszczenia: nie/);
+});
+test('cieszynki: dalszy skok to wieksza radosc, a dwa razy z rzedu nikt nie cieszy sie tak samo', () => {
+  const hill = hillById('krucza-gran'), at = (distance, more) => moodOf({ distance }, hill, more), of = (m) => MOODS.findIndex((list) => list.includes(m));
+  const row = [80, 105, 122, 131, 142].map((d) => of(at(d))); assert.deepEqual(row, [...row].sort((a, b) => a - b)); assert.equal(row[0], 0); assert.equal(row.at(-1), 4);
+  for (const d of [80, 105, 122, 131, 142]) for (let turn = 0; turn < 6; turn++) assert.notEqual(at(d, { turn }), at(d, { turn: turn + 1 }), `${d} m`);
+  assert.equal(at(142, { turn: 3 }), at(142, { turn: 3 })); assert.equal(of(at(128, { goal: 126 })), 4); assert.equal(at(80, { name: 'okrzyk' }), 'okrzyk');
 });

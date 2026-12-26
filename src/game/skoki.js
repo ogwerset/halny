@@ -9,8 +9,15 @@ import { app } from './store.js';
 const KEY = 'halny-skoki-v1', SHOW = 4; // co ile krokow fizyki migawka: 60 na sekunde
 export const MOST = 40; // skokow: przegladarka daje stronie ok. 5 MB
 
+/** Sredni wiatr w locie z klatek skoku: [wzdluz stoku (+ pod narty), w gore, w bok], m/s; null, gdy lotu nie bylo. */
+export function airOf(frames) {
+  const fly = frames.filter((f) => f.phase === 'flight'); if (!fly.length) return null;
+  return ['wind', 'windUp', 'windSide'].map((k) => Math.round(fly.reduce((sum, f) => sum + (f[k] ?? 0), 0) / fly.length * 100) / 100);
+}
+/** Warunki, w ktorych skok powstal: sredni wiatr, sila wlasnego wiatru (null: pogoda skoczni) i czy byly zniszczenia. */
+export const termsOf = ({ tape, air = null }) => ({ air, force: tape.wind.custom ? (tape.wind.custom.wild?.on ? (tape.wind.custom.wild.mad ? 'ultra' : 'mocny') : 'zwykly') : null, ruin: Object.values(tape.ruin ?? {}).some(Boolean) });
 /** Skok do listy. Wyglad skoczka i wynik sa zapisane obok ruchow, bo gracz moze pozniej zmienic stroj, a noty zaleza od konkursu. */
-export const jumpOf = (tape, r, { name, look, bib = null, yellow = false, kind, place = null, at = Date.now() }) => ({ id: `${at.toString(36)}-${Math.round(r.distance * 10)}`, at, name, look, bib, yellow, kind, place, distance: r.distance, total: r.total, fall: !!r.fall, tape });
+export const jumpOf = (tape, r, { name, look, bib = null, yellow = false, kind, place = null, mood = null, air = null, at = Date.now() }) => ({ id: `${at.toString(36)}-${Math.round(r.distance * 10)}`, at, name, look, bib, yellow, kind, place, mood, air, distance: r.distance, total: r.total, fall: !!r.fall, tape });
 const whole = (it) => !!it && typeof it.id === 'string' && Number.isFinite(it.distance) && Number.isFinite(it.total) && Number.isFinite(it.at) && !!it.look && Array.isArray(it.tape?.moves);
 export function read(json) { try { const all = JSON.parse(json); return Array.isArray(all) ? all.filter(whole).slice(0, MOST) : []; } catch { return []; } }
 /** Czego nie da sie juz odtworzyc: po zmianie fizyki te same ruchy daja inny skok. null, gdy wszystko gra. */

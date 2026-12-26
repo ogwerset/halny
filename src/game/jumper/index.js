@@ -20,7 +20,7 @@ export function createJumper(assets, look = {}) {
   const root = new THREE.Group(), motion = createMotion(), lod = createLod(root), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
-  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [];
+  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [], cap = [], seen = true;
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
@@ -28,9 +28,9 @@ export function createJumper(assets, look = {}) {
     outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);
-    face = pack(scene, read(lighter), lod).head;
+    ({ head: face, cap } = pack(scene, read(lighter), lod));
     folds = createFolds(scene, rig, body);
-    breakage = createBreakage(scene, rig);
+    breakage = createBreakage(scene, rig, cap);
     root.add(scene, breakage.object);
     if (last) place(last, 0);
   });
@@ -45,7 +45,7 @@ export function createJumper(assets, look = {}) {
     root.position.add(body.com).sub(at.copy(body.com).applyQuaternion(root.quaternion));
   }
   function place(frame, dt) {
-    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame);
+    const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame); for (const o of cap) o.visible = seen && !breakage.capless;
     if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
       tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); attach();
@@ -71,11 +71,15 @@ export function createJumper(assets, look = {}) {
     root, head, sockets, ready, motion, tumble, lod,
     get body() { return body; },
     setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
-    setHeadVisible(on) { for (const o of face) o.visible = on; },
+    setHeadVisible(on) { seen = on; for (const o of face) o.visible = on; for (const o of cap) o.visible = on && !breakage.capless; if (breakage) breakage.under.visible = on && breakage.capless; },
     setHill(hill) { tumble.reset(); motion.set({ hill }); },
+    /** Jak skoczek zareaguje na ten skok: { turn, goal }. */
+    setMood(mood) { motion.set({ mood }); },
     update(dt, frame) { if (!frame.fall) { tumble.reset(); motion.update(dt, frame); } place(frame, dt); },
     snap(frame) { tumble.reset(); last = null; motion.snap(frame); place(frame, 0); },
     event() {},
+    /** Podglad glowy bez kasku, tylko do narzedzi. */
+    bare() { cap.forEach((o) => { o.visible = false; }); cap = []; breakage.under.visible = true; },
     /** Kopia do przymiarki swiatla innej skoczni: te same siatki, wlasne materialy. Karta sklada na niej programy, zanim skoczek naprawde tam trafi. */
     twin() {
       const object = new THREE.Group(), mine = new Map();

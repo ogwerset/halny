@@ -40,10 +40,11 @@ export function mixOf(f, { mode, view, rate = 1, hill, fans = 1, cheer = 0, near
 }
 /** Co peklo od poprzedniej klatki: narty (kazde pekniecie osobno), banda i lej. In: poprzedni stan i migawka -> [nowy stan, [[nazwa, glosnosc, tempo]]]. Cofniecie powtorki zeruje licznik bez dzwieku. */
 export function breaksOf(was, f) {
-  const now = { skis: f.fall?.broken?.filter(Boolean).length ?? 0, board: f.fall?.breach ? 1 : 0, pit: f.hole ? 1 : 0 }, out = [];
+  const now = { skis: f.fall?.broken?.filter(Boolean).length ?? 0, board: f.fall?.breach ? 1 : 0, pit: f.hole ? 1 : 0, cap: f.fall?.cap ? 1 : 0 }, out = [];
   if (now.skis > was.skis) out.push(['trzask', 0.95, now.skis > 1 ? 0.92 : 1.04]);
   if (now.board > was.board) out.push(['deski', clamp(f.fall.breach.v / 18, 0.6, 1), 1]);
   if (now.pit > was.pit) out.push(['cialo3', clamp(0.5 + f.hole.deep * 0.5, 0, 1), 0.6]);
+  if (now.cap > (was.cap ?? 0)) out.push(['stuk', 0.9, 0.62]);
   return [now, out];
 }
 /** Ktore ladowanie slychac: telemark klapie dwa razy, dwie nogi raz, a twarde ladowanie jest najciezsze. */

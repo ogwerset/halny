@@ -129,7 +129,7 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       set(howl[0].gain, rate > 0 ? back ** 1.5 * 2 * (0.75 + 0.25 * Math.sin(beat * 17)) : 0, 0.05); set(howl[1].frequency, 105 + v * 2, 0.1);
       // kazde uderzenie ciala o snieg slychac osobno
       quietFor -= dt; const hit = playing && rate > 0 ? f.fall?.hit ?? 0 : 0;
-      if (hit > 1.6 && hit > felt + 0.3 && quietFor <= 0) { const k = clamp(hit / 11, 0.12, 1); quietFor = 0.09; shot(k > 0.6 ? 'cialo3' : k > 0.3 ? 'cialo2' : 'cialo1', 0.25 + 0.75 * k, { rate: (1.12 - 0.2 * k) * (0.95 + 0.1 * Math.random()) }); }
+      if (hit > 1.6 && hit > felt + 0.3 && quietFor <= 0) { const k = clamp(hit / 11, 0.12, 1); quietFor = 0.09; shot(k > 0.6 ? 'cialo3' : k > 0.3 ? 'cialo2' : 'cialo1', 0.25 + 0.75 * k, { rate: (1.12 - 0.2 * k) * (0.95 + 0.1 * Math.random()) }); if (k > 0.45) shot('cialo3', 0.9 * k, { rate: 0.52 + 0.06 * Math.random(), at: 0.012 }); } // mocne uderzenie ma pod soba niski, gluchy lomot
       felt = hit;
       const [state, cracks] = breaksOf(broke, f); broke = state; if (playing && rate > 0) for (const [name, vol, pitch] of cracks) shot(name, vol, { rate: pitch * (0.97 + 0.06 * Math.random()) });
     },

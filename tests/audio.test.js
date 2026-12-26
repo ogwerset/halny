@@ -42,7 +42,7 @@ test('kazdy dzwiek ma plik, a calosc jest lekka', () => {
   for (const k of Object.keys(mix({}))) assert.ok(LOOPS[k], k);
 });
 test('pekniecie narty, bandy i lej slychac raz, a cofnieta powtorka zeruje licznik', () => {
-  const calm = { skis: 0, board: 0, pit: 0 }, hit = { fall: { broken: [0.4, 0, 0, 0], breach: { v: 20 } }, hole: { deep: 1 } }, names = (r) => r[1].map(([n]) => n).join();
+  const calm = { skis: 0, board: 0, pit: 0, cap: 0 }, hit = { fall: { broken: [0.4, 0, 0, 0], breach: { v: 20 } }, hole: { deep: 1 } }, names = (r) => r[1].map(([n]) => n).join();
   const first = breaksOf(calm, hit); assert.equal(names(first), 'trzask,deski,cialo3'); assert.equal(names(breaksOf(first[0], hit)), '');
   assert.equal(names(breaksOf(first[0], { ...hit, fall: { ...hit.fall, broken: [0.4, 0, 0.4, 0] } })), 'trzask'); assert.deepEqual(breaksOf(first[0], { fall: null }), [calm, []]);
 });
