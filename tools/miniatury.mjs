@@ -6,7 +6,7 @@ import { openGame } from './page.mjs';
 
 const OUT = fileURLToPath(new URL('../src/game/ui/skocznie/', import.meta.url)), W = 288, H = 218; // 96x72 na ekranie telefonu x3
 /** Kadr: srodek wycinka w % obrazu i ile razy jest wezszy od calego widoku. Na malych skoczniach skocznia zajmuje maly kawalek, na gigantach prawie caly. */
-const CROP = { 'zajecza-gorka': [47, 42, 2.6], 'mglawy-zleb': [46, 38, 2.3], 'hutniczy-garb': [50, 40, 2.2], sorholm: [48, 45, 2.4], yukimine: [50, 48, 2.4], 'krucza-gran': [52, 52, 2.3], 'hala-serowina': [66, 66, 1.75], 'monte-ceniza': [55, 52, 2.3], 'velika-senca': [50, 52, 2.1], 'wielki-orlik': [48, 52, 2], przepasc: [50, 40, 1.5], lodospad: [50, 45, 1.4], 'koniec-swiata': [52, 45, 1.4] };
+const CROP = { 'zajecza-gorka': [47, 42, 2.6], 'mglawy-zleb': [46, 38, 2.3], 'hutniczy-garb': [50, 40, 2.2], sorholm: [48, 45, 2.4], yukimine: [50, 48, 2.4], 'krucza-gran': [52, 52, 2.3], 'hala-serowina': [66, 66, 1.75], 'monte-ceniza': [55, 52, 2.3], 'velika-senca': [50, 52, 2.1], 'wielki-orlik': [48, 52, 2], przepasc: [50, 40, 1.5], lodospad: [50, 45, 1.4], 'koniec-swiata': [52, 45, 1.4], stormvidda: [52, 62, 1.8], frostafell: [54, 56, 1.5], mossbury: [58, 72, 2.1] };
 
 mkdirSync(OUT, { recursive: true });
 for (const id of process.argv.slice(2).length ? process.argv.slice(2) : BY_SIZE.map((h) => h.id)) {

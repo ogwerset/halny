@@ -48,5 +48,8 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Lokalny `wrangler dev`** nie zna obszarów Durable Objects, dlatego `tools/serwer.mjs` czyści `OBSZAR`. Baza lokalna jest osobna.
 - **Dwie przeglądarki i testy naraz** duszą maszynę w chmurze: obraz na żywo wygląda wtedy na spóźniony, a testy przekraczają czas. Puszczaj po kolei.
 - **Zrzut z własnej kamery:** `view.follow(camera, true)`, a potem `view.__real(scene, camera, 0.016)`. Zwykłe `view.render` daje w narzędziach pusty, granatowy kadr.
+- **Strefa wyrównania terenu** (`zone` w `okolice.js`) ściąga grunt do poziomu dna doliny. Postawiona przy progu wykopuje obok niego kilkudziesięciometrową dziurę, więc używaj jej tylko na dole.
+- **Zielone testy nie sprawdzają telemarku na nowym profilu.** Płaskie lądowanie na małej skoczni przewracało 95% telemarków, a żaden test tego nie pokazał. Po zmianie profilu policz upadki gracza z `tools/players.mjs` osobno dla `telemark` i `parallel`.
+- **Mała skocznia i test „do 1 punktu”:** na K50 metr to 2,8 pkt, a odległość rośnie co pół metra, więc wynik testu zależy od zaokrągleń przeliczników.
 - **Cienka kałuża z siatki cieczy:** siatka musi być pochylona razem ze stokiem (`tilt` w `ciecz.js`), inaczej brzeg wychodzi w schodki.
 - **`npm run controls`** trwa ok. 4 minut. Puszczaj porcjami (`npm run controls -- keyboard windEditor`) i nie razem z testami w Node, bo przeglądarka nie zdąży i udaje błąd.

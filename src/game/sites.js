@@ -7,6 +7,8 @@ const BASE = {
   /** lean: jak stromo rosnie grunt pod rozbiegiem. Malo: rozbieg stoi na wiezy, duzo: lezy na stoku, under m pod torem. back: teren za gora rozbiegu */
   lean: 0.36, back: 0.36, under: 1.25, left: SIDE, right: SIDE, bumps: 1, bowl: 16,
   /** crag: wysokosc zeber i zlebow na zboczach (m) */
+  /** raw: skocznia usypana ze sniegu (waly zamiast band, bez schodow, telebimu i podestu), lumps: wysokosc zasp w dolinie w m */
+  raw: false, lumps: 16,
   /** water: poziom wody wzgledem dna doliny, valley: poziom terenu za wybiegiem, cliff: barwa odslonietej sciany */
   water: null, valley: 14, crag: 0, cliff: [0.2, 0.19, 0.19], ice: 0,
   /** wall: z czego sa scianki, tint: ich barwa, print: barwa nazwy malowanej z boku (null: bez napisu), left/right: wysokosc scianek, skirt: jak nisko siega bok, steel: barwa konstrukcji */
@@ -86,6 +88,24 @@ const OWN = {
     mascot: true, run: { style: 'klin', wall: 'paint', tint: '#f0b02a', left: 0.66, skirt: 0.62, steel: '#9a2616', print: '#7a1f12' }, house: 'gomolka', judges: 'wieza', stands: [0, 13],
     // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, slogan: napis na jednym polu
     boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], slogan: 'CIĄGNIE SIĘ DALEKO' },
+  },
+  // norweski mamut w lesie: rozbieg lezy na zboczu na niskich stalowych ramach, wszystko z czarnego drewna
+  stormvidda: {
+    lean: 0.6, back: 0.34, left: { off: 12, span: 40, rise: 12, grow: 0.3 }, right: { off: 14, span: 36, rise: 5, grow: 0.2 }, crag: 2, water: -9, valley: -34, bowl: 0, cliff: [0.15, 0.15, 0.16],
+    run: { style: 'ramy', wall: 'wood', tint: '#5b5049', left: 0.66, skirt: 0.85, steel: '#39424a', print: null }, house: 'skrzynia', judges: 'skrzynie', stands: [16, 16],
+    boards: { inks: [['#14304c', '#f1f4f6'], ['#f1f4f6', '#a3231b'], ['#a3231b', '#ffffff'], ['#f1f4f6', '#14304c']], planks: false, brands: ['nordrak', 'telvika', 'fluvik', 'enelvo', 'linjar'] },
+  },
+  // skocznia ze sniegu na golym zboczu nad fiordem: nic nie stoi, rozbieg i prog sa usypane, zamiast band waly sniegu, wzdluz toru czerwony pas materialu
+  frostafell: {
+    raw: true, lumps: 3, lean: 0.577, back: 0.2, under: 0.46, left: { off: 18, span: 40, rise: 9, grow: 0.22 }, right: { off: 12, span: 44, rise: 4, grow: 0.12 }, bumps: 0.7, crag: 4.5, water: -64, valley: -96, bowl: 0, cliff: [0.1, 0.085, 0.075],
+    run: { style: 'snieg', wall: 'paint', tint: '#e6edf4', left: 0.5, right: 0.16, skirt: 1.2, steel: '#a9b2ba', print: null }, house: 'platforma', judges: 'namiot', stands: [0, 0],
+    boards: { inks: [['#f1f5f9', '#a3231b']], planks: false, brands: ['termavik', 'nordrak', 'helvard', 'enelvo', 'telvika'] },
+  },
+  // wiejska skocznia za pastwiskiem: rozbieg na nasypie obmurowanym na sucho, szopa startera, na zeskok patrzy sie z pawilonu
+  mossbury: {
+    lean: 0.6, back: 0.12, under: 0.95, left: { off: 14, span: 34, rise: 1.5, grow: 0.1 }, right: { off: 12, span: 34, rise: 0.8, grow: 0.05 }, valley: 4, bowl: 2, bumps: 0.8, cliff: [0.24, 0.22, 0.17],
+    run: { style: 'murek', wall: 'wood', tint: '#8f8a78', left: 0.5, skirt: 0.7, steel: '#3c5a46', print: null }, house: 'szopa', judges: 'pawilon', stands: [0, 3],
+    boards: { inks: [['#24483a', '#f2ead6'], ['#f2ead6', '#24483a'], ['#7a2430', '#f6ecd8'], ['#f2ead6', '#7a2430']], planks: true, brands: ['kafetora', 'paczkora', 'linjar', 'wodalia', 'kvikla'] },
   },
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {

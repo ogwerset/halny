@@ -80,7 +80,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   const grooves = fuse([groove(-a), groove(a)]); object.add(grooves);
 
   // wszystko, co stoi, trafia do kilku zbiorow wedlug materialu; paint ma barwe w wierzcholkach
-  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: batch(), window: batch(null, true), napisy: [] }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
+  const W = HALF, T = 0.16, k = { concrete: batch(), wood: batch(), paint: batch(run.steel), ice: batch(), window: batch(null, true), napisy: [], snieg: [] }, lamps = batch(), wall = k[run.wall], tint = () => run.wall === 'paint' && k.paint.ink(run.tint);
   const at = (u, up, z) => { const p = hill.inrunAt(u); return [p.x + Math.sin(p.angle) * up, p.y + Math.cos(p.angle) * up, z]; }, tilt = (u) => hill.inrunAt(u).angle, max = hill.maxU;
   // scianki: lewa wyzsza, prawa niska, zeby z boku bylo widac narty. Na nich oblodzony wierzch
   // jedna plaszczyzna scianki; down: czy profil idzie od gory
@@ -111,14 +111,17 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
     lamps.box([2.3, 0.1, 0.05], x, y, LED.z + 0.045, turn); k.paint.ink('#15181c').box([2.42, 0.17, 0.05], x, y, LED.z, turn).tube(at(u - 0.12, run.left, LED.z), at(u - 0.12, LED.up + 0.12, LED.z), 0.025, 6);
   }
   // schody i porecze po lewej, tam gdzie chodza ludzie
+  if (!site.raw) { // na skoczni ze sniegu nikt nie buduje schodow
   const rail = run.wall === 'wood' ? k.wood : k.paint.ink(run.steel);
   for (let u = 0; u < max; u += 2) for (const [z, up, r] of [[-W - 0.34, 1.02, 0.05], [-W - 1.62, 0.78, 0.028], [-W - 1.62, 0.36, 0.02]]) rail.tube(at(u, up, z), at(Math.min(u + 2, max), up, z), r, 6);
   for (let u = 1; u < max; u += 2) for (const [z, up] of [[-W - 0.34, 1.02], [-W - 1.62, 0.78]]) rail.tube(at(u, -0.4, z), at(u, up, z), 0.024, 5);
   k.paint.ink('#2a2f35'); for (let u = 0.3; u < max; u += 0.42) { const [x, y] = at(u, -0.22, 0); (run.wall === 'wood' ? k.wood : k.paint).box([0.4, 0.05, 1.2], x, y, -W - 1.0); }
   k.wood.put(extrude(line, [[-W - 1.66, -0.7], [-W - 1.66, -0.25]], snow));
+  }
 
   const floor = (u) => ground.groundHeight(hill, hill.inrunAt(u).x, 0), high = (u) => hill.inrunAt(u).y - 0.7 - floor(u);
-  RUNS[run.style](k, { hill, at, high, floor, W: W + T, max, steel: run.steel });
+  RUNS[run.style](k, { hill, at, high, floor, W: W + T, max, steel: run.steel, extrude, line, raw: snow });
+  if (k.snieg.length) object.add(fuse(k.snieg));
   // czolo progu i domek
   const t = hill.tableHeight, crown = hill.inrunAt(max), bx = crown.x - 4.4; (run.wall === 'paint' ? k.paint.ink(run.tint) : wall).box([1.2, t + 1.4, 2 * (W + T)], -0.62, -t / 2 - 0.75, 0);
   { // z przodu te same arkusze co na bokach, a na krawedzi ubity snieg
@@ -134,6 +137,6 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   // belka startowa ze scianka sponsorow i semaforem: jedyna ruchoma czesc
   const plain = (params) => lit(new THREE.MeshStandardMaterial(params), masts), start = createStartBar({ hill, half: W, left: run.left, right: run.right, material: plain }), back = createWall({ hill, half: W, material: plain, glow: lights ? 0.34 : 0 });
   const light = createSemaphore({ material: paint });
-  object.add(start.bar, start.fixed, light.object, back.object);
+  object.add(start.bar, start.fixed); if (!site.raw) object.add(light.object, back.object);
   return { object, ready: Promise.all(jobs), update(dt, state) { start.place(anchors.gate); light.place(anchors.gate); back.place(anchors.gate, state.camera); light.show(state.light); }, dispose() { disposeTree(object); } };
 }

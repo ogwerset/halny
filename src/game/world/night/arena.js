@@ -43,6 +43,12 @@ const print = (place, { inks, planks, brands, tones, slogan }) => canvasTexture(
   const low = g.createLinearGradient(0, 0, 0, DRAPE); low.addColorStop(0, 'rgba(0,0,0,.28)'); low.addColorStop(0.16, 'rgba(0,0,0,0)'); low.addColorStop(0.72, 'rgba(205,212,222,0)'); low.addColorStop(1, 'rgba(205,212,222,.42)'); g.fillStyle = low; g.fillRect(0, 0, w, DRAPE); g.restore();
 }, { wrapS: THREE.RepeatWrapping, written: true });
 
+/** Lico walu ze sniegu: bryly i slady gasienic. */
+const drift = () => canvasTexture(512, 512, (g, w) => { g.fillStyle = '#e9eff5'; g.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { const a = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, b = Math.abs(Math.sin(i * 78.233) * 43758.5) % 1; g.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(150,172,198,.2)'; g.beginPath(); g.ellipse(a * w, b * w, 3 + 16 * ((a * 7) % 1), 2 + 7 * ((b * 5) % 1), a * 3, 0, 7); g.fill(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+
+/** Lico sciany wycietej w sniegu: poziome warstwy i pionowe slady lyzki. */
+const slab = () => canvasTexture(1024, 256, (g, w, h) => { const r = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5) % 1; g.fillStyle = '#dbe5ef'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.3)' : 'rgba(120,150,185,.16)'; g.fillRect(0, r(i, 1) * h, w, 2 + r(i, 2) * 9); } for (let i = 0; i < 260; i++) { const x = r(i, 3) * w, y = r(i, 4) * h; g.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(96,124,160,.26)'; g.fillRect(x, y, 2 + r(i, 5) * 7, 14 + r(i, 6) * 70); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+
 /** Wszystkie tablice na jednym obrazie, jedna pod druga. */
 const signs = (list) => canvasTexture(256, 128 * list.length, (g, w) => list.forEach(({ text: words, back, ink }, i) => { const h = 128; g.setTransform(1, 0, 0, 1, 0, i * h); g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); text(g, words, w / 2, h / 2, 104, ink); }), { written: true });
 
@@ -53,10 +59,21 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts, front), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts, front), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
-  const sheet = print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  const sheet = site.raw ? drift() : print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
   net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.uniforms.uBreach = BREACH; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform vec4 uFront;\n${GONE}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')} || gone(vAt)) discard;`); };
   const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true), napisy: [] }, poles = k.paint, boards = [], nets = [];
-  for (const s of [-1, 1]) {
+  const long = (m, by) => { const { uv } = m.geometry.attributes; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / by); return m; };
+  // na skoczni ze sniegu zamiast band ciagna sie waly odgarniete ratrakiem: z tej samej wysokosci, ale szerokie i nierowne
+  if (site.raw) for (const s of [-1, 1]) {
+    const rows = [[], [], []], lump = (x, k) => 0.14 * Math.sin(x * 0.31 + s + k) + 0.09 * Math.sin(x * 0.83 + 2 * s) + 0.05 * Math.sin(x * 2.1 + k);
+    for (let x = 0; x <= hill.endX; x += 1.5) { const z = s * (ground.slopeHalfWidth(hill, x) + 0.02), y = hill.surface(x), up = y + HEIGHT + lump(x, 0), over = z + s * (0.9 + lump(x, 1)), out = z + s * (2.9 + 2 * lump(x, 2)); rows[0].push([x, y - 0.12, z, up, z + s * 0.12]); rows[1].push([x, up, z + s * 0.12, up + 0.1, over]); rows[2].push([x, up + 0.1, over, on(x, out) - 0.15, out]); }
+    for (const r of rows) boards.push(long(band(r, board, s > 0), 4));
+    if (s < 0) { // za skoczkiem z kamery bocznej: pionowa sciana sniegu, ktora zostala po wyrownaniu zeskoku
+      const cut = [], roof = [], from = hill.xAt(hill.K * 0.5), to = hill.flatX + 30, wall = lit(new THREE.MeshStandardMaterial({ map: slab(), roughness: 0.8, side: THREE.DoubleSide }), masts);
+      for (let x = from; x <= to; x += 1.5) { const p = Math.sin(Math.PI * Math.min(1, (x - from) / (to - from))) ** 0.5, z = -ground.slopeHalfWidth(hill, x) - 2.6 + 0.35 * lump(x, 3), foot = on(x, z) - 0.4, high = Math.max(foot + 0.3, hill.surface(x) + p * (4.6 + 3 * lump(x * 0.3, 5) + 1.5 * lump(x, 6))); cut.push([x, foot, z, high, z - 0.5]); roof.push([x, high, z - 0.5, on(x, z - 15) - 0.3, z - 15]); }
+      boards.push(long(band(cut, wall, false), 18), long(band(roof, board, false), 4));
+    }
+  } else for (const s of [-1, 1]) {
     const inner = [], outer = [], cap = [], mesh = [], up = (x) => hill.surface(x) + HEIGHT;
     for (let x = 2.5; x <= hill.endX; x += 1.5) {
       const z = s * (ground.slopeHalfWidth(hill, x) + 0.02), y = hill.surface(x), out = z + s * 0.09;
@@ -76,7 +93,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     m.position.set(st.x, st.y + tall / 2, st.z + s * 0.32); if (s > 0) m.rotation.y = Math.PI; m.updateMatrix(); boards.push(m);
   }
   const ruin = createRuin({ hill, ground, masts, print: sheet, high: HEIGHT, long: PRINT, share: BOARD });
-  object.add(fuse(boards), fuse(nets), ruin.object);
+  object.add(fuse(boards), ruin.object); if (nets.length) object.add(fuse(nets));
 
   // --- tablice odleglosci ---
   const plates = [];
@@ -118,12 +135,12 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
     }
   }
   // stelaz telebimu
-  { const t = screenAt(hill, ground), c = Math.cos(t.yaw), q = Math.sin(t.yaw), put = (along, back) => [t.x + along * c + back * q, t.z - along * q + back * c], top = t.y + t.up + t.high;
+  if (!site.raw) { const t = screenAt(hill, ground), c = Math.cos(t.yaw), q = Math.sin(t.yaw), put = (along, back) => [t.x + along * c + back * q, t.z - along * q + back * c], top = t.y + t.up + t.high;
     { const [x, z] = put(0, 0); clad.box([t.wide + 0.5, t.high + 0.5, 0.28], x, top - t.high / 2, z, 0, t.yaw); }
     for (const e of [-0.42, 0.42]) { const [x, z] = put(e * t.wide, -0.45), [X, Z] = put(e * t.wide, -3.2); poles.tube([x, t.y - 0.6, z], [x, top, z], 0.12, 8).tube([X, t.y - 0.6, Z], [x, top - 0.8, z], 0.08, 8).tube([X, t.y + 0.2, Z], [x, t.y + 2.4, z], 0.05, 6); } }
   // podest trenerow przy progu
-  { const { x, y, z } = anchors.coach; k.wood.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const o of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + o], [x + e, y + 4.3, z + o], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
-  object.add(k.wood.mesh(wood), k.window.mesh(createGlass(look, 1.1)), clad.mesh(tin)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
+  if (!site.raw) { const { x, y, z } = anchors.coach; k.wood.box([5, 0.14, 3], x, y + 3.2, z); for (const e of [-2.3, 2.3]) for (const o of [-1.3, 1.3]) poles.tube([x + e, y - 0.5, z + o], [x + e, y + 4.3, z + o], 0.05, 6); poles.tube([x - 2.4, y + 4.25, z - 1.4], [x + 2.4, y + 4.25, z - 1.4], 0.035, 6); }
+  for (const [set, material] of [[k.wood, wood], [k.window, () => createGlass(look, 1.1)], [clad, tin]]) if (!set.empty) object.add(set.mesh(material.call ? material() : material)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
 
   // --- wielkie litery sponsora na stoku i na dachach ---
   for (const s of okolicaOf(hill).signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, { ...s, y: y + s.up, turn }); }

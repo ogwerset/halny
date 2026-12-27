@@ -67,6 +67,21 @@ const OWN = {
     echo: { tail: 1.2, back: [[0.31, 0.35], [0.66, 0.2]], wet: 0.28, bright: 0.2 }, run: { joint: 3.5, knock: 0.6, tone: 0.97, cut: 1.1 },
     beds: [{ name: 'wicher', vol: 0.05, rate: 0.9, cut: 1100, wind: 0.8 }], calls: [['dzwonek', 1.6, 5, 0.1, 0.5, 0.72], ['pies', 13, 32, 0.12, 0.8, 0.9], ['dzwon', 30, 60, 0.1, 0.9, 0.95]], fans: { horns: 0.7, bells: 1.4, drum: 0.7, claps: 0.7, whistles: 0.7, pitch: 0.98, pulse: ['beben', 0.7], fire: true },
   },
+  // las nad jeziorem: dzwonki, "ziii", echo wraca od lasu cicho i pozno
+  stormvidda: {
+    echo: { tail: 1.4, back: [[0.44, 0.28], [0.9, 0.16]], wet: 0.28, bright: 0.1 }, run: { joint: 4.2, knock: 0.7, tone: 0.98, cut: 0.95 },
+    beds: [{ name: 'wicher', vol: 0.1, rate: 0.88, cut: 1000, wind: 1 }], calls: [['kruk', 16, 38, 0.1, 0.85, 0.95], ['sowa', 30, 65, 0.08, 0.85, 0.95]], fans: { horns: 0.5, bells: 1.5, drum: 0.5, claps: 0.5, whistles: 0.6, shout: 0.7, pitch: 0.97, fire: true },
+  },
+  // gola gora: wiatr, wlasne narty i nikogo
+  frostafell: {
+    echo: { tail: 2.2, back: [[0.92, 0.3], [1.6, 0.16]], wet: 0.3, bright: 0.35 }, run: { joint: 12, knock: 0.15, tone: 1.1, cut: 1.35 },
+    beds: [{ name: 'wicher', vol: 0.18, rate: 1.1, cut: 2600, wind: 1 }], calls: [['mewa', 25, 60, 0.05, 0.8, 0.9], ['lod', 24, 60, 0.12, 0.4, 0.6]], fans: { horns: 0, bells: 0, drum: 0, claps: 0, whistles: 0 },
+  },
+  // angielska wies: dzwony z koscielnej wiezy, owce, pies, wrony i uprzejme brawa
+  mossbury: {
+    echo: { tail: 0.5, back: [[0.27, 0.22]], wet: 0.18, bright: 0.12 }, run: { joint: 1.7, knock: 1.1, tone: 1.02, cut: 0.75 },
+    beds: [{ name: 'wicher', vol: 0.04, rate: 0.8, cut: 900, wind: 0.6 }], calls: [['dzwon', 9, 22, 0.2, 0.7, 0.98], ['kruk', 10, 26, 0.12, 1.05, 1.2], ['dzwonek', 6, 18, 0.06, 0.45, 0.6], ['pies', 20, 45, 0.1, 1, 1.12]], fans: { horns: 0.1, bells: 0.3, drum: 0, claps: 1, whistles: 0.1, pitch: 1.04 },
+  },
   // ponad chmurami: rzadkie powietrze, sam wiatr i wlasny oddech, bez echa
   'koniec-swiata': {
     echo: { tail: 0.6, back: [], wet: 0.05, bright: 0.1 }, run: { joint: 6, knock: 0.7, tone: 0.8, cut: 0.8 },

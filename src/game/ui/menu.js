@@ -9,7 +9,7 @@ import { styleTag } from './opcje.js';
 import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js';
 import { NAPIS } from './znak.js';
 
-const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Od 2 do 13 konkursów']];
+const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Od 2 do 16 konkursów']];
 const ICON = { jumps: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v11H3zM8.4 7.4v5.2l4.4-2.6z"/></svg>', wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
 const TAB = '.zakladki [aria-pressed=true]'; // wybrana zakladka
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
@@ -47,7 +47,7 @@ export const showMenu = (screen, save, hill, on) => {
     all('.zestawy button').forEach((b) => { b.dataset.dol = '.skocznie .sk'; });
     go.dataset.gora = goes() ? '[data-do=nowy]' : TAB; go.dataset.dol = list ? '.skocznie .sk' : '.sk[aria-pressed=true]';
   }
-  /** Dolny pasek: trzynascie zdjec do wyboru albo uklad pucharu. */
+  /** Dolny pasek: szesnascie zdjec do wyboru albo uklad pucharu. */
   function row(list, cup) {
     const nav = el('.skocznie'), was = document.activeElement?.closest?.('.skocznie') ? document.activeElement.dataset : null, back = was && { act: was.do, v: was.v }, slid = [...nav.querySelectorAll('.rzad')].map((x) => x.scrollLeft);
     const next = list ? board({ list, held, cup, photo, touch }) : HILLS.map((h) => `<button class="sk" data-do="sk" data-v="${h.id}" data-gora="[data-do=go]" aria-label="${h.name}, K ${h.K}"><span class="zdjecie" style="background-image:url(${photo(h.id)})"></span><i>K ${h.K}</i></button>`).join('');

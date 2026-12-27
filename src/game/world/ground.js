@@ -34,7 +34,7 @@ function behind(hill, i) {
 export function groundHeight(hill, x, z) {
   const site = siteOf(hill), side = Math.abs(z), edge = z < 0 ? site.left : site.right, base = x >= 0 ? hill.surface(Math.min(x, hill.endX)) : behind(hill, -x);
   const half = slopeHalfWidth(hill, x), far = side - half - edge.off;
-  let y = base + smooth(0, edge.span, far) * (edge.rise + bumps(x, z) * site.bumps) + Math.max(0, far - 20) * edge.grow + (site.crag ? site.crag * smooth(4, 40, far) * (gullies(x, z) - 0.8) : 0);
+  let y = base + smooth(0, edge.span, far) * (edge.rise + bumps(x, z) * site.bumps) + Math.max(0, far - 20) * edge.grow + (site.crag ? site.crag * (site.raw ? 1 - 0.8 * smooth(0, hill.endX, x) : 1) * smooth(4, 40, far) * (gullies(x, z) - 0.8) : 0);
   // stok, ktory z boku spada do doliny
   if (edge.drop) { const low = hill.flatY + (site.water ?? 0) - 4; if (y > low) y = lerp(y, low, edge.drop * smooth(0, edge.reach, far)); }
   // za wybiegiem srodek doliny zostaje plaski, bo z mocnym wiatrem da sie tam doleciec

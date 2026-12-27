@@ -50,7 +50,7 @@ export function seenSlices(slices, m) {
 /** Generator: siatka i cienie grani to najdluzsze liczenie w calej scenie, wiec co kilka pierscieni oddaje sterowanie. */
 export function* createNightMountains(ctx) {
   const { hill, ground, look, masts, assets, quality } = ctx, town = okolicaOf(hill).far;
-  const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY, { water, valley } = siteOf(hill), sea = water === null ? null : floor + water;
+  const object = new THREE.Group(), jobs = [], { high, rough, trees, light, drop, clouds } = look.peaks, noise = createNoise(hill.K), cx = hill.n * 0.6, floor = hill.flatY, { water, valley, lumps } = siteOf(hill), sea = water === null ? null : floor + water;
   const nearEnd = hill.xAt(hill.HS * 2.2 + 250) - 30, nearTop = hill.inrunAt(hill.maxU).x - 70;
   /** Ile metrow od terenu, po ktorym da sie jezdzic. */
   const away = (x, z) => Math.hypot(Math.max(0, Math.abs(z) - 150), Math.max(0, x - nearEnd, nearTop - x));
@@ -58,7 +58,7 @@ export function* createNightMountains(ctx) {
     const side = Math.max(-420, Math.min(420, z)), d = away(x, z), beyond = smooth(0, 700, x - nearEnd), base = ground.groundHeight(hill, Math.max(x, -900), side) * (1 - beyond) + (floor + valley) * beyond;
     // przed skocznia lezy dolina, wiec granie w kierunku skoku stoja dalej i nizej
     const ahead = smooth(0.35, 0.95, (x - cx) / (Math.hypot(x - cx, z) + 1)), from = 140 + ahead * 620, rise = smooth(from, from + 1500, d);
-    const y = flatten(town, floor + valley, x, z, base - 3 - drop * smooth(60, 620, d) + rise * high * (0.1 + 1.05 * ridges(noise, x / 1500, z / 1500, rough) ** 1.2) * (1 - 0.55 * ahead) + smooth(0, 240, d) * (noise(x / 95, z / 95) * 16 - 8));
+    const y = flatten(town, floor + valley, x, z, base - 3 - drop * smooth(60, 620, d) + rise * high * (0.1 + 1.05 * ridges(noise, x / 1500, z / 1500, rough) ** 1.2) * (1 - 0.55 * ahead) + smooth(0, 240, d) * (noise(x / 95, z / 95) - 0.5) * lumps);
     if (sea !== null) return Math.max(y, sea);
     return clouds === null ? y : Math.max(y, floor + clouds + noise(x / 260 + 40, z / 260) * 46 + noise(x / 90, z / 90 + 9) * 18);
   };

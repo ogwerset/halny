@@ -71,6 +71,7 @@ Każda część promptu z sekcji 1 ma na `main` jedno scalenie. Cofa je `git rev
 - **A, Serowina i skoczek, 1.2.0:** 3f4d3b6, [raport 40](raporty/40.md)
 - **B, wydajność, 1.3.0:** 09b2a34, [raport 41](raporty/41.md)
 - **C, próg i podmuchy, 1.4.0:** 4c68019, [raport 42](raporty/42.md)
+- **D, trzy skocznie, 1.5.0:** NUMER_D, [raport 43](raporty/43.md)
 
 ## Czeka na Adama
 

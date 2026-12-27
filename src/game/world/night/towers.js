@@ -89,6 +89,32 @@ export const RUNS = {
     for (let u = 0; u < max; u += 3) for (const z of [-W - 0.24, W + 0.24]) k.wood.tube(at(u, -0.28, z), at(Math.min(max, u + 3), -0.28, z), 0.1, 6);
     for (let u = 0.8; u < 14; u += 2.6) { const h = high(u); if (h > 0.6) { const [x, y] = at(u, -0.8, 0); k.wood.box([0.22, 0.24, 2 * W + 0.8], x, y, 0).tube([x, floor(u), -W], [x, y, W], 0.08, 5).tube([x, floor(u), W], [x, y, -W], 0.08, 5); } }
   },
+  murek(k, { at, high, floor, W, max }) {
+    // nasyp obmurowany na sucho jak plot przy pastwisku: warstwy plaskich kamieni w kolorze miodu, a na wierzchu kamienie na sztorc
+    const some = (n) => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); }, hues = ['#a3987c', '#8e8468', '#b0a589', '#7d7660', '#989079'];
+    for (const s of [-1, 1]) for (let row = 0; row < 5; row++) for (let u = 0.3 + (row % 2) * 0.35, n = 0; u < max; n++) {
+      const long = 0.55 + 0.6 * some(n + row * 31 + s), up = -0.1 - row * 0.24, [x, y] = at(Math.min(max, u + long / 2), up, 0); u += long; if (y < floor(u) - 0.5) continue;
+      k.paint.ink(hues[Math.floor(some(n * 3 + row * 7 + s) * hues.length)]).box([long - 0.03, 0.22, 0.34], x, y, s * (W + 0.1 + row * 0.035 + 0.05 * some(n + row)), -Math.atan2(at(u + 0.5, 0, 0)[1] - at(u, 0, 0)[1], at(u, 0, 0)[0] - at(u + 0.5, 0, 0)[0]));
+    }
+    for (let u = 0.2, n = 0; u < max; u += 0.21, n++) { const [x, y] = at(u, 0.1, 0); k.paint.ink(hues[Math.floor(some(n) * hues.length)]).box([0.13, 0.24 + 0.12 * some(n + 9), 0.32], x, y, -W - 0.13, 0.25 * (some(n + 5) - 0.5)); }
+    for (let u = 0.8; u < 14; u += 2.6) { const h = high(u); if (h > 0.6) { const [x, y] = at(u, -0.8, 0); k.wood.box([0.22, 0.24, 2 * W + 0.8], x, y, 0); for (const z of [-W + 0.2, W - 0.2]) k.wood.box([0.2, h, 0.2], x, floor(u) + h / 2 - 0.3, z); } }
+  },
+  ramy(k, { at, high, floor, W, max, steel }) {
+    // rozbieg lezy na zboczu na niskich ramach z dwuteownikow; boki odeskowane w pionie, dolem i gora stalowy pas, po prawej kratka dla sluzby
+    for (let u = 0.5; u < max; u += 1.4) for (const z of [-W - 0.05, W + 0.05]) { const [x, y] = at(u, z < 0 ? -0.1 : -0.3, z); k.wood.box([0.16, z < 0 ? 1.5 : 1.1, 0.07], x, y, z, -Math.atan2(at(u + 1, 0, 0)[1] - y, 1) * 0); }
+    k.paint.ink(steel); for (let u = 0; u < max; u += 2) for (const z of [-W - 0.08, W + 0.08]) k.paint.tube(at(u, -0.95, z), at(Math.min(max, u + 2), -0.95, z), 0.13, 4);
+    for (let u = 3; u < max; u += 6.5) {
+      const h = high(u); if (h < 0.35) continue; const [x, y] = at(u, -0.95, 0), foot = floor(u), side = W + 0.35 + h * 0.1; k.paint.box([0.26, 0.34, 2 * W + 0.9], x, y - 0.1, 0);
+      for (const s of [-1, 1]) { k.paint.tube([x, foot - 0.6, s * side], [x, y, s * (W + 0.1)], 0.15, 4); k.concrete.box([0.9, 0.7, 0.9], x, foot + 0.05, s * side); if (h > 1.6 && u + 6.5 < max) k.paint.tube([x, foot + 0.5, s * side], [at(u + 6.5, 0, 0)[0], at(u + 6.5, -1.1, 0)[1], s * (W + 0.1)], 0.07, 5); }
+      if (h > 2.2) k.paint.tube([x, foot + 0.5, -side], [x, y, W], 0.07, 5).tube([x, foot + 0.5, side], [x, y, -W], 0.07, 5);
+    }
+  },
+  snieg(k, { at, max, W, extrude, line, raw }) {
+    // nic nie stoi: tor wyciety w usypanym sniegu, z lewej, za skoczkiem, czerwony material rozpiety na tyczkach, a prog to szeroki blok ubitego sniegu
+    const lump = (u, s) => 0.16 * Math.sin(u * 0.37 + s) + 0.1 * Math.sin(u * 0.93 + 2 * s); const bank = (s) => extrude(line, s < 0 ? [[-W - 4.6, -2.6], [-W - 2.2, -0.35], [-W - 0.9, 0.42], [-W, 0.5]] : [[W, 0.16], [W + 1.1, 0.1], [W + 2.8, -0.6], [W + 5, -2.6]], raw);
+    for (const s of [-1, 1]) { const o = bank(s), { position } = o.geometry.attributes; for (let i = 0; i < position.count; i++) { const z = Math.abs(position.getZ(i)) - W; if (z > 0.2) position.setY(i, position.getY(i) + lump(position.getX(i), s + z) * Math.min(1, z / 2)); } o.geometry.computeVertexNormals(); k.snieg.push(o); }
+    k.paint.ink('#c4202b'); for (let u = 0; u < max - 1; u += 1.6) { const a = at(u, 0.42, -W - 0.05), b = at(Math.min(max, u + 1.6), 0.42, -W - 0.05); k.paint.tube(at(u, 0.4, -W - 0.05), at(u, 1.06, -W - 0.05), 0.022, 5).box([Math.hypot(b[0] - a[0], b[1] - a[1]), 0.5, 0.02], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.34, -W - 0.05, Math.atan2(a[1] - b[1], a[0] - b[0])); }
+  },
   luki(k, { at, high, floor, W, max }) {
     // wiadukt z cegly jak pod kolejka hutnicza: filary co 9 m, miedzy nimi luki, nad nimi pelna sciana
     const span = 9, pier = 1.7, n = Math.max(2, Math.round((max - 2) / span)), step = (max - 1) / n;
@@ -197,6 +223,23 @@ export const HOUSES = {
     k.paint.ink('#2f4a6b').box([4.3, 0.14, 4.1], x - 0.1, y + 2.85, 0, 0.14).ink(SNOW).box([4.2, 0.36, 4], x - 0.1, y + 3.1, 0, 0.14);
     k.paint.ink('#c9ced2').tube([x - 2.6, floor, 2.4], [x - 2.6, y + 7.5, 2.4], 0.06, 6, 0.03).ink('#c4252b').box([1.5, 0.9, 0.03], x - 1.8, y + 6.9, 2.4);
   },
+  skrzynia(k, { x, y, floor }) {
+    // norweski klocek z czarnych desek: dwa przesuniete pudla, wielkie okno na zeskok, na dachu darn pod sniegiem
+    k.concrete.box([5, y - floor, 5.2], x - 0.4, (y + floor) / 2 - 0.4, 0); k.paint.ink('#2a2624').box([7.4, 0.4, 7], x, y - 0.1, 0);
+    for (const [cx, cy, lx, ly, lz] of [[x, y + 1.7, 7, 3.2, 6.6], [x - 1.1, y + 5, 9, 3.3, 7.6]]) { k.window.box([lx - 0.3, ly - 1, lz - 0.3], cx, cy + 0.1, 0); k.paint.ink('#2a2624').box([lx, 0.55, lz], cx, cy - ly / 2 + 0.25, 0).box([lx, 0.55, lz], cx, cy + ly / 2 - 0.25, 0); for (let i = 0; i * 0.62 <= lz; i++) k.paint.box([0.12, ly, 0.14], cx + lx / 2, cy, -lz / 2 + i * 0.62 * (i % 5 ? 1 : 1)).box([0.12, ly, 0.3], cx - lx / 2, cy, -lz / 2 + i * 0.62); for (let i = 0; i * 0.62 <= lx; i++) if (i % 4 !== 2) for (const s of [-1, 1]) k.paint.box([0.3, ly, 0.12], cx - lx / 2 + i * 0.62, cy, (s * lz) / 2); }
+    k.paint.ink('#c9a06a').box([9.3, 0.16, 7.9], x - 1.1, y + 6.75, 0).ink(SNOW).box([9.1, 0.42, 7.7], x - 1.1, y + 7, 0).ink('#9aa3ab').tube([x - 3, y + 7, 2.4], [x - 3, y + 15, 2.4], 0.09, 6, 0.03).ink('#a3231b').box([1.9, 1.1, 0.03], x - 2, y + 14.3, 2.4);
+  },
+  platforma(k, { x, y, floor }) {
+    // plaskie miejsce wyrownane ratrakiem, plecaki, tyczki i maly namiot
+    k.paint.ink(SNOW).drum(6.4, 8.6, y - floor + 0.4, x - 2.6, (y + floor) / 2 - 0.2, 0, 18); for (const [a, b] of [[1.6, -2.6], [1.6, 2.6], [-3, -4.6], [-3, 4.6]]) k.paint.ink('#c4202b').tube([x + a, y - 0.2, b], [x + a, y + 1.9, b], 0.03, 5);
+    k.paint.ink('#d9622a').box([2.2, 0.1, 2.4], x - 5.4, y + 1.15, -0.75, 0, 0, 0.95).box([2.2, 0.1, 2.4], x - 5.4, y + 1.15, 0.75, 0, 0, -0.95).ink('#24272b').box([0.5, 0.45, 0.35], x - 2.4, y + 0.2, -2.8).ink('#24528c').box([0.45, 0.5, 0.35], x - 2.9, y + 0.22, -3.3);
+  },
+  szopa(k, { x, y, floor }) {
+    // szopa startera: deski, zielone drzwi, spadzisty dach z lupka i choragiewki na sznurku
+    k.wood.box([4.4, y - floor + 0.3, 4], x, (y + floor) / 2 - 0.1, 0).box([3.6, 2.2, 3.2], x - 0.2, y + 1.15, 0); k.window.box([3.7, 0.8, 1.5], x - 0.2, y + 1.45, 0.4); k.paint.ink('#24483a').box([3.72, 1.8, 0.8], x - 0.2, y + 0.95, -0.95);
+    gable(k, x - 0.2, y + 2.2, 0, 4.2, 4, 0.78, '#5b6067'); k.paint.ink('#8d8f90').tube([x + 1.4, y, 1.9], [x + 1.4, y + 3.4, 1.9], 0.04, 5).tube([x + 1.4, y, -2.2], [x + 1.4, y + 3.4, -2.2], 0.04, 5);
+    ['#7a2430', '#f2ead6', '#24483a', '#d8a53a', '#31566e', '#f2ead6', '#7a2430'].forEach((hex, i) => { const t = (i + 0.5) / 7, z = 1.9 - 4.1 * t; k.paint.ink(hex).box([0.03, 0.3, 0.3], x + 1.4, y + 3.2 - 1.3 * t * (1 - t), z, 0, 0, 0.785); });
+  },
   baszta(k, { x, y, floor }) {
     // ceglana wieza wyciagowa po hucie: pilastry w naroznikach, gzyms, stromy blaszany dach i kolo linowe na szczycie
     k.concrete.box([5.8, y - floor + 3.4, 5.8], x, (y + 3.4 + floor) / 2, 0); for (const a of [-2.8, 2.8]) for (const b of [-2.8, 2.8]) k.concrete.box([0.9, y - floor + 8.6, 0.9], x + a, (y + floor) / 2 + 2.6, b);
@@ -239,6 +282,21 @@ export const JUDGES = {
   bunkier(k, { x, y, z }) {
     for (let i = 0; i < 3; i++) { const f = y + i * 3.1; k.concrete.box([13 - i * 2.4, 1.7, 6 - i * 0.6], x + i * 0.8, f + 0.2, z - i * 0.4); glazing(k, [12.6 - i * 2.4, 1.4, 5.7 - i * 0.6], x + i * 0.8, f + 1.7, z - i * 0.4, '#2a2422', 1.45); }
     k.concrete.box([8.6, 0.7, 5.4], x + 2, y + 9.1, z - 0.9); k.paint.ink(SNOW).box([8.4, 0.25, 5.2], x + 2, y + 9.55, z - 0.9);
+  },
+  skrzynie(k, { x, y, z }) {
+    // trzy pudla z czarnych desek ustawione schodkowo w dol zeskoku, kazde z rzedem okien
+    for (let i = 0; i < 3; i++) { const X = x - 8 + i * 8, f = y + 6.4 - i * 2.2; k.concrete.box([5.4, f - y + 6, 4], X, (f + y) / 2 - 3, z - 0.4); k.paint.ink('#2a2624').box([8.3, 1.3, 5.6], X, f + 0.6, z).box([8.3, 0.6, 5.6], X, f + 3.7, z); glazing(k, [8, 2.2, 5.3], X, f + 2.3, z, '#2a2624', 1); for (let j = 0; j < 14; j++) k.paint.box([0.1, 1.4, 0.06], X - 3.9 + j * 0.6, f + 0.6, z + 2.84); k.paint.ink('#c9a06a').box([8.5, 0.12, 5.8], X, f + 4.05, z).ink(SNOW).box([8.3, 0.34, 5.6], X, f + 4.28, z); }
+  },
+  namiot(k, { x, y, z }) {
+    // tylko ekipa z miarka: maly namiot na wyrownanej polce i maszt z kamera
+    k.paint.ink(SNOW).drum(4.4, 6.4, 3, x, y - 0.9, z, 16).ink('#d9622a').box([3.6, 0.08, 2.5], x, y + 1.6, z - 0.85, 0, 0, -0.9).box([3.6, 0.08, 2.5], x, y + 1.6, z + 0.85, 0, 0, 0.9).ink('#24272b'); for (const [a, b] of [[-0.5, -0.3], [0.5, -0.3], [0, 0.5]]) k.paint.tube([x + 3 + a, y + 0.5, z + 1.2 + b], [x + 3, y + 1.9, z + 1.2], 0.03, 5); k.paint.box([0.5, 0.35, 0.35], x + 3, y + 2.05, z + 1.2);
+  },
+  pawilon(k, { x, y, z }) {
+    // pawilon jak przy boisku do krykieta: biale deski, zielony dach, weranda i zegar na wiezyczce
+    k.concrete.box([10.6, 3, 6.2], x, y - 0.9, z); k.paint.ink('#ece8dc').box([9, 2.9, 4], x, y + 2, z - 0.8); k.window.box([7.6, 1.2, 4.1], x, y + 2.3, z - 0.8); k.paint.ink('#ece8dc'); for (let i = 0; i <= 5; i++) k.paint.box([0.14, 2.7, 0.14], x - 4.8 + i * 1.92, y + 1.9, z + 2.6).box([0.12, 1.3, 4.14], x - 3.8 + i * 1.52, y + 2.3, z - 0.8);
+    for (let i = 0; i < 32; i++) k.paint.box([0.06, 0.8, 0.05], x - 4.8 + i * 0.31, y + 1, z + 2.6); k.paint.box([9.7, 0.08, 0.09], x, y + 1.42, z + 2.6);
+    for (const s of [-1, 1]) k.paint.ink('#2f5a44').box([10.8, 0.14, 4.4], x, y + 4.5, z + s * 1.75, 0, 0, s * 0.5).ink(SNOW).box([10.6, 0.14, 4.1], x, y + 4.65, z + s * 1.85, 0, 0, s * 0.5);
+    k.paint.ink('#ece8dc').box([1.7, 1.9, 1.7], x, y + 6.1, z).ink('#2f5a44').drum(0.1, 1.6, 1.4, x, y + 7.7, z, 4).ink('#f7f4ea').box([1.1, 1.1, 0.04], x, y + 6.2, z + 0.88).ink(DARK).box([0.07, 0.45, 0.03], x, y + 6.36, z + 0.92).box([0.36, 0.07, 0.03], x + 0.15, y + 6.2, z + 0.92);
   },
   szklo(k, { x, y, z }) {
     k.paint.ink('#e8ecef').drum(1.7, 2.3, 13, x, y + 5.5, z, 18);

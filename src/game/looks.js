@@ -94,6 +94,30 @@ const OWN = {
     fog: { color: [0.6, 0.71, 0.86], density: 0.0009, sun: [0.62, 0.42, 0.2] }, haze: 0, exposure: 0.56, veil: 0, led: 0.2, window: [0.9, 0.6, 0.3],
     lights: 0.2, peaks: { high: 520, rough: 0.5, trees: 300, light: [0.47, 0.57, 0.75] }, forest: { dense: 0.34, tone: 2.3 }, flakes: 30,
   },
+  // rozowy zimowy zmierzch nad lasem i jeziorem: maszty juz swieca, sypie drobny snieg
+  stormvidda: {
+    sun: { dir: [0.78, 0.16, 0.6], color: [0.3, 0.17, 0.2] },
+    sky: { zenith: [0.045, 0.06, 0.15], horizon: [0.46, 0.27, 0.34], cloud: [0.3, 0.19, 0.27], cover: 0.5, glow: [0.62, 0.3, 0.26], glowDir: [0.9, 0.05, 0.42], stars: 0.12 },
+    open: 0.22, ambient: [0.36, 0.34, 0.5], around: { sky: [0.13, 0.12, 0.24], low: [0.36, 0.23, 0.28], snow: [0.56, 0.54, 0.62] },
+    fog: { color: [0.14, 0.105, 0.16], density: 0.0013, sun: [0.2, 0.09, 0.08] }, haze: 0.000006, exposure: 0.5, veil: 0.6,
+    peaks: { high: 300, rough: 0.35, trees: 420, light: [0.085, 0.075, 0.13] }, flakes: 260, forest: { dense: 1.15 },
+  },
+  // gole gory nad fiordem: ciemnoblekitne niebo, ostre slonce z boku i dlugie cienie
+  frostafell: {
+    masts: false, sun: { dir: [0.88, 0.4, -0.2], color: [7, 6.3, 5.3] },
+    sky: { zenith: [0.02, 0.06, 0.24], horizon: [0.42, 0.66, 0.98], cloud: [1.2, 1.24, 1.3], cover: 0.3, glow: [0.7, 0.62, 0.5], glowDir: [0.88, 0.4, -0.2], disk: 1 },
+    open: 1, ambient: [0.5, 0.7, 1.08], around: { sky: [0.17, 0.3, 0.6], low: [0.74, 0.86, 1], snow: [1.22, 1.22, 1.24] },
+    fog: { color: [0.36, 0.55, 0.86], density: 0.00032, sun: [0.3, 0.26, 0.2] }, haze: 0, exposure: 0.43, veil: 0, led: 0, window: [0.05, 0.06, 0.08],
+    lights: 0, peaks: { high: 760, rough: 0.85, trees: -500, light: [0.42, 0.56, 0.8] }, forest: { dense: 0.004, tone: 1.2 }, flakes: 0,
+  },
+  // szare popoludnie na wsi: cienki snieg, mzawka ze sniegiem, w oknach pala sie cieple swiatla
+  mossbury: {
+    masts: false, sun: { dir: [0.4, 0.6, 0.68], color: [0.95, 0.88, 0.76] },
+    sky: { zenith: [0.36, 0.41, 0.46], horizon: [0.7, 0.68, 0.62], cloud: [0.5, 0.52, 0.55], cover: 0.75, glow: [0.34, 0.26, 0.15], glowDir: [0.6, 0.18, 0.7] },
+    open: 1, ambient: [0.98, 1.02, 1.08], around: { sky: [0.5, 0.54, 0.58], low: [0.66, 0.65, 0.6], snow: [0.78, 0.78, 0.76] },
+    fog: { color: [0.6, 0.62, 0.62], density: 0.0026, sun: [0.12, 0.09, 0.05] }, haze: 0, exposure: 0.78, veil: 0, led: 0.2, window: [1.3, 0.82, 0.4],
+    lights: 0.5, peaks: { high: 130, rough: 0.2, trees: 90, light: [0.56, 0.6, 0.6] }, forest: { tone: 1.5, dense: 0.12 }, flakes: 260,
+  },
   // bezchmurna noc nad wielkim miastem: luna od dolu, na dole tysiace swiatel
   yukimine: {
     sun: { dir: [-0.4, 0.55, -0.7], color: [0.035, 0.045, 0.07] },
