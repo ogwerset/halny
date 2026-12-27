@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, START_PHONE, STEPS, ratioFor } from './quality.js';
+import { setLite } from './world/night/lit.js';
 
 const LOOKS = 600; // po tylu klatkach nie czekamy dluzej na znak od karty
 const HURRY = 24; // ms na klatke, gdy na ekranie stoi pasek wczytywania
@@ -41,7 +42,7 @@ export function createRender(canvas, phone = false) {
     renderer, post,
     get step() { return step; },
     /** Szczebel z quality.js. -> czy zmienil sie takze wyglad, a nie sama liczba pikseli */
-    setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
+    setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); setLite(look === 'low' || look === 'medium'); this.resize(innerWidth, innerHeight); return changed; },
     /** Zmiana rozmiaru czysci plotno na czarno, wiec robimy ja tuz przed rysowaniem. Automat jakosci odzywa sie juz po klatce i gracz widzialby pusty ekran. */
     resize(w, h) { wanted = [w, h]; },
     /** Ile naprawde trwa ta klatka na karcie: czekamy, az ja skonczy. */

@@ -18,7 +18,7 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 
 - **`npm run budget`** (`budget.mjs`): wywołania rysowania i trójkąty w każdej fazie skoku
 - **`miejsce-koszt.mjs`:** to samo w skrócie dla wszystkich skoczni
-- **`koszt.mjs`:** ile procent klatki zabiera każda część obrazu
+- **`koszt.mjs`:** ile procent klatki zabiera każda część obrazu; `--obok <folder innej wersji>` porównuje dwie wersje gry na tej samej klatce
 - **`telefon.mjs`:** ten sam kadr na telefonie na kolejnych poziomach jakości, piksele i czas
 - **`waga.mjs`:** ile megabajtów pobiera się do menu, co jest największe i czy pełne tekstury nie wchodzą w trakcie skoku
 - **`ladowanie.mjs`:** ekran wczytywania na wolnym łączu, co pisze i gdzie stoi (`--zmiana yukimine` także zmiana skoczni)

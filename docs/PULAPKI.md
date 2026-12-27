@@ -60,4 +60,6 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Limit pikseli `mpx` na telefonie nie działa nigdy,** bo ekran ma za mało punktów. Telefon ma własną listę `PHONE` w `quality.js`. Po zmianie szczebli sprawdź `node tools/telefon.mjs`.
 - **Dwie tekstury z jednego pliku** (ten sam skan z innym `repeat`) pobierały się dwa razy, bo pamięć podręczna znała tylko cały klucz. Obraz z pliku jest teraz wspólny (`picture` w `assets.js`).
 - **Podmiana obrazu w teksturze na większy** wymaga najpierw `texture.dispose()`: karta ma już zarezerwowany stary rozmiar i sam `needsUpdate` kończy się błędem.
+- **Udawana karta w chmurze liczy obie strony każdego `if` w shaderze.** Oszczędność z warunku liczonego w trakcie rysowania jest tam niewidoczna, mimo że prawdziwa karta ją ma. Żeby ją zmierzyć i mieć pewność, wycinaj kod przed złożeniem programu (`#ifdef LITE`).
+- **Czas klatki z zegara skacze w chmurze o kilkadziesiąt procent.** `node tools/koszt.mjs --obok <folder>` mierzy czas procesora i rysuje obie wersje na przemian.
 - **Stare i nowe obok siebie:** `git worktree add` z `origin/main` i własne `npm ci` w tamtym folderze. Wspólny `node_modules` psuje pamięć podręczną Vite.

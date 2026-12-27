@@ -20,7 +20,7 @@ function surroundings({ around, masts, sun }) {
   return t;
 }
 
-const SHARP = 1024, SHARPER = 2048; // pikseli cienia skoczka na zwyklych jakosciach i w Ultra
+const SHARP = 1024, SIDE = { low: SHARP / 2, medium: SHARP / 2, high: SHARP, ultra: SHARP * 2 }; // pikseli cienia skoczka
 export function createNightLight({ masts, scene, look, quality }) {
   const object = new THREE.Group(), env = surroundings(look), { fog } = look;
   scene.environment = env; scene.environmentIntensity = 1;
@@ -57,7 +57,7 @@ export function createNightLight({ masts, scene, look, quality }) {
   }
 
   const at = new THREE.Vector3(), eye = new THREE.Vector3();
-  const setQuality = (q) => { const n = q === 'ultra' ? SHARPER : SHARP; for (const { shadow } of shades) if (shadow.mapSize.x !== n) { shadow.mapSize.set(n, n); shadow.map?.dispose(); shadow.map = null; } };
+  const setQuality = (q) => { const n = SIDE[q] ?? SHARP; for (const { shadow } of shades) if (shadow.mapSize.x !== n) { shadow.mapSize.set(n, n); shadow.map?.dispose(); shadow.map = null; } };
   setQuality(quality);
   return {
     object, setQuality,

@@ -354,6 +354,12 @@ createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene,
 
 Na ekranach o gęstości od 1,5 obraz ma dwie próbki MSAA zamiast czterech (`DENSE` w `post.js`). `createRest` w `quality.js` po 10 s bez ruchu w menu, na planszy i w pauzie przepuszcza co drugą klatkę, a automat takich klatek nie ocenia.
 
+**Obraz oszczędny.** Na `low` i `medium` `render.js` włącza `setLite(true)` z `lit.js`, a programy dostają `#define LITE`: dwa czytania cienia zamiast pięciu, na matowych powierzchniach światło bez odbicia, na śniegu ślady czytane tylko tam, gdzie są. `isLite()` czyta też `lod.js` (czwarty, najlżejszy poziom skoczka) i `odlew.js`. `high` i `ultra` dostają te same programy co wcześniej, co do piksela.
+
+**Odlew** (`jumper/odlew.js`): skoczek w jednej siatce, na tych samych kościach i fałdach. `createShadeCast` rzuca za niego cień jednym wywołaniem zamiast trzynastu, na każdej jakości. Gdy pęka narta, spada kask albo kamera patrzy z oczu, `whole(false)` oddaje cień osobnym częściom. `castInstead` robi z niego całego ducha.
+
+**Las** układa się od nowa tylko z drzew, które mieszczą się w stożku kadru z zapasem na ruch kamery (`LOOSE` w `sprites.js`).
+
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
 **Numer wersji.** `__WERSJA__` z `vite.config.js` to wersja z `package.json` i skrót commita. Pokazuje ją ekran startowy (`ui/start.js`). Przy wydaniu podbij też `MARKETING_VERSION` w projekcie Maca.

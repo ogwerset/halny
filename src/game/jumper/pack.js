@@ -24,9 +24,10 @@ function still(g, own, names, like) {
   }
 }
 
-/** lods: krotsze listy trojkatow (lod.js), lod: kto wybiera miedzy nimi. Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac, z nich osobno kask (cap), a poza nimi gola glowe (bald), ktora zastepuje twarz, gdy kask odleci. */
+/** lods: krotsze listy trojkatow (lod.js), lod: kto wybiera miedzy nimi. Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac, z nich osobno kask (cap), a poza nimi gola glowe (bald), ktora zastepuje twarz, gdy kask odleci. all: wszystkie czesci */
 export function pack(model, lods, lod) {
-  const groups = new Map(), head = [], cap = [], bald = [];
+  const groups = new Map(), head = [], cap = [], bald = [], all = [], shared = new Map(); // shared: czesci na tych samych kosciach maja wspolny szkielet, wiec w klatce liczy sie i idzie na karte raz, a nie jedenascie razy
+  const boned = (s) => { const key = s.bones.map((b) => b.uuid).join(), known = shared.get(key); if (known?.boneInverses.every((m, i) => m.equals(s.boneInverses[i]))) return known; if (!known) shared.set(key, s); return s; };
   model.updateMatrixWorld(true);
   model.traverse((o) => {
     if (!o.isSkinnedMesh) return;
@@ -35,15 +36,15 @@ export function pack(model, lods, lod) {
     groups.get(key).meshes.push(o);
   });
   for (const { hides, loose, bare, meshes } of groups.values()) {
-    const [first] = meshes, folded = meshes.filter((m) => m.morphTargetDictionary), names = [...new Set(folded.flatMap((m) => Object.keys(m.morphTargetDictionary)))], all = Object.assign({}, ...meshes.map((m) => m.geometry.attributes));
+    const [first] = meshes, folded = meshes.filter((m) => m.morphTargetDictionary), names = [...new Set(folded.flatMap((m) => Object.keys(m.morphTargetDictionary)))], every = Object.assign({}, ...meshes.map((m) => m.geometry.attributes));
     const parts = meshes.map((m) => {
       const g = m.geometry.clone();
-      for (const n in all) if (!g.attributes[n]) g.setAttribute(n, blank(n, all[n], g.attributes.position.count));
+      for (const n in every) if (!g.attributes[n]) g.setAttribute(n, blank(n, every[n], g.attributes.position.count));
       if (names.length) still(g, m.morphTargetDictionary, names, folded[0].geometry);
       return g;
     });
     const one = new THREE.SkinnedMesh(mergeGeometries(parts), (meshes.find((m) => m.material.vertexColors) ?? first).material);
-    one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = (bare || !FLAT.has(one.name)) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
+    one.name = first.material.name; one.bind(boned(first.skeleton), first.bindMatrix); all.push(one); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = (bare || !FLAT.has(one.name)) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
     if (one.name === 'visor') one.renderOrder = 1; // jasna szyba przepuszcza twarz, wiec rysuje sie po niej
     extend(one.geometry, parts, lods, first.material.name); lod.use(one);
     if (names.length) { one.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i])); one.morphTargetInfluences = names.map(() => 0); }
@@ -52,5 +53,5 @@ export function pack(model, lods, lod) {
     for (const g of parts) g.dispose();
     if (bare) { bald.push(one); one.visible = false; } else { if (hides) head.push(one); if (loose) cap.push(one); }
   }
-  return { head, cap, bald };
+  return { head, cap, bald, all };
 }

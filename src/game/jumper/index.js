@@ -5,6 +5,7 @@ import { createBody } from './body.js';
 import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
 import { createLod } from './lod.js';
+import { castInstead, createShadeCast } from './odlew.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
@@ -18,24 +19,23 @@ const FILE = 'skoczek/skoczek.bin', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT
 const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.115, 1.625, 0);
 const ENDS = { tip: ['7', 1.56, 0.05], tail: ['0', -0.81, 0.01], foot: ['3', 0.05, 0.02] };
 
-/** copy: drugi skoczek w tej samej scenie (duch). Wczytany model jest wspolny, a pierwszy skoczek juz go przerobil, wiec oba biora wlasna kopie. */
+/** copy: drugi skoczek w tej samej scenie (duch): sam ksztalt, w jednej siatce, bez strojow i bez pekajacych nart. Wczytany model jest wspolny, a pierwszy skoczek juz go przerobil, wiec oba biora wlasna kopie. */
 export function createJumper(assets, look = {}, { copy = false } = {}) {
   const root = new THREE.Group(), motion = createMotion(), lod = createLod(root), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
-  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [], cap = [], bald = [], seen = true, stripped = false;
+  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [], cap = [], bald = [], shade = null, seen = true, stripped = false;
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
   const ready = Promise.all([assets.loadJumper(FILE), ...SHEETS.map(sheet)]).then(([{ scene: model, lods }, ...sheets]) => {
     const scene = clone(model); if (copy) scene.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
-    outfit = dress(scene, looks, Object.fromEntries(sheets));
+    if (!copy) outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);
-    ({ head: face, cap, bald } = pack(scene, lods, lod));
-    folds = createFolds(scene, rig, body);
-    breakage = createBreakage(scene, rig, cap);
-    root.add(scene, breakage.object);
+    const packed = pack(scene, lods, lod); if (copy) castInstead(packed.all, scene.getObjectByProperty('isSkinnedMesh', true).material, lod); else ({ head: face, cap, bald } = packed);
+    folds = createFolds(scene, rig, body); root.add(scene);
+    if (!copy) { breakage = createBreakage(scene, rig, cap); root.add(breakage.object); shade = createShadeCast(packed.all); folds.meshes.push(shade.cast); }
     if (last) place(last, 0);
   });
 
@@ -50,19 +50,19 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
   }
   /** Bez kasku twarz ustepuje calej glowie ze skora: ta sama skora w jednym kawalku, wiec bez szwu. */
   function heads() {
-    const off = stripped || !!breakage?.capless; for (const o of face) o.visible = seen && !(off && o.name === 'skin'); for (const o of cap) o.visible = seen && !off; for (const o of bald) o.visible = seen && off;
+    const off = stripped || !!breakage?.capless; for (const o of face) o.visible = seen && !(off && o.name === 'skin'); for (const o of cap) o.visible = seen && !off; for (const o of bald) o.visible = seen && off; shade?.whole(seen && !off && !breakage.hurt);
   }
   function place(frame, dt) {
     const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame); heads();
     SPOTKANIE.cialo = body; if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
-      tumble.place(root, body, frame); folds.update(); outfit.bend(folds.amount); outfit.press(body); attach();
+      tumble.place(root, body, frame); folds.update(); outfit?.bend(folds.amount); outfit?.press(body); attach();
       return;
     }
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();
     if (!body) { root.updateMatrixWorld(); return; }
     const { pose } = motion;
-    body.solve(pose, frame.ski); folds.update(); outfit.bend(folds.amount); outfit.press(body);
+    body.solve(pose, frame.ski); folds.update(); outfit?.bend(folds.amount); outfit?.press(body);
     if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
     if (frame.phase === 'flight') wheel(frame);
     if (frame.phase === 'outrun' && frame.swerve) root.quaternion.setFromAxisAngle(AXIS.set(Math.sin(frame.slope), Math.cos(frame.slope), 0), -frame.swerve); // hamowanie: narty w poprzek jazdy, twarza do kamery

@@ -4,6 +4,7 @@ import { CROWN, HOLD } from './planting.js';
 
 const BLEND = 0.4; // jaka czesc kata miedzy dwoma obrazami zajmuje przejscie
 const REST = 2.5, TURN = 0.996; // o ile m albo cosinus obrotu kamera musi sie ruszyc, zeby ulozyc drzewa od nowa
+const LOOSE = 0.11; // rad zapasu na obrot i zblizenie kamery, zanim drzewa uloza sie od nowa
 const SHELVES = 512, SHELF = 1.6; // przegrodki sortowania i ile m odleglosci ma jedna
 
 const VERTEX = (masts, rows, cols) => /* glsl */`
@@ -80,19 +81,22 @@ export function sprites({ masts, spots, kinds, sizes, cols, color, normal, ambie
   });
   const object = new THREE.Mesh(g, material);
   object.frustumCulled = false;
-  // od najblizszych do najdalszych, a za kamera wcale: karta nie maluje wtedy drzew, ktore i tak zasloni nastepne
-  const n = spots.length / 4, shelf = new Uint16Array(n), starts = new Uint32Array(SHELVES + 1), eye = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), ahead = new THREE.Vector3();
-  let sorted = -1;
+  // od najblizszych do najdalszych, a za kamera i obok kadru wcale: karta nie maluje wtedy drzew, ktore i tak zasloni nastepne. reach: jak daleko od pnia siega drzewo, takze przewrocone
+  const n = spots.length / 4, shelf = new Uint16Array(n), starts = new Uint32Array(SHELVES + 1), reach = Float32Array.from({ length: n }, (_, i) => Math.hypot(sizes[Math.round(kinds[i * 4])].height, sizes[Math.round(kinds[i * 4])].width) * kinds[i * 4 + 1]), eye = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), ahead = new THREE.Vector3();
+  let sorted = -1, zoom = 0;
   function sort(camera, limit = n) {
     if (!camera) { sorted = -1; return; }
     camera.getWorldDirection(ahead);
     const { x: ex, y: ey, z: ez } = camera.position;
-    if (sorted === limit && Math.hypot(ex - eye.x, ey - eye.y, ez - eye.z) < REST && ahead.dot(look) > TURN) return;
-    eye.copy(camera.position); look.copy(ahead); sorted = limit;
+    if (sorted === limit && Math.abs(camera.fov - zoom) < 1 && Math.hypot(ex - eye.x, ey - eye.y, ez - eye.z) < REST && ahead.dot(look) > TURN) return;
+    eye.copy(camera.position); look.copy(ahead); sorted = limit; zoom = camera.fov;
+    // stozek, w ktorym miesci sie caly kadr: drzewa obok niego odpadaja przed rysowaniem. W pionie na telefonie to wiekszosc lasu
+    const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect)) + LOOSE, open = Math.tan(half), slack = 1 / Math.cos(half), all = half > 1.5;
     starts.fill(0);
     for (let i = 0; i < limit; i++) {
       const dx = spots[i * 4] - ex, dy = spots[i * 4 + 1] - ey, dz = spots[i * 4 + 2] - ez;
-      if (dx * ahead.x + dy * ahead.y + dz * ahead.z < -30) { shelf[i] = SHELVES; continue; } // zapas na wysokosc drzewa i szybki obrot
+      const along = dx * ahead.x + dy * ahead.y + dz * ahead.z, far2 = dx * dx + dy * dy + dz * dz, aside = Math.sqrt(Math.max(0, far2 - along * along));
+      if (along < -30 || (!all && aside > along * open + (reach[i] + REST) * slack)) { shelf[i] = SHELVES; continue; } // zapas na wysokosc drzewa i szybki obrot
       starts[(shelf[i] = Math.min(SHELVES - 1, (Math.hypot(dx, dz) / SHELF) | 0)) + 1]++;
     }
     for (let k = 1; k <= SHELVES; k++) starts[k] += starts[k - 1];

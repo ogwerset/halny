@@ -174,6 +174,8 @@ export function createBreakage(scene, rig, cap = []) {
       if (fall?.snap) spray(fall, f.x, f.y); else chips.visible = false;
     },
     get capless() { return shell.visible; },
+    /** Czy narta pekla. */
+    get hurt() { return !!shown; },
     dispose() { drop(); chips.dispose(); },
   };
 }
