@@ -55,6 +55,8 @@ export const ranked = (t) => !!t.fair && !t.wind.custom;
 /** Uczciwe warunki: ten sam wiatr od chwili ruszenia, ta sama asysta i zwykla fizyka dla kazdego. */
 export const FAIR = { assist: 0.12, arcade: false, ruin: { holes: true, breaks: true, damage: true } };
 
+/** Druga, niezalezna kopia skoku. Skocznia, wiatr i zasady sa stale, wiec zostaja wspolne. */
+export const copyJump = ({ hill, wind, soft, ...s }) => ({ hill, wind, soft, ...structuredClone(s) });
 /** Skok z naglowka zapisu, jeszcze na belce. */
 const jumpFrom = (tape) => { const hill = hillById(tape.hill); return createJump(hill, windOf(hill, tape.wind), { gate: tape.gate, assist: tape.assist, startTime: tape.clock, pro: tape.control === 'hard', arcade: tape.arcade, ruin: tape.ruin }); };
 /**
@@ -71,6 +73,8 @@ export function followTape(head) {
     start(hands) { ride = createRide(hands ?? undefined); },
     /** to: ile krokow minelo u skoczka, at: numer pierwszego ruchu z m. Powtorzone ruchy (po zerwaniu ida od poczatku) nie szkodza. */
     feed(to, at, m) { if (at > moves.length) return false; moves.push(...m.slice(moves.length - at)); known = Math.max(known, to); return true; },
+    /** Kopia skoku z tej chwili razem z tym, co gracz trzyma: mozna isc nia dalej bez zapisu (online/rywal.js), a sledzony skok zostaje, jaki byl. */
+    fork: () => ({ jump: copyJump(s), ride: createRide(structuredClone(ride.state)), now }),
     /** Jeden krok, jesli jest co odtwarzac. -> czy sie udal */
     step() {
       if (n >= known) return false; if (!n) { release(s); load(s); }

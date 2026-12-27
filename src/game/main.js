@@ -92,7 +92,7 @@ function tick(now) {
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
   flow.update(dt, now); if (flow.awaiting) return; // zaslona wczytywania jest nieprzezroczysta: cala klatka idzie na budowe nowej skoczni, nie na rysowanie starej
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
-  flow.ghost.update(dt * rate, frame, { gain: 1 / (world.scene.userData.post?.exposure ?? 1), show: flow.haunted });
+  flow.ghost.update(dt * rate, frame, { gain: 1 / (world.scene.userData.post?.exposure ?? 1), show: flow.haunted, ...flow.crowd(now) });
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
@@ -103,12 +103,13 @@ function tick(now) {
   else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time - came); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
+  flow.ghost.tags(camera, innerWidth, innerWidth < 620 ? 4 : 8);
   world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' || mode === 'table' ? null : rig.current.id });
   fx.update(dt, { frame, sockets: jumper.sockets, camera, time, rate });
   audio.update(dt, frame, { mode, excitement, rate, view: rig.current.id, hill, crowd: world.crowd, ear: ear.listen(dt, camera, frame, world.anchors.stands, hill), goal: flow.goal, stake: flow.stake, light: flow.light });
   if (mode === 'play' || mode === 'watch' || mode === 'result') {
     ui.tv.update(dt * rate, frame, { heading: camera.getWorldDirection(facing), mode, cut: rig.cut, light: flow.light });
-    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, mouse: flow.mouse, sure: flow.sure, light: flow.light, touching: flow.touching, shot: rig.index, name: rig.current.name, zoom: rig.zoom, gate: flow.gate, gates: flow.hill.gates, ghost: flow.haunted ? flow.online.ghostName : '' });
+    if (mode !== 'result') ui.hud.update(dt * rate, frame, { paused: rate === 0, grip: flow.grip, mouse: flow.mouse, sure: flow.sure, light: flow.light, touching: flow.touching, shot: rig.index, name: rig.current.name, zoom: rig.zoom, gate: flow.gate, gates: flow.hill.gates, ghost: flow.haunted && !flow.racing ? flow.online.ghostName : '' });
   }
   // karta wyniku stoi po lewej, wiec skoczek przesuwa sie w prawo, a na telefonie w pionie do gory
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;

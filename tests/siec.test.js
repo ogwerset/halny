@@ -67,7 +67,7 @@ function open(n, { seed = 5, set = {}, nets = {} } = {}) {
   now = 1000; queue = []; const server = createServer(seed), all = Array.from({ length: n }, (_, i) => createPlayer(server, i + 1, createNet(server, 100 + i + seed, nets[i] ?? nets.all)));
   const go = { server, all, get room() { return server.room; }, by: (id) => all.find((p) => p.id === id), wait(ms) { for (const end = now + ms; now < end;) { run(Math.min(end, now + FRAME)); for (const p of all) if (!p.away) p.frame(); } }, until(what, most = 400000) { const end = now + most; while (!what()) { assert.ok(now < end, `nie doczekalem sie: ${what}`); go.wait(FRAME); } return go; },
     jumper: () => go.by(currentId(server.room)), result: (id, round = 1) => entryOf(server.room, id).jumps[round - 1], done() { return go.until(() => server.room.stage === 'done', 900000); } };
-  all[0].open('ABCDE'); go.until(() => all[0].id); for (const p of all.slice(1)) p.open('ABCDE'); go.until(() => all.every((p) => p.id)); all[0].show.net.send({ t: 'set', seats: n, hill: 'zajecza-gorka', ...set }); go.wait(500); all[0].show.net.send({ t: 'start' }); return go;
+  all[0].open('ABCDE'); go.until(() => all[0].id); for (const p of all.slice(1)) p.open('ABCDE'); go.until(() => all.every((p) => p.id)); all[0].show.net.send({ t: 'set', seats: n, hill: 'zajecza-gorka', mode: 'turns', ...set }); go.wait(500); all[0].show.net.send({ t: 'start' }); return go;
 }
 const fair = (g) => { for (const e of g.room.entries) { assert.equal(e.jumps.length, 2, e.id); for (const r of e.jumps) assert.ok(!r.void, `${e.id}: ${r.void}`); } for (const p of g.all) assert.deepEqual(p.show.room.entries.map((e) => e.total), g.room.entries.map((e) => e.total)); };
 

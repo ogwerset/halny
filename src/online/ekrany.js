@@ -1,5 +1,5 @@
 // Ekrany multiplayera: wejscie, zaproszenie z linku, poczekalnia i pytanie o wyjscie. Wyglad jak w menu (ui/plakat.css), napisy w teksty.js.
-import { CODE, ROOM_HILLS, SEATS, cleanCode } from '../core/room.js';
+import { CODE, MODES, ROOM_HILLS, SEATS, cleanCode, together } from '../core/room.js';
 import { HILLS, hillById } from '../core/hills.js';
 import { FLAGI, flaga } from '../game/flagi.js';
 import { $, esc, field, flagRow, goButton, key, num, option, signed, redraw, strip, windClass } from '../game/ui/dom.js';
@@ -53,6 +53,7 @@ const seat = (p, room, me) => `<li class="${p.id === me ? 'ja' : ''} ${p.on ? ''
 const seats = (room, me) => room.people.map((p) => seat(p, room, me)).join('') + Array.from({ length: Math.max(0, room.seats - room.people.length) }, () => `<li class="wolne"><span class="flaga"></span><b>${T.computer}</b></li>`).join('');
 const COUNTS = Array.from({ length: SEATS.max - SEATS.min + 1 }, (_, i) => i + SEATS.min);
 const ROWS = {
+  mode: (room) => ['set-mode', T.mode, MODES.map((v) => [v, T.modes[v], T.hints.mode[v]]), room.mode ?? 'turns'],
   hill: (room) => ['set-hill', T.hill, ROOM_HILLS.map((h) => [h.id, h.name, `K ${h.K}, HS ${h.HS}. ${T.hints.hill}`]), room.hill],
   seats: (room) => ['set-seats', T.seats, COUNTS.map((n) => [n, String(n), T.hints.seats]), room.seats],
   control: (room) => ['set-control', T.control, ['simple', 'hard'].map((v) => [v, T.controls[v], T.hints.control[v]]), room.control],
@@ -61,7 +62,9 @@ const ROWS = {
 const plain = ([, name, options, value], force) => { const label = options.find(([v]) => String(v) === String(value))[1]; return `<div class="wiersz stoi"><span>${name}</span><em>${force ? `<span class="${windClass(force)}">${label}</span>` : label}</em></div>`; };
 const conditions = (room, info) => Object.values(ROWS).map((row) => (info.host ? option(...row(room)) : plain(row(room), row === ROWS.wind && info.force))).join('') + (info.host && room.wind ? strip('editor', T.setWind, { value: `<span class="${windClass(info.force)}">${T.winds.own}</span>`, more: T.hints.setWind }) : '');
 
+const rulesOf = (room) => (together(room) ? T.rulesAll : T.rules).map((r) => `<li>${r}</li>`).join('');
 let now = null; // { room, info, on }: poczekalnia odswieza sie na miejscu, a zaznaczenie stoi tam, gdzie stalo
+const redrawRules = (el, html) => { if (el.dataset.was !== html) el.innerHTML = el.dataset.was = html; };
 /** Poczekalnia. fresh: ekran od nowa, bez tego tylko nowe dane. on: { set, own, start, leave, editor } */
 export function showRoom(screen, room, info, fresh, on, toast) {
   const { root } = screen, page = $('.pokoj', root), whole = fresh || !page || now?.info.host !== info.host; now = { room, info, on };
@@ -69,7 +72,7 @@ export function showRoom(screen, room, info, fresh, on, toast) {
   const wait = () => (now.info.host ? '' : T.waitHost(esc(now.room.people.find((p) => p.id === now.room.host)?.name ?? '')) || T.waiting);
   if (!whole) {
     $('.osoby', page).innerHTML = seats(room, info.me); $('.zawodnicy', page).textContent = `${room.people.length}/${room.seats}`; $('.czeka', page)?.replaceChildren(wait());
-    const box = $('.warunki', page), was = document.activeElement?.dataset?.do; box.innerHTML = conditions(room, info); if (was && !document.activeElement?.closest?.('.pokoj')) screen.pick($(`[data-do="${was}"]`, box)); return;
+    const box = $('.warunki', page), was = document.activeElement?.dataset?.do; box.innerHTML = conditions(room, info); redrawRules($('.zasady', page), rulesOf(room)); if (was && !document.activeElement?.closest?.('.pokoj')) screen.pick($(`[data-do="${was}"]`, box)); return;
   }
   /** Nastepna albo poprzednia wartosc wiersza; bez kierunku klik idzie do przodu. */
   function turn(what, way = 1) {
@@ -81,7 +84,7 @@ export function showRoom(screen, room, info, fresh, on, toast) {
   const copy = async () => { try { if (matchMedia('(pointer: coarse)').matches && navigator.share) return void await navigator.share({ title: 'Halny', text: T.invite(room.code), url: link }); await navigator.clipboard.writeText(link); toast(T.copied); } catch (e) { if (e?.name !== 'AbortError') toast(T.copyFail(link), 8); } };
   screen.show(`<main class="plakat panel pokoj strona gra">${logo}<section class="lewa"><p class="nad">${T.room}</p><div class="kod"><h2 class="nazwa">${room.code}</h2><button class="zapros" data-do="copy">${matchMedia('(pointer: coarse)').matches && navigator.share ? T.send : T.copy}</button></div>
     <h3>${T.people}<small class="zawodnicy">${room.people.length}/${room.seats}</small></h3><ol class="osoby">${seats(room, info.me)}</ol><button class="cichy wroc" data-do="leave"><i>‹</i>${key('Esc')}<span>${T.leave}</span></button></section>
-    <section class="prawa"><h3>${T.terms}</h3><div class="lista warunki">${conditions(room, info)}</div><p class="podpis"></p><button class="cichy tabele" data-do="records">${T.recordsOpen}<i>›</i></button><ul class="zasady">${T.rules.map((r) => `<li>${r}</li>`).join('')}</ul>${info.host ? goButton('start', T.start, 'autofocus') : `<p class="czeka">${wait()}</p>`}</section></main>`,
+    <section class="prawa"><h3>${T.terms}</h3><div class="lista warunki">${conditions(room, info)}</div><p class="podpis"></p><button class="cichy tabele" data-do="records">${T.recordsOpen}<i>›</i></button><ul class="zasady">${rulesOf(room)}</ul>${info.host ? goButton('start', T.start, 'autofocus') : `<p class="czeka">${wait()}</p>`}</section></main>`,
   { copy, leave: on.leave, start: () => on.start(), editor: on.editor, records: () => on.records(now.room.control), ...Object.fromEntries(Object.keys(ROWS).map((what) => [`set-${what}`, (v, el, way) => turn(what, way)])) }, on.leave, null, { ArrowLeft: side(-1), ArrowRight: side(1) });
 }
 
@@ -116,6 +119,6 @@ export const showCounting = (screen, offline) => screen.show(`<section class="ca
 /** Mala tabela w trakcie ogladania. info: { title, rows: [{ place, name, country, total, now, me, off }], foot } albo null */
 export function drawStanding(root, info) {
   root.hidden = !info; if (!info) return;
-  const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span>${e.cheer ? `<i class="wola" title="${T.cheers[e.cheer]}">${CHEER_ICONS[e.cheer]}</i>` : ''}<b class="ile">${e.total}</b></li>`).join('')}</ol><p class="${info.soon ? 'zaraz' : ''}">${esc(info.foot)}</p>`;
+  const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span>${e.cheer ? `<i class="wola" title="${T.cheers[e.cheer]}">${CHEER_ICONS[e.cheer]}</i>` : ''}${info.wide ? `<b class="m">${e.far}</b>` : ''}<b class="ile">${e.total}</b></li>`).join('')}</ol><p class="${info.soon ? 'zaraz' : ''}">${esc(info.foot)}</p>`;
   if (root.dataset.was !== html) root.innerHTML = root.dataset.was = html;
 }

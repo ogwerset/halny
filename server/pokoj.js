@@ -43,7 +43,7 @@ export class Pokoj extends DurableObject {
       for (const other of this.ctx.getWebSockets()) if (other !== ws && other.deserializeAttachment()?.id === r.id) { other.serializeAttachment({}); other.close(4009, 'drugie okno'); }
       ws.serializeAttachment({ id: r.id }); return this.tell(r.out, now);
     }
-    const out = act(this.room, id, m, now); await this.tell(out, now); if (m.t === 'end') this.ctx.waitUntil(this.record(id, m.tape, out.find((x) => x.t === 'jump')?.r)); if (m.t === 'bye') { ws.serializeAttachment({}); ws.close(1000, 'bye'); }
+    const out = act(this.room, id, m, now); await this.tell(out, now); if (m.t === 'end') this.ctx.waitUntil(this.record(id, m.tape, out.find((x) => x.t === 'jump' && x.id === id)?.r)); if (m.t === 'bye') { ws.serializeAttachment({}); ws.close(1000, 'bye'); }
   }
   /** Skok z pokoju w pogodzie skoczni tez jest rekordem. Klopot z baza nie zatrzymuje konkursu. */
   async record(id, tape, r) {
