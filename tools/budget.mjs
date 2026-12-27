@@ -11,7 +11,7 @@ const over = [];
 for (const q of levels) {
   const g = await openGame({ save: { hill }, width: 1280, height: 720 }), { page } = g;
   await page.evaluate((v) => __halny.setQuality(v), q);
-  await g.play(); await g.bot(); await g.tick(2);
+  await g.play(); await g.tick(60); await g.bot(); await g.tick(2); // pierwsze klatki to jeszcze rozgrzewka przegladarki, a nie koszt belki
   console.log(`\n${hill}, ${q}`);
   for (const [name, until] of STEPS) {
     if (until) await g.tick(9000, until); else if (name === 'odjazd') await g.tick(40);

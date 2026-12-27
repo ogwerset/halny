@@ -28,14 +28,15 @@ const ROUGH = 0.08, LONG = 1.45; // rwie, gdy tyle klatek trwa o tyle dluzej niz
 const SQUEEZE = 0.72, LEAST = 0.5; // w locie tniemy same piksele, bo zmiana wygladu przerabia materialy i sama zacina obraz
 const WINDOW = 90, HURRY = 40, SKIP = 12; // klatki: zwykla ocena, ocena w potrzebie, ile pominac po zmianie
 const PROVEN = 900, FORGIVE = 5400; // tyle dobrych klatek, zanim sprobujemy lepszego obrazu, i tyle, zanim wrocimy do szczebla, ktory juz raz zawiodl
-const HELPS = 0.93; // zmiana ma skrocic klatke chociaz o tyle, inaczej to nie obraz hamuje
+const HELPS = 0.93, SAME = 1.15; // zmiana ma skrocic klatke chociaz o tyle, inaczej nie pomogla; dluzsza od znanej granicy o tyle to juz prawdziwa praca
 
 /**
  * apply(step, squeeze): przestawia obraz; squeeze ponizej 1 to chwilowa ulga w locie, znika na belce. bottom: ponizej tego szczebla nie schodzi. top: najwyzszy szczebel, ktory cos zmienia na tym ekranie.
  * frame(ms, calm): po kazdej klatce; calm = teraz zmiany nikt nie zauwazy (menu, belka, wynik).
  */
 export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 1, apply }) {
-  let times = [], skip = SKIP, good = 0, ceiling = top, before = 0, useless = 0, raised = false, forgive = FORGIVE, squeeze = 1;
+  let times = [], skip = SKIP, good = 0, ceiling = top, before = 0, from = null, cap = 0, raised = false, forgive = FORGIVE, squeeze = 1;
+  // from: szczebel, od ktorego kolejne obnizki nic nie daja. cap: ms, przy ktorych klatki trzyma przegladarka (np. oszczedzanie energii), a nie karta
   step = Math.max(bottom, Math.min(step, top));
   /** Srednia bez 5% najgorszych: pojedyncze zaciecie nie jest powodem do zmiany. */
   const usual = (list) => { const s = [...list].sort((a, b) => a - b).slice(0, Math.ceil(list.length * 0.95)); return s.reduce((a, b) => a + b, 0) / s.length; };
@@ -49,23 +50,34 @@ export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 
       times.push(ms); if (times.length > WINDOW) times.shift();
       good = ms < SLOW ? good + 1 : Math.max(0, good - 30);
       if (times.length < HURRY) return;
-      const now = usual(times), hurry = now > AWFUL;
-      if (!calm) { if (hurry && squeeze > LEAST && useless !== -Infinity) move(step, Math.max(LEAST, squeeze * SQUEEZE)); return; }
+      const now = usual(times), hurry = now > AWFUL; if (cap && (now < FULL || now > cap * SAME)) { cap = 0; if (now < FULL) { ceiling = top; times = []; return; } } // granica zniknela albo to juz nie ona
+      if (cap) return;
+      if (!calm) { if (hurry && squeeze > LEAST) move(step, Math.max(LEAST, squeeze * SQUEEZE)); return; }
       if (squeeze < 1) { before = 0; return move(Math.max(bottom, step - 1)); } // w locie bylo za ciezko: na stale szczebel nizej, za to w pelnej ostrosci
       if (before && times.length >= HURRY) {
-        // czy ostatnie obnizenie cos dalo? Przegladarka na oszczedzaniu energii trzyma np. 30 klatek i zadna jakosc jej nie ruszy
-        useless = now > before * HELPS ? useless + 1 : 0; before = 0;
-        if (useless >= 2) { ceiling = Math.min(top, step + 2); useless = -Infinity; return move(ceiling); }
+        // czy ostatnie obnizenie cos dalo? Ekran 60 Hz pokazuje klatke po 17 albo po 33 ms, wiec karta moze byc o krok od plynnosci, a zegar nic nie powie. Dlatego schodzimy do konca.
+        // Dopiero gdy i najnizszy szczebel niczego nie zmienil, winna jest przegladarka (np. 30 klatek na oszczedzaniu energii) i lepszy obraz wraca
+        if (now <= before * HELPS) from = null; before = 0;
+        if (from !== null && step === bottom && now > SLOW) { ceiling = from; from = null; cap = now; return move(ceiling); }
       }
-      if (useless === -Infinity) return;
       if (step > bottom && (hurry || (times.length >= WINDOW && (now > SLOW || rough(times))))) {
         const to = hurry && !raised ? Math.max(bottom, step - 2) : step - 1; // po nieudanej probie wracamy tam, gdzie bylo dobrze
-        if (raised) forgive *= 4; else before = now;
+        if (raised) forgive *= 4; else { before = now; from ??= step; }
         ceiling = step - 1; raised = false; return move(to);
       }
       if (good > forgive && ceiling === step && ceiling < top) ceiling++;
       if (good > PROVEN && step < ceiling && now < FULL) { raised = true; move(step + 1); }
     },
+  };
+}
+
+const IDLE = 10000, REST = 30; // ms: po tylu bez ruchu gracza menu odpoczywa i rysuje najwyzej tyle klatek co 30 na sekunde
+/** Gdy gracz niczego nie dotyka w menu, na planszy albo w pauzie, karta dostaje polowe klatek: laptop bez wiatraka wchodzi wtedy w skok chlodny. frame(beat, still, now) -> null albo klatka, ktora nadrabia pominiety czas. touch(now): gracz sie ruszyl. */
+export function createRest() {
+  let last = 0, ms = 0, dt = 0;
+  return {
+    touch(now) { last = now; }, idle: (now) => now - last > IDLE,
+    frame(beat, still, now) { if (!still) last = Math.max(last, now - IDLE / 2); if (!still || now - last <= IDLE) { const own = { ms: beat.ms + ms, dt: beat.dt + dt, rested: ms > 0 }; ms = dt = 0; return own; } ms += beat.ms; dt += beat.dt; if (ms < REST) return null; const own = { ms, dt, rested: true }; ms = dt = 0; return own; },
   };
 }
 
