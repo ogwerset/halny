@@ -53,21 +53,23 @@ export function zWiadra({ many, mouth, way, fast, r = 0.145, long = 0.27 }) {
   return { spots, speeds };
 }
 
+const pola = new Map(); // te same pola robocze dla wszystkich powierzchni o tym samym pudle: licza sie jedna po drugiej
+function pole(X, Y, Z) { const key = `${X}|${Y}|${Z}`; if (!pola.has(key)) pola.set(key, { field: new Float32Array(X * Y * Z), spot: new Int32Array(X * Y * Z).fill(-1), touched: new Int32Array(X * Y * Z), many: 0 }); return pola.get(key); }
 /**
  * Powierzchnia rozpieta na kulach. size: [x, y, z] w metrach, cell: oczko siatki, most: ile wierzcholkow najwyzej.
- * build(kule, ile, poczatek): kule to po cztery liczby [x, y, z, promien]. -> liczba indeksow; position, normal, index gotowe do karty.
+ * build(kule, ile, poczatek, flat, tilt): kule to po cztery liczby [x, y, z, promien], flat: ile razy kazda jest nizsza niz szersza (kaluza), tilt: spadek stoku; siatka jest wtedy pochylona razem z nim, bo na poziomej cienka kaluza robi schodki. -> liczba indeksow; position, normal, index gotowe do karty.
  */
 export function createPowierzchnia({ size, cell, most = 24000 }) {
-  const [X, Y, Z] = size.map((s) => Math.ceil(s / cell) + 3), field = new Float32Array(X * Y * Z), spot = new Int32Array(X * Y * Z).fill(-1), touched = new Int32Array(X * Y * Z), position = new Float32Array(most * 3), normal = new Float32Array(most * 3), index = new Uint32Array(most * 6), SX = 1, SY = X, SZ = X * Y, ISO = 0.32;
-  const CORNER = [0, SX, SY, SX + SY, SZ, SX + SZ, SY + SZ, SX + SY + SZ], v = new Float32Array(8); let many = 0, vertices = 0;
+  const [X, Y, Z] = size.map((s) => Math.ceil(s / cell) + 3), work = pole(X, Y, Z), { field, spot, touched } = work, position = new Float32Array(most * 3), normal = new Float32Array(most * 3), index = new Uint32Array(most * 6), SX = 1, SY = X, SZ = X * Y, ISO = 0.32;
+  const CORNER = [0, SX, SY, SX + SY, SZ, SX + SZ, SY + SZ, SX + SY + SZ], v = new Float32Array(8); let vertices = 0;
   return {
     position, normal, index, get vertices() { return vertices; },
-    build(balls, count, [ox, oy, oz]) {
-      for (let i = 0; i < many; i++) { field[touched[i]] = 0; spot[touched[i]] = -1; } many = vertices = 0; let tri = 0;
+    build(balls, count, [ox, oy, oz], flat = null, tilt = 0) {
+      let many = 0, tri = 0; for (let i = 0; i < work.many; i++) { field[touched[i]] = 0; spot[touched[i]] = -1; } vertices = 0;
       for (let b = 0; b < count; b++) {
-        const r = balls[b * 4 + 3]; if (r <= 0) continue; const R = r * 1.9, cx = (balls[b * 4] - ox) / cell, cy = (balls[b * 4 + 1] - oy) / cell, cz = (balls[b * 4 + 2] - oz) / cell, w = R / cell, i0 = Math.ceil(cx - w), i1 = Math.floor(cx + w), j0 = Math.max(1, Math.ceil(cy - w)), j1 = Math.min(Y - 2, Math.floor(cy + w)), k0 = Math.ceil(cz - w), k1 = Math.floor(cz + w);
+        const r = balls[b * 4 + 3]; if (r <= 0) continue; const R = r * 1.9, cx = (balls[b * 4] - ox) / cell, cy = (balls[b * 4 + 1] - oy + tilt * (balls[b * 4] - ox)) / cell, cz = (balls[b * 4 + 2] - oz) / cell, w = R / cell, sq = flat ? flat[b] : 1, lie = sq > 1.01 ? 0 : tilt, tall = w / sq + Math.abs(lie) * w, i0 = Math.ceil(cx - w), i1 = Math.floor(cx + w), j0 = Math.max(1, Math.ceil(cy - tall)), j1 = Math.min(Y - 2, Math.floor(cy + tall)), k0 = Math.ceil(cz - w), k1 = Math.floor(cz + w);
         if (i0 < 1 || i1 > X - 2 || k0 < 1 || k1 > Z - 2) continue; const inv = 1 / (w * w);
-        for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const yz = (j - cy) ** 2 + (k - cz) ** 2; for (let i = i0; i <= i1; i++) { const q = 1 - ((i - cx) ** 2 + yz) * inv; if (q <= 0) continue; const o = i + j * SY + k * SZ; if (field[o] === 0) touched[many++] = o; field[o] += q * q * q; } }
+        for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const far = (k - cz) ** 2; for (let i = i0; i <= i1; i++) { const up = (j - cy - lie * (i - cx)) * sq, q = 1 - ((i - cx) ** 2 + up * up + far) * inv; if (q <= 0) continue; const o = i + j * SY + k * SZ; if (field[o] === 0) touched[many++] = o; field[o] += q * q * q; } }
       }
       const inner = many;
       // wierzcholek w kazdym oczku, przez ktore przechodzi powierzchnia; oczko siega o jeden w dol poza dotkniete punkty
@@ -75,8 +77,8 @@ export function createPowierzchnia({ size, cell, most = 24000 }) {
         const o = touched[t] - CORNER[c]; if (o < 0 || spot[o] !== -1) continue; let mask = 0; for (let e = 0; e < 8; e++) { v[e] = field[o + CORNER[e]] - ISO; if (v[e] > 0) mask |= 1 << e; } if (field[o] === 0) { field[o] = 1e-20; touched[many++] = o; } if (mask === 0 || mask === 255 || vertices >= most) { spot[o] = -2; continue; }
         let sx = 0, sy = 0, sz = 0, edges = 0; const edge = (a, b, axis) => { if ((v[a] > 0) === (v[b] > 0)) return; const k = v[a] / (v[a] - v[b]); sx += (a & 1) + (axis === 0 ? k : 0); sy += ((a >> 1) & 1) + (axis === 1 ? k : 0); sz += (a >> 2) + (axis === 2 ? k : 0); edges++; };
         edge(0, 1, 0); edge(2, 3, 0); edge(4, 5, 0); edge(6, 7, 0); edge(0, 2, 1); edge(1, 3, 1); edge(4, 6, 1); edge(5, 7, 1); edge(0, 4, 2); edge(1, 5, 2); edge(2, 6, 2); edge(3, 7, 2);
-        sx /= edges; sy /= edges; sz /= edges; const k = Math.floor(o / SZ), j = Math.floor((o - k * SZ) / SY), i = o - k * SZ - j * SY, at = vertices * 3; position[at] = ox + (i + sx) * cell; position[at + 1] = oy + (j + sy) * cell; position[at + 2] = oz + (k + sz) * cell;
-        const l = (a, b, q) => a + (b - a) * q, gx = l(l(v[1] - v[0], v[3] - v[2], sy), l(v[5] - v[4], v[7] - v[6], sy), sz), gy = l(l(v[2] - v[0], v[3] - v[1], sx), l(v[6] - v[4], v[7] - v[5], sx), sz), gz = l(l(v[4] - v[0], v[5] - v[1], sx), l(v[6] - v[2], v[7] - v[3], sx), sy), len = -(Math.sqrt(gx * gx + gy * gy + gz * gz) || 1); normal[at] = gx / len; normal[at + 1] = gy / len; normal[at + 2] = gz / len; spot[o] = vertices++;
+        sx /= edges; sy /= edges; sz /= edges; const k = Math.floor(o / SZ), j = Math.floor((o - k * SZ) / SY), i = o - k * SZ - j * SY, at = vertices * 3; position[at] = ox + (i + sx) * cell; position[at + 1] = oy + (j + sy) * cell - tilt * (i + sx) * cell; position[at + 2] = oz + (k + sz) * cell;
+        const l = (a, b, q) => a + (b - a) * q, fx = l(l(v[1] - v[0], v[3] - v[2], sy), l(v[5] - v[4], v[7] - v[6], sy), sz), gy = l(l(v[2] - v[0], v[3] - v[1], sx), l(v[6] - v[4], v[7] - v[5], sx), sz), gz = l(l(v[4] - v[0], v[5] - v[1], sx), l(v[6] - v[2], v[7] - v[3], sx), sy), gx = fx + tilt * gy, len = -(Math.sqrt(gx * gx + gy * gy + gz * gz) || 1); normal[at] = gx / len; normal[at + 1] = gy / len; normal[at + 2] = gz / len; spot[o] = vertices++;
       }
       // czworokat na kazdej krawedzi siatki, ktora przecina powierzchnie
       const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0 || tri + 6 > index.length) return; if (flip) { index[tri] = a; index[tri + 1] = c; index[tri + 2] = b; index[tri + 3] = a; index[tri + 4] = d; index[tri + 5] = c; } else { index[tri] = a; index[tri + 1] = b; index[tri + 2] = c; index[tri + 3] = a; index[tri + 4] = c; index[tri + 5] = d; } tri += 6; };
@@ -84,7 +86,7 @@ export function createPowierzchnia({ size, cell, most = 24000 }) {
         const o = touched[t], here = field[o] > ISO; if (o < SY + SZ + 1) continue;
         if (here !== field[o + SX] > ISO) quad(spot[o - SY - SZ], spot[o - SZ], spot[o], spot[o - SY], !here); if (here !== field[o + SY] > ISO) quad(spot[o - SX - SZ], spot[o - SX], spot[o], spot[o - SZ], !here); if (here !== field[o + SZ] > ISO) quad(spot[o - SX - SY], spot[o - SY], spot[o], spot[o - SX], !here);
       }
-      return tri;
+      work.many = many; return tri;
     },
   };
 }

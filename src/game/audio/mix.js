@@ -54,7 +54,7 @@ const NUMERY = { uscisk: [[3.8, 'cialo1', 0.5, 0.62], [6.85, 'brawa', 0.5, 1]], 
 /** Co zagra maskotka i ser od poprzedniej klatki. was: poprzedni stan, meet: { what, t } spotkania, bursts: chwile wytryskow albo null, now: zegar skoku. Cofniecie powtorki przestawia zegary bez dzwieku. */
 export function cheeseOf(was, { what, t }, bursts, now) {
   const out = []; if (what === was.what && t > was.t && t - was.t < 0.5) for (const [at, ...sound] of NUMERY[what] ?? []) if (was.t < at && t >= at) out.push(sound);
-  if (bursts && now >= was.now && now - was.now < 0.5) { const fresh = (at) => at !== null && was.now < at && now >= at; bursts.spurts.forEach((at, i) => { if (fresh(at) || (i === 0 && !was.fell)) out.push(['chlust', i ? 0.75 : 1, 0.72 + 0.07 * (i % 3)]); }); if (fresh(bursts.main)) out.push(['gejzer', 1, 1], ['cialo3', 0.8, 0.45]); }
+  if (bursts && now >= was.now && now - was.now < 0.5) { const fresh = (at) => at !== null && was.now < at && now >= at; bursts.spurts.forEach((at, i) => { if (fresh(at) || (i === 0 && !was.fell)) out.push(['chlust', bursts.powers?.[i] ?? (i ? 0.75 : 1), 0.72 + 0.07 * (i % 3)]); }); if (fresh(bursts.main)) out.push(['gejzer', 1, 1], ['cialo3', 0.8, 0.45]); }
   return [{ what, t, now, fell: !!bursts }, out];
 }
 /** Ktore ladowanie slychac: telemark klapie dwa razy, dwie nogi raz, a twarde ladowanie jest najciezsze. */

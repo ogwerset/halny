@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OBLANY } from '../maskotka.js';
 import { STROJE, ktoryStroj } from '../kombinezony.js';
+import { createStyk, STYK_HEAD, stykGlsl } from './styk.js';
 
 // Miejsce na kroju: odwrotnosc cialo.warp z tools/blender/skoczek/cialo.py, bo wzory ponizej, brzeg plastronu i szwy licza sie w ukladzie kroju
 const CUT = /* glsl */`
@@ -244,10 +245,12 @@ const LOOSE = new Set(['suit', 'bib']); // co trzepocze
 
 const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true; // bez map kombinezon jest po prostu gladszy
 
-/** sheets: mapy zagniecen { lot, dojazd, telemark }. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
-export function createCloth(sheets = {}) {
+/** sheets: mapy zagniecen { lot, dojazd, telemark }, torso: numery kosci tulowia. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
+export function createCloth(sheets = {}, torso = [0, 1, 2]) {
   const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uSer: OBLANY, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uSuitB: { value: new THREE.Color('#fff') }, uWzor: { value: 0 }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector2() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
+  const styk = createStyk(), press = stykGlsl(torso); Object.assign(uniforms, styk.uniforms);
   return {
+    styk,
     /** Zarost i odcien skory: od zawodnika, zawsze te same. n: numer rywala, gracz -1. */
     face(n, country) {
       const part = (k) => { const x = Math.sin((n + 2) * k) * 4375.85; return x - Math.floor(x); };
@@ -259,7 +262,7 @@ export function createCloth(sheets = {}) {
     shell(finish = 'lakier') { uniforms.uShell.value.fromArray(SHELL[finish]); },
     /** Barwa stroju. art: wzor z kombinezony.js. */
     dye(suit, art, second) { if (suit) uniforms.uSuit.value.set(suit); if (second) uniforms.uSuitB.value.set(second); uniforms.uWzor.value = ktoryStroj(art); },
-    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm, uSer;\n' : ''), rough: (WEAR[name].rough ?? '') + (SOAKED.includes(name) ? 'roughnessFactor = mix(roughnessFactor, .2, ser_);\n' : ''), normal: (WEAR[name].normal ?? '') + (SOAKED.includes(name) ? 'normal = dent(normal, ser_ * .007);\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '' } : null),
+    of: (name) => (WEAR[name] ? { ...WEAR[name], uniforms, head: WEAR[name].head + (AFTER[name] ? 'uniform vec2 uHarm, uSer;\n' : ''), rough: (WEAR[name].rough ?? '') + (SOAKED.includes(name) ? 'roughnessFactor = mix(roughnessFactor, .2, ser_);\n' : ''), normal: (WEAR[name].normal ?? '') + (SOAKED.includes(name) ? 'normal = dent(normal, ser_ * .007);\n' : ''), color: (WEAR[name].color ?? '') + (AFTER[name] ?? ''), glow: (WEAR[name].glow ?? '') + (name === 'visor' ? CRACKED + POWDER : ''), pass: PASS + (WEAR[name].pass ?? ''), vertex: VERTEX + (WEAR[name].vertex ?? ''), shape: LOOSE.has(name) ? 'transformed += objectNormal * flap(position);\n' : '', attrs: (WEAR[name].attrs ?? '') + (LOOSE.has(name) ? STYK_HEAD : ''), after: LOOSE.has(name) ? press : '' } : null),
     /** f: migawka skoku. Im mocniejsze pierwsze uderzenie, tym wiecej sniegu na stroju; rozdarcia i pekniecia dopiero po takim, ktore lamie narty. */
     harm({ fall, landedT }) { const hit = fall?.slam ?? 0, torn = fall?.torn ?? 0, k = Math.min(1, landedT * 2.2); uniforms.uHarm.value.set(hit ? k * Math.min(0.62, 0.24 + Math.max(0, hit - 3) * 0.028) : 0, torn > 10 ? Math.min(1, 0.35 + (torn - 10) / 10) : 0); },
     /** f: migawka skoku. Ped powietrza rosnie z kwadratem predkosci wzgledem wiatru: pod narty (plus) kombinezon trzepocze mocniej, z tylu slabiej. */

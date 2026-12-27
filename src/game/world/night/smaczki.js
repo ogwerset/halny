@@ -1,6 +1,6 @@
-// Serowe drobiazgi na wybiegu Hali Serowina: gomolka w wosku, ktora toczy sie za skoczkiem i na koniec kladzie sie jak moneta, oraz mysz, ktora przemyka z kawalkiem sera. Wszystko wynika z klatki skoku, wiec w powtorce i w pokoju jest tak samo.
+// Serowe drobiazgi na wybiegu Hali Serowina: gomolka w wosku, ktora toczy sie za skoczkiem i na koniec kladzie sie jak moneta, oraz mysz, ktora przemyka z kawalkiem sera. Przy jednym skoku jest najwyzej jedno z nich (smaczek w game/maskotka.js). Wszystko wynika z klatki skoku, wiec w powtorce i w pokoju jest tak samo.
 import * as THREE from 'three';
-import { kolo } from '../../maskotka.js';
+import { kolo, smaczek } from '../../maskotka.js';
 import { brand } from '../../pismo.js';
 import { canvasTexture } from './build.js';
 import { lit } from './lit.js';
@@ -39,7 +39,7 @@ export function createSmaczki({ masts, on, piece, ball, plush, stageX }) {
         const { x, z, roll, tilt, turn } = toczy(f, t), y = on(x, z), slope = Math.atan2(on(x - 0.5, z) - on(x + 0.5, z), 1); heading.position.set(x, y, z); heading.rotation.set(0, turn, -slope * (1 - tilt / 1.571)); lean.rotation.set(tilt, 0, 0); // pochyla sie wokol krawedzi, na ktorej stoi
         wheel.position.set(0, R, 0); wheel.quaternion.setFromAxisAngle(AXLE, -roll).multiply(FLAT); lean.position.y = h * Math.sin(tilt);
       }
-      const go = what && what !== 'martwi' ? t - 5.2 : -1; mouse.visible = go > 0 && go < 7.4; if (mouse.visible) {
+      const go = smaczek(f, what) === 'mysz' ? t - 5.2 : -1; mouse.visible = go > 0 && go < 7.4; if (mouse.visible) {
         const [d, fast] = run(go), x = stageX(f) + 6.4 - d, z = -6.9 + 0.5 * Math.sin(d * 0.8), sit = fast ? 0 : smooth((go - 2) / 0.18) * smooth((3.7 - go) / 0.18), hop = Math.abs(Math.sin(d * 9)) * 0.035 * fast; mouse.position.set(x, on(x, z) + hop, z); mouse.scale.setScalar(1.55); mouse.rotation.set(0, Math.PI + 0.35 * Math.cos(d * 0.8) + sit * 0.7 * Math.sin(go * 7), 0.75 * sit + 0.12 * Math.sin(d * 18) * fast); tail.rotation.y = 0.35 * Math.sin(time * (fast ? 14 : 3));
         for (const o of feet) { const [a, b, s] = o.userData; o.position.set(a + 0.045 * Math.sin(d * 18 + s) * fast, 0.015 + 0.02 * Math.max(0, Math.cos(d * 18 + s)) * fast, b); }
       }

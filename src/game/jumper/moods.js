@@ -110,7 +110,7 @@ const M = {
   tuli: pose({ ...up, hipY: 0.97, torso: 90, bend: 2, head: 88, arm: [40, 40], fore: 40, out: [40, 0], yaw: 52, roll: -5, twist: 20, open: 1, grab: 1 }),
   zwyciezca: pose({ ...up, torso: 97, bend: 8, head: 106, arm: [150, 52], fore: [10, 104], out: [24, 40], flare: [0, 30], yaw: 8, open: 0.2, grab: [1, 0] }),
   czeka: pose({ ...up, torso: 90, bend: 3, head: 92, arm: [120, 10], fore: [40, 26], out: [40, 14], yaw: 62, twist: 16, open: 1, grab: [1, 0] }),
-  taniec: pose({ ...up, hipY: 0.95, torso: 92, bend: 3, head: 96, arm: 88, fore: 66, out: 12, flare: -40, yaw: 34, open: 1 }),
+  taniec: pose({ ...up, hipY: 0.95, torso: 92, bend: 3, head: 96, arm: 46, fore: 78, out: 30, flare: 6, yaw: 34, open: 0.3 }),
   ramie: pose({ ...up, torso: 94, bend: 4, head: 98, arm: [-14, 34], fore: [30, 118], out: [48, 26], yaw: 0, roll: -4, open: 0.4, grab: [1, 0] }),
   zdziwiony: pose({ ...up, torso: 94, bend: 3, head: 90, arm: 24, fore: 74, out: 26, flare: 20, yaw: 66, twist: 14, open: 1 }),
   zaslona: pose({ ...up, hipY: 0.9, torso: 98, bend: -4, head: 76, arm: [96, 84], fore: [70, 84], out: [30, 4], yaw: 34, roll: 10, twist: 22, side: 0.05, open: 1, grab: 1 }),
@@ -125,8 +125,8 @@ const M = {
 /** Co robi skoczek przy kazdym numerze maskotki: [s na zegarze spotkania, poza]. Czas jest odrobine wczesniejszy niz dotyk, bo cialo dochodzi do pozy na sprezynach. */
 const PLAN = {
   uscisk: [[2.9, null], [3.45, 'luz'], [3.72, 'tuli'], [6.4, 'tuli'], [6.85, 'zwyciezca'], [9.35, 'zwyciezca'], [9.8, 'kciuk'], [12.4, 'kciuk']],
-  piatka: [[2.7, null], [3.3, 'czeka'], [4.16, 'czeka'], [4.6, 'luz'], [5.1, 'taniec'], [8.6, 'taniec'], [9.3, 'ramie'], [13, 'ramie']],
-  poslizg: [[2.75, null], [3.05, 'zdziwiony'], [4.0, 'zdziwiony'], [4.4, 'rozklada'], [5.0, 'rozklada'], [5.65, 'tuli'], [9.3, 'tuli'], [9.8, 'kciuk'], [13, 'kciuk']],
+  piatka: [[2.7, null], [3.3, 'czeka'], [4.16, 'czeka'], [4.6, 'luz'], [5.1, 'taniec'], [8.6, 'taniec'], [9.7, 'ramie'], [13, 'ramie']],
+  poslizg: [[2.75, null], [3.05, 'zdziwiony'], [4.0, 'zdziwiony'], [4.4, 'rozklada'], [5.0, 'rozklada'], [5.65, 'tuli'], [8.0, 'tuli'], [8.6, 'luz'], [9.2, 'kciuk'], [13, 'kciuk']],
   oblewa: [[2.9, null], [3.5, 'zdziwiony'], [3.86, 'zdziwiony'], [4.12, 'zaslona'], [4.42, 'zaslona'], [4.6, 'trafiony'], [4.95, 'trafiony'], [5.5, 'ocieka'], [6.5, 'ocieka'], [6.85, 'przeciera'], [7.6, 'przeciera'], [7.85, 'strzepuje'], [8.25, 'strzepuje'], [8.7, 'smakuje'], [9.7, 'smakuje'], [10.1, 'kciuk'], [12.4, 'kciuk']],
 };
 const P = new Float32Array(ILE), MOVES = ['side', 'roll', 'twist', 'grabL', 'grabR'];
@@ -137,7 +137,7 @@ function meet(out) {
   pozaMaskotki(what, t, P); const at = (p) => punkt(P, p), on = (a, b, e = 0.3) => window(t, a, b, e), breath = wave(t, 0.4); out.torso += breath * 1.2; out.bend += breath;
   if (what === 'uscisk' || what === 'poslizg') {
     // lewa dlon na barku maskotki, prawa klepie ja po brzuchu; oboje kolysza sie razem
-    const late = what === 'poslizg' ? 2.05 : 0, hug = on(3.6 + late, what === 'poslizg' ? 9.6 : 6.6), pat = Math.max(0, wave(t, 2.1)) * 0.055 * on(4.3 + late, 6.3 + late * 1.6);
+    const late = what === 'poslizg' ? 2.05 : 0, hug = on(3.6 + late, what === 'poslizg' ? 8.4 : 6.6), pat = Math.max(0, wave(t, 2.1)) * 0.055 * on(4.3 + late, 6.3 + late * 0.8);
     if (what === 'poslizg' || t < 6.6) { grip('L', at([0.02 - pat, 1.36, -0.32]), [-0.15, 0.25, -0.95], [0.95, 0.1, 0.2], [1, -0.35, 0.25], 0.15); grip('R', at([0.33 + pat, 1.12, -0.14]), [0.25, 0.3, -0.9], [0.9, 0.2, 0.3], [0.3, -0.9, 0.5], 0.1); } else grip('L', RAZEM.reka, [0.05, 1, -0.1], [-0.9, 0.1, -0.3], [0.2, 0, -1], 0.7);
     const sway = P[KANALY.roll]; out.roll += sway * 34 * hug; out.side += sway * 0.32 * hug; out.head -= 6 * hug; if (late) { out.yaw += 6 * wave(t, 1.6) * on(4.1, 5.1); pair(out, 'fore', 14 * on(4.4, 5.1)); out.head -= 16 * on(3.1, 4.9, 0.5); }
     if (!late && t > 6.7) { const beat = Math.max(0, wave(t, 1.4)) * on(7.2, 9.4); out.armR += 26 * beat; out.foreR -= 20 * beat; out.legR -= 0.03 * beat; }

@@ -1,5 +1,5 @@
 // Ekrany HTML nad scena 3D: jeden ekran naraz, nakladka skoku i krotkie komunikaty.
-import { $, createScreen } from './dom.js';
+import { $, createScreen, smak } from './dom.js';
 import { hillShown, showMenu } from './menu.js';
 import { showPause } from './pauza.js';
 import { showSettings } from './settings.js';
@@ -19,7 +19,7 @@ export function createUi() {
   const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {
     hud: createHud($('#hud')), tv: createTv($('#tv')),
-    start: (on) => showStart(screen, on),
+    start: (on) => { smak(false); showStart(screen, on); }, smak,
     menu: (...a) => showMenu(screen, ...a),
     hillShown,
     settings: (...a) => showSettings(screen, ...a),
@@ -32,7 +32,7 @@ export function createUi() {
     filmBar: (on) => showFilm(screen, on),
     filmDone: (...a) => showFilmDone(screen, ...a),
     // multiplayer (src/online)
-    entry: (...a) => showEntry(screen, ...a), invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: () => showCounting(screen),
+    entry: (...a) => { smak(false); showEntry(screen, ...a); }, invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: () => showCounting(screen),
     records: (...a) => showRecords(screen, ...a),
     /** Odpowiedz serwera o rekordzie na karcie wyniku, ktora juz stoi. */
     worldNote: (text) => { const p = screen.root.querySelector('.swiat'); if (p) { p.textContent = text; p.hidden = !text; } },

@@ -65,7 +65,8 @@ const helmetTexture = ({ art = KASKI[0], goggles = GOGLE[0], color = '#b92d1c', 
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, title, suit, trim, env = null, reflect = 0.6 } = {}, sheets) {
-  const maps = { bib: bibTexture({ number, place, title }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+  let torso; model.traverse((o) => { if (o.isSkinnedMesh) torso ??= ['hips', 'spine', 'chest'].map((n) => o.skeleton.bones.findIndex((b) => b.name === n)); });
+  const maps = { bib: bibTexture({ number, place, title }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets, torso), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -102,5 +103,5 @@ export function dress(model, { number = 47, place, title, suit, trim, env = null
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
-  return { recolor, bend: cloth.bend, blow(f) { cloth.blow(f); cloth.harm(f); } };
+  return { recolor, bend: cloth.bend, press: cloth.styk.set, blow(f) { cloth.blow(f); cloth.harm(f); } };
 }

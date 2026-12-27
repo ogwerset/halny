@@ -1,5 +1,6 @@
 // Maskotka Serowiny: czlowiek w stroju z gabki, trojkat sera w czerwonym wosku. Do tego dmuchany ser obok wybiegu. Co i kiedy robi, mowi game/maskotka.js.
 import * as THREE from 'three';
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { brand } from '../../pismo.js';
 import { TUNING } from '../../../core/tuning.js';
@@ -45,16 +46,28 @@ const FELT = {
   glow: '{ float rim = 1. - abs(dot(normal, normalize(vViewPosition))); rim *= rim * rim; diffuseColor.rgb += rim * (diffuseColor.rgb * .7 + .04); }\n',
 };
 
-/** Gabka: czubek stroju zostaje z tylu i dobuja sie, a tam, gdzie opiera sie o nia skoczek, wgniata sie. */
-const FOAM = {
-  attrs: 'uniform vec2 uGabka; uniform vec4 uWgniot;\n', // o ile m na m2 ucieka czubek w przod i w bok; os i promien ciala, ktore naciska, i jak mocno
-  shape: /* glsl */`{ float y = max(0., transformed.y); vec2 off = transformed.xz - uWgniot.xy; float far = length(off), deep = log(1. + exp((uWgniot.z - far) / .045)) * .045 * uWgniot.w * smoothstep(.1, .3, y) * smoothstep(1.25, 1., y); transformed.xz += off / max(far, .05) * min(deep, .13); transformed.xz += uGabka * y * y; }\n`,
+/**
+ * Gabka: czubek stroju zostaje z tylu i dobuja sie, a wszystko, co sie o nia opiera (tulow i rece skoczka, jej wlasne rece), wgniata w niej rowek i lezy na wierzchu, zamiast przez nia przechodzic.
+ * uWgniot: os i promien ciala skoczka i jak mocno; uRowki: konce kapsul rak, w czwartej liczbie promien i sila.
+ */
+const ROWKI = 8, FOAM = {
+  attrs: `uniform vec2 uGabka; uniform vec4 uWgniot, uRowki[${ROWKI * 2}];
+    vec3 press(vec3 p){
+      float y = max(0., p.y); vec2 off = p.xz - uWgniot.xy; float far = length(off), deep = log(1. + exp((uWgniot.z - far) / .045)) * .045 * uWgniot.w * smoothstep(.1, .3, y) * smoothstep(1.25, 1., y); p.xz += off / max(far, .05) * min(deep, .13);
+      float wide = length(p.xz); vec3 o = vec3(p.xz / max(wide, .02), 0.).xzy; float move = 0.;
+      for (int i = 0; i < ${ROWKI}; i++) { vec4 a = uRowki[i * 2], b = uRowki[i * 2 + 1]; if (b.w < .01) continue; vec3 ab = b.xyz - a.xyz, d = p - a.xyz; d -= ab * clamp(dot(d, ab) / dot(ab, ab), 0., 1.);
+        float u = dot(d, o), s = sqrt(max(0., dot(d, d) - u * u)), r = a.w; move = max(move, (u + sqrt(max(0., r * r - s * s))) * smoothstep(2.4 * r, .9 * r, s) * smoothstep(.3, .2, u) * b.w); }
+      p -= o * min(move, max(0., wide - .04)); p.xz += uGabka * y * y; return p; }\n`,
+  // kierunek powierzchni z dwoch sasiednich punktow, zeby rowek lapal swiatlo i cien
+  shape: `{ vec3 n_ = objectNormal, t_ = normalize(abs(n_.y) < .9 ? cross(n_, vec3(0., 1., 0.)) : cross(n_, vec3(1., 0., 0.))), b_ = cross(n_, t_), p_ = transformed; transformed = press(p_); n_ = cross(press(p_ + t_ * .012) - transformed, press(p_ + b_ * .012) - transformed); if (dot(n_, n_) > 1e-12) { transformedNormal = normalize(normalMatrix * normalize(n_)); vNormal = transformedNormal; } }\n`,
 };
+/** Gestsza siatka: na duzych trojkatach gabka nie mialaby sie czym wgniesc. */
+const dense = (g, edge = 0.05) => new TessellateModifier(edge, 7).modify(g);
 
 function costume(masts) {
-  const uniforms = { uGabka: { value: new THREE.Vector2() }, uWgniot: { value: new THREE.Vector4(9, 9, 0.2, 0) } }, foam = { ...FOAM, uniforms };
+  const uniforms = { uGabka: { value: new THREE.Vector2() }, uWgniot: { value: new THREE.Vector4(9, 9, 0.2, 0) }, uRowki: { value: Array.from({ length: ROWKI * 2 }, () => new THREE.Vector4()) } }, foam = { ...FOAM, uniforms };
   const skin = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), masts, { ...FELT, ...foam, soft: true }), plush = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), masts, { ...FELT, soft: true }), shiny = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28 }), masts, { ...foam, soft: true });
-  const root = new THREE.Group(), torso = new THREE.Group(); root.add(torso); torso.position.y = HIP;
+  const root = new THREE.Group(), torso = new THREE.Group(); root.name = 'maskotka'; root.add(torso); torso.position.y = HIP;
   // kawalek sera: przednia i tylna gabka z dziurami na wylot, w srodku ciemniejszy rdzen, dol owiniety woskiem
   const outline = () => rounded([[0, TALL], ...arc(TALL, HALF, -HALF)], { 0: 0.2, 1: 0.11, 13: 0.11 }), flesh = outline(), wax = rounded([...arc(TALL - RIND, -HALF - 0.012, HALF + 0.012), ...arc(TALL + 0.02, HALF + 0.012, -HALF - 0.012)], { 0: 0.03, 12: 0.03, 13: 0.12, 25: 0.12 });
   for (const [x, y, r] of [[-0.29, 0.5, 0.088], [0.3, 0.47, 0.062], [0.27, 0.64, 0.043], [-0.09, 0.47, 0.045], [0.09, 0.435, 0.03], [-0.22, 0.685, 0.036]]) { const p = new THREE.Path(); p.absellipse(x, y, r, r, 0, 6.284, true); flesh.holes.push(p); }
@@ -65,14 +78,15 @@ function costume(masts) {
     face.push([ball(0.05, X - 0.008, 0.8, s * 0.2, 0.3, 0.8, 1), '#ee7d3a'], [ball(0.05, X, 1.086, s * 0.095, 0.34, 0.27, 1.15).rotateX(0), '#7a3b12']);
   }
   const smile = new THREE.Shape(); smile.moveTo(-0.135, 0.8); smile.quadraticCurveTo(0, 0.755, 0.135, 0.8); smile.quadraticCurveTo(0.1, 0.655, 0, 0.65); smile.quadraticCurveTo(-0.1, 0.655, -0.135, 0.8);
-  const tongue = new THREE.Shape(); tongue.absellipse(0, 0.682, 0.062, 0.026, 0, 6.284); const cut = (s, x) => new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 14 }).rotateY(Math.PI / 2).translate(x, 0, 0); face.push([cut(smile, X - 0.012), '#5c100d'], [cut(tongue, X), '#e0564b']);
+  const tongue = new THREE.Shape(); tongue.absellipse(0, 0.684, 0.056, 0.022, 0, Math.PI * 2); const cut = (s, x) => new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 14 }).rotateY(Math.PI / 2).translate(x, 0, 0); const gasp = new THREE.Shape(); gasp.absellipse(0, 0.725, 0.058, 0.074, 0, Math.PI * 2);
   // czapka z pomponem i szalik
   const cap = new THREE.LatheGeometry([[0.262, -0.005], [0.272, 0.03], [0.262, 0.075], [0.232, 0.08], [0.2, 0.17], [0.13, 0.265], [0, 0.31]].map((p) => new THREE.Vector2(...p)), 28).scale(1, 1, 0.8).translate(0, 1.17, 0), rim = new THREE.LatheGeometry([[0.255, -0.02], [0.292, 0], [0.292, 0.075], [0.25, 0.09]].map((p) => new THREE.Vector2(...p)), 28).scale(1, 1, 0.8).translate(0, 1.165, 0);
-  torso.add(piece([[slab(flesh, 0.5, 0.055), SER], [core, GLAB], [slab(wax, 0.55, 0.05), WOSK], [cap, WOSK], [rim, '#f3e9d2'], [ball(0.075, 0, 1.53, 0), '#f6c750'], ...face], skin), piece(gloss, shiny));
+  torso.add(piece([[dense(slab(flesh, 0.5, 0.055)), SER], [dense(core, 0.08), GLAB], [dense(slab(wax, 0.55, 0.05)), WOSK], [cap, WOSK], [rim, '#f3e9d2'], [ball(0.075, 0, 1.53, 0), '#f6c750'], ...face], skin), piece(gloss, shiny));
   const lids = piece([-1, 1].map((s) => [ball(0.09, X - 0.004, 0.965, s * 0.092, 0.46, 1.22, 1.02), '#e2a024']), skin); lids.castShadow = false; torso.add(lids); // zmruzone oczy
+  const mouths = [piece([[cut(smile, X - 0.012), '#5c100d'], [cut(tongue, X), '#e0564b']], skin), piece([[cut(gasp, X - 0.012), '#5c100d']], skin)]; torso.add(...mouths); // usmiech i przestrach po upadku
   // napis sponsora naszyty na wosku, z przodu i z tylu
   const patch = lit(new THREE.MeshStandardMaterial({ map: canvasTexture(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); brand(g, 'serowina', w / 2, h / 2, w * 0.94, h * 0.8, { ink: '#ffd84a', squeeze: 1 }); }, { written: true }), alphaTest: 0.4, roughness: 0.8 }), masts, { ...foam, soft: true });
-  for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(0.84, 0.158, 12, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const [a] = [p.getX(i) / 1.24]; p.setXYZ(i, Math.sin(a) * (1.25 - p.getY(i)), TALL - Math.cos(a) * (1.25 - p.getY(i)), 0.281); } g.computeVertexNormals(); const o = new THREE.Mesh(g.rotateY(s * Math.PI / 2), patch); torso.add(o); }
+  for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(0.84, 0.158, 26, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const [a] = [p.getX(i) / 1.24]; p.setXYZ(i, Math.sin(a) * (1.25 - p.getY(i)), TALL - Math.cos(a) * (1.25 - p.getY(i)), 0.281); } g.computeVertexNormals(); const o = new THREE.Mesh(g.rotateY(s * Math.PI / 2), patch); torso.add(o); }
   // rece i nogi: czlony leza luzem, a dloniom i stopom mowi sie, gdzie maja byc (reach)
   const glove = (s) => piece([[ball(0.086, 0, -0.03, 0, 0.72, 1.05, 1), '#f7f5ef'], ...[-0.052, 0, 0.052].map((z) => [ball(0.036, 0.004, -0.115, z, 1, 1.75, 1, 12), '#f7f5ef']), [ball(0.034, 0.05, -0.03, -s * 0.045, 1, 1.6, 1, 12), '#f7f5ef']], plush);
   const arms = [-1, 1].map((s) => {
@@ -82,7 +96,7 @@ function costume(masts) {
   // wiadro: ocynkowane, z plynnym serem
   const pail = new THREE.Group(), steel = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.65, side: THREE.DoubleSide }), masts, { soft: true }), wet = lit(new THREE.MeshStandardMaterial({ color: '#f4ae20', roughness: 0.17 }), masts, { soft: true });
   pail.add(piece([[new THREE.CylinderGeometry(0.165, 0.12, 0.27, 28, 1, true).translate(0, -0.31, 0), '#c2c8cc'], [new THREE.CylinderGeometry(0.12, 0.12, 0.012, 28).translate(0, -0.44, 0), '#a4abb0'], [new THREE.TorusGeometry(0.165, 0.009, 8, 32).rotateX(Math.PI / 2).translate(0, -0.176, 0), '#d5dadd'], [new THREE.TorusGeometry(0.165, 0.007, 6, 24, Math.PI).translate(0, -0.176, 0), '#8f979c']], steel)); const full = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.15, 0.03, 28).translate(0, -0.215, 0), wet); pail.add(full); root.add(pail); torso.rotation.order = 'YXZ';
-  return { root, torso, arms, legs, lids, pail, full, wet, plush, uniforms };
+  return { root, torso, arms, legs, lids, mouths, pail, full, wet, plush, uniforms };
 }
 
 // --- staw ---
@@ -102,10 +116,11 @@ const BODY = [['hips', 'chest', 0.15, [0, 0.93, 0], [-0.03, 1.36, 0.02]], ['ches
 function splash(material) {
   const skin = createPowierzchnia({ size: BOX, cell: 0.026, most: 30000 }), g = new THREE.BufferGeometry(), marks = ['position', 'normal'].map((n) => new THREE.BufferAttribute(skin[n], 3).setUsage(THREE.DynamicDrawUsage)), index = new THREE.BufferAttribute(skin.index, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', marks[0]); g.setAttribute('normal', marks[1]); g.setIndex(index);
   const object = new THREE.Mesh(g, material); object.castShadow = object.receiveShadow = true; object.frustumCulled = false; object.visible = false;
-  const frames = Math.ceil(LONG * 60) + 1, path = new Float32Array(frames * MANY * 3), held = new Int8Array(frames * MANY), balls = new Float32Array(MANY * 12), caps = BODY.map(([, , r, a, b]) => [...a, ...b, r]), hit = new Float32Array(5); let sim = null, done = 0, shown = -1, many = 0;
-  const ball = (x, y, z, r) => { const o = many++ * 4; balls[o] = x; balls[o + 1] = y; balls[o + 2] = z; balls[o + 3] = r; };
+  const frames = Math.ceil(LONG * 60) + 1, path = new Float32Array(frames * MANY * 3), held = new Int8Array(frames * MANY), balls = new Float32Array(MANY * 24), flat = new Float32Array(MANY * 6), mate = new Int16Array(MANY), caps = BODY.map(([, , r, a, b]) => [...a, ...b, r]), hit = new Float32Array(5); const spots = new Float32Array(MANY * 3); let sim = null, done = 0, shown = -1, many = 0;
+  const ball = (x, y, z, r, sq = 1) => { if (many >= flat.length) return; flat[many] = sq; const o = many++ * 4; balls[o] = x; balls[o + 1] = y; balls[o + 2] = z; balls[o + 3] = r; };
   const save = () => { path.set(sim.x, done * MANY * 3); held.set(sim.on, done * MANY); done++; };
-  function start() { const P = pozaMaskotki('oblewa', CHLUST, new Float32Array(ILE)), [x, y, z] = punkt(P, [P[K.handRx] + 0.12, P[K.handRy] + 0.02, P[K.handRz] - 0.12]), way = [0.02 - x, 1.36 - y, 0.03 - z], l = Math.hypot(...way); sim = createCiecz({ ...zWiadra({ many: MANY, mouth: [x, y, z], way: way.map((v, i) => v / l + (i === 1 ? 0.06 : 0)), fast: 4.9 }), body: caps, stick: 22 }); save(); }
+  function start() { const P = pozaMaskotki('oblewa', CHLUST, new Float32Array(ILE)), [x, y, z] = punkt(P, [P[K.handRx] + 0.12, P[K.handRy] + 0.02, P[K.handRz] - 0.12]), way = [0.02 - x, 1.36 - y, 0.03 - z], l = Math.hypot(...way); sim = createCiecz({ ...zWiadra({ many: MANY, mouth: [x, y, z], way: way.map((v, i) => v / l + (i === 1 ? 0.06 : 0)), fast: 4.9 }), body: caps, stick: 22, thick: 16 }); save();
+    for (let n = 0; n < MANY; n++) { let best = 1e9; mate[n] = -1; for (let k = 0; k < n; k++) { const d = Math.hypot(sim.x[n * 3] - sim.x[k * 3], sim.x[n * 3 + 1] - sim.x[k * 3 + 1], sim.x[n * 3 + 2] - sim.x[k * 3 + 2]); if (d < best) { best = d; mate[n] = k; } } } } // para, z ktora czastke laczy nitka sera
   /** Liczy dalej, najwyzej ms milisekund albo co najmniej do klatki need. */
   function bake(ms, need = 0) { if (done >= frames) return; if (!sim) start(); const end = performance.now() + ms; while (done < frames && (done <= need || performance.now() < end)) { sim.step(1 / 120); sim.step(1 / 120); save(); } if (done >= frames) sim = null; }
   const A = new THREE.Vector3(), B = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3(), W = new THREE.Vector3(), basis = (a, b, out) => { U.subVectors(b, a); const l = U.length() || 1e-6; U.divideScalar(l); N.set(1, 0, 0).addScaledVector(U, -U.x); if (N.lengthSq() < 0.05) N.set(0, 0, 1).addScaledVector(U, -U.z); N.normalize(); W.crossVectors(U, N); [a.x, a.y, a.z, U.x, U.y, U.z, N.x, N.y, N.z, W.x, W.y, W.z, l].forEach((v, i) => { out[i] = v; }); return out; };
@@ -121,10 +136,13 @@ function splash(material) {
       for (let n = 0; n < MANY; n++) {
         let x = mix(path[p + n * 3], path[q + n * 3], k), y = mix(path[p + n * 3 + 1], path[q + n * 3 + 1], k), z = mix(path[p + n * 3 + 2], path[q + n * 3 + 2], k), c = held[(i + 1) * MANY + n], r = 0.027 + 0.012 * ((n * 0.618) % 1);
         if (c >= 0 && body) { const o = rest[c], w = real[c], dx = x - o[0], dy = y - o[1], dz = z - o[2], u = ((dx * o[3] + dy * o[4] + dz * o[5]) / o[12]) * w[12], a = dx * o[6] + dy * o[7] + dz * o[8], b = dx * o[9] + dy * o[10] + dz * o[11]; x = w[0] + w[3] * u + w[6] * a + w[9] * b; y = w[1] + w[4] * u + w[7] * a + w[10] * b; z = w[2] + w[5] * u + w[8] * a + w[11] * b; r *= 0.86; } // na ciele ser tez wsiaka w plame z cloth.js
-        if (c >= 0) r *= mix(0.4, 1, fade);
+        if (c >= 0) r *= mix(0.4, 1, fade); spots[n * 3] = x; spots[n * 3 + 1] = y; spots[n * 3 + 2] = z;
+        if (c === -2) { ball(x, y, z, r * 1.75, 2.1); continue; } // na sniegu rozlewa sie w plaska, wspolna plame
         ball(x, y, z, r); if (c === -1) { const vx = path[q + n * 3] - path[p + n * 3], vy = path[q + n * 3 + 1] - path[p + n * 3 + 1], vz = path[q + n * 3 + 2] - path[p + n * 3 + 2], v = Math.hypot(vx, vy, vz), l = Math.min(0.09, v * 0.62) / (v || 1); if (v > 0.02) { ball(x - vx * l, y - vy * l, z - vz * l, r * 0.86); ball(x + vx * l * 0.8, y + vy * l * 0.8, z + vz * l * 0.8, r * 0.76); } } // w locie ciagnie sie we wstegi
       }
-      g.setDrawRange(0, skin.build(balls, many, CORNER)); marks.forEach((m) => { m.clearUpdateRanges(); m.addUpdateRange(0, skin.vertices * 3); m.needsUpdate = true; }); index.clearUpdateRanges(); index.addUpdateRange(0, g.drawRange.count); index.needsUpdate = true;
+      // gesty ser nie rozpada sie na krople: czastki, ktore wylecialy obok siebie, laczy nitka, ktora cienieje, az peknie
+      for (let n = 1; n < MANY; n++) { const k = mate[n], c = held[(i + 1) * MANY + n]; if (k < 0 || c >= 0 || (c === -2 && held[(i + 1) * MANY + k] === -2)) continue; const a = n * 3, b = k * 3, d = Math.hypot(spots[a] - spots[b], spots[a + 1] - spots[b + 1], spots[a + 2] - spots[b + 2]); if (d < 0.05 || d > 0.5) continue; const r = 0.032 * Math.sqrt(0.05 / d) + 0.006, m = Math.min(9, Math.floor(d / 0.034)); for (let u = 1; u <= m; u++) { const w = u / (m + 1); ball(mix(spots[a], spots[b], w), mix(spots[a + 1], spots[b + 1], w) - 0.12 * d * Math.sin(Math.PI * w), mix(spots[a + 2], spots[b + 2], w), r * (1 - 0.35 * Math.sin(Math.PI * w))); } }
+      g.setDrawRange(0, skin.build(balls, many, CORNER, flat)); marks.forEach((m) => { m.clearUpdateRanges(); m.addUpdateRange(0, skin.vertices * 3); m.needsUpdate = true; }); index.clearUpdateRanges(); index.addUpdateRange(0, g.drawRange.count); index.needsUpdate = true;
     },
   };
 }
@@ -180,7 +198,7 @@ export function createNightMascot({ hill, masts, ground }) {
   for (const what of Object.keys(NUMERY)) pozaMaskotki(what, 0, new Float32Array(ILE)); // liczone raz przy wczytywaniu, zeby nie szarpnelo w chwili spotkania
   const uniforms = { uSway: { value: 0 } }, on = (x, z) => ground.groundHeight(hill, x, z), one = costume(masts), rain = splash(one.wet), stage = new THREE.Group(), geyser = createGejzer({ hill, material: one.wet, on }), extras = createSmaczki({ masts, on, piece, ball, plush: one.plush, stageX: stanie }); object.add(extras.object); stage.rotation.order = 'YXZ'; stage.add(one.root, rain.object); object.add(stage, geyser.object); for (const b of blown) object.add(inflatable(masts, uniforms, { ...b, y: on(b.x, b.z) - 0.15 }));
   const blot = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x1b2430, alphaMap: canvasTexture(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, '#9a9a9a'); k.addColorStop(0.5, '#4c4c4c'); k.addColorStop(1, '#000'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); }, { colorSpace: THREE.NoColorSpace }) })); stage.add(blot);
-  const typical = hill.flatX + PLACE, fwd = [Math.cos(TURN), Math.sin(TURN)], left = [Math.sin(TURN), -Math.cos(TURN)], P = new Float32Array(ILE), idle = new Float32Array(ILE), to = new THREE.Vector3(), from = new THREE.Vector3(), pole = new THREE.Vector3(), other = new THREE.Vector3(), inTorso = new THREE.Matrix4(), palm = new THREE.Vector3(), base = new THREE.Vector3(), bucket = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1); let joy = 0, sad = 0, wow = 0, X = typical;
+  const typical = hill.flatX + PLACE, fwd = [Math.cos(TURN), Math.sin(TURN)], left = [Math.sin(TURN), -Math.cos(TURN)], P = new Float32Array(ILE), idle = new Float32Array(ILE), to = new THREE.Vector3(), from = new THREE.Vector3(), pole = new THREE.Vector3(), other = new THREE.Vector3(), inTorso = new THREE.Matrix4(), palm = new THREE.Vector3(), base = new THREE.Vector3(), bucket = new THREE.Quaternion(), joints = Array.from({ length: 5 }, () => new THREE.Vector3()), Z = new THREE.Vector3(0, 0, 1); let joy = 0, sad = 0, wow = 0, X = typical;
   const { root, torso, arms, legs, lids, pail, full } = one, v = (n) => P[K[n]];
   /** Wysokosc sniegu w punkcie [przod, lewo] sceny spotkania, liczona od jej srodka. */
   const floor = (a, b) => on(X + fwd[0] * a + left[0] * b, fwd[1] * a + left[1] * b) - stage.position.y;
@@ -190,21 +208,29 @@ export function createNightMascot({ hill, masts, ground }) {
     if (!body) return null; const pat = Math.max(0, wave(t, 2.1)) * 0.05; if (what === 'ramie') return body.point('chest', to.set(-0.13, 1.44, 0.13), to);
     return body.point('chest', s < 0 ? to.set(0.155, 1.3, 0.06) : to.set(-0.15 - pat, 1.34, 0.05), to);
   }
+  /** Rowki w gabce od rak skoczka: bark, lokiec, nadgarstek i dlon, w ukladzie stroju. */
+  function groove(body, clip) {
+    const list = one.uniforms.uRowki.value; let n = 0; const add = (a, b, r) => { list[n * 2].set(a.x, a.y, a.z, r); list[n * 2 + 1].set(b.x, b.y, b.z, 1); n++; };
+    if (body && clip) for (const s of ['L', 'R']) { const [a, b, c] = ['upperarm', 'forearm', 'hand'].map((k, i) => body.joint(`${k}_${s}`, joints[i]).applyMatrix4(inTorso)), d = joints[3].copy(c).addScaledVector(joints[4].subVectors(c, b).normalize(), 0.13); if (Math.min(a.length(), c.length()) > 2) continue; add(a, b, 0.062); add(b, c, 0.052); add(c, d, 0.048); }
+    for (; n < ROWKI; n++) list[n * 2 + 1].w = 0;
+  }
   function show(what, t, time, dt) {
     const body = SPOTKANIE.cialo, clip = what && what !== 'martwi' && t > 0, hug = SPOTKANIE.hug, free = v('free'), ex = (typical - X) * fwd[0] * free, ez = (typical - X) * left[0] * free, x = v('x') + ex, z = v('z') + ez;
     root.position.set(x, floor(x, z) + v('y') - v('sit'), -z); root.rotation.y = v('yaw'); const sq = v('squash'); torso.rotation.set(v('roll'), v('twist'), v('lean')); torso.scale.set(1 - sq * 0.55, 1 + sq, 1 - sq * 0.55); torso.position.y = HIP + 0.4 * Math.min(0, sq) * 0.3; root.updateMatrix(); torso.updateMatrix(); one.uniforms.uGabka.value.set(v('bendX'), v('bendZ'));
     inTorso.multiplyMatrices(root.matrix, torso.matrix).invert(); one.uniforms.uWgniot.value.w = hug; if (body && hug > 0) { body.point('chest', other.set(0, 1.25, 0), other).applyMatrix4(inTorso); one.uniforms.uWgniot.value.set(other.x, other.z, 0.2, hug); }
-    const what_ = clip ? trzyma(what, t) : 'cialo'; for (const arm of arms) {
+    groove(body, clip); const what_ = clip ? trzyma(what, t) : 'cialo'; for (const arm of arms) {
       const n = arm.s < 0 ? 'L' : 'R', hold = v(`hold${n}`); palm.set(v(`hand${n}x`), v(`hand${n}y`), v(`hand${n}z`) * arm.s).applyMatrix4(root.matrix);
       if (hold > 0.001) { const spot = touch(arm.s, what_, body, t); if (spot) palm.lerp(spot, hold); }
       to.copy(palm).applyMatrix4(inTorso); from.set(0.03 + v('bendX') * 0.55, 0.75, arm.s * 0.325 + v('bendZ') * 0.55); pole.set(-0.35 + 0.3 * smooth((to.y - 0.7) / 0.6), -0.65 + 0.5 * smooth((to.y - 0.8) / 0.6), arm.s * 0.9); arm.palm.copy(reach(arm.upper, arm.fore, from, to, UPPER, FORE, pole)).applyMatrix4(torso.matrix); // dlon w ukladzie maskotki
     }
     inTorso.copy(root.matrix).invert(); for (const l of legs) {
       const n = l.s < 0 ? 'L' : 'R', w = v(`foot${n}free`), a = v(`foot${n}x`) + (typical - X) * fwd[0] * w, b = v(`foot${n}z`) + (typical - X) * left[0] * w, tip = v(`foot${n}tip`), yaw = v(`foot${n}yaw`) - v('yaw');
-      to.set(a, floor(a, b) + v(`foot${n}y`), -b).applyMatrix4(inTorso); l.boot.position.copy(to); l.boot.rotation.set(0, yaw, -tip); other.set(0, 0.1, 0).applyEuler(l.boot.rotation).add(to); from.set(-0.02 + Math.sin(v('lean')) * 0.02, HIP + 0.05, l.s * 0.17); reach(l.thigh, l.shin, from, other, THIGH, SHIN, pole.set(1, 0.15, l.s * 0.25));
+      to.set(a, floor(a, b) + v(`foot${n}y`), -b).applyMatrix4(inTorso); l.boot.position.copy(to); l.boot.rotation.set(0, yaw, -tip); other.set(0, 0.1, 0).applyEuler(l.boot.rotation).add(to); const flat = clip ? smooth(v('sit') / 0.35) : 0; from.set(-0.02 + Math.sin(v('lean')) * 0.02 + 0.15 * flat, HIP + 0.05 - 0.05 * flat, l.s * 0.17); // gdy siedzi, nogi wychodza spod przedniej krawedzi, a nie przez wosk
+       reach(l.thigh, l.shin, from, other, THIGH, SHIN, pole.set(1, 0.15, l.s * 0.25));
     }
     // mruga co kilka sekund, a w uscisku i przy smiechu mruzy oczy
     const blink = Math.max(0, 1 - Math.abs(((time + 0.4 * Math.sin(time * 0.7)) % 3.7) - 0.1) / 0.09), squint = Math.max(blink, hug, clip && what === 'oblewa' ? smooth((t - 6.3) / 0.3) * (1 - smooth((t - 9.4) / 0.3)) : 0, clip && what === 'poslizg' ? on_(t, 3.05, 4.3) : 0); lids.visible = squint > 0.02; lids.scale.y = Math.max(0.02, squint); lids.position.y = 0.965 * (1 - squint) + 0.09 * (1 - squint);
+    const scared = smooth((sad - wow - 0.25) / 0.5); one.mouths.forEach((o, i) => { const k = i ? scared * 2 - 1 : 1 - scared * 2; o.visible = k > 0.02; o.scale.set(1, Math.max(0.02, k), i ? 1 : 1 - 0.4 * (1 - k)); o.position.y = 0.725 * (1 - o.scale.y); });
     // wiadro: stoi obok niej na sniegu, a gdy ma oblac, zabiera je w biegu
     const take = clip && what === 'oblewa' ? smooth((t - 0.1) / 0.35) : 0; base.set(DOM[0] + ex, 0, -(DOM[1] + ez)); other.set(0.46, 0, 0.44).applyAxisAngle(to.set(0, 1, 0), 4.49).add(base); other.y = floor(other.x, -other.z) + 0.445; other.applyMatrix4(inTorso);
     pail.position.copy(other).lerp(arms[1].palm, take); pail.quaternion.setFromAxisAngle(Z, -v('pail') * take - (v('lean') * 0.25 - v('bendX') * 1.2) * take); if (take && v('pail') > 0.2) pail.position.addScaledVector(other.set(0.1, 0.02, -0.06), smooth(v('pail') / 1.5)); full.visible = !(clip && what === 'oblewa' && t > CHLUST);
