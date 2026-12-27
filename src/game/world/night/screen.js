@@ -1,5 +1,6 @@
 // Telebim na koncu wybiegu: wiatr przed skokiem, odleglosc po ladowaniu. Wszystko z migawki skoku, wiec w powtorce pokazuje to samo.
 import * as THREE from 'three';
+import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
 import { canvasTexture } from './build.js';
 
@@ -23,6 +24,7 @@ export function createNightScreen({ hill, ground, look }) {
   const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color(glow, glow, glow), toneMapped: false });
   const at = screenAt(hill, ground), object = new THREE.Group();
   const face = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, HIGH), material); face.position.z = 0.16;
+  object.visible = !siteOf(hill).raw; // w pustych gorach nie ma telebimu
   object.add(face); object.position.set(at.x, at.y + at.up + HIGH / 2, at.z); object.rotation.y = at.yaw;
   let shown = '', wait = 0;
   function draw([small, big]) {

@@ -94,6 +94,7 @@ const HOUSES = {
   bale: { walls: ['#54402f', '#604834', '#483628'], gable: null, base: '#7d7a75', size: [[9, 7], [10, 7.5]], floors: [1, 1], pitch: 0.95, eave: 1 },
   osiedle: { walls: ['#e4dfd2', '#cfd6cf', '#e8d8b4', '#d8c8bc', '#c9d2da'], gable: null, base: '#8e8e8c', size: [[10, 9], [12, 9]], floors: [2, 2], pitch: 0.75, eave: 0.6 },
   huta: { walls: ['#8c5040', '#7e4638', '#9a6450', '#b9a48c'], gable: null, base: '#5f5a56', size: [[12, 9], [16, 9]], floors: [2, 2], pitch: 0.7, eave: 0.35 },
+  anglia: { walls: ['#b8a888', '#ab9c7e', '#c2b498', '#b3a58a', '#cfc9ba'], gable: null, base: '#94825f', size: [[11, 7], [15, 7.5], [9, 7], [18, 7.5]], floors: [2, 2, 2, 2], pitch: 1.02, eave: 0.35, trim: null, roof: '#8b8576', chimneys: true },
   miasto: { walls: ['#c9c6c0', '#aeb2b6', '#d8d4cc', '#8f979e', '#bfae9c'], gable: null, base: '#8a8a88', size: [[18, 14], [24, 15], [15, 15]], floors: [4, 7, 5], pitch: 0, eave: 0 },
 };
 
@@ -107,20 +108,26 @@ function house(P, { style = 'podhale', seed = 0, plain = false, dark = false }) 
   if (many > 1 && o.gable) { const b = 2.8 * (many - 1) + 0.2; for (const s of [-1, 1]) P.quad([-l / 2, b, s * (w / 2 + 0.05)], [l / 2, b, s * (w / 2 + 0.05)], [l / 2, h, s * (w / 2 + 0.05)], [-l / 2, h, s * (w / 2 + 0.05)], gable, [-0.1, b / 2.8, Math.floor((l - 0.6) / 2.9) + 0.1, h / 2.8, seed + 0.4 + 64 * Math.floor((l - 0.6) / 2.9), PANES.dom + 16 * many]); }
   P.roof(l, w, h, o.pitch, { eave: o.eave, gable, hex: o.roof ?? SNOW, hip: o.hip ?? 0, light: seed + 0.71, board: o.trim ?? '#3a2c20' });
   const top = h + (w / 2) * o.pitch, cx = l * (0.15 + 0.2 * r(7)) * (r(8) < 0.5 ? -1 : 1); P.box(cx, top - 1.6, w * 0.12, 0.8, 2.7, 0.8, style === 'huta' || style === 'nord' ? '#7a4a3c' : '#9a9086', { top: SNOW });
+  if (o.chimneys) for (const s of [-1, 1]) { const y = h + (w / 2) * o.pitch; P.box(s * (l / 2 - 0.45), h, 0, 0.9, y - h + 1.7, 1.5, w % 1 ? hex : '#8a5646', { top: SNOW }); for (const z of [-0.35, 0.35]) P.box(s * (l / 2 - 0.45), y + 1.65, z, 0.32, 0.55, 0.32, '#a2603f'); } // kominy w szczytach: na jednych domach z kamienia, na innych z czerwonej cegly
   if (o.balcony) for (const s of [-1, 1]) for (let f = 1; f < many; f++) P.box(0, f * 2.8 - 0.1, s * (w / 2 + 0.75), l * 0.94, 1.05, 0.16, gable).box(0, f * 2.8 - 0.2, s * (w / 2 + 0.4), l * 0.94, 0.12, 0.8, gable);
   if (o.trim) for (const a of [-1, 1]) for (const b of [-1, 1]) P.box(a * l / 2, 0, b * w / 2, 0.3, h, 0.3, o.trim);
   if (o.hip && l > 12) for (const s of [-1, 1]) { const y = h + 0.5; P.quad([-1.6, y, s * (w / 2 - 0.2)], [1.6, y, s * (w / 2 - 0.2)], [1.6, y + 1.7, s * (w / 2 - 0.2)], [-1.6, y + 1.7, s * (w / 2 - 0.2)], gable, [0, 0, 2, 1, seed + 0.9 + 128, PANES.dom + 16]).quad([-2, y + 1.7, s * (w / 2 + 0.3)], [2, y + 1.7, s * (w / 2 + 0.3)], [2, y + 2.6, s * (w / 2 - 2.6)], [-2, y + 2.6, s * (w / 2 - 2.6)], SNOW).quad([-2, y + 1.45, s * (w / 2 + 0.3)], [2, y + 1.45, s * (w / 2 + 0.3)], [2, y + 1.75, s * (w / 2 + 0.3)], [-2, y + 1.75, s * (w / 2 + 0.3)], '#3a2c20'); for (const e of [-1, 1]) P.quad([e * 1.6, y, s * (w / 2 - 0.2)], [e * 1.6, y + 1.7, s * (w / 2 - 0.2)], [e * 1.6, y + 2.3, s * (w / 2 - 2.4)], [e * 1.6, y, s * (w / 2 - 0.9)], gable); }
   return top;
 }
 
-const CHURCHES = { iglica: ['#e6ddcc', '#4c3b2e'], dzwonnica: ['#d9c3a0', '#b98c66'], cebula: ['#efe9da', '#59513f'], cegla: ['#8c4a38', '#3f4a4c'], klepki: ['#eceae4', '#2f3438'], nowy: ['#d6d2ca', '#5b4a3c'] };
+const CHURCHES = { iglica: ['#e6ddcc', '#4c3b2e'], dzwonnica: ['#d9c3a0', '#b98c66'], cebula: ['#efe9da', '#59513f'], cegla: ['#8c4a38', '#3f4a4c'], klepki: ['#eceae4', '#2f3438'], norman: ['#b9a785', '#6f6a5c'], nowy: ['#d6d2ca', '#5b4a3c'] };
 /** Kosciol: nawa wzdluz x, wieza na poczatku. W nocy oswietlony od dolu. */
 function church(P, { style = 'iglica' }, night) {
   const [wall, top] = CHURCHES[style]; P.glow(night ? 0.55 : 0);
   if (style === 'nowy') { P.walls(26, 16, 7, wall, PANES.kosciol, 0.4, 1).roof(26, 16, 7, 1.25, { gable: wall, board: top, eave: 0.8 }).box(-20, -2, 6, 3.4, 30, 3.4, wall, { top: SNOW, tx: 0.7 }); P.glow(1).box(-20, 28.6, 6, 0.3, 4, 0.3, '#ffe9c0').box(-20, 30.6, 6, 0.3, 0.35, 2, '#ffe9c0').glow(0); return; }
   const slim = style === 'klepki', l = slim ? 18 : 25, w = slim ? 9 : 12, h = slim ? 6 : 9; P.walls(l, w, h, wall, PANES.kosciol, 0.3, 1).roof(l, w, h, style === 'dzwonnica' ? 0.45 : 1.15, { gable: wall, board: top, eave: 0.5 }).walls(7, w * 0.62, h * 0.8, wall, PANES.kosciol, 0.6, 1, l / 2 + 3).roof(7, w * 0.62, h * 0.8, 1, { x: l / 2 + 3, gable: wall, eave: 0.3 });
-  const t = slim ? 4 : 6, tx = style === 'dzwonnica' ? -l / 2 - 5 : -l / 2 - t / 2 + 0.5, tz = style === 'dzwonnica' ? 9 : 0, high = slim ? 12 : style === 'dzwonnica' ? 27 : 20; P.walls(t, t, high, wall, 0, 0, 1, tx, tz);
+  const t = slim ? 4 : 6, tx = style === 'dzwonnica' ? -l / 2 - 5 : -l / 2 - t / 2 + 0.5, tz = style === 'dzwonnica' ? 9 : 0, high = slim ? 12 : style === 'dzwonnica' ? 27 : style === 'norman' ? 16 : 20; P.walls(t, t, high, wall, 0, 0, 1, tx, tz);
   for (const s of [-1, 1]) for (const q of [0, 1]) { const y = high - 4.2, a = [[-0.9, y], [0.9, y], [0.9, y + 2.8], [-0.9, y + 2.8]].map(([u, v]) => (q ? [tx + s * (t / 2 + 0.05), v, tz + u] : [tx + u, v, tz + s * (t / 2 + 0.05)])); P.quad(...a, DARK); }
+  if (style === 'norman') { // krotka, gruba wieza z blankami i masztem, jak przy wiejskich kosciolach w Anglii
+    P.box(tx, high, tz, t + 0.5, 0.45, t + 0.5, wall, { top: SNOW }); for (let i = 0; i < 4; i++) { const a = -t / 2 + (i + 0.5) * (t / 4) * 1.02; for (const s of [-1, 1]) if (i % 1 === 0) P.box(tx + a, high + 0.45, tz + s * (t / 2 + 0.05), t / 7, 1.1, 0.4, wall, { top: SNOW }).box(tx + s * (t / 2 + 0.05), high + 0.45, tz + a, 0.4, 1.1, t / 7, wall, { top: SNOW }); }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) P.box(tx + a * (t / 2 + 0.2), -2, tz + b * (t / 2 + 0.2), 1.1, high * 0.8 + 2, 1.1, wall, { top: SNOW, tx: 0.7 }).box(tx + a * (t / 2), high + 0.45, tz + b * (t / 2), 0.55, 2.2, 0.55, wall, { top: SNOW, tx: 0.4 });
+    P.rod([tx, high, tz], [tx, high + 7, tz], 0.07, '#d9d6cc').glow(0); return;
+  }
   P.box(tx, high, tz, t + 0.9, 0.5, t + 0.9, top, { top: SNOW }); P.glow(night ? 0.25 : 0);
   if (style === 'cebula') P.turn(tx, tz, [[high + 0.5, t * 0.44], [high + 1.6, t * 0.62], [high + 3.4, t * 0.66], [high + 5, t * 0.36], [high + 6, t * 0.14], [high + 7.2, t * 0.2], [high + 10.5, 0.05]], 8, top, { inks: [top, top, top, SNOW, top, top] });
   else if (style === 'dzwonnica') P.turn(tx, tz, [[high + 0.5, t * 0.74], [high + 4.6, 0.05]], 4, SNOW); else P.turn(tx, tz, [[high + 0.5, t * 0.68], [high + (slim ? 8 : 15), 0.05]], 8, top, {}).turn(tx - 0.12, tz, [[high + 0.5, t * 0.67], [high + (slim ? 6 : 11), t * 0.18]], 8, SNOW);
@@ -161,10 +168,30 @@ const LIFT = '#7d868d';
 export const BUILD = {
   dom: (P, o) => house(P, o), kosciol: (P, o, e) => church(P, o, e.night), hotel: (P, o, e) => hotel(P, o, e.night), blok: (P, o) => flats(P, o), hala: (P, o) => hall(P, o),
   stodola(P, { seed }) { const l = 18 + seed * 5, w = 10; P.walls(l + 0.3, w + 0.3, 1, '#8a857c').walls(l, w, 4.6, '#4b3a2c').roof(l, w, 4.6, 1.05, { eave: 1.3, gable: '#43342a', snow: 0.5, hip: 0.25 }); for (const s of [-1, 1]) P.box(1, -1, s * (w / 2 + 0.08), 3.8, 4.8, 0.14, '#33281e').box(1, 3.7, s * (w / 2 + 0.12), 4.2, 0.24, 0.2, '#6b5743'); P.rod([-l * 0.3, 0, w / 2 + 0.5], [-l * 0.3 + 1.2, 4.6, w / 2 + 0.2], 0.06, '#7d6a52').rod([-l * 0.3 + 0.7, 0, w / 2 + 0.5], [-l * 0.3 + 1.9, 4.6, w / 2 + 0.2], 0.06, '#7d6a52'); },
+  /** Pub: dlugi kamienny dom pod lupkiem, ciemna witryna, szyld na slupie. */
+  pub(P, { seed }, { night }) {
+    house(P, { style: 'anglia', seed: 0.02 + seed * 0.1 }); P.walls(12, 9.2, 2.9, '#1f3a30', PANES.szyba, seed, 1); P.box(0, 2.9, 0, 12.4, 0.35, 9.6, '#1f3a30', { top: SNOW }); for (const s of [-1, 1]) P.box(0, 2.35, s * 4.66, 7, 0.5, 0.08, '#d8b25a');
+    P.box(-9.5, -1, 6.2, 0.18, 5.6, 0.18, '#2a2d31', { top: SNOW }).box(-8.7, 3.1, 6.2, 1.3, 1.5, 0.1, '#7a2430').box(-8.7, 3.55, 6.26, 0.6, 0.6, 0.08, '#d8b25a'); if (night) P.glow(0.8).box(0, 2.9, 4.95, 6.6, 0.12, 0.1, '#ffdca0').glow(0);
+  },
+  /** Czerwona budka telefoniczna. */
+  budkatel(P) { P.box(0, 0, 0, 0.95, 2.35, 0.95, '#b3161c').box(0, 2.35, 0, 1.05, 0.2, 1.05, '#b3161c', { top: SNOW, tx: 0.7 }); for (const s of [-1, 1]) P.quad([-0.36, 0.45, s * 0.485], [0.36, 0.45, s * 0.485], [0.36, 2, s * 0.485], [-0.36, 2, s * 0.485], '#cfd6d2', [0, 0, 1, 1, 0.12, PANES.cale + 16]).quad([s * 0.485, 0.45, -0.36], [s * 0.485, 0.45, 0.36], [s * 0.485, 2, 0.36], [s * 0.485, 2, -0.36], '#cfd6d2', [0, 0, 1, 1, 0.3, PANES.cale + 16]); },
+  /** Namiot ekipy w gorach. */
+  namiot(P, { seed }) { const hex = seed < 0.4 ? '#d9622a' : seed < 0.7 ? '#d8a53a' : '#31566e', r = 2.3; P.turn(0, 0, [[-0.3, r], [0.8, r * 0.94], [1.6, r * 0.66], [2.1, r * 0.25], [2.15, 0.05]], 10, hex); },
   szopa(P, { seed }) { P.walls(6 + seed * 2, 4.6, 2.3, '#54432f').roof(6 + seed * 2, 4.6, 2.3, 0.9, { eave: 0.7, gable: '#4b3a2c', snow: 0.42 }); },
   kapliczka(P) { P.box(0, -1, 0, 1, 3, 1, '#e4dccb').box(0, 2, 0, 0.8, 0.9, 0.8, '#5b4632').quad([-0.3, 2.1, 0.42], [0.3, 2.1, 0.42], [0.3, 2.75, 0.42], [-0.3, 2.75, 0.42], '#d9a860', [0, 0, 1, 1, 0.02, PANES.cale + 16]).roof(1, 1, 2.9, 1.2, { eave: 0.4, gable: '#5b4632', snow: 0.22 }).rod([0, 3.3, 0], [0, 4.4, 0], 0.05, '#6b5743'); },
   /** Bacowka: niski zrab i wielki, prawie do ziemi, dach z gontu; dym idzie przez dach (okolica.js). */
   bacowka(P, { seed }) { P.walls(10.2, 7.7, 0.6, '#8a857c').walls(10, 7.5, 2.1, seed < 0.5 ? '#5f4a35' : '#6d543b', PANES.dom, seed, 1).roof(10, 7.5, 2.1, 1.3, { eave: 1.2, gable: '#4b3a2b', snow: 0.46, hip: 0.35 }).box(-2.6, 0, 3.8, 1.1, 1.9, 0.12, '#3a2a1c').box(3.9, -0.4, 5, 2.6, 1.5, 1, '#7a5c3e', { top: SNOW }); },
+  /** Stary dab bez lisci: gruby pien i konary, ktore dziela sie cztery razy. */
+  dab(P, { seed }) {
+    const wild = (k) => { const v = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5; return v - Math.floor(v); }; let k = 0;
+    const grow = (a, dir, long, r, left) => {
+      const b = a.map((v, i) => v + dir[i] * long); P.rod(a, b, r, left ? '#4b4138' : '#5d5349', r * 0.62); if (!left) return;
+      const n = left === 4 ? 5 : 3; for (let i = 0; i < n; i++) { const w = ((i + wild(++k) * 0.7) / n) * 6.283, out = 0.55 + 0.5 * wild(++k), d = [dir[0] * 0.7 + Math.cos(w) * out, dir[1] * 0.62 + 0.24, dir[2] * 0.7 + Math.sin(w) * out], l = Math.hypot(...d); grow(b, d.map((v) => v / l), long * (0.62 + 0.24 * wild(++k)), r * 0.6, left - 1); }
+    };
+    grow([0, -0.8, 0], [0, 1, 0], 4 + seed, 0.42 + seed * 0.1, 4);
+  },
+  /** Zywoplot przyproszony sniegiem. */
+  zywoplot(P, { long }, e) { for (let x = -long / 2; x < long / 2; x += 3) { const g = e.under(x + 1.5, 0), h = 1.5 + 0.25 * Math.sin(x * 1.7); P.box(x + 1.5, g - 0.6, 0, 3.05, h + 0.6, 1.3, '#4a4a35', { top: SNOW, tz: 0.8 }); } },
   owca(P, { seed }) { const hex = seed < 0.85 ? '#d9d0bd' : '#4c4038'; P.box(0, 0.36, 0, 0.98, 0.52, 0.5, hex, { tx: 0.86, tz: 0.7 }).box(0.58, 0.62, 0, 0.32, 0.26, 0.22, '#3b332c', { tx: 0.8 }); for (const x of [-0.34, 0.32]) for (const z of [-0.15, 0.15]) P.box(x, -0.1, z, 0.08, 0.5, 0.08, '#3b332c'); },
   /** Serownia: jasna hala z zoltym pasem, przeszklona dojrzewalnia i rzad silosow na mleko. */
   serownia(P, o, { night }) {

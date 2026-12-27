@@ -55,7 +55,7 @@ const LASER = 0.9; // jak mocno swieci zielona linia prowadzenia
 
 // Faktura siedzi w teksturach (tools/snieg.py), nie w liczeniu szumu w kazdym pikselu: snieg zajmuje pol ekranu i decydowal o plynnosci.
 const HEAD = /* glsl */`
-  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform vec4 uLines; uniform float uGreen, uBeat, uClose; uniform float uBig; float gBeat = 0.; uniform vec4 uCliff; uniform float uWoods;
+  uniform sampler2D tFine, tSteps, tField, tGroomed, tTracks, tTread, tCliff, tFall; uniform vec4 uLines; uniform float uGreen, uBeat, uClose; uniform float uBig; float gBeat = 0.; uniform vec4 uCliff; uniform float uWoods; uniform vec2 uRim;
   vec2 gSlope = vec2(0.); float gRough = .8, gGroom = 0.;
   vec3 relief(vec4 t){ return vec3((t.xy - .5) * 1.4, t.z - .5); }
 `;
@@ -150,6 +150,10 @@ const COLOR = /* glsl */`
   snowColor *= veilAt(p, out_);
   diffuseColor.rgb *= snowColor * under(vWorld);
 `;
+/** Na golym zboczu brzegu tej siatki nie zaslania las, wiec rozplywa sie w dalszym terenie, ktory lezy tuz pod nia. Osobno, bo discard kosztuje, a inne skocznie go nie potrzebuja. */
+const RIM = /* glsl */`
+  if (min(uRim.y - out_, vWorld.x - uRim.x) < 55. * (.15 + .85 * fract(52.98 * fract(dot(floor(p * 2.5), vec2(.0671, .00584)))))) discard;
+`;
 const NORMAL = /* glsl */`
   { vec3 N = normalize(vWorldN), T = normalize(vec3(N.y, -N.x, 0.)), B = cross(T, N);
     normal = normalize((viewMatrix * vec4(normalize(N - T * gSlope.x - B * gSlope.y), 0.)).xyz); }
@@ -182,9 +186,9 @@ export function createNightSnow(ctx) {
       tGroomed: relief(assets, 'ratrak', [8.6, 4.3], 46, jobs), tTracks: relief(assets, 'slady', [8, 8], 40, jobs), tTread: relief(assets, 'stopnie', [8.6, 3.8], 84, jobs),
       tCliff: wall('skala'), tFall: siteOf(hill).ice ? wall('naciek') : { value: null },
       ...OPEN.uniforms(ctx), ...planOf(ctx).uniforms, uUnder: UNDER, uUnderTurn: UNDER_TURN, uWoods: { value: Math.min(1, look.forest.dense * 1.3) }, uCliff: { value: new THREE.Vector4(...siteOf(hill).cliff, siteOf(hill).ice) },
-      uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close, uBig: { value: signScale(hill) },
+      uRim: { value: new THREE.Vector2(x0, siteOf(hill).raw ? OUTSIDE.at(-1) : -1) }, uLines: { value: new THREE.Vector4(...marks(hill)) }, uGreen: { value: marks(hill)[4] }, uBeat: beat, uClose: close, uBig: { value: signScale(hill) },
     },
-    head: `${OPEN.head}\n${HEAD}\n${UNDER_HEAD}\n${PLAN}`, glow: 'totalEmissiveRadiance += lamps_ + vec3(.02, 1., .16) * gBeat * LASER;'.replace('LASER', LASER.toFixed(2)), color: COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: OPEN.shade('vWorldN.x / max(vWorldN.y, .2)'), soft: true, matte: true,
+    head: `${OPEN.head}\n${HEAD}\n${UNDER_HEAD}\n${PLAN}`, glow: 'totalEmissiveRadiance += lamps_ + vec3(.02, 1., .16) * gBeat * LASER;'.replace('LASER', LASER.toFixed(2)), color: siteOf(hill).raw ? COLOR + RIM : COLOR, rough: 'roughnessFactor = gRough;', normal: NORMAL, shade: OPEN.shade('vWorldN.x / max(vWorldN.y, .2)'), soft: true, matte: true,
   });
   const object = new THREE.Mesh(g, material);
   object.receiveShadow = true; setQuality(quality);

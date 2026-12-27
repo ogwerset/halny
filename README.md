@@ -8,7 +8,7 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 
 ## Co jest w grze
 
-- **Trzynaście skoczni** od K55 do K1000, każda z własną okolicą, porą dnia i pogodą. Na największej lot trwa ok. 38 s.
+- **Szesnaście skoczni** od K50 do K1000, każda z własną okolicą, porą dnia i pogodą. Na największej lot trwa ok. 38 s.
 - **Lot, który się prowadzi:** osobny kąt ciała i nart, wybicie rozłożone w czasie, noty i przeliczniki za wiatr i belkę jak w zawodach.
 - **Trening, konkurs i puchar.** 50 zawodników, dwie serie, 30 w finale, jury zmienia belkę, zielona linia pokazuje, ile trzeba skoczyć, żeby prowadzić. Skocznie pucharu wybierasz sam.
 - **Edytor wiatru:** od zwykłego po ultra, który wyrzuca w górę albo wbija w zeskok. Zestawy da się zapisać i wysłać kodem.
@@ -19,13 +19,14 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 
 | Skocznia | K | HS | Skocznia | K | HS |
 |---|---|---|---|---|---|
-| Zajęcza Górka | 55 | 60 | Monte Ceniza | 130 | 147 |
-| Mgławy Żleb | 65 | 72 | Velika Senca | 185 | 206 |
-| Hutniczy Garb | 84 | 92 | Wielki Orlik | 200 | 234 |
-| Sørholm | 92 | 102 | Przepaść | 320 | 370 |
-| Yukimine | 115 | 128 | Lodospad | 560 | 640 |
-| Krucza Grań | 122 | 137 | Koniec Świata | 1000 | 1120 |
-| Hala Serowina | 140 | 158 | | | |
+| Mossbury | 50 | 55 | Hala Serowina | 140 | 158 |
+| Zajęcza Górka | 55 | 60 | Velika Senca | 185 | 206 |
+| Mgławy Żleb | 65 | 72 | Wielki Orlik | 200 | 234 |
+| Hutniczy Garb | 84 | 92 | Stormvidda | 200 | 240 |
+| Sørholm | 92 | 102 | Frostafell | 240 | 300 |
+| Yukimine | 115 | 128 | Przepaść | 320 | 370 |
+| Krucza Grań | 122 | 137 | Lodospad | 560 | 640 |
+| Monte Ceniza | 130 | 147 | Koniec Świata | 1000 | 1120 |
 
 ## Uruchomienie
 

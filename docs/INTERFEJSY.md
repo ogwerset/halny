@@ -284,7 +284,7 @@ createSnow(ctx) / createForest(ctx) / createLights(ctx) ... -> { object, update?
 ctx = { hill, look, assets, anchors, ground, rng, quality, scene }
 ```
 
-- **Miejsce:** `siteOf(hill)` z `sites.js` opisuje teren, budowlę rozbiegu, domek, wieżę i bandy. Budują to `ground.js`, `towers.js` i `arena.js`.
+- **Miejsce:** `siteOf(hill)` z `sites.js` opisuje teren, budowlę rozbiegu, domek, wieżę i bandy. Budują to `ground.js`, `towers.js` i `arena.js`. `raw: true` to skocznia usypana ze śniegu: wały zamiast band, ściana śniegu przy zeskoku, bez schodów, telebimu i podestu trenerów, a brzeg bliskiego terenu rozpływa się w dalszym, bo nie zasłania go las.
 - **Linie:** `marks(hill)` z `snow.js` to miejsca znaków na zeskoku według FIS. `world.setLine(odległość albo null)` rysuje zieloną linię: w konkursie i pucharze tyle, ile daje prowadzenie, w treningu rekord. `metreStep(hill)` i `rowStep(hill)` mówią, co ile metrów stoi tablica i rząd jodełek.
 - **Jodełki:** `jodelki.js` stawia rząd czubków świerka co 10 m (co 5 m poniżej K80, bo tam zeskok jest krótki), wszystkie w jednym wywołaniu. K i HS są malowane. W leju po upadku gałązki znikają.
 - **Góry:** jedna siatka podzielona na 28 wycinków koła. `seenSlices()` wybiera ciągły łuk przed kamerą, reszta się nie rysuje.
