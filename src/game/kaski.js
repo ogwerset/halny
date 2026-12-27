@@ -6,7 +6,6 @@ import { brand, logo } from './pismo.js';
 /**
  * ground: barwa calej skorupy albo [dol, gora], finish: lakier, mat, metal albo karbon, ink: barwa znaku na czole (gdy nie czerwony), layers: warstwy od spodu, kazda [ksztalt z DRAW, ...dane].
  * Barwy: A, B od gracza, a, b jasniejsze, D, E ciemniejsze, W biala, K czarna, G tlo, ktore zawsze odcina sie od A.
- * Kask sponsora ma own: true, front (deska na czole), barwy: wlasna palete dopisana do tej wyzej, boki: duze logo na obu bokach { deg, v, wide, tall, tilt } i czubek: logo na wierzchu, czytane z przodu, { x: ile m przed czubkiem, wide: m }. ink: barwa calego logo, bez niej jak w marki.js.
  * Miejsca: gora [w przod, w bok], czubek to 0,0, rownik kasku to 1; bok [stopnie od przodu, wysokosc od karku 0 do czubka 1]. Kazda warstwa rysuje sie na obu bokach.
  */
 export const KASKI = [
@@ -24,24 +23,12 @@ export const KASKI = [
   { id: 'karbon', name: 'Karbon', ground: 'K', finish: 'karbon', ink: 'W', layers: [['side', 'A', [[0, 0], [30, 0], [84, 0.33], [180, 0.4], [180, 0.36], [88, 0.27], [44, 0]]], ['strip', 'A', 0.3, 0.34]] },
   { id: 'lod', name: 'Lód', ground: ['A', 'W'], layers: [['shards', ['a', 'W', 'A', 'G']]] },
   { id: 'raster', name: 'Raster', ground: 'A', ink: 'W', layers: [['side', 'B', [[0, 0], [180, 0], [180, 0.3], [0, 0.3]]], ['dots', 'B']] },
-  // kaski sponsorow: wlasne barwy zamiast barw gracza. Rywal nosi taki, gdy to jego glowny sponsor
-  { id: 'serowina', name: 'Serowina', ground: 'ser', front: 'serowina', mark: 'serowina', own: true, layers: [['holes'], ['wax']] },
-  { id: 'naplett', name: 'Naplett', ground: 'woda', front: 'naplett', own: true, barwy: { woda: '#0f4757', gleb: '#0a3340', ostrze: '#ff8a4c' }, boki: { deg: 98, v: 0.76 }, czubek: {}, layers: [['side', 'gleb', [[0, 0], [180, 0], [180, 0.62], [60, 0.4], [0, 0.4]]], ['foam', 'W', 0.3, 0.2], ['shave', 'naplett', 'gleb']] },
-  { id: 'zgonster', name: 'Zgonster', ground: 'noc', finish: 'mat', front: 'zgonster', own: true, barwy: { noc: '#140c1c', jad: '#d6ff2e', fiolet: '#5a2a86' }, boki: { deg: 92, v: 0.77 }, czubek: { sign: true, wide: 0.075, x: 0.055 }, layers: [['torn', 'fiolet', 112, 17], ['torn', 'jad', 124, 15], ['torn', 'noc', 137, 17], ['splash', 'jad']] },
-  { id: 'wiesiekmann', name: 'Wiesiekmann', ground: 'piec', finish: 'metal', front: 'wiesiekmann', own: true, barwy: { piec: '#2f353b', zar: '#e2491b', ogien: '#ffa928', jasny: '#ffe08a' }, boki: { deg: 100, v: 0.79 }, czubek: { sign: true, wide: 0.08, x: 0.055 }, layers: [['blaze', ['zar', 'ogien', 'jasny']]] },
-  { id: 'rosolino', name: 'Rosolino', ground: 'garnek', front: 'rosolino', own: true, barwy: { garnek: '#c8102e', rosol: '#eda91c', oko: '#ffd766', brzeg: '#fff6d8', marchew: '#ee6a12', natka: '#3f8a2a' }, boki: { deg: 96, v: 0.77 }, czubek: {}, layers: [['broth']] },
-  { id: 'drzemalux', name: 'Drzemalux', ground: ['noc', 'sen'], finish: 'mat', front: 'drzemalux', own: true, barwy: { noc: '#4b3f9e', sen: '#1c1846', gwiazda: '#ffd76a' }, boki: { deg: 98, v: 0.76 }, czubek: { sign: true, wide: 0.085, x: 0.05 }, layers: [['stars', 'gwiazda']] },
-  { id: 'krispaldo', name: 'Krispaldo', ground: 'paczka', front: 'krispaldo', own: true, barwy: { paczka: '#e8321e', fala: '#c21f10', chips: '#ffd21f', spiek: '#d98f0c' }, boki: { deg: 97, v: 0.77 }, czubek: {}, layers: [['crisps']] },
-  { id: 'pierogallo', name: 'Pierogallo', ground: 'laka', front: 'pierogallo', own: true, barwy: { laka: '#1f7a4d', ciasto: '#fbeccd', cien: '#d9bd8b' }, boki: { deg: 97, v: 0.8, ink: '#1f7a4d' }, czubek: { ink: '#1f7a4d' }, layers: [['dumpling']] },
-  { id: 'kabanorro', name: 'Kabanorro', ground: 'bordo', front: 'kabanorro', own: true, barwy: { bordo: '#8c1713', len: '#fff3df', krata: '#b3231c', kabanos: '#9c3a17', blask: '#d8703a' }, boki: { deg: 97, v: 0.79, ink: '#fff3df' }, czubek: { ink: '#fff3df' }, layers: [['gingham'], ['sausages']] },
-  { id: 'paczkora', name: 'Paczkora', ground: 'karton', finish: 'mat', front: 'paczkora', own: true, barwy: { karton: '#c0905a', fala: '#ab7c48', tasma: '#ff6a13', druk: '#2a1408' }, boki: { deg: 97, v: 0.77, ink: '#2a1408' }, layers: [['parcel']] },
-  { id: 'granvolt', name: 'Granvolt', ground: 'K', front: 'granvolt', own: true, barwy: { prad: '#e4002b' }, boki: { deg: 97, v: 0.79 }, czubek: {}, layers: [['side', 'W', [[0, 0], [28, 0], [66, 0.22], [180, 0.34], [180, 0]]], ['side', 'prad', [[24, 0.02], [98, 0.44], [92, 0.27], [180, 0.52], [180, 0.36], [106, 0.12], [112, 0.27]]]] },
+  { id: 'serowina', name: 'Serowina', ground: 'ser', front: 'serowina', mark: 'serowina', own: true, layers: [['holes'], ['wax']] }, // kask sponsora: wlasne barwy, tylko dla gracza
 ];
 export const kaskOf = (id) => KASKI.find((m) => m.id === id) ?? KASKI[0];
 /** Rywale maja rozne wzory, a sasiad na liscie zawsze inny. n: numer z id zawodnika. */
-const RYWALE = KASKI.filter((m) => !m.own), SPONSORA = Object.fromEntries(KASKI.filter((m) => m.own).map((m) => [m.front, m]));
-/** sponsor: glowny sponsor zawodnika; jezeli ma swoj kask, zawodnik jedzie w nim. */
-export const kaskRywala = (n, sponsor) => SPONSORA[sponsor] ?? RYWALE[(n * 5 + 3) % RYWALE.length];
+const RYWALE = KASKI.filter((m) => !m.own);
+export const kaskRywala = (n) => RYWALE[(n * 5 + 3) % RYWALE.length];
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), hexOf = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
 const mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return hexOf(p.map((v, i) => v + (q[i] - v) * k)); }, light = (c) => { const [r, g, b] = rgb(c); return (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
@@ -136,69 +123,6 @@ const DRAW = {
     const edge = (off) => { const p = new Path2D(); p.moveTo(0, h); p.lineTo(0, h * 0.86 + off); let x = 0; for (const [wide, low] of [[0.05, 0.02], [0.035, 0.12], [0.05, 0.03], [0.04, 0.2], [0.055, 0.05], [0.035, 0.14], [0.05, 0.04], [0.045, 0.24], [0.05, 0.06], [0.04, 0.17], [0.05, 0.05]]) { const base = 0.86 - 0.14 * (x / 0.5), a = x * w, b = (x + wide) * w, y = (base - low) * h + off, up = (base - 0.015) * h + off; p.bezierCurveTo(a + (b - a) * 0.12, up, a + (b - a) * 0.08, y, (a + b) / 2, y); p.bezierCurveTo(b - (b - a) * 0.08, y, b - (b - a) * 0.12, up, b, up); x += wide; } p.lineTo(w * 0.51, h); p.closePath(); return p; };
     both(() => { g.fillStyle = 'rgba(90,48,4,.55)'; g.fill(edge(-5)); g.fillStyle = c.wosk; g.fill(edge(0)); });
   },
-  /** Piana do golenia: zachodzace na siebie klaczki od karku do wysokosci v, ku tylowi wyzej o up. */
-  foam({ g, c, at, both, side }, color, v, up) {
-    const top = (deg) => v + up * Math.max(0, (deg - 60) / 120); side([[0, -0.1], [0, v - 0.04], ...[0, 30, 60, 90, 120, 150, 184].map((d) => [d, top(d) - 0.05]), [184, -0.1]], c[color]);
-    both(() => { for (const [fill, drop, n] of [['#b9ccd6', -3, 1], [c[color], 2, 1], ['rgba(170,192,204,.5)', 26, 2], [c[color], 31, 2], ['rgba(170,192,204,.4)', 62, 3], [c[color], 67, 3]]) for (let i = 0; i < 30; i++) { const deg = i * 6.4 + 3 * rand(i + n * 40), r = 11 + 11 * rand(i * 3 + n * 40), [x, y] = at(deg, top(deg)); g.fillStyle = fill; g.beginPath(); g.arc(x, y - drop - 10 + 7 * rand(i * 5 + n), r, 0, 7); g.fill(); } });
-  },
-  /** Ogolony pas w pianie, a na jego koncu maszynka. */
-  shave({ g, c, at, both, side }, id, color) {
-    side([[134, -0.1], [131, 0.44], [163, 0.5], [166, -0.1]], c[color]);
-    both((s) => { const [x, y] = at(147, 0.42); g.save(); g.translate(x, y); g.scale(s, -1); g.rotate(-0.05 * s); brand(g, id, 0, 20, 92, 118, { sign: true }); g.restore(); });
-  },
-  /** Rozbryzg: krople rozne co do wielkosci, od tylu ku przodowi coraz drobniejsze. */
-  splash({ g, c, at, both }, color) {
-    both(() => { g.fillStyle = c[color]; for (let i = 0; i < 70; i++) { const k = rand(i), deg = 128 - 74 * k * k, r = (1 - 0.8 * k) * (1.2 + 5.5 * rand(i + 0.5)), [x, y] = at(deg, 0.02 + 0.52 * rand(i + 0.9)); g.beginPath(); g.ellipse(x, y, r * 1.7, r, 0.5 * rand(i + 3), 0, 7); g.fill(); } });
-  },
-  /** Ogien z paleniska: jezyki od karku ku gorze, trzy barwy jedna w drugiej. */
-  blaze({ g, c, at, both }, colors) {
-    both(() => colors.forEach((color, n) => {
-      const k = 1 - n * 0.3, tongues = 9, wide = 190 / tongues; g.fillStyle = c[color]; g.beginPath(); g.moveTo(...at(-4, -0.1)); g.lineTo(...at(-4, 0.16 * k));
-      for (let i = 0; i < tongues; i++) { const d = i * wide - 4, rise = (0.24 + 0.05 * i * (i < 7 ? 1 : 0.86) + 0.13 * (rand(i * 3 + 2) - 0.5)) * k, low = (0.1 + 0.018 * i) * k, lean = d + wide * 1.02; g.bezierCurveTo(...at(d + wide * 0.02, rise * 0.62), ...at(d + wide * 0.62, rise * 0.7), ...at(lean, rise)); g.bezierCurveTo(...at(d + wide * 0.62, rise * 0.55), ...at(d + wide * 0.72, low), ...at(d + wide, low)); }
-      g.lineTo(...at(188, -0.1)); g.fill();
-    }));
-  },
-  /** Rosol: zlota zupa z okami, marchewka, natka i nitkami makaronu, nad nia jasny brzeg talerza. */
-  broth({ g, c, at, both, side }) {
-    const edge = (off) => [[0, -0.1], ...Array.from({ length: 20 }, (_, i) => [i * 10, 0.3 + 0.17 * Math.min(1, i / 16) + off]), [190, -0.1]]; side(edge(0.035), c.brzeg); side(edge(0), c.rosol);
-    both(() => { g.save(); g.beginPath(); edge(-0.006).forEach((p, i) => (i ? g.lineTo(...at(...p)) : g.moveTo(...at(...p)))); g.clip(); g.lineCap = 'round';
-      for (let i = 0; i < 11; i++) { const [x, y] = at(20 + 16 * i, 0.06 + 0.3 * rand(i + 60)); g.strokeStyle = '#fff0b8'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x - 30, y); g.bezierCurveTo(x - 12, y + 34 * (rand(i) - 0.3), x + 8, y - 34 * rand(i + 9), x + 34, y + 16 * (rand(i + 4) - 0.5)); g.stroke(); }
-      for (let i = 0; i < 46; i++) { const [x, y] = at(190 * rand(i + 0.1), 0.46 * rand(i + 0.6)), r = 3 + 12 * rand(i + 0.3) ** 2; g.fillStyle = 'rgba(255,215,102,.55)'; g.strokeStyle = '#ffe9a3'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, y, r * 1.1, r, 0, 0, 7); g.fill(); g.stroke(); }
-      for (const [deg, v, r] of [[58, 0.12, 13], [96, 0.28, 15], [128, 0.1, 14], [160, 0.33, 16], [176, 0.08, 12]]) { const [x, y] = at(deg, v); g.fillStyle = c.marchew; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#ffa04a'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.047) * r * 0.5, y + Math.sin(k * 1.047) * r * 0.5, r * 0.15, 0, 7); g.fill(); } }
-      g.fillStyle = c.natka; for (let i = 0; i < 26; i++) { const [x, y] = at(30 + 155 * rand(i + 0.45), 0.42 * rand(i + 0.77)); for (const t of [0, 2.1, 4.2]) { g.beginPath(); g.ellipse(x + Math.cos(t + i) * 3.6, y + Math.sin(t + i) * 3.6, 4, 2.2, t + i, 0, 7); g.fill(); } } g.restore(); });
-  },
-  /** Gwiazdy: drobne wszedzie, kilka duzych pieciokatnych. */
-  stars({ g, c, at, both }, color) {
-    both(() => { g.fillStyle = c[color]; for (let i = 0; i < 90; i++) { const [x, y] = at(184 * rand(i + 0.2), 0.94 * rand(i + 0.7)); g.globalAlpha = 0.35 + 0.6 * rand(i); g.beginPath(); g.arc(x, y, 0.8 + 1.5 * rand(i + 0.9), 0, 7); g.fill(); } g.globalAlpha = 1;
-      for (const [deg, v, r] of [[60, 0.13, 11], [84, 0.3, 8], [102, 0.1, 15], [126, 0.32, 12], [140, 0.12, 9], [160, 0.28, 17], [176, 0.08, 11]]) { const [x, y] = at(deg, v); g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? r * 0.45 : r, t = 0.3 + deg + (k * Math.PI) / 5; g.lineTo(x + Math.sin(t) * q, y + Math.cos(t) * q); } g.fill(); } });
-  },
-  /** Karbowane chipsy sypia sie ku tylowi, pod nimi ciemniejsze fale jak na paczce. */
-  crisps({ g, c, at, both }) {
-    both(() => { g.strokeStyle = c.fala; g.lineWidth = 9; for (let r = 0; r < 8; r++) { g.beginPath(); for (let d = -4; d <= 188; d += 2) { const [x, y] = at(d, r * 0.075 - 0.02 + 0.022 * Math.sin(d * 0.21 + r)); if (d < -3) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
-      for (const [deg, v, r, t] of [[40, 0.05, 13, 0.3], [62, 0.17, 17, 1.2], [84, 0.05, 20, 2.2], [96, 0.27, 19, 0.6], [116, 0.12, 25, 1.7], [134, 0.34, 23, 2.6], [150, 0.13, 27, 0.4], [168, 0.36, 26, 1.1], [180, 0.12, 24, 2.4]]) {
-        const [x, y] = at(deg, v); g.save(); g.translate(x, y); g.rotate(t); const chip = new Path2D(); chip.ellipse(0, 0, r * 1.25, r * 0.92, 0, 0, 7); g.fillStyle = 'rgba(70,8,0,.35)'; g.save(); g.translate(2.5, -3); g.fill(chip); g.restore(); g.fillStyle = c.chips; g.fill(chip); g.clip(chip); g.strokeStyle = c.spiek; g.globalAlpha = 0.6; g.lineWidth = 2; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(k * r * 0.23, -r); g.quadraticCurveTo(k * r * 0.23 + 4, 0, k * r * 0.23, r); g.stroke(); } g.globalAlpha = 0.9; g.lineWidth = 3; g.stroke(chip); g.restore(); } });
-  },
-  /** Pierog: jasne ciasto na gorze, na brzegu falbanka z odcisnietymi zakladkami. */
-  dumpling({ g, w, h, c, at, both }) {
-    const n = 21, low = (d) => 0.5 + 0.05 * Math.min(1, d / 150), edge = (off) => { const p = new Path2D(); p.moveTo(0, h * 1.02); p.lineTo(...at(-4.5, low(0) + off)); for (let i = 0; i < n; i++) { const a = -4.5 + i * 9.2, b = a + 9.2, [x, y] = at((a + b) / 2, low(a) + off - 0.085); p.quadraticCurveTo(x, y, ...at(b, low(b) + off)); } p.lineTo(w * 0.53, h * 1.02); p.closePath(); return p; };
-    both(() => { g.fillStyle = 'rgba(6,38,22,.45)'; g.fill(edge(-0.014)); g.fillStyle = c.ciasto; g.fill(edge(0)); g.strokeStyle = c.cien; g.lineCap = 'round'; for (let i = 0; i <= n; i++) { const d = -4.5 + i * 9.2; g.lineWidth = 3.4; g.beginPath(); g.moveTo(...at(d, low(d) + 0.004)); g.quadraticCurveTo(...at(d + 1.4, low(d) + 0.04), ...at(d + 3.4, low(d) + 0.072)); g.stroke(); } g.lineWidth = 1.6; g.globalAlpha = 0.7; g.beginPath(); for (let d = -4; d <= 188; d += 4) { const [x, y] = at(d, low(d) + 0.092); if (d < 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); g.globalAlpha = 1; });
-  },
-  /** Krata jak na obrusie: jasny len, a na nim pasy w obie strony, na skrzyzowaniach ciemniejsze. */
-  gingham({ g, c, at, both, side }) {
-    side([[0, -0.1], [0, 0.4], [180, 0.52], [190, 0.52], [190, -0.1]], c.len);
-    both(() => { const [x1] = at(188, 0), s = 23, line = (deg) => at(deg, 0.4 + (0.12 * Math.min(180, deg)) / 180); g.save(); g.beginPath(); g.moveTo(...at(-1, -0.1)); g.lineTo(...line(-1)); g.lineTo(...line(188)); g.lineTo(...at(188, -0.1)); g.clip(); g.fillStyle = c.krata; g.globalAlpha = 0.55; for (let x = 0; x < x1; x += 2 * s) g.fillRect(x, -30, s, 400); for (let y = -10; y < 320; y += 2 * s) g.fillRect(-10, y, x1 + 20, s); g.restore(); });
-  },
-  /** Peto kabanosow dookola, na granicy kraty. */
-  sausages({ g, c, at, both }) {
-    both(() => { g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i * 31.5 - 9, v = (d) => 0.4 + (0.12 * Math.max(0, Math.min(180, d))) / 180, p = [at(a, v(a)), at(a + 14, v(a + 14) - 0.035), at(a + 26.5, v(a + 26.5))]; for (const [color, wide, up] of [['rgba(50,8,4,.4)', 19, -3], [c.kabanos, 16, 0], [c.blask, 3.4, 4]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(p[0][0], p[0][1] + up); g.quadraticCurveTo(p[1][0], p[1][1] + up, p[2][0], p[2][1] + up); g.stroke(); } } });
-  },
-  /** Paczka: falisty karton, tasma przez srodek, z tylu etykieta z kodem kreskowym i strzalki "ta strona do gory". */
-  parcel({ g, w, c, at, both, top }) {
-    both(() => { g.fillStyle = c.fala; g.globalAlpha = 0.35; for (let y = 0; y < 512; y += 9) g.fillRect(0, y, w / 2, 3); g.globalAlpha = 1; });
-    top([[1.4, 0], [-1.7, 0], [-1.7, 0.2], [1.4, 0.2]], c.tasma); top([[1.4, 0.2], [-1.7, 0.2], [-1.7, 0.215], [1.4, 0.215]], '#ffb27d');
-    both((s) => { const [x, y] = at(134, 0.2); g.fillStyle = '#f4f2ec'; g.fillRect(x - 62, y - 44, 124, 90); g.fillStyle = c.druk; for (let i = 0, p = x - 52; p < x + 50; i++) { const wide = 1.5 + 4 * rand(i + 5); g.fillRect(p, y - 34, wide, 42); p += wide + 2 + 2.5 * rand(i + 30); } g.fillRect(x - 52, y + 18, 60, 5); g.fillRect(x - 52, y + 29, 84, 5); g.fillStyle = c.tasma; g.fillRect(x + s * 40 - 9, y + 17, 18, 18);
-      g.fillStyle = c.druk; for (const d of [86, 98]) { const [a, b] = at(d, 0.12); g.beginPath(); for (const [i, j] of [[0, 44], [13, 26], [5, 26], [5, 0], [-5, 0], [-5, 26], [-13, 26]]) g.lineTo(a + i, b + j); g.fill(); } const [a, b] = at(92, 0.09); g.fillRect(a - 36, b, 72, 6); });
-  },
   /** Raster: kropki malejace od karku ku gorze. */
   dots({ g, c, at, both }, color) {
     both(() => { g.fillStyle = c[color]; for (let r = 0; r < 11; r++) for (let i = 0; i < 33; i++) { const [x, y] = at((i + (r % 2) * 0.5) * 5.6, 0.31 + r * 0.043); g.beginPath(); g.arc(x, y, 9.4 * (1 - r / 11.5), 0, 7); g.fill(); } });
@@ -211,20 +135,9 @@ export function zGory(x, y) {
   const k = Math.hypot(x, y), z = k <= 1 ? MID + R[2] * Math.sqrt(1 - k * k) : MID - (k - 1) * 0.14;
   return [Math.atan2(Math.max(y, 1e-4) * R[1], x * R[0]) / (2 * Math.PI), (z - LOW) / TALL];
 }
-/** Logo na wierzchu kasku, czytane z przodu. Tekstura zbiega sie tam w punkt, wiec kazdy jej punkt bierze barwe z miejsca, w ktorym lezy widziany z gory. x: srodek, tyle m przed czubkiem (na samym czubku tekstura jest za rzadka), wide: szerokosc w m. */
-function crown(g, w, h, id, { x = 0.066, wide = 0.165, ink, sign = false }) {
-  const flat = document.createElement('canvas'), scale = 5200, W = (flat.width = Math.ceil(wide * scale) + 8), H = (flat.height = sign ? W : Math.ceil(0.034 * scale)), f = flat.getContext('2d', { willReadFrequently: true }); brand(f, id, W / 2, H / 2, W - 8, H - 8, { ink, sign });
-  const from = f.getImageData(0, 0, W, H).data, tall = Math.round(h * 0.32), out = g.createImageData(w, tall), last = (W * H - 1) * 4, half = 2;
-  for (let j = 0; j < tall; j++) { const k = Math.sqrt(Math.max(0, 1 - ((LOW + TALL * (1 - (j + 0.5) / h) - MID) / R[2]) ** 2)); for (let i = 0; i < w; i++) {
-    const a = ((i + 0.5) / w - 0.5) * 2 * Math.PI, q = Math.atan2(Math.sin(a) / R[1], Math.cos(a) / R[0]), u = Math.sin(q) * k * R[1] * scale + W / 2, v = (x - Math.cos(q) * k * R[0]) * -scale + H / 2; if (Math.cos(q) < 0 && x > 0.08) continue;
-    if (u < half || v < half || u >= W - half || v >= H - half) continue; const s = [0, 0, 0, 0]; for (const du of [-half, 0, half]) for (const dv of [-half, 0, half]) { const at = Math.min(last, (Math.floor(v + dv) * W + Math.floor(u + du)) * 4), al = from[at + 3]; s[3] += al; for (let n = 0; n < 3; n++) s[n] += from[at + n] * al; }
-    if (s[3]) { const at = (j * w + i) * 4; for (let n = 0; n < 3; n++) out.data[at + n] = s[n] / s[3]; out.data[at + 3] = s[3] / 9; }
-  } }
-  const warp = document.createElement('canvas'); warp.width = w; warp.height = tall; warp.getContext('2d').putImageData(out, 0, 0); g.drawImage(warp, 0, 0);
-}
 /** Skorupa kasku na calej teksturze: obwod na szerokosc, przod w srodku, czubek na dole (uklad glTF bez odwracania). front: sponsor na czole, null to znak gry; mark: sponsor nad paskiem gogli. */
 export function drawKask(g, w, h, art, { top, trim, country = 'POL', front = null, mark = null }) {
-  const c = { ...paleta(top, trim), ...art.barwy }, ground = art.ground; front ??= art.front ?? null; mark ??= art.mark ?? null;
+  const c = paleta(top, trim), ground = art.ground; front ??= art.front ?? null; mark ??= art.mark ?? null;
   g.save(); g.translate(0, h); g.scale(1, -1);
   if (Array.isArray(ground)) { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0.1, c[ground[0]]); k.addColorStop(0.95, c[ground[1]]); g.fillStyle = k; } else g.fillStyle = c[ground];
   g.fillRect(0, 0, w, h);
@@ -251,6 +164,5 @@ export function drawKask(g, w, h, art, { top, trim, country = 'POL', front = nul
   const y = h * 0.245;
   if (front) { g.fillStyle = MARKI[front].back; g.beginPath(); g.roundRect(w / 2 - 98, y - 25, 196, 50, 8); g.fill(); brand(g, front, w / 2, y, 172, 34, { squeeze: 1.2 }); }
   else { if (art.plate) { g.fillStyle = c[art.plate]; g.beginPath(); g.roundRect(w / 2 - 100, y - 24, 200, 48, 10); g.fill(); } logo(g, w / 2, y, 168, art.ink ? c[art.ink] : '#c8102e'); }
-  if (art.czubek) crown(g, w, h, art.front, art.czubek);
-  if (art.boki) { const { deg, v, wide = 200, tall = 44, tilt = 0, ink } = art.boki; for (const s of [-1, 1]) { g.save(); g.translate(w / 2 + (s * deg * w) / 360, h * (1 - v)); g.rotate(-s * tilt); brand(g, art.front, 0, 0, wide, tall, { ink, squeeze: 1.1 }); g.restore(); } } else if (mark) for (const s of [-1, 1]) { const m = MARKI[mark]; g.fillStyle = m.back; g.beginPath(); g.roundRect(w / 2 + s * w * 0.235 - 62, h * 0.335 - 17, 124, 34, 6); g.fill(); brand(g, mark, w / 2 + s * w * 0.235, h * 0.335, 108, 22, { squeeze: 1.15 }); }
+  if (mark) for (const s of [-1, 1]) { const m = MARKI[mark]; g.fillStyle = m.back; g.beginPath(); g.roundRect(w / 2 + s * w * 0.235 - 62, h * 0.335 - 17, 124, 34, 6); g.fill(); brand(g, mark, w / 2 + s * w * 0.235, h * 0.335, 108, 22, { squeeze: 1.15 }); }
 }

@@ -21,9 +21,9 @@ export function logo(g, x, y, w, color, squeeze = 1) {
   g.save(); g.translate(x - w / 2, y - (H * k * squeeze) / 2); g.scale(k, k * squeeze); g.translate(-x0, -y0); g.fillStyle = color; g.fill(path); g.restore();
 }
 const drawn = {};
-/** Logo sponsora na srodku (x, y), wpisane w pole w na h. ink: jeden kolor na calosc, gdy nadruk jest jednobarwny. sign: sam sygnet, bez napisu. */
-export function brand(g, id, x, y, w, h, { ink, squeeze = 1, sign = false } = {}) {
-  const m = MARKI[id], [x0, y0, W, H] = sign ? signBox(m) : m.box, k = Math.min(w / W, h / H / squeeze); drawn[id] ??= [new Path2D(m.path), m.sign && new Path2D(m.sign)];
-  g.save(); g.translate(x, y); g.scale(k, k * squeeze); g.translate(-x0 - W / 2, -y0 - H / 2); if (!sign) { g.fillStyle = ink ?? m.ink; g.fill(drawn[id][0], 'evenodd'); }
+/** Logo sponsora na srodku (x, y), wpisane w pole w na h. ink: jeden kolor na calosc, gdy nadruk jest jednobarwny. */
+export function brand(g, id, x, y, w, h, { ink, squeeze = 1 } = {}) {
+  const m = MARKI[id], [x0, y0, W, H] = m.box, k = Math.min(w / W, h / H / squeeze); drawn[id] ??= [new Path2D(m.path), m.sign && new Path2D(m.sign)];
+  g.save(); g.translate(x, y); g.scale(k, k * squeeze); g.translate(-x0 - W / 2, -y0 - H / 2); g.fillStyle = ink ?? m.ink; g.fill(drawn[id][0], 'evenodd');
   if (m.sign) { g.fillStyle = ink ?? m.accent; g.fill(drawn[id][1], 'evenodd'); } g.restore();
 }
