@@ -4,7 +4,7 @@ import { FIELD } from '../../core/competition.js';
 import { strengthOf, windName } from '../../core/wind.js';
 import { modeOf, recordKey } from '../store.js';
 import { T } from '../../online/teksty.js';
-import { $, digits, goButton, key, num, sure, windClass } from './dom.js';
+import { $, digits, goButton, key, num, smak, sure, windClass } from './dom.js';
 import { styleTag } from './opcje.js';
 import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js';
 import { NAPIS } from './znak.js';
@@ -34,7 +34,7 @@ export const showMenu = (screen, save, hill, on) => {
 
   function draw() {
     const h = HILLS[at], [, , start, about] = TABS.find(([id]) => id === tab), best = save.best[recordKey(h.id, save.wind.on, modeOf(save))], cup = goes() ? running(save.cup) : null, list = cup ? cup.hills.map((x) => x.id) : picks() ? save.cupHills : null;
-    const size = (x) => `<b>K ${x.K}</b><b>HS ${x.HS}</b>`;
+    const size = (x) => `<b>K ${x.K}</b><b>HS ${x.HS}</b>`; smak(tab === 'train', h);
     all('[data-do=tryb]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === tab)); el('main').classList.toggle('puchar', tab === 'cup');
     el('#m-hill').textContent = cup ? (cup.next ? `Konkurs ${cup.round + 1} z ${cup.hills.length}` : 'Podium') : list ? howMany(list) : h.name;
     el('#m-size').innerHTML = cup ? (cup.next ? `<span>${cup.next.name}</span>${size(cup.next)}` : '<span>Wszystkie konkursy za Tobą</span>') : `${size(h)}<span class="gdzie">${h.place}</span><span>${best ? `${save.wind.on ? 'Rekord z własnym wiatrem' : 'Twój rekord'} <b>${num(best)} m</b>` : 'Jeszcze bez rekordu'}</span>`;

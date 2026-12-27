@@ -28,6 +28,12 @@ def face(v, f, w):
     return pick(v, f, neck & (z > gaiter_top(.5 + .5 * np.cos(np.arctan2(y, x + .02))) - .024) & (z < FACE_TOP) & (x > -.05) & (y < .079) & ~((y > .066) & (x < .03) & (z > 1.6)))
 
 
+def bare(v, f, w):
+    """Cala glowa z uszami i karkiem, w jednym kawalku ze skory twarzy: widac ja, gdy kask spadnie, wiec nie ma na niej zadnego szwu."""
+    x, y, z = v[:, 0], np.abs(v[:, 1]), v[:, 2]
+    return pick(v, f, (w['neck'] + w['head'] > .3) & (z > gaiter_top(.5 + .5 * np.cos(np.arctan2(y, x + .02))) - .024))
+
+
 FACE_TOP = 1.702       # wyzej jest kask; oczy i brwi widac przez przezroczysta szybe nocna
 LIPS = .108, 1.577     # x i z ust po dopasowaniu glowy
 
@@ -66,6 +72,14 @@ def complexion(p, seed=3):
     out *= 1 - spot((LIPS[0] + .012, 0, LIPS[1] + .032), (.02, .014, .014))[:, None] * V(.0, .15, .13)
     out *= 1 - spot((LIPS[0] - .002, .0105, LIPS[1] + .0275), (.014, .0046, .0036))[:, None] * V(.55, .68, .7)      # wnetrze nozdrzy
     return out
+
+
+def scalp(p):
+    """Ogolona glowa: tam, gdzie rosna wlosy, skora jest odrobine ciemniejsza i chlodniejsza, a granica rozmywa sie na czole, przy uszach i na karku."""
+    x, y, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]; ramp = lambda v, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((v - a) / (b - a), 0, 1))
+    line = np.interp(x, [-.12, -.05, .0, .02, .05, .085, .1], [1.605, 1.61, 1.668, 1.69, 1.722, 1.752, 1.765]) + .012 * np.cos(y * 60)      # od karku nad uchem i skronia na czolo
+    k = ramp(z - line, -.006, .02)[:, None]
+    return 1 - k * V(.10, .075, .05)
 
 
 gaiter_top = lambda front: 1.600 - .058 * front ** 1.5      # gorny brzeg komina: pod broda nisko, na karku wysoko

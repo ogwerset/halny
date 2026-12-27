@@ -122,6 +122,13 @@ for i, k in enumerate(1 - twarz.detail(v)): fine.add([i], float(k), 'REPLACE')
 common.apply(face, 'DECIMATE', ratio=9600 / len(f), vertex_group='gesto', vertex_group_factor=8); face.vertex_groups.clear()
 finish(face, skin_weights(('neck', 'head', 'chest')), twarz.complexion)
 ball, tone = twarz.eyes(); rigid('eyes', ball, 'skin', 'head', tint=tone)
+# glowa bez kasku: osobna siatka z cala skora i galkami oczu, gra pokazuje ja zamiast twarzy dopiero wtedy, gdy kask odleci
+v, f, _ = twarz.bare(body, quads, weights); full = shaped('calosc', (v, f), 'skin', 0, None); fine = full.vertex_groups.new(name='gesto')
+for i, k in enumerate(1 - twarz.detail(v)): fine.add([i], float(k), 'REPLACE')
+common.apply(full, 'DECIMATE', ratio=13000 / len(f), vertex_group='gesto', vertex_group_factor=8); v, f = common.arrays(full); common.bpy.data.objects.remove(full); n = len(v)
+held = {k: np.concatenate([a, np.full(len(ball[0]), float(k == 'head'))]) for k, a in skin_weights(('neck', 'head', 'chest'))(v).items()}
+hue = np.concatenate([twarz.complexion(v) * twarz.scalp(v), np.repeat(tone[:, None], 3, 1)])
+finish(common.obj('bare', np.concatenate([v, ball[0]]), np.concatenate([f, ball[1] + n]), mats['skin']), held, lambda v: hue)
 rigid('gaiter', twarz.gaiter(body, quads), 'black', skin_weights(('neck', 'head', 'chest')))
 shell = shaped('helmet', glowa.helmet(), 'helmet', 6, 5200)
 v, f = common.arrays(shell); solid = twarz.tree(v, f); common.bpy.data.objects.remove(shell)
@@ -164,17 +171,21 @@ for side_, s in (('L', 1), ('R', -1)):
         szkielet.assign(o, {f'ski_{side_}_{i}': w[i] for i in range(8)}); szkielet.attach(o, skis[side_])
 
 # --- cien w zaglebieniach: kazda czesc widzi cala postac
-all_v, all_f, at = [], [], 0
-for o, _ in objects:
-    if o.name in ('visor',): continue
-    v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
-whole = twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
-LIGHT = {'eyes': .6, 'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8, 'collar': .8}
+def solid_of(skip):
+    all_v, all_f, at = [], [], 0
+    for o, _ in objects:
+        if o.name in skip: continue
+        v, f = common.arrays(o); all_v.append(v); all_f.append(f + at); at += len(v)
+    return twarz.tree(np.concatenate(all_v), np.concatenate(all_f))
+
+
+whole = solid_of(('visor', 'bare')); open_ = solid_of(('visor', 'head', 'eyes', 'helmet', 'goggles', 'label', 'buckle', 'chinstrap'))      # gola glowa nie jest w cieniu kasku, ktorego juz nie ma
+LIGHT = {'eyes': .6, 'suit': .8, 'bib': .7, 'patch': .7, 'head': .9, 'bare': .75, 'glove': .8, 'boot': .8, 'helmet': .3, 'gaiter': .8, 'collar': .8}
 for o, tint in objects:
     if o.name.startswith('rod'): common.set_color(o, np.full(len(common.arrays(o)[0]), .4))      # metal
     amount = LIGHT.get(o.name.split('_')[0])
     if amount is None: continue
-    v, f = common.arrays(o); seen = twarz.shade(v, f, whole, 28)
+    v, f = common.arrays(o); seen = twarz.shade(v, f, open_ if o.name == 'bare' else whole, 28)
     seen = 1 - amount * (1 - np.clip(seen * 1.12, 0, 1))
     common.set_color(o, tint(v - UP) * seen[:, None] if callable(tint) else seen * (1 if tint is None else tint))
 out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))

@@ -9,7 +9,7 @@ export const REST = KONIEC - STOI; // s po zatrzymaniu skoczka, ktore dogrywaja 
 const HAMUJE = [[0, 0, 0], [0.7, 0.09, 0.03], [2.2, 0.39, 0.46], [3.7, 0.69, 1.35], [5.05, 0.97, 2.6], [6.35, 1.27, 4.3], [7.4, 1.57, 6.4], [8.45, 1.87, 8.75], [9.45, 2.17, 11.45], [10.45, 2.47, 14.4], [11.55, 2.77, 17.7], [12.7, 3.07, 21.3], [13.85, STOI, 25.1]];
 const zostalo = (v, n) => { for (let i = 1; i < HAMUJE.length; i++) if (v < HAMUJE[i][0]) { const a = HAMUJE[i - 1], b = HAMUJE[i], k = (v - a[0]) / (b[0] - a[0]); return a[n] + (b[n] - a[n]) * k; } return HAMUJE.at(-1)[n]; };
 
-export const PROBA = { co: null }; // narzedzia ustawiaja tu, co ma zrobic
+export const PROBA = { co: null, smaczek: undefined }; // narzedzia ustawiaja tu, co ma zrobic i ktory smaczek ma byc
 /** Czy na tej skoczni ktos czeka na skoczka. */
 export const czeka = (hill) => !!siteOf(hill).mascot;
 const luck = (f, n) => part(Math.sin(f.distance * 12.9898 + f.impact * 78.233 + n * 37.7) * 43758.5453);
@@ -19,8 +19,13 @@ export function zamiar(f, hill) {
   const far = (f.distance - hill.K) / (hill.HS - hill.K), chance = Math.min(0.9, Math.max(0.1, 0.45 + 0.42 * far + (f.landing === 'telemark' ? 0.08 : -0.12)));
   if (luck(f, 0) >= chance) return 'oblewa'; const how = luck(f, 1); return how < 0.45 ? 'uscisk' : how < 0.75 ? 'piatka' : 'poslizg';
 }
-/** Czy za skoczkiem toczy sie gomolka: tylko po dobrym skoku i nie zawsze. */
-export const kolo = (f, what) => !!what && what !== 'martwi' && what !== 'oblewa' && f.phase === 'outrun' && f.landedT > 0.3 && luck(f, 2) < 0.7;
+/** Smaczek tego skoku, najwyzej jeden: 'gomolka' toczy sie za skoczkiem, 'mysz' przemyka z serem, a czesto (null) nie ma zadnego. Wybiera go sam skok, wiec powtorka i pokoj pokazuja to samo. */
+export function smaczek(f, what) {
+  if (!what || what === 'martwi' || f.phase !== 'outrun') return null; if (PROBA.smaczek !== undefined) return PROBA.smaczek;
+  const x = luck(f, 2); return x < 0.35 ? (what === 'oblewa' ? null : 'gomolka') : x < 0.65 ? 'mysz' : null; // obok wiadra i plam sera gomolka juz sie nie miesci
+}
+/** Czy za skoczkiem toczy sie teraz gomolka. */
+export const kolo = (f, what) => f.landedT > 0.3 && smaczek(f, what) === 'gomolka';
 /** Zegar spotkania w sekundach: 0, gdy skoczek jeszcze jedzie szybko, STOI w chwili, gdy staje. rest: ile s juz stoi. */
 export const zegar = (f) => (f.phase === 'outrun' && !f.fall && f.landedT > 1.6 ? STOI - zostalo(f.speed, 1) + (f.rest ?? 0) : 0);
 /** Gdzie skoczek stanie (m), znane juz wtedy, gdy hamuje. */

@@ -4,7 +4,9 @@ import { createCustomWind, createWind } from '../../core/wind.js';
 import { step } from '../../core/physics.js';
 import { signed } from './dom.js';
 
-const SKY = [[20, 14, 120], [46, 88, 188]], STORM = [[30, 14, 96], [84, 74, 170]], SNOW = ['#fff', '#dfe3ec'], INK = '#120c68', QUIET = '#4d5590'; // niebo z granatu w blekit, snieg jak biala tabliczka: kolory oprawy ze style.css
+const ZWYKLE = { sky: [[20, 14, 120], [46, 88, 188]], storm: [[30, 14, 96], [84, 74, 170]], snow: ['#fff', '#dfe3ec'], ink: '#120c68', quiet: '#4d5590' }; // niebo z granatu w blekit, snieg jak biala tabliczka: kolory oprawy ze style.css
+const SEROWE = { sky: [[62, 20, 4], [150, 74, 12]], storm: [[60, 8, 6], [142, 40, 14]], snow: ['#ffd968', '#f0ac1c'], ink: '#3b1503', quiet: '#6a3608' }; // to samo dla ser.css
+const barwy = () => (document.documentElement.classList.contains('ser') ? SEROWE : ZWYKLE);
 const FOR = '#8df2ac', AGAINST = '#ff9c8c', STILL = '#e6edff', PICKED = '#f6e81c'; // pod narty i w gore, w plecy i w dol, bez wiatru, zaznaczenie
 const PATH_DELAY = 200; // ms od ostatniej zmiany do przeliczenia lotu
 const SEED = 7;
@@ -110,7 +112,7 @@ export function createWindView(canvas, hill, model, masts, on) {
   function drawHill() {
     k.beginPath(); k.moveTo(0, H);
     for (let px = 0; px <= W; px += 4) k.lineTo(px, Y(hill.floor(unX(px))));
-    k.lineTo(W, Y(hill.floor(unX(W)))); k.lineTo(W, H); k.closePath(); { const g = k.createLinearGradient(0, 0, 0, H); g.addColorStop(0, SNOW[0]); g.addColorStop(1, SNOW[1]); k.fillStyle = g; } k.fill();
+    k.lineTo(W, Y(hill.floor(unX(W)))); k.lineTo(W, H); k.closePath(); { const g = k.createLinearGradient(0, 0, 0, H); g.addColorStop(0, barwy().snow[0]); g.addColorStop(1, barwy().snow[1]); k.fillStyle = g; } k.fill();
   }
   function drawPath(dt) {
     if (!path) return;
@@ -137,8 +139,8 @@ export function createWindView(canvas, hill, model, masts, on) {
       // tabliczka na sniegu pod masztem
       const high = small ? 1.5 : 2.7, wide = small ? 3 : 5.2, px = Math.max(em * wide / 2, foot[0]), py = foot[1] + em * 0.55;
       if (picked) { k.fillStyle = PICKED; k.fillRect(px - em * wide / 2, py, em * wide, em * high); }
-      if (!small) label(el.dataset.name, px, py + em * 1.05, 0.86, picked ? INK : QUIET, 600);
-      label(signed(v), px, py + em * (small ? 1.1 : 2.25), 1.15, INK);
+      if (!small) label(el.dataset.name, px, py + em * 1.05, 0.86, picked ? barwy().ink : barwy().quiet, 600);
+      label(signed(v), px, py + em * (small ? 1.1 : 2.25), 1.15, barwy().ink);
       handles.push({ x: foot[0], top: top - em * 1.4, low: py + em * high, dx, dy });
       const put = `translate(${Math.round(px - em * 1.5)}px,${Math.round(top)}px)`; if (el.style.transform !== put) el.style.transform = put;
     });
@@ -154,7 +156,7 @@ export function createWindView(canvas, hill, model, masts, on) {
     if (canvas.width !== Math.round(W * r) || canvas.height !== Math.round(H * r)) { canvas.width = Math.round(W * r); canvas.height = Math.round(H * r); }
     k.setTransform(r, 0, 0, r, 0, 0); frame(dt);
     storm += ((model.wind.on && model.wind.wild.on ? 1 : 0) - storm) * (1 - Math.exp(-6 * dt));
-    { const g = k.createLinearGradient(0, 0, 0, H); SKY.forEach((sky, n) => g.addColorStop(n, `rgb(${sky.map((c, i) => Math.round(c + (STORM[n][i] - c) * storm)).join(' ')})`)); k.fillStyle = g; } k.fillRect(0, 0, W, H);
+    { const g = k.createLinearGradient(0, 0, 0, H); barwy().sky.forEach((sky, n) => g.addColorStop(n, `rgb(${sky.map((c, i) => Math.round(c + (barwy().storm[n][i] - c) * storm)).join(' ')})`)); k.fillStyle = g; } k.fillRect(0, 0, W, H);
     drawSpots();
     if (!still) for (const f of flakes) drift(f, dt, t);
     drawAir(); drawPath(dt); drawHill(); drawMasts(t);

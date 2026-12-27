@@ -47,3 +47,6 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Cloudflare dokleja do strony licznik odwiedzin** (`static.cloudflareinsights.com`), a blokery reklam go wycinają. Ekran wczytywania reaguje dlatego tylko na brak własnych plików gry. Lokalnie tego skryptu nie ma, więc po wydaniu trzeba otworzyć też żywą stronę.
 - **Lokalny `wrangler dev`** nie zna obszarów Durable Objects, dlatego `tools/serwer.mjs` czyści `OBSZAR`. Baza lokalna jest osobna.
 - **Dwie przeglądarki i testy naraz** duszą maszynę w chmurze: obraz na żywo wygląda wtedy na spóźniony, a testy przekraczają czas. Puszczaj po kolei.
+- **Zrzut z własnej kamery:** `view.follow(camera, true)`, a potem `view.__real(scene, camera, 0.016)`. Zwykłe `view.render` daje w narzędziach pusty, granatowy kadr.
+- **Cienka kałuża z siatki cieczy:** siatka musi być pochylona razem ze stokiem (`tilt` w `ciecz.js`), inaczej brzeg wychodzi w schodki.
+- **`npm run controls`** trwa ok. 4 minut. Puszczaj porcjami (`npm run controls -- keyboard windEditor`) i nie razem z testami w Node, bo przeglądarka nie zdąży i udaje błąd.

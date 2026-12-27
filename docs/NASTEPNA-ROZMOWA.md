@@ -64,6 +64,12 @@ Testy na każdy przypadek zerwania, także z opóźnioną i gubiącą siecią. N
 ODBIÓR: po każdej części raport w docs/raporty, zrzuty dla mnie i lista tego, czego nie wiadomo. Dla C tabela przed i po. Dla E punkty z etapu 3 w planie, na dwóch przeglądarkach naraz, w tym jednej w rozmiarze telefonu w pionie, i krótka lista, co mam sprawdzić na telefonie.
 ```
 
+## Wydania i jak je cofnąć
+
+Każda część promptu z sekcji 1 ma na `main` jedno scalenie. Cofa je `git revert -m 1 <numer>`.
+
+- **A, Serowina i skoczek, 1.2.0:** NUMER_A, [raport 40](raporty/40.md)
+
 ## Czeka na Adama
 
 - **Kroki z sekcji 0:** baza rekordów.

@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { extend } from './lod.js';
 
-const HEAD = new Set(['head', 'gaiter', 'helmet', 'goggles', 'visor', 'label', 'chinstrap', 'buckle']); // czego nie widac jego oczami
+const HEAD = new Set(['head', 'gaiter', 'helmet', 'goggles', 'visor', 'label', 'chinstrap', 'buckle', 'bare']); // czego nie widac jego oczami
 const CAP = new Set(['helmet', 'goggles', 'visor', 'label', 'chinstrap', 'buckle']); // co odlatuje razem z kaskiem
+const BARE = new Set(['bare']); // cala glowa ze skora, tylko gdy nie ma kasku: wtedy zastepuje twarz
 const FLAT = new Set(['visor', 'skin', 'ski_top']); // zaslania je kask albo slizg, wiec nie dokladaja nic do cienia
 const under = (o, names) => { for (let up = o; up; up = up.parent) if (names.has(up.name)) return true; return false; };
 
@@ -23,17 +24,17 @@ function still(g, own, names, like) {
   }
 }
 
-/** lods: krotsze listy trojkatow (lod.js), lod: kto wybiera miedzy nimi. Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac, i z nich osobno kask (cap). */
+/** lods: krotsze listy trojkatow (lod.js), lod: kto wybiera miedzy nimi. Zwraca czesci glowy, zeby kamera z oczu skoczka mogla je schowac, z nich osobno kask (cap), a poza nimi gola glowe (bald), ktora zastepuje twarz, gdy kask odleci. */
 export function pack(model, lods, lod) {
-  const groups = new Map(), head = [], cap = [];
+  const groups = new Map(), head = [], cap = [], bald = [];
   model.updateMatrixWorld(true);
   model.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    const hides = o.material.name === 'skin' || under(o, HEAD), loose = under(o, CAP), key = `${o.skeleton.bones[0].uuid}|${o.material.name}|${hides}|${loose}`;
-    if (!groups.has(key)) groups.set(key, { hides, loose, meshes: [] });
+    const hides = o.material.name === 'skin' || under(o, HEAD), loose = under(o, CAP), bare = under(o, BARE), key = `${o.skeleton.bones[0].uuid}|${o.material.name}|${hides}|${loose}|${bare}`;
+    if (!groups.has(key)) groups.set(key, { hides, loose, bare, meshes: [] });
     groups.get(key).meshes.push(o);
   });
-  for (const { hides, loose, meshes } of groups.values()) {
+  for (const { hides, loose, bare, meshes } of groups.values()) {
     const [first] = meshes, folded = meshes.filter((m) => m.morphTargetDictionary), names = [...new Set(folded.flatMap((m) => Object.keys(m.morphTargetDictionary)))], all = Object.assign({}, ...meshes.map((m) => m.geometry.attributes));
     const parts = meshes.map((m) => {
       const g = m.geometry.clone();
@@ -42,14 +43,14 @@ export function pack(model, lods, lod) {
       return g;
     });
     const one = new THREE.SkinnedMesh(mergeGeometries(parts), (meshes.find((m) => m.material.vertexColors) ?? first).material);
-    one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = !FLAT.has(one.name) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
+    one.name = first.material.name; one.bind(first.skeleton, first.bindMatrix); one.frustumCulled = false; one.receiveShadow = true; one.castShadow = (bare || !FLAT.has(one.name)) && !(hides && one.name === 'boots'); // ramka gogli tez jest w cieniu kasku
     if (one.name === 'visor') one.renderOrder = 1; // jasna szyba przepuszcza twarz, wiec rysuje sie po niej
     extend(one.geometry, parts, lods, first.material.name); lod.use(one);
     if (names.length) { one.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i])); one.morphTargetInfluences = names.map(() => 0); }
     first.parent.add(one);
     for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }
     for (const g of parts) g.dispose();
-    if (hides) head.push(one); if (loose) cap.push(one);
+    if (bare) { bald.push(one); one.visible = false; } else { if (hides) head.push(one); if (loose) cap.push(one); }
   }
-  return { head, cap };
+  return { head, cap, bald };
 }

@@ -108,12 +108,12 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 64. **Uścisk i oblewanie serem** mają wyglądać realistycznie, a maskotka ma mieć więcej animacji. Do tego kilka serowych smaczków.
 65. **Wzór Serowiny** jest zwykłym wzorem wśród innych kombinezonów, bez osobnego przełącznika.
 66. **Serowy gejzer** na Hali Serowinie, gdy skoczek wbije się w ziemię.
-67. **Ruchy maskotki i gejzery** do poprawy, a gomółka i mysz nigdy naraz.
-68. **Easter egg:** w treningu na Hali Serowinie cały interfejs robi się serowy.
+67. **Ruchy maskotki i gejzery** do poprawy, a gomółka i mysz nigdy naraz. Zrobione.
+68. **Easter egg:** w treningu na Hali Serowinie cały interfejs robi się serowy. Zrobione.
 69. **Wydajność:** Mac i przeglądarki mają to udźwignąć, potrzebny przegląd.
 70. **Numer wersji** na ekranie startowym. Zrobione.
-71. **Noga nie może wchodzić w brzuch** w żadnej pozycji.
-72. **Łysa głowa** skoczka zamiast kominiary po spadnięciu kasku.
+71. **Noga nie może wchodzić w brzuch** w żadnej pozycji. Zrobione.
+72. **Łysa głowa** skoczka zamiast kominiary po spadnięciu kasku. Zrobione.
 73. **Trzy nowe skocznie:** mamut o profilu Vikersund z długim i niskim lotem, śnieżna skocznia jak ta z lotu Kobayashiego na 291 m i mała, niska K50.
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

@@ -1,4 +1,5 @@
 // Wspolne drobiazgi ekranow: szukanie elementow, liczby po polsku, suwak, obsluga jednego ekranu naraz.
+import { siteOf } from '../sites.js';
 import { toward } from './toward.js';
 
 /** Etykieta wiatru wedlug sily: wlasny zolty, mocny pomaranczowy, ultra czerwony, a pogoda skoczni bez koloru. force: null, 'zwykly', 'mocny' albo 'ultra' */
@@ -16,6 +17,8 @@ export const termsSay = ({ air, force, ruin }) => `<span${force ? ` class="${win
 export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany', bad: 'nieuznany', slow: 'nieuznany' };
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** Serowy interfejs: tylko w treningu na skoczni z maskotka. Barwy sa w ser.css. */
+export const smak = (training, hill) => document.documentElement.classList.toggle('ser', !!training && !!siteOf(hill).mascot);
 export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');
 export const signed = (v) => { const s = num(v); return v > 0 && /[1-9]/.test(s) ? `+${s}` : s; };
 const ARROWS = { '←': 180, '→': 0, '↑': 270, '↓': 90 };

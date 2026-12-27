@@ -77,16 +77,17 @@ const SOFT = 'varying vec3 vdL, vcL, vdR, vcR;\n';
  * uniforms, head (deklaracje i funkcje), color / normal / rough / gloss (kod po odpowiednim kroku; gloss: sila odbicia), shade (kod liczacy shadeL i shadeR), mask: true dla skoczka.
  * attrs: atrybuty siatki (deklaracja), widoczne tylko w wierzcholkach.
  * shape: kod, ktory przesuwa wierzcholek (transformed) przed ugieciem koscmi.
+ * after: kod, ktory przesuwa go jeszcze po ugieciu.
  * pass: zmienne przekazywane z wierzcholkow (deklaracja), vertex: kod, ktory je ustawia.
  *   Skoczek dostaje w nocy jeszcze swiatlo z reflektorow, ktore stoja w dole i swieca pod gore.
  * front: to moze stanac przed kamera z boku. torn: czesc bandy, w ktorej moze powstac wyrwa.
  * soft: maszty liczone w wierzcholkach zamiast w kazdym pikselu. Dla siatek gesciejszych niz ok. 2 m, tam roznicy nie widac.
  * matte: snieg, kora, sukno. Odbicie nieba jest tak rozmyte, ze wystarcza jedno czytanie otoczenia zamiast dwoch.
  */
-export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', gloss = '', mask = false, front = false, torn = false, soft = false, matte = false } = {}) {
+export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', shape = '', after = '', vertex = '', head = '', color = '', rough = '', normal = '', shade = '', glow = '', gloss = '', mask = false, front = false, torn = false, soft = false, matte = false } = {}) {
   if (front) { uniforms = { ...uniforms, uFront: FRONT }; head = `uniform vec4 uFront;\n${head}`; color = `if (${inFront('vWorld')}) discard;\n${color}`; }
   if (torn) { uniforms = { ...uniforms, uBreach: BREACH }; head = `${GONE}${head}`; color = `if (gone(vWorld)) discard;\n${color}`; }
-  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${gloss}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}`;
+  const key = `${masts.key}|${color}|${rough}|${normal}|${shade}|${glow}|${gloss}|${mask}|${soft}|${matte}|${head.length}|${pass}|${attrs}|${shape}|${after}`;
   material.needsUpdate = true;
   // Three.js trzyma gotowe programy i przy znanym kluczu nie wola onBeforeCompile, a skoczek przechodzi ze skoczni na skocznie
   const now = live.get(material); if (now) Object.assign(now, masts.uniforms, uniforms);
@@ -96,6 +97,7 @@ export function lit(material, masts, { uniforms = {}, attrs = '', pass = '', sha
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWorld, vWorldN;\n${attrs}${pass}${soft ? `${SOFT}${masts.glsl}` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${shape}`)
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${after}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 wp = vec4(transformed, 1.);
         #ifdef USE_INSTANCING
