@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DT, PHYSICS } from '../src/core/tuning.js';
 import { judgeTape, playTape, ranked } from '../src/core/tape.js';
 import { ranking } from '../src/core/competition.js';
-import { MODES, TIMES, act, createRoom, entryOf, join, leave, tick, viewOf, wakeAt } from '../src/core/room.js';
+import { MODES, ROOM_HILLS, TIMES, act, createRoom, entryOf, join, leave, tick, viewOf, wakeAt } from '../src/core/room.js';
 import { roomJump } from '../tools/gracze.mjs';
 
 const who = (n, more) => ({ key: `klucz-przegladarki-${n}`, physics: PHYSICS, all: true, name: `Gracz ${n}`, country: 'POL', by: 'key', ...more });
@@ -68,3 +68,30 @@ test('naraz: karta otwarta przed wydaniem zaklada pokoj po kolei, a do wspolnego
   const g = open(2, { seats: 4 }); assert.equal(g.in(who(9, { all: undefined })).out[0].why, 'wersja'); g.say('p1', { t: 'set', mode: 'turns' }); assert.ok(g.in(who(9, { all: undefined })).id); g.say('p1', { t: 'set', mode: 'all' }); assert.equal(g.room.mode, 'turns', 'stara karta nie umie skakac naraz'); g.out('p3', true); g.say('p1', { t: 'set', mode: 'all' }); assert.equal(g.room.mode, 'all');
 });
 test('naraz: pusty pokoj sam dojezdza do konca i znika', () => { const g = open(2); g.say('p1', { t: 'start' }); g.out('p1'); g.out('p2'); g.until('done'); assert.ok(g.room.entries.every((e) => e.jumps.length === 2)); g.to(g.now + TIMES.empty + 1000); assert.ok(g.room.over); });
+
+// --- rewanz bez poczekalni ---
+const whole = (g, how) => { race(g, g.ids, how); race(g, g.ids, how); return g.until('done'); };
+test('rewanz: po podium nastepny konkurs rusza sam na kolejnej skoczni, a widz wchodzi do gry', () => {
+  const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); race(g); g.ids.push(g.in(who(7)).id); race(g, ['p1', 'p2']); g.until('done'); const from = g.now, { seed, next } = g.room; assert.equal(next, ROOM_HILLS[ROOM_HILLS.findIndex((h) => h.id === 'zajecza-gorka') + 1].id); assert.equal(entryOf(g.room, 'p3'), undefined);
+  g.until('list'); assert.ok(g.now - from <= TIMES.rest + 300 && g.now - from >= TIMES.rest - 300, `${g.now - from} ms`); assert.equal(g.room.hill, next); assert.notEqual(g.room.seed, seed); assert.deepEqual(g.room.entries.map((e) => [e.id, e.jumps.length, e.total]), [['p1', 0, 0], ['p2', 0, 0], ['p3', 0, 0]]); whole(g); assert.ok(g.room.entries.every((e) => e.jumps.length === 2 && e.jumps.every((r) => !r.void)));
+});
+test('rewanz: gospodarz zmienia skocznie, zatrzymuje odliczanie, rusza od razu albo wraca do poczekalni; inni nie moga', () => {
+  const g = whole((() => { const x = open(2, { seats: 2 }); x.say('p1', { t: 'start' }); return x; })()); const auto = g.room.next, other = 'krucza-gran'; assert.notEqual(auto, other);
+  for (const m of [{ t: 'set', hill: other }, { t: 'hold' }, { t: 'next' }, { t: 'again' }]) { g.say('p2', m); assert.equal(g.room.stage, 'done'); assert.equal(g.room.next, auto); assert.ok(!g.room.held); }
+  g.say('p1', { t: 'set', hill: 'koniec-swiata' }); g.say('p1', { t: 'set', hill: 'nie-ma', seats: 8, mode: 'turns' }); assert.equal(g.room.next, auto); assert.equal(g.room.mode, 'all'); assert.equal(g.room.seats, 2);
+  g.to(g.now + TIMES.rest - 1500); g.say('p1', { t: 'set', hill: other }); assert.equal(g.room.next, other); assert.ok(g.room.due - g.now >= TIMES.pick, 'po zmianie jest czas na wczytanie'); g.say('p1', { t: 'hold' }); assert.equal(viewOf(g.room, g.now).left, null); g.to(g.now + 300000); assert.equal(g.room.stage, 'done'); g.say('p1', { t: 'next' }); assert.equal(g.room.stage, 'list'); assert.equal(g.room.hill, other);
+  whole(g); g.say('p1', { t: 'again' }); assert.equal(g.room.stage, 'lobby'); assert.ok(!g.room.next && !g.room.held && !g.room.entries.length); g.to(g.now + 60000); assert.equal(g.room.stage, 'lobby');
+});
+test('rewanz: sama otwarta karta nie gra w kolko, a pusty pokoj czeka, az ktos wroci', () => {
+  const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); const idle = () => ({ change: null, skip: true }); g.until('race'); g.until('half'); whole2(g, idle); assert.equal(g.room.stage, 'done'); assert.ok(g.room.held, 'nikt sie nie wybil, wiec odliczanie stoi'); assert.equal(g.room.due, null);
+  const h = open(2, { seats: 2 }); h.say('p1', { t: 'start' }); whole(h); h.out('p1'); h.out('p2'); h.to(h.now + 60000); assert.equal(h.room.stage, 'done'); assert.equal(h.room.due, null); h.in(who(1)); assert.ok(h.room.due > h.now); h.until('list'); assert.deepEqual(h.room.entries.filter((e) => !e.bot).map((e) => e.id), ['p1']);
+});
+function whole2(g, how) { race(g, g.ids, how); return g.until('done'); }
+test('rewanz: kto zerwal na chwile, ma swoje miejsce, a kto wyszedl sam, nie skacze', () => {
+  const g = open(3, { seats: 3 }); g.say('p1', { t: 'start' }); whole(g); g.out('p3', true); g.to(g.room.due - 3000); g.out('p2'); g.until('list'); assert.deepEqual(g.room.entries.filter((e) => !e.bot).map((e) => e.id), ['p1', 'p2']); assert.equal(entryOf(g.room, 'p2').on, false); assert.equal(g.in(who(2)).id, 'p2'); assert.equal(entryOf(g.room, 'p2').on, true); g.ids.length = 2; race(g); g.until('half'); assert.ok(!at(g, 'p2').void);
+});
+test('pokoj z wersji 1.7: dokancza konkurs po kolei i ma rewanz', () => {
+  const g = open(2, { seats: 2, mode: 'turns' }); g.say('p1', { t: 'start' }); const { room } = g; let { now } = g; for (const k of ['mode', 'next', 'held', 'stir']) delete room[k]; for (const p of room.people) delete p.all; assert.ok(!viewOf(room, now).mode);
+  for (let i = 0; room.stage !== 'done' && i < 900; i++) { now += 1000; tick(room, now); } assert.equal(room.stage, 'done'); assert.ok(room.entries.every((e) => e.jumps.length === 2)); assert.ok(room.next && room.held); act(room, 'p1', { t: 'next' }, now); assert.equal(room.stage, 'list'); assert.ok(!['race', 'notes'].includes(room.stage));
+  const old = JSON.parse(JSON.stringify(room)); Object.assign(old, { stage: 'done', due: null }); delete old.next; delete old.held; act(old, 'p1', { t: 'again' }, now); assert.equal(old.stage, 'lobby'); assert.equal(old.hill, room.hill, 'podium sprzed wydania wraca do poczekalni jak dawniej');
+});

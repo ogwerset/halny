@@ -45,7 +45,7 @@ export function createUi() {
     /** Mala tabela pokoju przy cudzych skokach; null ja chowa. */
     standing: (info) => drawStanding(live, info),
     /** Zdanie pod tytulem planszy, gdy liczy sekundy. */
-    boardNote: (text) => { const p = screen.root.querySelector('.tabela .sheet .dim'); if (p && p.textContent !== text) p.textContent = text; },
+    boardNote: (text, names = {}) => { for (const [act, name] of Object.entries(names)) { const b = screen.root.querySelector(`.tabela [data-do=${act}]`); if (b && b.textContent !== name) b.textContent = name; } const p = screen.root.querySelector('.tabela .sheet .dim'); if (p && p.textContent !== text) p.textContent = text; },
     jumps: (list, on) => showJumps(screen, list, on, toast),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */

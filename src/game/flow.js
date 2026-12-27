@@ -362,7 +362,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const online = createRoomShow({ save, store, ui, audio, touch, outfit: () => outfit(), flow: {
     begin(src, wind, gate, entry, info, modes, all = null) { contest = online; wants = src.seed; source = src; begin(wind, gate, 0, entry, info, modes, all); },
     follow, reach, cut: (v) => { if (contest && jump) cutOff(v); }, /* odswiezona strona jeszcze wczytuje skocznie, a skok juz przepadl: nie ma czego zamykac, pokaze go tabela */ ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; field = null; ghost.set(null); mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
-    lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, ready: (next) => hill === next && drawn,
+    lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, want: (next) => scenes.want(next), ready: (next) => hill === next && drawn,
     records: (back, control) => openRecords(back, control), editor: (back) => ui.wind(save, hill, store, { back, jump: back }),
     leave() { rest(); scenes.want(hillById(save.hill)); opening(); }, closed(why) { rest(); scenes.want(hillById(save.hill)); invited = null; lobbyDoor(T.why[why] ?? T.why.siec); },
   } });
@@ -582,7 +582,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       else if (mode === 'result' && !jump.done && jump.phase !== 'gate') { simulate(dt, coast ? null : () => 0); if (frames.at(-1).t < frame.t) frames.push(frame); } // odpiete narty jeszcze spadaja
       else if (mode === 'replay') playReplay(dt);
       else if (mode === 'menu') browse(dt);
-      else if (mode === 'table' && contest?.ahead) { scenes.work(); scenes.spare([contest.ahead]); }
+      else if (mode === 'table' && contest?.ahead) { scenes.work(contest.online ? 6 : 0); scenes.spare([contest.ahead]); }
       excitement *= Math.exp(-dt * 0.3);
       if (slide.moving && !paused) { slide.update(dt, frame.phase === 'gate'); world.setGate(gateNow, slide.bar); }
     },

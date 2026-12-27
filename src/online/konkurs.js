@@ -4,7 +4,7 @@ import { createCustomWind, createWind, cleanWind } from '../core/wind.js';
 import { distanceToLead, leader, placeOf, ranking } from '../core/competition.js';
 import { timeToGround } from '../core/physics.js';
 import { noJump } from '../core/scoring.js';
-import { TIMES, headOf, robotPilot, roundOf, together as inAll } from '../core/room.js';
+import { ROOM_HILLS, TIMES, headOf, robotPilot, roundOf, together as inAll } from '../core/room.js';
 import { FLAGI } from '../game/flagi.js';
 import { VOID, forceOf, num } from '../game/ui/dom.js';
 import { leapsOf, topOf } from '../game/wyniki.js';
@@ -78,7 +78,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     if (stage === 'lobby') { if (fresh) { late = 0; live = verdict = answer = null; done = ''; tapes = {}; ui.standing(null); } return lobby(fresh); }
     if (stage === 'list') return fresh && list();
     if (stage === 'half') return fresh && half();
-    if (stage === 'done') return fresh && podium();
+    if (stage === 'done') { if (room.next) flow.want(hillById(room.next)); return fresh ? podium() : void ui.boardNote(say?.(), { hold: room.held ? T.toLobby : T.hold }); }
     if (racing()) { if (stage === 'race' && fresh && !again) race(); return together(); }
     if (fresh && !again) { if (turnId() === me) { if (stage === 'gate') jump(); else { if (stage === 'air' && !head) { net.send({ t: 'lost' }); ui.toast(T.lostJump, 4); } watchTurn(); } } else watchTurn(); }
     if (stage === 'verdict' && done !== slot()) { done = slot(); judge(); }
@@ -121,7 +121,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     flow.reach(comp.hill, () => { if (live !== now) return; ui.tv.jumper({ ...e, player: false }, clocks(e)); flow.follow(live.tape, { gate: room.gate, look: lookFor(e), bib: e.bib, goal: distanceToLead(comp) }); });
   }
   // --- wszyscy naraz ---
-  const infoOf = (e) => ({ hill: comp.hill, round: room.round, gate: room.gate, goal: null, first: null, before: leapsOf(comp, e)[0] }); // bez „ile do prowadzenia”: lider skacze w tej samej chwili
+  const infoOf = (e) => ({ hill: comp.hill, round: room.round, gate: room.gate, goal: null, first: null, together: true, before: leapsOf(comp, e)[0] }); // bez „ile do prowadzenia”: lider skacze w tej samej chwili
   const left = () => (field && room.stage === 'race' ? field.list.filter(field.aloft) : []), jumped = () => !!mine()?.jumps[room.round - 1];
   /** Wspolna seria: siadam na belce razem z innymi. Kto wszedl za pozno albo jest widzem, oglada. */
   function race() {
@@ -134,7 +134,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function look() {
     const now = field, to = left()[0] ?? (jumped() ? null : now.list.find((e) => !e.bot && !e.done)) ?? null; if (!to || live?.id === to.id) return; const e = entryOf(to.id);
     live = { id: to.id, slot: slot(), begun: to.run.live, tape: now.live(to.id) }; const mineLive = live; answer = null;
-    flow.reach(comp.hill, () => { if (live !== mineLive || field !== now) return; ui.tv.jumper({ ...e, player: false }, infoOf(e)); flow.follow(live.tape, { gate: room.gate, look: lookFor(e), bib: e.bib, goal: null, all: now, id: to.id, at: () => to.at }); together(); });
+    flow.reach(comp.hill, () => { if (live !== mineLive || field !== now) return; if (live.tape.ended) { live = null; look(); return together(); } /* skocznia wczytywala sie dluzej niz trwal ten skok */ ui.tv.jumper({ ...e, player: false }, infoOf(e)); flow.follow(live.tape, { gate: room.gate, look: lookFor(e), bib: e.bib, goal: null, all: now, id: to.id, at: () => to.at }); together(); });
   }
   /** Ruchy i wyniki reszty, gdy leca wszyscy. */
   function heard(m) {
@@ -149,7 +149,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   }
   /** Tabela wspolnej serii: kto ma juz skok, a kto leci. */
   function together() {
-    if (!racing() || (room.stage === 'race' && !live && !jumped())) return ui.standing(null);
+    if (!racing() || (room.stage === 'race' && !live && !jumped() && mine())) return ui.standing(null);
     const over = room.stage === 'notes', all = [...ranking(comp), ...comp.entries.filter((e) => !e.jumps.length)].sort((a, b) => b.jumps.length - a.jumps.length), n = room.entries.filter((e) => !e.bot && e.jumps.length < room.round).length, gone = room.entries.some((e) => !e.bot && e.on === false && e.jumps.length < room.round);
     const rows = all.map((e) => { const got = e.jumps[room.round - 1]; return { place: over ? placeOf(comp, e) : '', name: e.name, country: e.country, total: got ? num(e.total) : '', far: got ? (got.void ? '-' : `${num(got.distance)} m`) : e.bot ? '' : T.flies, now: live?.id === e.id && !over, me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }; });
     ui.standing({ title: T.round(room.round), rows, wide: true, soon: false, foot: over ? (room.round === 1 ? T.halfSoon : T.podiumSoon) : gone ? T.stops : !mine() ? T.guest : T.stillFly(n) });
@@ -179,19 +179,24 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   const board = (which, ...a) => { flow.table(); ui.standing(null); live = null; ui.board(which, ...a); }, quit = ['menu', T.leave, 'cichy'];
   let say = null; // tekst planszy, ktory co sekunde liczy na nowo
   function list() {
+    late = 0; live = verdict = answer = null; done = ''; tapes = {}; // po podium nastepny konkurs przychodzi bez poczekalni
     const first = comp.order.find((e) => !e.bot)?.id === me; say = () => (mine() && inAll(room) ? T.beginsAll(seconds() + TIMES.count / 1000) : mine() ? `${first ? `${T.first}. ` : ''}${T.begins(seconds())}` : T.guestSub(T.begins(seconds()))); flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
       board('start', { hill: comp.hill.name, state: T.list, title: mine() ? T.bib(mine().bib) : T.guestTitle, sub: say(), buttons: host() ? [['next', T.begin], quit] : [quit] }, rows, { next: () => net.send({ t: 'next' }), menu: ask }); });
   }
   function half() {
+    if (!flow.ready(comp.hill)) flow.want(comp.hill); // kto wszedl w przerwie, wczytuje skocznie juz przy tabeli, a nie dopiero na belce
     const rows = rowsOf(), e = mine(), gap = e ? rows[0].total - e.total : 0; say = () => (e ? (inAll(room) ? T.halfAll : T.halfSub)(seconds(), gap > 0 ? num(gap) : null) : T.guestSub(T.guestHalf(seconds())));
     board('half', { hill: comp.hill.name, state: T.half, title: e ? T.place(placeOf(comp, e)) : T.guestTitle, sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : [quit], { next: () => net.send({ t: 'next' }), menu: ask });
   }
   function podium() {
-    say = null; const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== e.id), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
+    const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== e.id), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
     const title = guest ? T.wonWho(e.name) : place === 1 ? T.won : T.place(place), sub = place === 1 ? (other.total === e.total ? T.tie : T.wonBy(gap)) : T.lostBy(gap), medal = (r) => ({ ...r, detail: `${r.jumps.map((j) => (j.void ? VOID[j.void] : num(j.distance))).join(' i ')} m`, score: num(r.total) }), low = rows.findIndex((r) => r.player);
     if (place === 1 && !guest) audio.play('chime');
-    const full = () => board('results', { hill: comp.hill.name, state: T.results, title, sub }, rows, host() ? [['next', T.again], quit] : [quit], { next: () => net.send({ t: 'again' }), menu: leave });
-    board('podium', { hill: comp.hill.name, state: T.podium, title, sub }, rows.slice(0, 3).map(medal), low > 2 ? medal(rows[low]) : null, [['next', T.full], quit], { next: full, menu: leave });
+    say = () => (room.next ? `${guest ? T.joins : sub} ${room.held || !room.left ? T.thenHeld(hillById(room.next).name) : T.then(hillById(room.next).name, seconds())}` : sub); // bez next: pokoj sprzed rewanzu
+    const lead = () => (host() && room.next ? [['hill', T.otherHill], ['hold', room.held ? T.toLobby : T.hold]] : []), on = {
+      hill: () => { const at = ROOM_HILLS.findIndex((h) => h.id === room.next); net.send({ t: 'set', hill: ROOM_HILLS[(at + 1) % ROOM_HILLS.length].id }); }, hold: () => net.send({ t: room.held ? 'again' : 'hold' }), menu: leave };
+    const full = () => board('results', { hill: comp.hill.name, state: T.results, title, sub: say() }, rows, host() ? [['next', room.next ? T.goNow : T.again], ...lead(), quit] : [quit], { ...on, next: () => net.send({ t: room.next ? 'next' : 'again' }) });
+    board('podium', { hill: comp.hill.name, state: T.podium, title, sub: say() }, rows.slice(0, 3).map(medal), low > 2 ? medal(rows[low]) : null, [['next', T.full], ...lead(), quit], { ...on, next: full });
   }
 
   // --- poczekalnia i wyjscie ---
@@ -209,7 +214,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   }
 
   return {
-    online: true, open, close, ask, get room() { return room; }, get me() { return me; }, get comp() { return comp; }, get cup() { return false; }, get ahead() { return null; }, get asking() { return asking; }, get net() { return net; },
+    online: true, open, close, ask, get room() { return room; }, get me() { return me; }, get comp() { return comp; }, get cup() { return false; }, get ahead() { return room?.stage === 'half' ? comp.hill : room?.stage === 'done' && room.next ? hillById(room.next) : null; }, get asking() { return asking; }, get net() { return net; },
     get source() { return room?.source; }, started() {}, turn: () => {}, skip() {}, skipAll() {},
     /** Ruszylem z belki. */
     launched(tape, at = 0) { sent = 0; sentAt = Math.round(at); last = performance.now(); head = tape.cut(); sentIn = room.round; net?.send({ t: 'go', hands: head.hands, by: head.by, at: sentAt }); },
@@ -235,7 +240,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
       if (room.stage === 'lobby' && me_ && !me_.ready && flow.ready(hillById(room.hill)) && performance.now() - clock > 700) { clock = performance.now(); net.send({ t: 'ready', hill: room.hill }); }
       if (performance.now() - second > 250) { second = performance.now(); let gone = false; for (const [id, s] of shouts) if (s.until < second) { shouts.delete(id); gone = true; } if (gone || (room.stage === 'gate' && entryOf(turnId())?.on === false)) standing(); }
       if (field && !live && !asking && carded && performance.now() - carded > READ && left().some((e) => e.run.truth.phase !== 'flight' || timeToGround(e.run.truth) * 1000 > WORTH)) look();
-      if (say && ['list', 'half'].includes(room.stage) && !asking) ui.boardNote(say());
+      if (say && ['list', 'half', 'done'].includes(room.stage) && !asking) ui.boardNote(say());
     },
   };
 }

@@ -44,8 +44,8 @@ function createNet(server, seed, { lag = [20, 60], jam = 0, stuck = 1200, hang =
 function createPlayer(server, i, net) {
   const said = [], heard = [], me = { said, heard, net, tables: [], ghosts: [], follows: [], fields: new Set(), begun: 0, results: [], sleepy: 0, jump: null, watched: null, id: null };
   const save = { name: `Gracz ${i}`, country: 'POL', wind: {}, key: `klucz-przegladarki-${i}`, ghost: false }; let mode = 'menu', gate = null, sent = null;
-  const none = () => {}, ui = { toast: (t) => said.push(t), standing: (x) => { me.table = x; if (x) me.tables.push(x.foot); }, tv: { jumper: none, result: none, hide: none }, board: (which) => { me.board = which; }, boardNote: none, room: none, counting: none, clear: none };
-  let start; const flow = { reach: (hill, then) => then(), begin(...a) { mode = 'play'; me.begun++; sent = null; me.field = a[6] ?? null; gate = me.field ? me.field.start : now; me.watched = null; }, ghost: (g, name) => me.ghosts.push(g && name), follow(live, info) { mode = 'watch'; me.watched = live; me.field = info.all ?? null; me.follows.push(info.id); sent = null; gate = null; }, cut(v) { mode = 'result'; gate = sent = null; me.results.push(v.r); }, table() { mode = 'table'; gate = sent = null; }, lobby: none, stand: none, ready: () => true, records: none, editor: none, leave: none, closed: (why) => { me.closed = why; } };
+  const none = () => {}, ui = { toast: (t) => said.push(t), standing: (x) => { me.table = x; if (x) me.tables.push(x.foot); }, tv: { jumper: none, result: none, hide: none }, board: (which) => { me.board = which; }, boardNote: (x) => { me.note = x; }, room: none, counting: none, clear: none };
+  let start; const flow = { reach: (hill, then) => then(), begin(...a) { mode = 'play'; me.begun++; sent = null; me.field = a[6] ?? null; gate = me.field ? me.field.start : now; me.watched = null; }, ghost: (g, name) => me.ghosts.push(g && name), follow(live, info) { mode = 'watch'; me.watched = live; me.field = info.all ?? null; me.follows.push(info.id); sent = null; gate = null; }, cut(v) { mode = 'result'; gate = sent = null; me.results.push(v.r); }, table() { mode = 'table'; gate = sent = null; }, lobby: none, stand: none, ready: () => true, records: none, want: (h) => { me.wants = h.id; }, editor: none, leave: none, closed: (why) => { me.closed = why; } };
   const show = () => createRoomShow({ save, store: none, ui, audio: { play: (n) => heard.push(n), cheer: (k) => heard.push(k), event: none }, flow, outfit: () => ({}), touch: false });
   me.save = save; me.show = show();
   me.open = (code) => { whose = net; me.show.open(code); };
@@ -156,4 +156,12 @@ test('naraz, odswiezona strona: na belce wraca i zdazy skoczyc, w locie skok prz
 });
 test('naraz, widz w trakcie: wchodzi, oglada tych, ktorzy leca, i ma tabele', () => {
   const g = open(2, { set: { mode: 'all', seats: 3 } }); race(g, 300); const late = createPlayer(g.server, 9, createNet(g.server, 77)); late.open('ABCDE'); g.all.push(late); g.until(() => late.id && late.watched); assert.ok(g.all.slice(0, 2).some((p) => p.id === late.follows[0])); assert.ok(late.table.rows.length === 3); g.done(); assert.equal(entryOf(g.room, late.id), undefined); seenAll(g);
+});
+test('rewanz bez poczekalni, oba tryby: odliczanie na podium, wczytywanie skoczni z wyprzedzeniem, widz skacze w nastepnym', () => {
+  for (const mode of ['all', 'turns']) {
+    const g = open(2, { set: { mode, seats: 3 } }); g.until(() => g.room.stage === (mode === 'all' ? 'race' : 'gate')); const late = createPlayer(g.server, 9, createNet(g.server, 77)); late.open('ABCDE'); g.all.push(late); g.done(); g.wait(1500); const { next } = g.room;
+    for (const p of g.all) { assert.equal(p.board, 'podium'); assert.match(p.note, /^.*Następny konkurs: .+, za 1\d s\.$/); assert.equal(p.wants, next); } assert.ok(late.note.startsWith(T.joins)); const old = g.room.source?.seed ?? g.room.seed;
+    g.until(() => g.room.stage === 'list'); g.wait(500); assert.equal(g.room.hill, next); assert.ok(g.all.every((p) => p.board === 'start')); assert.notEqual(g.room.seed, old); g.done(); g.wait(3000); assert.equal(entryOf(g.room, late.id).jumps.length, 2); fair({ room: g.room, all: g.all }); if (mode === 'all') assert.ok(late.fields.size >= 2);
+    g.all[0].show.net.send({ t: 'hold' }); g.wait(1000); assert.match(g.all[1].note, /Odliczanie stoi/);
+  }
 });
