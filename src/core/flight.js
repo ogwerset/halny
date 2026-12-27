@@ -72,8 +72,10 @@ export function stepFlight(s) {
     if (s.trick) { const { pose } = TRICKS[s.trick.kind]; lift *= pose ? A.poseLift : A.trickLift; drag += A.trickDrag * (pose ? 0.5 : 1); } else s.linkT = Math.max(0, s.linkT - DT);
     if (s.gustT > 0) { const k = Math.sin((Math.PI * s.gustT) / A.gustTime); s.gustT -= DT; heavy -= A.gustUp * k; s.vx += A.gustOn * k * DT; }
   }
-  s.vx += ((-q * drag * ax - q * lift * ay) / speed) * DT;
-  s.vy += ((-q * drag * ay + q * lift * ax) / speed - heavy) * DT;
+  const pullX = (-q * drag * ax - q * lift * ay) / speed, pullY = (-q * drag * ay + q * lift * ax) / speed - heavy;
+  s.vx += pullX * DT;
+  s.vy += pullY * DT;
+  s.pullX += (pullX - s.pullX) * 7 * DT; s.pullY += (pullY - s.pullY) * 7 * DT; // usrednione, tylko dla groundIn(): lotu nie ruszaja
   s.x += s.vx * DT;
   s.y += s.vy * DT;
   s.load = (q * lift) / G;

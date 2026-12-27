@@ -2,7 +2,7 @@
 import { BY_SIZE as HILLS, hillById } from '../core/hills.js'; // ta sama kolejnosc co w menu, bo wedlug niej czekaja gotowe sasiednie skocznie
 import * as assets from './assets.js';
 import { siteOf } from './sites.js';
-import { DT, TUNING, createJump, load, release, step, timeToGround } from '../core/physics.js';
+import { DT, TUNING, createJump, load, release, step, timeToGround, groundIn, LAND } from '../core/physics.js';
 import { nextPose } from '../core/arcade.js';
 import { createSki, stepSki } from '../core/ski.js';
 import { frameOf, mixFrames } from '../core/frame.js';
@@ -38,7 +38,6 @@ const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowanie
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
 const CATCH = 400; // ms: tyle spoznienia klatki przy wspolnym starcie gra nadrabia, zeby kazdy ruszyl rowno
 const TAP = 0.45; // s od belki: krotsze przytrzymanie to stukniecie. Skoczek jedzie w przysiadzie sam, a wybicie to nastepne wcisniecie
-const LAND_FROM = 2; // s przed ziemia: wczesniejsze klikniecie nie zaczyna ladowania
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
 const LAST = 1.8; // s ostatniego kadru z punktami na koncu filmu
@@ -95,7 +94,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
   function stage(next, gate, { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; soon = null; grip = early = queued = false; excitement = rest_ = 0; paused = false; rival = null;
+    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; soon = land = null; grip = early = queued = false; excitement = rest_ = 0; paused = false; rival = null;
     gateNow = gate; slide.stop(); world.setGate(gate); aim(null);
     jumper.setLook({ suit, suitArt, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name, title: siteOf(hill).boards.title }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
@@ -125,9 +124,11 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const center = () => { input.center(); ride.center(); tape?.center(); };
   /** Ruch gracza, ktory zmienia skok: trafia do fizyki i do zapisu. */
   const move = (what, value) => { tape?.act(what, value); return doTo(jump, what, value); };
-  let seen = 0, soon = null; // seen: chwila ostatniej klatki, soon: za ile s ruszy wybicie, ktore przyszlo miedzy klatkami
+  let seen = 0, soon = null, land = null; // land: sposob ladowania, ktory czeka na zielone pole; seen: chwila ostatniej klatki, soon: za ile s ruszy wybicie, ktore przyszlo miedzy klatkami
   /** Wybicie w kroku, w ktorym gracz naprawde nacisnal, a nie na poczatku klatki: przy 30 FPS to do 33 ms roznicy. Uczciwy skok ma na to wlasna kolejke. */
   const kick = () => { const late = fair ? 0 : Math.min(50, input.stamp - seen) / 1000; if (late < DT) move('push'); else soon ??= late; };
+  /** Ladowanie. Kto kliknie za wczesnie, wyladuje na poczatku zielonego pola; w trudnym sterowaniu chwile trzeba wyczuc samemu. */
+  const landing = (how) => { const left = groundIn(jump); if (jump.landing || jump.airTime < LAND.air && left > LAND.best || left > LAND.from) return; if (jump.pro || left <= LAND.best) { land = null; move('land', how); } else land = how; };
   function train() {
     leaveLesson(); contest = null; if (chase || wants === null) { chase = records.run(hill.id); wants = chase?.seed ?? null; } // ziarno od serwera to uczciwe warunki, bez polaczenia skok jest zwykly
     const own = wants === null && save.wind.on; if (wants !== null) seed = wants;
@@ -170,6 +171,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Jeden krok: z leanOf prowadzi komputer, bez niego gracz. */
   function advance(leanOf) {
+    if (land && (jump.phase !== 'flight' || jump.landing || jump.fall)) land = null; if (land && groundIn(jump) <= LAND.best) { const how = land; land = null; move('land', how); }
     if (soon !== null) { if (soon > DT / 2) soon -= DT; else { soon = null; if (jump.phase === 'inrun' || jump.phase === 'flight') move('push'); } }
     if (leanOf) step(jump, leanOf(DT)); else if (lesson) guided(); else if (coast) step(jump, ...ride.read(jump, coast(jump), DT)); else { const now = fair ? coarse(input.now) : input.now; if (tape) tape.note(now); step(jump, ...ride.read(jump, now, DT)); }
     stepSki(ski, jump, DT);
@@ -506,8 +508,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     else if (main && phase === 'inrun') kick(); // kto tylko stuknal na belce, wybija sie wcisnieciem
     else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) kick();
     else if (phase !== 'flight') return;
-    else if (main && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) move('gust');
-    else if (['main', 'telemark', 'parallel'].includes(what) && timeToGround(jump) < LAND_FROM) move('land', what === 'parallel' ? 'parallel' : 'telemark');
+    else if (main && jump.arcade && !jump.landing && groundIn(jump) > BLOW) move('gust');
+    else if (what === 'touch' && !v && groundIn(jump) > LAND.best) return; // palec wraca na ekran, zeby prowadzic
+    else if (['main', 'touch', 'telemark', 'parallel'].includes(what)) landing(what === 'parallel' ? 'parallel' : 'telemark');
   }
   const input = createInput(canvas, act, () => (mode === 'play' && jump?.phase === 'flight' ? { ...ui.hud.scale(), range: spotRange(jump) } : null));
   input.when(() => ((mode === 'play' || mode === 'watch') && !paused) || mode === 'replay' || mode === 'still');
@@ -541,6 +544,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Skok mysza albo gladzikiem: podpowiedzi mowia wtedy o przyciskach, a nie o klawiszach. */
     get mouse() { return input.device === 'mouse'; },
     /** Skok palcem: czy lezy na ekranie. Przy klawiaturze i myszy null. */
+    /** Ladowanie, ktore czeka na zielone pole: telemark, parallel albo null. */
+    get waiting() { return land; },
     get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
     /** Numer belki, z ktorej ruszy skoczek. */

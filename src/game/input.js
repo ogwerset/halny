@@ -83,7 +83,7 @@ export function createInput(canvas, act, gauge = () => null) {
   /** Esc przy schowanym kursorze dostaje przegladarka, a nie gra, wiec pauze robi samo oddanie kursora. */
   document.addEventListener('pointerlockchange', () => { const now = document.pointerLockElement === canvas; if (caught && !now && !document.pointerLockElement && caught !== 'let') later(null, () => act('pause')); caught = now; });
   function pointed(e) {
-    if (e.pointerType === 'touch' && finger !== null && e.pointerId !== finger) return void act('touch'); // drugi palec stuka, ale steru nie zabiera
+    if (e.pointerType === 'touch' && finger !== null && e.pointerId !== finger) return void act('touch', true); // drugi palec stuka, ale steru nie zabiera
     y = e.clientY; x = e.clientX; // dotkniecie w nowym miejscu nie rusza drazka
     if (device === 'key') stickY = stickX = 0; // przejscie z klawiatury w locie nie moze szarpnac skoczkiem
     device = 'touch'; pressed = true; finger = e.pointerId; aim(); act('touch');

@@ -258,6 +258,15 @@ async function modes() {
   }
   await Promise.all([plain(), hard(), arcade(), joins()]);
 }
+/** Ladowanie palcem: przyciski stoja od chwili, w ktorej gra slucha, za wczesny czeka na zielone pole, a palec wracajacy na ekran tylko prowadzi. */
+async function landing() {
+  const g = await openGame({ save: { hill: 'zajecza-gorka' }, width: 390, height: 844, touch: true }), { page } = g, at = () => page.evaluate(() => { const { flow, jump } = __halny; return { left: flow.frame.ttg, how: jump.landing, waits: flow.waiting, air: jump.airTime, shown: getComputedStyle(document.querySelector('.touch')).visibility, green: document.querySelector('#hud').classList.contains('laduj') }; });
+  await page.evaluate(() => __halny.train('zajecza-gorka')); await g.tick(3); await g.bot({ wait: 5, land: 0 }); await g.tick(6000, "j.phase==='flight'&&j.airTime>.82&&__halny.flow.frame.ttg<1.6"); let s = await at();
+  await page.touchscreen.tap(195, 420); await g.tick(2); const steer = await at(); check('palec wracajacy na ekran prowadzi, a nie laduje', !steer.how && !steer.waits);
+  const b = await page.locator('.lad[data-t=main]').boundingBox(); check('przyciski ladowania stoja, zanim przyjdzie zielone pole', s.shown === 'visible' && !!b && !s.green, `${s.left.toFixed(2)} s przed ziemia`); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await g.tick(2); s = await at();
+  check('za wczesny telemark czeka, a przycisk to pokazuje', !s.how && s.waits === 'telemark' && await page.getAttribute('.lad[data-t=main]', 'aria-pressed') === 'true' && /Telemark w zielonym polu/.test(await page.innerText('#h-hint')), `${s.left.toFixed(2)} s, ${await page.innerText('#h-hint')}`);
+  await g.tick(400, 'j.landing'); s = await at(); check('i zaczyna sie na poczatku zielonego pola', s.how === 'telemark' && s.left > 0.66 && s.left < 0.8, `${s.left.toFixed(2)} s`); await g.tick(2000, "j.phase!=='flight'"); check('skoczek laduje telemarkiem', await page.evaluate(() => __halny.jump.landing === 'telemark' && !__halny.jump.fall)); errors.push(...g.errors); await g.close();
+}
 /** Moje skoki i film: zapis, lista, odtworzenie z ruchow, plik do pobrania. */
 async function jumps() {
   const g = await openGame({ save: { name: 'Łucja' } }), { page } = g, at = () => page.evaluate(() => ({ mode: __halny.mode, rows: [...document.querySelectorAll('.skok')].map((r) => r.innerText.replace(/\s+/g, ' ')), kept: JSON.parse(localStorage.getItem('halny-skoki-v1') ?? '[]') }));
@@ -291,7 +300,7 @@ async function lesson() {
     await page.locator('[data-skip]').tap(); await g.tick(3); s = await at(g); check('pomin od razu daje zwykly skok', s.n === null && s.phase === 'gate' && (await saved(g)).lesson === true);
     await page.evaluate(() => __halny.flow.home()); await g.tick(2); await g.click('[data-do=settings]'); await g.tick(2); await page.evaluate(() => [...document.querySelectorAll('.ustawienia .zakladki button')].find((b) => /Skok$/.test(b.innerText.trim())).click()); await g.click('[data-do=lesson]'); await g.tick(5); s = await at(g); check('samouczek wraca z ustawien', s.n === 1 && s.phase === 'gate'); errors.push(...g.errors); await g.close(); }
 }
-const ALL = { lesson, keyboard, windEditor, pointer, contest, zoom, selection, modes, ruin, fresh, jumps }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
+const ALL = { lesson, keyboard, windEditor, pointer, contest, zoom, selection, modes, landing, ruin, fresh, jumps }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
 if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); await Promise.all([ruin(), fresh(), jumps(), lesson()]); }
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

@@ -32,7 +32,7 @@ export function createJump(hill, wind, { gate = 1, assist = 0, startTime = 0, pr
     lie: 0, lieV: 0, deep: 0, pressT: 0, veeL: 0, veeR: 0, veeLV: 0, veeRV: 0, vane: 0, calmPath: 0, sinking: 0, flow: 0, upMean: 0, alongMean: null, steady: 0, // kat ciala do nart i jego predkosc, o ile rad cialo zeszlo jeszcze nizej i ile s gracz dociska je do konca, polowy V (rad) i ich predkosci, obrot nart za pionowym pradem, spozniony za nartami oplyw (rad), opadanie toru bez tego pradu (rad) i jak szybko rosnie, wolna czesc obrotu
     lean: 0, idle: 0, shift: 0, press: 0, led: false, touched: false, spot: 0, spotV: 0, free: 0, body: 0, open: 0, balance: 0, load: 1, // press: jak mocno gracz trzyma ↑ (0..1); led: czy w locie w ogole czegos dotknal, touched: czy prowadzi palec, spot i spotV: miejsce, ktore wskazuje palec (rad), i jego ruch, free: ile s temu palec sie podniosl; ustawia hands.js
     pushT: null, tau: null, takeoff: 0, takeoffSpeed: 0,
-    landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
+    pullX: 0, pullY: 0, landing: null, landT: 0, airTime: 0, height: 0, maxHeight: 0, distance: 0,
     windSum: 0, windNow: wind.at(startTime, start.x), windUp: 0, windSide: 0, gust: 0, gusting: false,
     // squat: 0 zwykle ladowanie, do 1 skoczek siada prawie na narty
     wobble: 0, deviation: 0, sway: 0, edgeT: 0, impact: 0, strain: 0, squat: 0, landedT: 0, safe: false, stopped: false, swerve: 0, swerveV: 0,
@@ -97,7 +97,19 @@ function noteGust(s) {
 }
 
 export const averageWind = (s) => (s.airTime > 0 ? s.windSum / s.airTime : 0);
-/** Sekundy do kontaktu ze stokiem przy obecnym torze. */
+const AHEAD = 0.04, SEEN = 3.2; // s: krok i zasieg patrzenia w przod
+/** Prawdziwe sekundy do ziemi: lot toczy sie w przod po profilu zeskoku, z przyspieszeniem z ostatniej chwili. Na sekunde przed ziemia myli sie o 0,04 s. Dalej niz SEEN s: 99. To jest zegar dla gracza; rywale i upadki licza po staremu, bo zmiana zmienilaby ich skoki. */
+export function groundIn(s) {
+  let { x, y, vx, vy } = s, high = s.height; const { hill, pullX, pullY } = s;
+  for (let t = 0; t < SEEN; t += AHEAD) {
+    x += vx * AHEAD; y += vy * AHEAD; const next = y - hill.floor(x); if (next <= 0) return t + (AHEAD * high) / Math.max(1e-6, high - next);
+    high = next; vx += pullX * AHEAD; vy += pullY * AHEAD;
+  }
+  return 99;
+}
+/** Kiedy gracz moze ladowac, w prawdziwych sekundach do ziemi. from: od tej chwili gra slucha i widac przyciski; best i last: zielone pole. Za wczesne klikniecie czeka na poczatek pola. */
+export const LAND = { from: 2, air: 0.8, best: 0.75, last: 0.42 };
+/** Sekundy do kontaktu ze stokiem w linii prostej, po nachyleniu pod nartami. Na malych skoczniach zawyza nawet dwa razy. */
 export function timeToGround(s) {
   const a = s.hill.slope(Math.max(s.x, 1));
   const closing = -(s.vy + s.vx * Math.tan(a));

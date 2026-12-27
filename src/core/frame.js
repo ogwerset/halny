@@ -1,6 +1,6 @@
 // Migawka skoku: jedyne, co widza skoczek, kamery, efekty, dzwiek, UI i powtorka.
 // Pola i jednostki opisuje docs/INTERFEJSY.md. Czego fizyka jeszcze nie liczy, dostaje wartosc neutralna.
-import { timeToGround } from './physics.js';
+import { groundIn } from './physics.js';
 import { lerp } from './hill.js';
 import { ARCADE_TUNING, TUNING } from './tuning.js';
 import { bitsFrom, capFrom, pointsFrom, turnsFrom } from './ragdoll.js';
@@ -20,7 +20,7 @@ export function frameOf(s, ski = null) {
     pitch: s.pitch + (flying ? s.flap : 0), spin: s.spin, body: s.body, vOpen: s.open, vL: s.veeL, vR: s.veeR, deep: s.deep / TUNING.deep, slope, attack: s.attack, gamma: s.gamma,
     lean: s.lean, balance: s.balance,
     pushed: s.pushT !== null, pushAge: s.pushT === null ? 0 : s.t - s.pushT, takeoff: s.takeoff,
-    air: s.airTime, height: flying ? s.height : 0, ttg: flying ? timeToGround(s) : landed ? 0 : FAR,
+    air: s.airTime, height: flying ? s.height : 0, ttg: flying ? groundIn(s) : landed ? 0 : FAR,
     distance: s.distance, landing: s.landing, landAge: s.landT + s.landedT,
     landedT: s.landedT, swerve: s.swerve, impact: s.impact, dip: s.dip, squat: s.squat, load: s.load, safe: s.safe,
     wind: s.windNow, windUp: s.windUp, windSide: flying ? s.windSide : 0, gust: flying ? s.gust : 0, rise: flying ? s.windUp - s.upMean : 0, // gust i rise: o ile teraz wieje mocniej niz przed chwila, wzdluz stoku i w gore
