@@ -20,7 +20,7 @@ function surroundings({ around, masts, sun }) {
   return t;
 }
 
-const SHARP = 1024, SIDE = { low: SHARP / 2, medium: SHARP / 2, high: SHARP, ultra: SHARP * 2 }; // pikseli cienia skoczka
+const SHARP = 1024, SIDE = { low: SHARP, medium: SHARP, high: SHARP, ultra: SHARP * 2 }; // pikseli cienia skoczka: na 7 m stoku, wiec przy polowie tego brzeg mial na telefonie schodki po 1,3 cm
 export function createNightLight({ masts, scene, look, quality }) {
   const object = new THREE.Group(), env = surroundings(look), { fog } = look;
   scene.environment = env; scene.environmentIntensity = 1;
@@ -66,7 +66,7 @@ export function createNightLight({ masts, scene, look, quality }) {
       const toward = masts.toward(at), high = Math.max(0, f.height ?? 0);
       shades.forEach((l, i) => {
         l.target.position.copy(at); l.position.copy(at).addScaledVector(toward[i], 40);
-        l.shadow.radius = ((masts.sun ? 1 : 1.6) + high * (masts.sun ? 0.35 : 0.9)) * (l.shadow.mapSize.x / SHARP); // im wyzej skoczek, tym miekszy cien
+        l.shadow.radius = ((masts.sun ? 1.7 : 2.1) + high * (masts.sun ? 0.35 : 0.9)) * (l.shadow.mapSize.x / SHARP); // im wyzej skoczek, tym miekszy cien
       });
       scene.userData.post.focus = camera.getWorldPosition(eye).distanceTo(at);
     },

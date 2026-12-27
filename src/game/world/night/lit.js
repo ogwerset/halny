@@ -74,14 +74,14 @@ const inside = (name) => THREE.ShaderChunk[name].replace('varying vec2 vMapUv', 
 let lite = false; export const isLite = () => lite;
 /** root: scena, ktorej materialy maja przejsc na drugi program. */
 export function setLite(on, root = null) { lite = on; root?.traverse((o) => { for (const m of [o.material].flat()) if (m && live.has(m)) m.needsUpdate = true; }); }
-/** Cien skoczka: na oszczednym obrazie dwa czytania naprzeciw siebie zamiast pieciu. */
+/** Cien skoczka: na oszczednym obrazie cztery czytania w stalym ukladzie zamiast pieciu losowo obroconych. Losowanie przy malej liczbie pikseli strzepilo brzeg w zabki. */
 const CAST = `
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
   float castBy(sampler2DShadow map, DirectionalLightShadow l, vec4 at) {
     #ifdef LITE
       vec3 p = at.xyz / at.w; p.z += l.shadowBias; if (any(lessThan(p.xy, vec2(0.))) || any(greaterThan(p, vec3(1.)))) return 1.;
-      float turn = interleavedGradientNoise(gl_FragCoord.xy) * PI2; vec2 off = vec2(cos(turn), sin(turn)) * .7 * l.shadowRadius / l.shadowMapSize;
-      return .5 * (texture(map, vec3(p.xy + off, p.z)) + texture(map, vec3(p.xy - off, p.z)));
+      vec2 a = vec2(.9, .35) * l.shadowRadius / l.shadowMapSize, b = vec2(-a.y, a.x);
+      return .25 * (texture(map, vec3(p.xy + a, p.z)) + texture(map, vec3(p.xy - a, p.z)) + texture(map, vec3(p.xy + b, p.z)) + texture(map, vec3(p.xy - b, p.z)));
     #else
       return getShadow(map, l.shadowMapSize, l.shadowIntensity, l.shadowBias, l.shadowRadius, at);
     #endif
