@@ -19,7 +19,7 @@ export const rangeOf = (choice, app = false) => (choice in RANGE && choice !== '
 export const CHOICES = [['auto', 'Automatyczna'], ['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka'], ['ultra', 'Ultra']];
 export const START = 3;
 /** Telefon ma maly ekran, wiec limit z mpx nigdy tam nie dziala i kazdy szczebel rysowalby tyle samo. Dlatego ma wlasna liste: ile najwyzej pikseli na punkt ekranu na kolejnych szczeblach. Lista rosnie, wiec lepsza jakosc nigdy nie jest mniej ostra. */
-export const PHONE = [1, 1.15, 1.35, 1.5, 1.65, 1.8, 1.9, 2.1, 2.4], START_PHONE = 2, FLOOR = 0.85; // FLOOR: rzadziej niz tyle nawet w locie, bo skoczek robi sie plama
+export const PHONE = [1.2, 1.35, 1.6, 1.8, 2, 2.25, 2.35, 2.5, 3], START_PHONE = 2, FLOOR = 1.1; // FLOOR: rzadziej niz tyle nawet w locie, bo skoczek robi sie plama. Ekran ma 3 piksele na punkt, wiec przy jednym kazda krawedz jest w schodki
 const DENSEST = { ultra: 2 }, USUAL = 1.5; // wiecej pikseli na punkt ekranu juz nie widac w ruchu; Ultra rysuje kazdy piksel Retiny
 
 /** Ile pikseli na punkt ekranu przy tym szczeblu. squeeze: jaka czesc pikseli zostaje, gdy w locie trzeba ulzyc karcie. */
@@ -37,8 +37,12 @@ const HELPS = 0.93, SAME = 1.15; // zmiana ma skrocic klatke chociaz o tyle, ina
 /**
  * apply(step, squeeze): przestawia obraz; squeeze ponizej 1 to chwilowa ulga w locie, znika na belce. bottom: ponizej tego szczebla nie schodzi. top: najwyzszy szczebel, ktory cos zmienia na tym ekranie.
  * frame(ms, calm): po kazdej klatce; calm = teraz zmiany nikt nie zauwazy (menu, belka, wynik).
+ * probe: gra umie sprawdzic, ile klatek daje sama przegladarka (createProbe). asks: automat prosi o takie sprawdzenie, told(ms): oto wynik.
+ * iPhone na oszczedzaniu baterii daje 30 klatek na sekunde bez wzgledu na obraz. Zegar pokazuje wtedy 33 ms jak przy slabej karcie i automat bez pytania zjezdzal na najgorszy obraz.
  */
-export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 1, apply }) {
+export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 1, apply, probe = false }) {
+  let held = 0, asks = false, sure = 0; // held: ms, ktorych pilnuje przegladarka i ktore sa tu zwyklym tempem; sure: tyle klatek nie pytamy drugi raz
+  const slow = () => (held ? held * 1.1 : SLOW), awful = () => (held ? held * 1.5 : AWFUL), full = () => (held ? held * 1.06 : FULL);
   let times = [], skip = SKIP, good = 0, ceiling = top, before = 0, from = null, cap = 0, raised = false, forgive = FORGIVE, squeeze = 1;
   // from: szczebel, od ktorego kolejne obnizki nic nie daja. cap: ms, przy ktorych klatki trzyma przegladarka (np. oszczedzanie energii), a nie karta
   step = Math.max(bottom, Math.min(step, top));
@@ -47,32 +51,48 @@ export function createGovernor({ step = START, bottom = 0, top = STEPS.length - 
   const rough = (list) => { const s = [...list].sort((a, b) => a - b), usualOne = s[s.length >> 1]; return s.filter((v) => v > usualOne * LONG).length > s.length * ROUGH; };
   const move = (to, part = 1) => { step = to; squeeze = part; times = []; skip = SKIP; good = 0; apply(step, squeeze); };
   return {
-    get step() { return step; },
+    get step() { return step; }, get held() { return held; },
+    get asks() { return asks; },
+    told(ms) {
+      asks = false; sure = ASK; if (ms <= CAPPED) return void (times = []);
+      held = ms; cap = before = 0; from = null; ceiling = top; raised = false; if (squeeze < 1) return move(step); times = []; skip = SKIP; good = 0;
+    },
     frame(ms, calm) {
+      if (asks) return; if (sure > 0) sure--;
       if (ms > 250) { times = []; skip = SKIP; return; } // karta byla schowana albo wczytywala sie skocznia
       if (skip > 0) { skip--; return; }
       times.push(ms); if (times.length > WINDOW) times.shift();
-      good = ms < SLOW ? good + 1 : Math.max(0, good - 30);
+      good = ms < slow() ? good + 1 : Math.max(0, good - 30);
       if (times.length < HURRY) return;
-      const now = usual(times), hurry = now > AWFUL; if (cap && (now < FULL || now > cap * SAME)) { cap = 0; if (now < FULL) { ceiling = top; times = []; return; } } // granica zniknela albo to juz nie ona
+      const now = usual(times), hurry = now > awful(); if (held && now < held * 0.8) { held = 0; ceiling = top; times = []; return; } // oszczedzanie sie skonczylo
+      if (cap && (now < FULL || now > cap * SAME)) { cap = 0; if (now < FULL) { ceiling = top; times = []; return; } } // granica zniknela albo to juz nie ona
       if (cap) return;
+      const doubt = probe && !held && !sure && now > CAPPED && now < CAPPED * 1.6; if (doubt && calm) { asks = true; return; }
+      if (doubt) return; // w locie nie ma jak sprawdzic, wiec obraz zostaje do belki
       if (!calm) { if (hurry && squeeze > LEAST) move(step, Math.max(LEAST, squeeze * SQUEEZE)); return; }
       if (squeeze < 1) { before = 0; return move(Math.max(bottom, step - 1)); } // w locie bylo za ciezko: na stale szczebel nizej, za to w pelnej ostrosci
       if (before && times.length >= HURRY) {
         // czy ostatnie obnizenie cos dalo? Ekran 60 Hz pokazuje klatke po 17 albo po 33 ms, wiec karta moze byc o krok od plynnosci, a zegar nic nie powie. Dlatego schodzimy do konca.
         // Dopiero gdy i najnizszy szczebel niczego nie zmienil, winna jest przegladarka (np. 30 klatek na oszczedzaniu energii) i lepszy obraz wraca
         if (now <= before * HELPS) from = null; before = 0;
-        if (from !== null && step === bottom && now > SLOW) { ceiling = from; from = null; cap = now; return move(ceiling); }
+        if (from !== null && step === bottom && now > slow()) { ceiling = from; from = null; cap = now; return move(ceiling); }
       }
-      if (step > bottom && (hurry || (times.length >= WINDOW && (now > SLOW || rough(times))))) {
+      if (step > bottom && (hurry || (times.length >= WINDOW && (now > slow() || rough(times))))) {
         const to = hurry && !raised ? Math.max(bottom, step - 2) : step - 1; // po nieudanej probie wracamy tam, gdzie bylo dobrze
         if (raised) forgive *= 4; else { before = now; from ??= step; }
         ceiling = step - 1; raised = false; return move(to);
       }
       if (good > forgive && ceiling === step && ceiling < top) ceiling++;
-      if (good > PROVEN && step < ceiling && now < FULL) { raised = true; move(step + 1); }
+      if (good > (held ? PROVEN / 2 : PROVEN) && step < ceiling && now < full()) { raised = true; move(step + 1); }
     },
   };
+}
+
+const CAPPED = 25, ASK = 1800; // ms: puste klatki rzadsze niz co tyle to juz przegladarka, a nie karta; po ilu klatkach wolno zapytac znowu
+/** Tempo samej przegladarki: przez kilkanascie klatek nic nie rysujemy i patrzymy, jak czesto wola. frame(now) -> null albo wynik w ms. */
+export function createProbe() {
+  let last = null, gaps = [];
+  return { frame(now) { const gap = last === null ? 0 : now - last; last = now; gaps.push(gap); if (gaps.length < 13) return null; const ms = gaps.slice(4).sort((a, b) => a - b)[4]; last = null; gaps = []; return ms; } }; // pierwsze klatki oddaja jeszcze to, co karta miala w kolejce
 }
 
 const IDLE = 10000, REST = 30; // ms: po tylu bez ruchu gracza menu odpoczywa i rysuje najwyzej tyle klatek co 30 na sekunde

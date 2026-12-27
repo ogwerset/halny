@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLOOR, RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from '../src/game/quality.js';
+import { FLOOR, RANGE, START, STEPS, createGovernor, createPace, createProbe, createRest, rangeOf, ratioFor } from '../src/game/quality.js';
 
 /** Komputer, ktory na milion pikseli potrzebuje cost ms, a obraz oddaje w rytmie monitora. */
 function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = () => true, choice = 'auto' } = {}) {
@@ -76,4 +76,25 @@ test('telefon: nizszy szczebel naprawde rysuje mniej pikseli, a w locie obraz ni
   const phone = (step, squeeze = 1) => ratioFor(step, 390, 844, 3, squeeze, true), work = STEPS.map((_, i) => phone(i) ** 2);
   assert.ok(work.every((v, i) => !i || v > work[i - 1]), `kazdy szczebel ostrzejszy od poprzedniego: ${work}`); assert.ok(work[0] < 0.5 * work[5], `${work}`); assert.ok(phone(RANGE.high[0]) > phone(RANGE.medium[1]) && phone(5) >= 1.5, 'Wysoka ostrzejsza niz Srednia');
   assert.ok(phone(0, 0.5) >= FLOOR && phone(4, 0.72) < phone(4)); assert.equal(ratioFor(0, 390, 844, 1, 1, true), 1);
+});
+/** Telefon z automatem, ktory umie zapytac przegladarke. browser: ms, ktorych pilnuje przegladarka; gpu(step): ile liczy karta. */
+function handset({ browser, gpu, step = 2, jumps = 8 }) {
+  const seen = [], g = createGovernor({ probe: true, step, bottom: 0, top: 5, apply: (n, q) => { squeeze = q; seen.push(`${n}/${q}`); } }), p = createProbe(); let squeeze = 1, now = 0, blank = 0;
+  const tick = 1000 / 60, one = (calm) => {
+    if (g.asks && calm) { now += Math.max(tick, browser()); blank++; const ms = p.frame(now); if (ms === null) return; g.told(ms); return; }
+    const ms = Math.max(browser(), Math.ceil((gpu(g.step) * squeeze) / tick - 1e-6) * tick); now += ms; g.frame(ms, calm);
+  };
+  for (let j = 0; j < jumps; j++) { for (let i = 0; i < 120; i++) one(true); for (let i = 0; i < 300; i++) one(false); }
+  return { g, seen, blank, squeeze: () => squeeze, one };
+}
+test('iPhone na oszczedzaniu baterii (30 klatek z przegladarki) zostaje przy dobrym obrazie, a z czasem siega wyzej', () => {
+  const h = handset({ browser: () => 1000 / 30, gpu: () => 9 }); assert.ok(h.seen.every((v) => +v.split('/')[0] >= 2 && v.endsWith('/1')), `${h.seen}`); assert.ok(h.g.step > 2, `${h.g.step}`); assert.ok(h.blank <= 13, `${h.blank} pustych klatek`);
+});
+test('slaba karta dalej schodzi, takze gdy przegladarka daje pelne 60', () => {
+  const h = handset({ browser: () => 1000 / 60, gpu: (n) => 12 + n * 6 }); assert.equal(h.g.step, 0); assert.ok(h.blank <= 13 * 3, `${h.blank} pustych klatek`);
+  const both = handset({ browser: () => 1000 / 30, gpu: (n) => 20 + n * 8 }); assert.equal(both.g.step, 1, 'na oszczedzaniu liczy sie to, co miesci sie w 33 ms');
+});
+test('oszczedzanie baterii wlaczone w trakcie skoku nie scina pikseli, a po ladowarce automat wraca do 60 klatek', () => {
+  let cap = 1000 / 60; const h = handset({ browser: () => cap, gpu: () => 9, jumps: 1 }); h.seen.length = 0; cap = 1000 / 30; for (let i = 0; i < 300; i++) h.one(false); assert.deepEqual(h.seen, []);
+  for (let i = 0; i < 200; i++) h.one(true); assert.ok(h.g.held > 30); cap = 1000 / 60; for (let i = 0; i < 200; i++) h.one(true); assert.equal(h.g.held, 0); assert.ok(h.seen.every((v) => +v.split('/')[0] >= 2));
 });
