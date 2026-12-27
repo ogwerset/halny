@@ -1,5 +1,6 @@
 // Skoczek: model z pliku, ruch z migawki skoku (motion.js), cialo policzone od nart w gore (body.js).
 import * as THREE from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { createBody } from './body.js';
 import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
@@ -17,7 +18,8 @@ const FILE = 'skoczek/skoczek.glb', LIGHTER = 'skoczek/lod.bin', SHEETS = ['lot'
 const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.115, 1.625, 0);
 const ENDS = { tip: ['7', 1.56, 0.05], tail: ['0', -0.81, 0.01], foot: ['3', 0.05, 0.02] };
 
-export function createJumper(assets, look = {}) {
+/** copy: drugi skoczek w tej samej scenie (duch). Wczytany model jest wspolny, a pierwszy skoczek juz go przerobil, wiec oba biora wlasna kopie. */
+export function createJumper(assets, look = {}, { copy = false } = {}) {
   const root = new THREE.Group(), motion = createMotion(), lod = createLod(root), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
@@ -25,7 +27,8 @@ export function createJumper(assets, look = {}) {
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
-  const ready = Promise.all([assets.loadModel(FILE), assets.loadBytes(LIGHTER), ...SHEETS.map(sheet)]).then(([{ scene }, lighter, ...sheets]) => {
+  const ready = Promise.all([assets.loadModel(FILE), assets.loadBytes(LIGHTER), ...SHEETS.map(sheet)]).then(([{ scene: model }, lighter, ...sheets]) => {
+    const scene = clone(model); if (copy) scene.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
     outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);

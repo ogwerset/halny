@@ -32,7 +32,7 @@ export function createUi() {
     filmBar: (on) => showFilm(screen, on),
     filmDone: (...a) => showFilmDone(screen, ...a),
     // multiplayer (src/online)
-    entry: (...a) => { smak(false); showEntry(screen, ...a); }, invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: () => showCounting(screen),
+    entry: (...a) => { smak(false); showEntry(screen, ...a); }, invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: (offline) => showCounting(screen, offline),
     records: (...a) => showRecords(screen, ...a),
     /** Odpowiedz serwera o rekordzie na karcie wyniku, ktora juz stoi. */
     worldNote: (text) => { const p = screen.root.querySelector('.swiat'); if (p) { p.textContent = text; p.hidden = !text; } },

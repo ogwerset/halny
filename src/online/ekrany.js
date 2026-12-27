@@ -13,6 +13,8 @@ const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const BY = { key: icon('<rect x="2.5" y="6.5" width="19" height="11" rx="1.6"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.500 10h.01M7.500 14h9"/>'), mouse: icon('<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3.500"/>'), touch: icon('<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>') };
 export const deviceIcon = (by) => `<span class="sprzet" title="${T.by[by] ?? ''}">${BY[by] ?? BY.key}</span>`;
 
+/** Reakcje: trabka, brawa i okrzyk. */
+export const CHEER_ICONS = { trabka: icon('<path d="M4 10.500v3l4 .6 11 4.400V5.500L8 9.900l-4 .6zM8 14.100l1.200 5h2.600l-1-4"/>'), brawa: icon('<path d="M7 12.500 12.500 7M9.500 15 15.500 9M12 17.500l5-5M5.500 14c-1 2.500 1 6 4 6.500 4 .7 9-3.500 9.500-8M5 5l1.500 1.500M9 3v2.200M3 9h2.200"/>'), ooo: icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="15" r="2.700"/><path d="M8.700 9h.01M15.300 9h.01"/>') };
 /** Imie i kraj na gorze wejscia. Domyslne „Ty” nic nie mowi innym, wiec pole jest wtedy puste. */
 const nameOf = (save) => (save.name === 'Ty' ? '' : save.name);
 const about = (save) => `<label class="wiersz"><span>${T.name}</span><input type="text" id="imie" maxlength="16" spellcheck="false" autocomplete="nickname" placeholder="${T.namePlace}" value="${esc(nameOf(save))}"></label>${flagRow('country', T.country, FLAGS, save.country)}`;
@@ -109,11 +111,11 @@ export function showRecords(screen, save, { hill, control }, on) {
 export const showLeave = (screen, on) => screen.show(`<div class="scena pytanie gra"><section class="plakat okno"><h2 class="nazwa">${T.ask}</h2><p class="opis">${T.askSub}</p><p class="wybor2">${goButton('stay', T.stay, 'autofocus')}<button class="cichy" data-do="go">${T.go}</button></p></section></div>`, on, on.stay);
 
 /** Karta mojego skoku, zanim serwer odpowie. */
-export const showCounting = (screen) => screen.show(`<section class="card gra skrot liczy"><h2>${T.counting}</h2><div class="srodek"><p>${T.countingSub}</p></div></section>`);
+export const showCounting = (screen, offline) => screen.show(`<section class="card gra skrot liczy"><h2>${offline ? T.offline : T.counting}</h2><div class="srodek"><p>${offline ? T.offlineSub : T.countingSub}</p></div></section>`);
 
 /** Mala tabela w trakcie ogladania. info: { title, rows: [{ place, name, country, total, now, me, off }], foot } albo null */
 export function drawStanding(root, info) {
   root.hidden = !info; if (!info) return;
-  const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span><b class="ile">${e.total}</b></li>`).join('')}</ol><p>${info.foot}</p>`;
+  const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span>${e.cheer ? `<i class="wola" title="${T.cheers[e.cheer]}">${CHEER_ICONS[e.cheer]}</i>` : ''}<b class="ile">${e.total}</b></li>`).join('')}</ol><p class="${info.soon ? 'zaraz' : ''}">${esc(info.foot)}</p>`;
   if (root.dataset.was !== html) root.innerHTML = root.dataset.was = html;
 }

@@ -3,15 +3,17 @@ import { hillById } from '../core/hills.js';
 import { createCustomWind, createWind, cleanWind } from '../core/wind.js';
 import { distanceToLead, leader, placeOf, ranking } from '../core/competition.js';
 import { noJump } from '../core/scoring.js';
-import { headOf } from '../core/room.js';
+import { TIMES, headOf, robotPilot, roundOf } from '../core/room.js';
 import { FLAGI } from '../game/flagi.js';
 import { VOID, forceOf, num } from '../game/ui/dom.js';
 import { leapsOf, topOf } from '../game/wyniki.js';
-import { createLive } from './podglad.js';
+import { createAwake } from './czuwanie.js';
+import { createLive, fromPilot, fromTape } from './podglad.js';
 import { connect, newKey } from './polaczenie.js';
 import { T } from './teksty.js';
 
 const CHUNK = 100; // ms miedzy kawalkami ruchow w trakcie skoku
+const SHOUT = 2600; // ms, tyle reakcja stoi przy nazwisku
 const SETTLED = 1.1; // s po ladowaniu, po ktorych ogladajacy dostaje noty
 
 /**
@@ -21,22 +23,25 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let net = null, room = null, me = null, comp = null, winds = { key: '', wind: null }, ends = 0; // ends: do kiedy trwa ten etap, w ms zegara tej strony
   let shown = '', live = null, verdict = null, answer = null, done = '', told = ''; // shown: ktory etap stoi na ekranie, verdict: wynik cudzego skoku, ktory czeka na koniec obrazu, answer: karta mojego skoku czeka na serwer, done: ktory skok ma juz wynik
   let sent = 0, last = 0, head = null, whole = null, // head: naglowek zapisu mojego skoku, ktory trwa, whole: caly zapis, dopoki serwer nie odda wyniku
-     asking = false, wasHost = false, clock = 0;
+     asking = false, wasHost = false, clock = 0, second = 0;
+  let call = 0, lated = 0, sentIn = 0, late = 0, cheered = -1e4, warned = ''; // call: ktore swiatla stoja na ekranie, lated: przy ktorych poszlo zgloszenie, ze zielone zgaslo, sentIn: seria mojego skoku w drodze, warned: przed ktorym skokiem bylo juz „Skaczesz nastepny”
+  let rival = null, tapes = {}; // rival: czyj duch leci obok mnie ('lead' albo id), tapes: zapisy skokow, ktore juz przyszly
+  const shouts = new Map(), awake = createAwake(); // shouts: kto wlasnie reaguje
 
-  const mine = () => comp?.entries.find((e) => e.id === me), entryOf = (id) => comp.entries.find((e) => e.id === id), turnId = () => room.order[room.index], slot = () => `${room.round}:${room.index}`, host = () => room?.host === me;
+  const mine = () => comp?.entries.find((e) => e.id === me), entryOf = (id) => comp.entries.find((e) => e.id === id), turnId = () => room.order[room.index], slot = () => `${room.round}:${room.index}:${turnId()}`, host = () => room?.host === me;
   const lookFor = (e) => ({ ...e.look, country: e.country, id: e.id });
 
   // --- polaczenie ---
   function open(code) {
     close(); save.key ??= newKey(); store();
     net = connect(code, { key: save.key, name: save.name, country: save.country, look: outfit(), by: touch ? 'touch' : 'key' }, {
-      message, lost: () => ui.toast(T.lost, 60), back: resume,
+      message, lost: () => { ui.toast(T.lost, 60); if (whole) ui.counting(true); }, back: resume,
       closed: (why) => { const had = !!room; reset(); flow.closed(why, had); },
     });
   }
   /** Polaczenie wrocilo: wszystko o moim skoku, co moglo przepasc, idzie jeszcze raz. */
-  function resume() { ui.toast(T.found); if (head) net.send({ t: 'go', hands: head.hands, by: head.by }); sent = 0; if (whole) net.send({ t: 'end', tape: whole }); }
-  function reset() { net = null; room = comp = me = live = verdict = answer = head = whole = null; shown = done = told = ''; asking = wasHost = false; ui.standing(null); remember(null); }
+  function resume() { ui.toast(T.found); if (head) net.send({ t: 'go', hands: head.hands, by: head.by }); sent = 0; if (whole) { net.send({ t: 'end', tape: whole }); ui.counting(false); } }
+  function reset() { net = null; room = comp = me = live = verdict = answer = head = whole = null; shown = done = told = warned = ''; call = lated = late = 0; tapes = {}; rival = save.ghost ? 'lead' : null; shouts.clear(); awake.set(false); asking = wasHost = false; ui.standing(null); remember(null); }
   function close() { const n = net; reset(); n?.close(); }
   /** Kod pokoju zostaje w adresie, wiec odswiezenie strony wraca do srodka. */
   function remember(code) { try { const at = new URL(location.href); if (code) at.searchParams.set('pokoj', code); else at.searchParams.delete('pokoj'); if (at.href !== location.href) history.replaceState(null, '', at); if (code) sessionStorage.setItem('halny-pokoj', code); else sessionStorage.removeItem('halny-pokoj'); } catch { /* podglad w ramce */ } }
@@ -44,7 +49,10 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function message(m) {
     if (m.t === 'you') { me = m.id; return; }
     if (m.t === 'room') return apply(m.room); if (m.t === 'record') return void ui.toast(T.roomRecord(m.place), 3);
-    if (!room || m.id === me || `${m.round}` !== `${room.round}`) return;
+    if (!room) return;
+    if (m.t === 'cheer') return shout(m);
+    if (m.t === 'ghost') { tapes[m.of] = m; return summon(); }
+    if (m.id === me || `${m.round}` !== `${room.round}`) return;
     if (m.t === 'go') { if (live?.id !== m.id || live.slot !== slot()) watchTurn(); live?.tape.start(m.hands); }
     if (m.t === 'mv' && live?.id === m.id && !live.tape.feed(m.n, m.at, m.m)) live.torn = true;
   }
@@ -54,26 +62,49 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     room = next; ends = performance.now() + (next.left ?? 0);
     const hill = hillById(room.hill); if (room.source) { const { seed, custom } = room.source, key = `${room.hill}:${seed}:${!!custom}`; if (winds.key !== key) winds = { key, wind: custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed) }; }
     comp = { ...room, hill, wind: winds.wind, baseGate: room.gate, entries: room.entries.map((e) => ({ ...e, player: e.id === me })) }; comp.order = room.order.map((id) => comp.entries.find((e) => e.id === id));
-    remember(room.code); if (host() && !wasHost && told) ui.toast(T.newHost, 3); wasHost = host(); told ||= 'x';
+    remember(room.code); awake.set(true); if (host() && !wasHost && told) ui.toast(T.newHost, 3); wasHost = host(); told ||= 'x';
     if (asking) return; // pytanie o wyjscie stoi na ekranie, stan i tak juz jest nowy
     show();
   }
   function show(again = false) {
-    const { stage } = room, at = stage === 'lobby' ? 'lobby' : ['gate', 'air', 'verdict'].includes(stage) ? `jump ${slot()}` : `${stage} ${room.round}`, fresh = again || at !== shown; shown = at;
-    if (stage === 'lobby') { if (fresh) { live = verdict = answer = null; done = ''; ui.standing(null); } return lobby(fresh); }
+    const { stage } = room, at = stage === 'lobby' ? 'lobby' : ['gate', 'air', 'verdict'].includes(stage) ? `jump ${slot()}` : `${stage} ${room.round}`, mineNow = stage === 'gate' && turnId() === me, fresh = again || at !== shown || (mineNow && call !== room.call && !head); lostMine(); shown = at;
+    if (stage === 'lobby') { if (fresh) { late = 0; live = verdict = answer = null; done = ''; tapes = {}; ui.standing(null); } return lobby(fresh); }
     if (stage === 'list') return fresh && list();
     if (stage === 'half') return fresh && half();
     if (stage === 'done') return fresh && podium();
-    if (fresh && !again) { if (turnId() === me) { if (stage === 'gate') jump(); else { if (stage === 'air') ui.toast(T.lostJump, 4); watchTurn(); } } else watchTurn(); }
+    if (fresh && !again) { if (turnId() === me) { if (stage === 'gate') jump(); else { if (stage === 'air' && !head) { net.send({ t: 'lost' }); ui.toast(T.lostJump, 4); } watchTurn(); } } else watchTurn(); }
     if (stage === 'verdict' && done !== slot()) { done = slot(); judge(); }
-    standing();
+    standing(); warn();
+    if (mine()?.moved === room.round && late !== room.round) { late = room.round; if (!mine().jumps[room.round - 1] && turnId() !== me) ui.toast(T.moved, 4); }
+  }
+  /** Moj skok, ktory byl w drodze, gdy siec stala: kolejka poszla dalej bez niego. */
+  function lostMine() {
+    if (!head || (['gate', 'air', 'verdict'].includes(room.stage) && turnId() === me && room.round === sentIn)) return;
+    const got = mine()?.jumps[sentIn - 1]; head = whole = answer = null; if (got?.void) ui.toast(T.lostJump, 4);
+  }
+  /** Ile skokow ludzi zostalo przede mna: 1 to nastepny. Skokow komputera nikt nie oglada. */
+  const ahead = () => { const at = room.order.indexOf(me); return at > room.index ? 1 + comp.order.slice(room.index + 1, at).filter((e) => !e.bot).length : 0; };
+  /** „Skaczesz nastepny”: napis, dzwiek i drgniecie telefonu, raz przed kazdym skokiem. */
+  function warn() { const key = `${room.source?.seed}:${room.round}:${room.order.indexOf(me)}`; if (turnId() === me || ahead() !== 1 || warned === key) return; warned = key; ui.toast(T.soon(1), 3.5); audio.play('next'); buzz(); }
+  const buzz = () => { try { if (touch) navigator.vibrate?.([90, 70, 90]); } catch { /* bez drgan */ } };
+
+  // --- reakcje i duch ---
+  function shout({ id, kind }) { if (!T.cheers[kind]) return; audio.cheer(kind); shouts.set(id, { kind, until: performance.now() + SHOUT }); if (turnId() === me && room.stage === 'verdict' && id !== me) ui.toast(T.cheered(entryOf(id)?.name ?? '', T.cheers[kind]), 1.6); standing(); }
+  /** Kogo mozna puscic obok siebie: kazdy, kto ma juz skok z odleglosca. */
+  const rivals = () => ranking(comp).filter((e) => e.id !== me && e.jumps.some((r) => !r.void)), chosen = () => { const list = rivals(); return rival === null ? null : rival === 'lead' ? list[0] ?? null : list.find((e) => e.id === rival) ?? list[0] ?? null; };
+  /** Skok ducha: komputer liczy sie z ziarna, a zapis czlowieka daje serwer. */
+  function summon() {
+    if (!room || room.stage !== 'gate' || turnId() !== me) return; const e = chosen(); if (!e) return flow.ghost(null); const n = e.jumps.findLastIndex((r) => !r.void) + 1;
+    if (e.bot) { const at = roundOf(room, room.source, n); return flow.ghost(fromPilot(robotPilot(at, at.source, e)), e.name); }
+    const got = tapes[e.id]; if (got?.round === n) { try { flow.ghost(fromTape(got.tape), e.name); } catch { flow.ghost(null); } return; }
+    flow.ghost(null); net?.send({ t: 'ghost', of: e.id });
   }
 
   // --- skoki ---
   const clocks = (e) => ({ hill: comp.hill, round: room.round, gate: room.gate, goal: distanceToLead(comp), first: leader(comp), before: leapsOf(comp, e)[0] });
   function jump() {
-    live = null; const e = mine(), at = slot();
-    flow.reach(comp.hill, () => { if (!room || slot() !== at || room.stage !== 'gate') return; ui.standing(null); flow.begin(room.source, comp.wind, room.gate, e, clocks(e), { pro: room.control === 'hard', arcade: false }); });
+    live = null; answer = null; head = whole = null; call = room.call; const e = mine(), at = slot(), now = call; if (e.missed) ui.toast(T.again2, 4);
+    flow.reach(comp.hill, () => { if (!room || slot() !== at || call !== now || room.stage !== 'gate') return; ui.standing(null); flow.begin(room.source, comp.wind, room.gate, e, clocks(e), { pro: room.control === 'hard', arcade: false }); summon(); });
   }
   /** Skok kogos innego: skoczek siada na belce, a ruszy, gdy przyjda ruchy. */
   function watchTurn() {
@@ -95,9 +126,9 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function standing() {
     if (!room || !['gate', 'air', 'verdict'].includes(room.stage) || turnId() === me && !live) return ui.standing(null);
     const hide = verdict?.e.id, seen = hide ? { ...comp, entries: comp.entries.map((e) => (e.id === hide ? { ...e, jumps: e.jumps.slice(0, -1), total: Math.round((e.total - e.jumps.at(-1).total) * 10) / 10 } : e)) } : comp; // miejsce nie moze zdradzic wyniku, zanim obraz doleci
-    const all = [...ranking(seen), ...seen.entries.filter((e) => !e.jumps.length)], rows = all.map((e) => ({ place: e.jumps.length ? placeOf(seen, e) : '', name: e.name, country: e.country, total: e.jumps.length ? num(e.total) : '', now: e.id === turnId(), me: e.id === me, off: !e.bot && e.on === false }));
-    const at = room.order.indexOf(me), left = at > room.index ? 1 + comp.order.slice(room.index + 1, at).filter((e) => !e.bot).length : 0; // skokow komputera nikt nie oglada
-    ui.standing({ title: T.round(room.round), rows, foot: left > 0 ? T.soon(left) : T.doneRound });
+    const all = [...ranking(seen), ...seen.entries.filter((e) => !e.jumps.length)], rows = all.map((e) => ({ place: e.jumps.length ? placeOf(seen, e) : '', name: e.name, country: e.country, total: e.jumps.length ? num(e.total) : '', now: e.id === turnId(), me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }));
+    const left = ahead(), now = entryOf(turnId()), away = now && !now.bot && now.on === false && room.stage !== 'verdict';
+    ui.standing({ title: T.round(room.round), rows, soon: left === 1 && !away, foot: away ? (room.stage === 'gate' ? T.waits(seconds()) : T.stops) : left > 0 ? T.soon(left) : T.doneRound });
   }
 
   // --- plansze ---
@@ -105,7 +136,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   const board = (which, ...a) => { flow.table(); ui.standing(null); live = null; ui.board(which, ...a); }, quit = ['menu', T.leave, 'cichy'];
   let say = null; // tekst planszy, ktory co sekunde liczy na nowo
   function list() {
-    say = () => T.begins(seconds()); flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
+    const first = comp.order.find((e) => !e.bot)?.id === me; say = () => `${first ? `${T.first}. ` : ''}${T.begins(seconds())}`; flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
       board('start', { hill: comp.hill.name, state: T.list, title: T.bib(mine().bib), sub: say(), buttons: host() ? [['next', T.begin], quit] : [quit] }, rows, { next: () => net.send({ t: 'next' }), menu: ask }); });
   }
   function half() {
@@ -138,18 +169,25 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     online: true, open, close, ask, get room() { return room; }, get me() { return me; }, get comp() { return comp; }, get cup() { return false; }, get ahead() { return null; }, get asking() { return asking; }, get net() { return net; },
     get source() { return room?.source; }, started() {}, turn: () => {}, skip() {}, skipAll() {},
     /** Ruszylem z belki. */
-    launched(tape) { sent = 0; last = performance.now(); head = tape.cut(); net?.send({ t: 'go', hands: head.hands, by: head.by }); },
+    launched(tape) { sent = 0; last = performance.now(); head = tape.cut(); sentIn = room.round; net?.send({ t: 'go', hands: head.hands, by: head.by }); },
     /** Raz na klatke: nowe ruchy ida do pokoju. */
     stream(tape) { const now = performance.now(); if (!tape || now - last < CHUNK) return; const m = tape.since(sent); if (net?.send({ t: 'mv', n: tape.steps, at: sent, m })) sent += m.length; last = now; },
     /** Koniec mojego skoku. Karta czeka na serwer, bo tylko jego wynik sie liczy. */
-    submit(jump, tape, then) { answer = then; whole = tape; net?.send({ t: 'end', tape }); ui.counting(); },
-    forfeit(then) { answer = then; net?.send({ t: 'late' }); return noJump('late'); },
+    submit(jump, tape, then) { answer = then; whole = tape; ui.counting(!net?.send({ t: 'end', tape })); },
+    forfeit(then) { answer = then; if (lated !== call && net?.send({ t: 'late', call })) lated = call; return noJump('late'); },
+    /** Reakcja z klawisza albo przycisku: u mnie od razu, u innych przez serwer. */
+    cheer(kind) { const now = performance.now(); if (!room || turnId() === me || now - cheered < TIMES.cheer + 100 || !net?.send({ t: 'cheer', kind })) return; cheered = now; shout({ id: me, kind }); },
+    /** Nastepny duch: bez, prowadzacy, potem kazdy, kto juz skoczyl. way: 1 albo -1 */
+    nextGhost(way = 1) { const list = rivals(); if (!list.length) return ui.toast(T.ghostNone, 2); const all = [null, 'lead', ...list.map((e) => e.id)], at = Math.max(0, all.indexOf(rival)); rival = all[(at + way + all.length) % all.length]; save.ghost = rival !== null; store(); summon(); },
+    /** Napis w wybieraku na belce. */
+    get ghostName() { const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead : T.ghostOf(e.name.length > 12 ? e.name.split(' ').at(-1) : e.name); },
     /** Obraz cudzego skoku doszedl do ustania albo upadku. */
     seen(jump, wait) { if (verdict && (live?.tape.over || (jump.phase === 'crash' ? wait > SETTLED : jump.landedT > SETTLED))) reveal(); },
     /** Raz na klatke, takze w poczekalni. */
     tick() {
       if (!room || !net) return; const me_ = room.people.find((p) => p.id === me);
       if (room.stage === 'lobby' && me_ && !me_.ready && flow.ready(hillById(room.hill)) && performance.now() - clock > 700) { clock = performance.now(); net.send({ t: 'ready', hill: room.hill }); }
+      if (performance.now() - second > 250) { second = performance.now(); let gone = false; for (const [id, s] of shouts) if (s.until < second) { shouts.delete(id); gone = true; } if (gone || (room.stage === 'gate' && entryOf(turnId())?.on === false)) standing(); }
       if (say && ['list', 'half'].includes(room.stage) && !asking) ui.boardNote(say());
     },
   };
