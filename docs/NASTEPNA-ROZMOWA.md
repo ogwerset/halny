@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Wszystkie części A-E z nocy 27.12.2026 są na `main`, wersja 1.6.0: Serowina i skoczek, wydajność, próg i podmuchy, trzy skocznie, etap 3 trybu online. Tabela rekordów czeka na bazę (sekcja 0). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Wszystkie części A-E z nocy 27.12.2026 oraz ładowanie i obraz na telefonie są na `main`, wersja 1.6.1: Serowina i skoczek, wydajność, próg i podmuchy, trzy skocznie, etap 3 trybu online. Tabela rekordów czeka na bazę (sekcja 0). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
 
 ## 0. Włączenie rekordów, w tej kolejności
 
@@ -65,6 +65,7 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **C, próg i podmuchy, 1.4.0:** 4c68019, [raport 42](raporty/42.md)
 - **D, trzy skocznie, 1.5.0:** afd0ddb, [raport 43](raporty/43.md)
 - **E, pokój odporny na zerwania, 1.6.0:** `615a293`, [raport 44](raporty/44.md)
+- **Ładowanie i obraz na telefonie, 1.6.1:** scalenie „Wydanie 1.6.1”, [raport 45](raporty/45.md)
 
 ## Czeka na Adama
 
