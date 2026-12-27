@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.7.2 z rekordami wszystkich graczy. Na gałęzi czeka 1.8.0: wszyscy skaczą naraz i rewanż bez poczekalni ([raport 51](raporty/51.md)). Na `main` idzie po ok Adama.
+Na `main` jest 1.8.0: wszyscy skaczą naraz, rewanż bez poczekalni ([raport 51](raporty/51.md)) i rekordy wszystkich graczy.
 
 ## 0. Rekordy, stan
 
@@ -63,6 +63,7 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Etapy 4 i 5, 1.7.0:** scalenie „Wydanie 1.7.0”, raporty [46](raporty/46.md), [47](raporty/47.md), [48](raporty/48.md), [49](raporty/49.md), [50](raporty/50.md)
 - **Rekordy i uwagi Adama, 1.7.1:** ostatni commit 30876c5, bez scalenia
 - **Pomoc w równowadze, 1.7.2:** 183a690, bez scalenia
+- **Wszyscy naraz i rewanż, 1.8.0:** 2bb7546 do e85db37, bez scalenia
 
 ## Czeka na Adama
 
