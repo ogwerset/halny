@@ -24,7 +24,7 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
   const root = new THREE.Group(), motion = createMotion(), lod = createLod(root), tumble = createTumble(), head = new THREE.Object3D(), mouth = new THREE.Object3D(), sockets = { mouth };
   head.position.set(0, 1.6, 0); root.add(head, mouth);
   for (const [side] of SIDES) for (const key of Object.keys(ENDS)) root.add(sockets[`${key}${side}`] = new THREE.Object3D());
-  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [], cap = [], bald = [], shade = null, seen = true, stripped = false;
+  let body = null, folds = null, breakage = null, outfit = null, looks = { ...look }, last = null, face = [], cap = [], bald = [], shade = null, form = null, formed = '', seen = true, stripped = false;
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
@@ -32,12 +32,14 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
     const scene = clone(model); if (!copy) outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene); let all;
     body = createBody(rig);
-    if (copy) castGhost(scene, () => pack(scene, lods, lod).all, lod); else ({ head: face, cap, bald, all } = pack(scene, lods, lod));
+    if (copy) castGhost(scene, () => pack(scene, lods, lod).all, lod); else { ({ head: face, cap, bald, all, form } = pack(scene, lods, lod)); shaped(); }
     if (!copy) folds = createFolds(scene, rig, body); root.add(scene);
     if (!copy) { breakage = createBreakage(scene, rig, cap); root.add(breakage.object); shade = createShadeCast(all); folds.meshes.push(shade.cast); }
     if (last) place(last, 0);
   });
 
+  /** Ksztalt gogli wybranego modelu. */
+  function shaped() { const next = outfit?.goggles().shape ?? ''; if (form && next !== formed) form(formed = next); }
   const AXIS = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion();
   /** Cala figura obraca sie wokol srodka ciala: przechyl na bok wokol osi nart, salto wokol osi barkow, helikopter wokol osi ciala. */
   function wheel(f) {
@@ -77,7 +79,7 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
   return {
     root, head, sockets, ready, motion, tumble, lod,
     get body() { return body; },
-    setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); },
+    setLook(next) { looks = { ...looks, ...next }; outfit?.recolor(looks); shaped(); },
     setHeadVisible(on) { seen = on; heads(); },
     setHill(hill) { tumble.reset(); motion.set({ hill }); },
     /** Jak skoczek zareaguje na ten skok: { turn, goal }. */

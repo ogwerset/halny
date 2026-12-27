@@ -1,7 +1,7 @@
 // Nadruki rysowane w kodzie: plastron z numerem, naszywki, kask i narty. Sponsorzy sa zmysleni (marki.js), prawdziwe sa tylko flagi panstw.
 import * as THREE from 'three';
 import { drawFlag } from '../flagi.js';
-import { GOGLE, drawGogle, gogleOf, gogleRywala } from '../gogle.js';
+import { GOGLE, drawGogle, drawSzyba, gogleOf, gogleRywala } from '../gogle.js';
 import { KASKI, drawKask, kaskOf, kaskRywala } from '../kaski.js';
 import { strojKraju } from '../kombinezony.js';
 import { MARKI } from '../marki.js';
@@ -60,13 +60,16 @@ const skiTopTexture = (model = NARTY[0]) => canvas(2048, 128, (g, w, h) => drawS
 /** Kask i gogle na jednej teksturze: skorupa wedlug wzoru z kaski.js, a w miejscu otworu na twarz pola paska i ramki z gogle.js. top: barwa kasku, color: jego druga barwa. */
 const helmetTexture = ({ art = KASKI[0], goggles = GOGLE[0], color = '#b92d1c', top = '#d9532f', country, front = null, mark = null } = {}) => canvas(1024, 512, (g, w, h) => { drawKask(g, w, h, art, { top, trim: color, country, front, mark }); drawGogle(g, w, h, goggles); });
 
+/** Szyba gogli: w czerwieni ile swiatla zostaje przy brzegu, w zieleni nadruk producenta. To liczby dla shadera, nie barwy. */
+const lensTexture = (goggles = GOGLE[0]) => { const t = canvas(512, 256, (g, w, h) => drawSzyba(g, w, h, goggles)); t.colorSpace = THREE.NoColorSpace; return t; };
+
 /**
  * Ubiera wczytany model: nadruki, materialy z cloth.js, barwy kraju i odbicia nieba. env: skyLight() z render.js, reflect: ich sila. sheets: mapy zagniecen.
  * Zwraca recolor(look): barwy, numer startowy i nazwa skoczni na plastronie, bez skladania modelu od nowa.
  */
 export function dress(model, { number = 47, place, title, suit, trim, env = null, reflect = 0.6 } = {}, sheets) {
   let torso; model.traverse((o) => { if (o.isSkinnedMesh) torso ??= ['hips', 'spine', 'chest'].map((n) => o.skeleton.bones.findIndex((b) => b.name === n)); });
-  const maps = { bib: bibTexture({ number, place, title }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture() }, cloth = createCloth(sheets, torso), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
+  const maps = { bib: bibTexture({ number, place, title }), ski_base: skiBaseTexture(), ski_top: skiTopTexture(), helmet: helmetTexture(), visor: lensTexture() }, cloth = createCloth(sheets, torso), mats = {}; // nazwa -> materialy, bo czesc z kolorem w wierzcholkach dostaje wlasna kopie
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
@@ -81,7 +84,7 @@ export function dress(model, { number = 47, place, title, suit, trim, env = null
     if (env) { m.envMap = env; m.envMapIntensity = reflect; }
     m.needsUpdate = true;
   });
-  const pairs = {}; let helmet = '', skis = NARTY[0].id, print = `${number}|${place}|POL|player`;
+  const pairs = {}, lenses = { [GOGLE[0].id]: maps.visor }; let worn = GOGLE[0], helmet = '', skis = NARTY[0].id, print = `${number}|${place}|POL|player`;
   const recolor = (look) => {
     cloth.dye(look.suit, (look.id ?? 'player') === 'player' ? look.suitArt : strojKraju(look.country ?? 'POL').id, look.trim);
     const country = look.country ?? 'POL', id = look.id ?? 'player', next = `${look.number ?? number}|${look.place ?? place}|${country}|${id}${look.yellow ? '|lider' : ''}`;
@@ -96,12 +99,12 @@ export function dress(model, { number = 47, place, title, suit, trim, env = null
       pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = model.id; pairs[skis] ??= [skiBaseTexture(model), skiTopTexture(model)];
       for (const m of mats.ski_base) m.map = pairs[skis][0]; for (const m of mats.ski_top) m.map = pairs[skis][1];
     }
-    const own = id === 'player', n = own ? -1 : Number(id.slice(1)), art = own ? kaskOf(look.helmetArt) : kaskRywala(n), goggles = own ? gogleOf(look.goggles) : gogleRywala(n); cloth.shell(art.finish); cloth.lens(goggles); if (mats.visor) for (const m of mats.visor) m.blendColor.setScalar((goggles.clear ?? 0) * 0.72);
+    const own = id === 'player', n = own ? -1 : Number(id.slice(1)), art = own ? kaskOf(look.helmetArt) : kaskRywala(n), goggles = own ? gogleOf(look.goggles) : gogleRywala(n); cloth.shell(art.finish); cloth.lens(goggles); worn = goggles; if (mats.visor) for (const m of mats.visor) { m.map = lenses[goggles.id] ??= lensTexture(goggles); m.blendColor.setScalar((goggles.clear ?? 0) * 0.72); }
     const top = look.helmet ?? (look.suit && look.trim && shellOf(look.suit, look.trim)), shell = `${top}|${look.trim}|${id}|${art.id}|${goggles.id}|${country}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
     helmet = shell; mats.helmet[0].map.dispose(); const [front, mark] = own ? [null, null] : sponsorsOf(id);
     const map = helmetTexture({ art, goggles, color: look.trim, top, country, front, mark });
     for (const m of mats.helmet) m.map = map;
   };
   recolor({ suit, trim, number, place });
-  return { recolor, bend: cloth.bend, press: cloth.styk.set, blow(f) { cloth.blow(f); cloth.harm(f); } };
+  return { recolor, goggles: () => worn, bend: cloth.bend, press: cloth.styk.set, blow(f) { cloth.blow(f); cloth.harm(f); } };
 }

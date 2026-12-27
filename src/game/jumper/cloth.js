@@ -205,11 +205,17 @@ const BOOTS = {
 };
 // lustrzana szyba: odbija snieg u dolu, ciemny pas lasu na wysokosci oczu i niebo nad nim, a barwa plynie z katem patrzenia przez trzy barwy powloki (gogle.js)
 const VISOR = {
-  head: `${TOOLS} uniform vec3 uLens, uLensEdge, uLensThird; uniform vec2 uLensWay;`, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
+  head: `${TOOLS} uniform vec3 uLens, uLensEdge, uLensThird; uniform vec4 uLensWay;`, glow: /* glsl */`{ vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float rim = 1. - abs(dot(normal, normalize(vViewPosition))), round = atan(way.z, way.x);
     float trees = .1 + .13 * noise3(vec3(round * 9., 1., 1.)) + .07 * noise3(vec3(round * 41., 2., 1.)), wood = smoothstep(trees, trees - .03, way.y) * smoothstep(-.1, -.05, way.y), sky = smoothstep(.0, .7, way.y);
     vec3 tint = mix(uLens, uLensEdge, smoothstep(.12, .75, rim)); tint = mix(tint, uLensThird, smoothstep(.55, .95, rim));
     tint = mix(tint, .34 + .34 * cos(6.283 * (vec3(0., .33, .67) + rim * 1.1 + way.y * .55 + .25)), uLensWay.x * .75); // teczowa powloka: barwa krazy z katem
-    diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood) * (1. - .8 * uLensWay.y); }\n`,
+    diffuseColor.rgb = tint * mix(mix(.62, .95, smoothstep(.0, -.6, way.y)), .62, sky) * (1. - .86 * wood) * (1. - .8 * uLensWay.y);
+    if (uLensWay.z > 0.) { // nowsze modele: prawdziwe lustro. Snieg u dolu jest jasny, nad nim ostra, ciemna linia lasu i grani, potem niebo ciemniejsze ku gorze, a brzeg szyby tonie w cieniu ramki
+      vec4 mark = texture2D(map, vMapUv); float ridge = .045 + .06 * noise3(vec3(round * 5., 7., 1.)) + .035 * noise3(vec3(round * 23., 9., 1.)), land = smoothstep(ridge + .012, ridge - .012, way.y), snow = smoothstep(-.015, -.045, way.y - .012 * noise3(vec3(round * 13., 4., 2.)));
+      vec3 above = mix(vec3(1.22, 1.16, 1.1), vec3(.5, .54, .62), smoothstep(ridge, .62, way.y)), below = mix(vec3(.13, .14, .17), mix(vec3(1.12), vec3(.62, .66, .74), smoothstep(-.03, -.75, way.y)), snow);
+      vec3 mirror = tint * mix(above, below, land); mirror += .16 * pow(rim, 3.) * mix(vec3(.75, .82, .95), vec3(1.), land * snow); // przy krawedzi szklo odbija wszystko, takze biel
+      mirror = mix(mirror, mirror * mirror * .55 + mirror * .2, .55 * smoothstep(.55, .0, mark.r)); mirror *= mix(.16, 1., smoothstep(.0, .5, mark.r)) * (1. - .8 * uLensWay.y);
+      diffuseColor.rgb = mix(mirror, vec3(uLensWay.w), mark.g); } }\n`,
 };
 // skorupa: lakier z drobnymi rysami, mat, platki metalu albo splot karbonu (uShell: chropowatosc, platki, splot). Pola gogli w tej samej teksturze to tasma paska i tworzywo ramki, wiec nie blyszcza jak kask
 const HELMET = {
@@ -255,7 +261,7 @@ const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); 
 
 /** sheets: mapy zagniecen { lot, dojazd, telemark }, torso: numery kosci tulowia. -> { uniforms, of(nazwa materialu): dodatki dla lit(), bend(ile zgiete stawy), blow(migawka) } */
 export function createCloth(sheets = {}, torso = [0, 1, 2]) {
-  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uSer: OBLANY, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uSuitB: { value: new THREE.Color('#fff') }, uWzor: { value: 0 }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector2() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
+  const uniforms = { tFlight: { value: sheets.lot ?? flat }, tCrouch: { value: sheets.dojazd ?? flat }, tSpread: { value: sheets.telemark ?? flat }, uSpread: { value: new THREE.Vector4() }, uBend: { value: new THREE.Vector4() }, uHarm: { value: new THREE.Vector2() }, uSer: OBLANY, uAir: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2(0.55, 0.12) }, uSuit: { value: new THREE.Color('#fff') }, uSuitB: { value: new THREE.Color('#fff') }, uWzor: { value: 0 }, uLens: { value: new THREE.Vector3(0.66, 0.27, 0.06) }, uLensEdge: { value: new THREE.Vector3(0.42, 0.08, 0.2) }, uLensThird: { value: new THREE.Vector3(0.2, 0.16, 0.42) }, uLensWay: { value: new THREE.Vector4() }, uShell: { value: new THREE.Vector3(...SHELL.lakier) } };
   const styk = createStyk(), press = stykGlsl(torso); Object.assign(uniforms, styk.uniforms);
   return {
     styk,
@@ -265,7 +271,7 @@ export function createCloth(sheets = {}, torso = [0, 1, 2]) {
       uniforms.uFace.value.set(n < 0 ? 0.55 : 0.1 + 0.8 * part(12.9), n < 0 ? 0.12 : country === 'JPN' ? 0.3 + 0.12 * part(78.2) : 0.28 * part(78.2));
     },
     /** Szyba wedlug modelu z gogle.js. */
-    lens({ lens: [near, edge], third = [0.2, 0.16, 0.42], rainbow = 0, clear = 0 }) { uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge); uniforms.uLensThird.value.fromArray(third); uniforms.uLensWay.value.set(rainbow, clear); },
+    lens({ lens: [near, edge], third = [0.2, 0.16, 0.42], rainbow = 0, clear = 0, shape, mark = 0.9 }) { uniforms.uLens.value.fromArray(near); uniforms.uLensEdge.value.fromArray(edge); uniforms.uLensThird.value.fromArray(third); uniforms.uLensWay.value.set(rainbow, clear, shape ? 1 : 0, mark); },
     /** Wykonczenie skorupy kasku: lakier, mat, metal albo karbon. */
     shell(finish = 'lakier') { uniforms.uShell.value.fromArray(SHELL[finish]); },
     /** Barwa stroju. art: wzor z kombinezony.js. */
