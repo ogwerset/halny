@@ -73,7 +73,7 @@ test('menu, ktorego nikt nie dotyka, rysuje polowe klatek, czas gry nie ucieka, 
   r.touch(now); run(1, true); assert.equal(drawn, 60); run(30, false); assert.equal(drawn, 1800, 'w skoku nigdy');
 });
 test('telefon: nizszy szczebel naprawde rysuje mniej pikseli, a w locie obraz nie schodzi do plamy', () => {
-  const phone = (step, squeeze = 1) => ratioFor(step, 390, 844, 3, squeeze, true), work = [0, 1, 2, 3, 4, 5].map((i) => phone(i) ** 2);
-  assert.ok(work[0] < work[1] && work[1] < work[2] && work[3] < work[4] && work[4] < work[5]); assert.ok(work[0] < 0.5 * work[5], `${work}`); assert.ok(Math.abs(phone(5) - 1.5) < 1e-9, 'najlepszy szczebel jak dotad');
+  const phone = (step, squeeze = 1) => ratioFor(step, 390, 844, 3, squeeze, true), work = STEPS.map((_, i) => phone(i) ** 2);
+  assert.ok(work.every((v, i) => !i || v > work[i - 1]), `kazdy szczebel ostrzejszy od poprzedniego: ${work}`); assert.ok(work[0] < 0.5 * work[5], `${work}`); assert.ok(phone(RANGE.high[0]) > phone(RANGE.medium[1]) && phone(5) >= 1.5, 'Wysoka ostrzejsza niz Srednia');
   assert.ok(phone(0, 0.5) >= FLOOR && phone(4, 0.72) < phone(4)); assert.equal(ratioFor(0, 390, 844, 1, 1, true), 1);
 });

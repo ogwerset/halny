@@ -192,7 +192,8 @@ const SMOOTH = /* glsl */`
     gl_FragColor = vec4(c, 1.);
   }`;
 
-export function createPost(renderer) {
+/** sharp: bez smugi ruchu. Na telefonie rozmywa ona cale tlo, a z bliska i na malym ekranie wyglada to jak zepsuty obraz, nie jak predkosc. */
+export function createPost(renderer, sharp = false) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), stage = new THREE.Scene(), flat = new THREE.Camera();
   quad.frustumCulled = false; stage.add(quad);
   const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
@@ -203,7 +204,7 @@ export function createPost(renderer) {
   const smooth = shader(SMOOTH, { src: { value: null }, px: { value: new THREE.Vector2() }, seed: { value: 0 } });
   const target = (w, h, options = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
   const size = new THREE.Vector2(), now = new THREE.Matrix4(), before = new THREE.Matrix4(), toWorld = new THREE.Matrix4();
-  let name = 'high', main = null, behind = null, rays = null, dim = null, dimmed = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
+  let name = 'high', main = null, behind = null, rays = null, dim = null, dimmed = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = { ...QUALITY.high, ...(sharp && { blur: 0 }) }, fresh = true, seed = 0;
 
   function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); dim?.dispose(); dimmed?.dispose(); plain?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = dim = dimmed = plain = null; downs = []; ups = []; }
   const samples = () => (globalThis.devicePixelRatio >= DENSE ? Math.min(2, q.samples) : q.samples);
@@ -221,7 +222,7 @@ export function createPost(renderer) {
 
   return {
     get name() { return name; },
-    setQuality(next) { name = next; q = QUALITY[name]; free(); final?.dispose(); final = null; },
+    setQuality(next) { name = next; q = sharp ? { ...QUALITY[name], blur: 0 } : QUALITY[name]; free(); final?.dispose(); final = null; },
     /** Kazda klatka gry, takze ta, ktorej nie rysujemy: rozmycie potrzebuje polozenia kamery z poprzedniej. */
     follow(camera) {
       camera.updateMatrixWorld();

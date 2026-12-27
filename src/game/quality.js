@@ -18,8 +18,8 @@ export const RANGE = { auto: [0, 5], low: [0, 0], medium: [1, 2], high: [3, 5], 
 export const rangeOf = (choice, app = false) => (choice in RANGE && choice !== 'auto' ? RANGE[choice] : app ? [RANGE.auto[0], RANGE.ultra[1]] : RANGE.auto);
 export const CHOICES = [['auto', 'Automatyczna'], ['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka'], ['ultra', 'Ultra']];
 export const START = 3;
-/** Telefon ma maly ekran, wiec limit z mpx nigdy tam nie dziala i kazdy szczebel rysowalby tyle samo. Dlatego ma wlasna liste: ile najwyzej pikseli na punkt ekranu na kolejnych szczeblach. */
-export const PHONE = [1, 1.15, 1.35, 1.25, 1.4, 1.5, 1.6, 1.8, 2], START_PHONE = 2, FLOOR = 0.85; // FLOOR: rzadziej niz tyle nawet w locie, bo skoczek robi sie plama
+/** Telefon ma maly ekran, wiec limit z mpx nigdy tam nie dziala i kazdy szczebel rysowalby tyle samo. Dlatego ma wlasna liste: ile najwyzej pikseli na punkt ekranu na kolejnych szczeblach. Lista rosnie, wiec lepsza jakosc nigdy nie jest mniej ostra. */
+export const PHONE = [1, 1.15, 1.35, 1.5, 1.65, 1.8, 1.9, 2.1, 2.4], START_PHONE = 2, FLOOR = 0.85; // FLOOR: rzadziej niz tyle nawet w locie, bo skoczek robi sie plama
 const DENSEST = { ultra: 2 }, USUAL = 1.5; // wiecej pikseli na punkt ekranu juz nie widac w ruchu; Ultra rysuje kazdy piksel Retiny
 
 /** Ile pikseli na punkt ekranu przy tym szczeblu. squeeze: jaka czesc pikseli zostaje, gdy w locie trzeba ulzyc karcie. */

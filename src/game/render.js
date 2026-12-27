@@ -15,7 +15,7 @@ export function createRender(canvas, phone = false) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.info.autoReset = false; // jedna klatka to kilka przejsc, licznik ma objac wszystkie
-  const post = createPost(renderer);
+  const post = createPost(renderer, phone);
   const parallel = renderer.getContext().getSupportedExtensions()?.includes('KHR_parallel_shader_compile'); // czy przegladarka umie skladac programy obok strony
   let step = phone ? START_PHONE : START, squeeze = 1, wanted = null; // wanted: rozmiar okna, ktory czeka na najblizsze rysowanie
   // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
