@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Wersja 1.9.0: start gospodarza, „Gotowe”, „Skacz teraz”, mniej tłoku, nowe lądowanie i poprawki na telefonie ([raport 52](raporty/52.md)). Leży na gałęzi `ogserwer/awesome-planck-xu43p3` i czeka na ok Adama. Na `main` jest 1.8.1.
+Na `main` jest 1.9.0: start gospodarza, „Gotowe”, „Skacz teraz”, mniej tłoku, nowe lądowanie i poprawki na telefonie ([raport 52](raporty/52.md)).
 
 ## 0. Rekordy, stan
 
