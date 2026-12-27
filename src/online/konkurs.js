@@ -130,9 +130,9 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     if (!e || flew || jumped()) return look();
     head = whole = null; flow.reach(comp.hill, () => { if (field !== now || room?.stage !== 'race' || jumped()) return; asking = false; ui.standing(null); flow.begin(room.source, comp.wind, room.gate, e, infoOf(e), { pro: room.control === 'hard', arcade: false }, now); });
   }
-  /** Kamera na kogos, kto jeszcze leci, a jak nikogo nie ma, na pierwszego, kto ma ruszyc. */
-  function look() {
-    const now = field, to = left()[0] ?? (jumped() ? null : now.list.find((e) => !e.bot && !e.done)) ?? null; if (!to || live?.id === to.id) return; const e = entryOf(to.id);
+  /** Kamera na kogos, kto jeszcze leci, a jak nikogo nie ma, na pierwszego, kto ma ruszyc. was: kogo juz ogladalem, wtedy nie wraca do tych, ktorzy wyladowali. */
+  function look(was = null) {
+    const now = field, to = left()[0] ?? (jumped() ? null : now.list.find((e) => !e.bot && !e.done && !(was && e.run.live))) ?? null; if (!to || live?.id === to.id) return; const e = entryOf(to.id);
     live = { id: to.id, slot: slot(), begun: to.run.live, tape: now.live(to.id) }; const mineLive = live; answer = null;
     flow.reach(comp.hill, () => { if (live !== mineLive || field !== now) return; if (live.tape.ended) { live = null; look(); return together(); } /* skocznia wczytywala sie dluzej niz trwal ten skok */ ui.tv.jumper({ ...e, player: false }, infoOf(e)); flow.follow(live.tape, { gate: room.gate, look: lookFor(e), bib: e.bib, goal: null, all: now, id: to.id, at: () => to.at }); together(); });
   }
@@ -231,7 +231,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     get ghostName() { const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead : T.ghostOf(e.name.length > 12 ? e.name.split(' ').at(-1) : e.name); },
     /** Obraz cudzego skoku doszedl do ustania albo upadku. */
     seen(jump, wait) {
-      if (field) { if (live && room.stage === 'race' && (live.tape.over || jump.landedT > SETTLED || (jump.phase === 'crash' && wait > SETTLED))) { const was = live; live = null; look(); live ??= was; } return; }
+      if (field) { if (live && room.stage === 'race' && (live.tape.over || jump.landedT > SETTLED || (jump.phase === 'crash' && wait > SETTLED))) { const was = live; live = null; look(was); live ??= was; } return; }
       if (verdict && (live?.tape.over || (jump.phase === 'crash' ? wait > SETTLED : jump.landedT > SETTLED))) reveal();
     },
     /** Raz na klatke, takze w poczekalni. */

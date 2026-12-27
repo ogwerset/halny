@@ -156,6 +156,7 @@ test('naraz, odswiezona strona: na belce wraca i zdazy skoczyc, w locie skok prz
 });
 test('naraz, widz w trakcie: wchodzi, oglada tych, ktorzy leca, i ma tabele', () => {
   const g = open(2, { set: { mode: 'all', seats: 3 } }); race(g, 300); const late = createPlayer(g.server, 9, createNet(g.server, 77)); late.open('ABCDE'); g.all.push(late); g.until(() => late.id && late.watched); assert.ok(g.all.slice(0, 2).some((p) => p.id === late.follows[0])); assert.ok(late.table.rows.length === 3); g.done(); assert.equal(entryOf(g.room, late.id), undefined); seenAll(g);
+  assert.ok(late.follows.length <= 5, `kamera zaczynala ${late.follows.length} razy: nie wraca do kogos, kto juz wyladowal`);
 });
 test('rewanz bez poczekalni, oba tryby: odliczanie na podium, wczytywanie skoczni z wyprzedzeniem, widz skacze w nastepnym', () => {
   for (const mode of ['all', 'turns']) {
