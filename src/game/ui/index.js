@@ -17,9 +17,13 @@ export function createUi() {
   const screen = createScreen($('#screen')), toastEl = $('#toast');
   const live = document.createElement('aside'); live.className = 'naZywo zegar'; live.hidden = true; $('#tv').after(live);
   let toastT = 0;
-  const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
+  const hush = () => { clearTimeout(toastT); toastEl.classList.remove('on'); why = null; };
+  const toast = (t, time = 1.5) => { hush(); toastEl.textContent = t; toastEl.classList.add('on'); toastT = setTimeout(hush, time * 1000); };
+  // skad liczba na planszy: schodzi po chwili, po kazdym nastepnym dotknieciu albo klawiszu i razem z plansza, a druga proba na tej samej liczbie tylko ja chowa
+  let why = null, shut = null; const explain = (text) => { if (text === shut) return; toast(text, 4); why = text; };
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { shut = why; if (why !== null) hush(); }, true);
   return {
-    hud: createHud($('#hud')), tv: createTv($('#tv'), (text) => toast(text, 6)),
+    hud: createHud($('#hud')), tv: createTv($('#tv'), explain),
     start: (on) => { smak(false); showStart(screen, on); }, smak,
     menu: (...a) => showMenu(screen, ...a),
     hillShown,
@@ -46,6 +50,6 @@ export function createUi() {
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */
     get covers() { return !!screen.root.firstElementChild?.dataset.pelny || menuCovers(); },
-    clear: () => screen.clear(),
+    clear: () => { if (why !== null) hush(); screen.clear(); },
   };
 }
