@@ -19,8 +19,8 @@ export const SEATS = { min: 2, max: 8, usual: 4 };
 /** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, wait: ile konkurs czeka na kogos, kto zerwal przed swoim skokiem, air: najdluzsza cisza w trakcie skoku i czas na doslanie reszty ruchow, hush: dopiero dluzsza przerwa w ruchach to cisza sieci, a nie zwykle drgania, cheer: najszybciej co tyle jedna reakcja, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok.
  * rest: po podium tyle do nastepnego konkursu, pick: tyle najmniej zostaje, gdy gospodarz zmieni skocznie.
  * Naraz: count: odliczanie na belce, grace: tyle po starcie mozna jeszcze ruszyc (skocznia wczytuje sie wolniej, siec wraca), quiet: tyle ciszy w trakcie skoku i skok przepada, cap: najdluzszy skok, notes: noty i tabela po ostatnim ladowaniu
- * Start gospodarza: arm: tyle belka czeka na jego klikniecie, potem rusza sama, three: odliczanie u wszystkich po kliknieciu */
-export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000 };
+ * Start gospodarza: arm: tyle belka czeka na jego klikniecie, potem rusza sama, three: odliczanie u wszystkich po kliknieciu, nod: tyle tabela postoi jeszcze, gdy wszyscy dali znac, ze sa gotowi */
+export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000, nod: 1500 };
 /** Swiatla: tyle zielonych mozna przesiedziec. Zerwania: tyle razy w jednej kolejce konkurs czeka na powrot. */
 export const CHANCES = { lights: 2, drops: 2 };
 /** Reakcje ogladajacych. Bez czatu. */
@@ -52,6 +52,18 @@ export const currentId = (room) => (['gate', 'air', 'verdict'].includes(room.sta
 /** To, co widza wszyscy: bez kluczy graczy i bez trwajacych ruchow. now: zeby kazdy odliczal od swojego zegara. go: za ile ms wspolny start (ujemne: ile temu byl), flying: kto juz ruszyl */
 export const viewOf = (room, now) => { const { people, live, lives, due, startAt, count, seed, tapes, stir, ...rest } = room; return { ...rest, led: room.stage === 'race' ? !!room.led : led(room), people: people.map(({ key, gone, cheered, all, led: knows, ...p }) => p), left: due ? Math.max(0, due - now) : null, ...(room.stage === 'race' ? { go: startAt - now, flying: Object.keys(lives) } : {}), source: room.round ? windSourceOf(room) : null }; };
 
+/** „Gotowe”: na kogo czekamy. Tylko ci, ktorzy sa przy grze, wiec nieobecny nikogo nie zatrzymuje; na podium takze widzowie, bo w nastepnym konkursie skacza. */
+export const voters = (room) => room.people.filter((p) => { const e = entryOf(room, p.id); return p.on && (room.stage === 'done' || (e && !e.left)); });
+const agreed = (room) => { const all = voters(room); return all.length > 0 && all.every((p) => p.ok); };
+/** Kiedy mozna dac znac: po wlasnym skoku, w przerwie i na podium. */
+const canNod = (room, id) => { const e = entryOf(room, id); return room.stage === 'done' || (!!e && (['notes', 'half'].includes(room.stage) || (room.stage === 'race' && e.jumps.length >= room.round))); };
+const unready = (room) => { for (const p of room.people) p.ok = false; };
+/** Wszyscy gotowi: nie ma na co czekac. -> co wyslac albo null, gdy ktos jeszcze czyta */
+function hurried(room, now) {
+  if (!['notes', 'half', 'done'].includes(room.stage) || !agreed(room)) return null;
+  if (room.stage === 'done') return rematch(room, now); const last = room.stage === 'notes' && room.round === 2; if (room.stage === 'notes') finale(room, now); return last ? [state(room, now)] : onward(room, now);
+}
+
 /** Jedna wiadomosc od serwera. to: id osoby, bez niego do wszystkich. */
 const state = (room, now) => ({ t: 'room', room: viewOf(room, now) });
 const no = (why) => [{ t: 'no', why }];
@@ -82,7 +94,7 @@ export function leave(room, id, now, left = false, since = now) {
   if (room.stage === 'race' && left && pending(room).includes(e)) return landed(room, e, noJump('quit'), now);
   if (left && currentId(room) === id && room.stage !== 'verdict') return verdict(room, noJump('quit'), now);
   if (room.stage === 'gate' && currentId(room) === id) { e.drops = (e.drops ?? 0) + 1; room.due = e.drops > CHANCES.drops ? now : Math.max(now, since + TIMES.wait); } // kto zrywa raz za razem, nie trzyma reszty bez konca
-  return [state(room, now)];
+  return hurried(room, now) ?? [state(room, now)];
 }
 /** Gospodarz, ktory wyszedl albo nie wraca, oddaje role nastepnej osobie. */
 function heir(room, now, left = false) {
@@ -113,10 +125,11 @@ export function act(room, id, m, now) {
     if (m.t === 'start' && room.stage === 'lobby') return start(room, now);
     if (m.t === 'next' && ['list', 'half'].includes(room.stage)) return onward(room, now);
     if (m.t === 'set' && room.stage === 'done') { if (!room.next || m.hill === room.next || !ROOM_HILLS.some((h) => h.id === m.hill)) return []; room.next = m.hill; if (room.due) room.due = Math.max(room.due, now + TIMES.pick); return [state(room, now)]; }
-    if (m.t === 'hold' && room.stage === 'done') { room.held = true; room.due = null; return [state(room, now)]; }
+    if (m.t === 'hold' && room.stage === 'done') { room.held = true; room.due = null; unready(room); return [state(room, now)]; }
     if (m.t === 'next' && room.stage === 'done') return rematch(room, now);
     if (m.t === 'again' && room.stage === 'done') { fresh(room); room.stage = 'lobby'; room.people = room.people.filter((q) => q.on); room.seats = Math.max(room.seats, room.people.length); return [state(room, now)]; } // widzowie dostaja miejsca
   }
+  if (m.t === 'ok') { if (p.ok || !canNod(room, id)) return []; p.ok = true; return hurried(room, now) ?? [state(room, now)]; }
   if (m.t === 'cheer') { if (room.stage === 'lobby' || !CHEERS.includes(m.kind) || now - (p.cheered ?? -Infinity) < TIMES.cheer) return []; p.cheered = now; return [{ t: 'cheer', id, kind: m.kind, quiet: true }]; }
   if (m.t === 'ghost') { const g = room.tapes?.[m.of]; return g ? [{ t: 'ghost', to: id, of: m.of, round: g.round, tape: g.tape, quiet: true }] : []; } // zapis skoku, ktory juz sie odbyl, na ducha
   if (m.t === 'launch') { if (room.host !== id || room.stage !== 'race' || !room.led || room.startAt - now <= TIMES.three) return []; room.startAt = now + TIMES.three; patience(room); return [state(room, now)]; }
@@ -149,7 +162,7 @@ function over(room, now) {
   if (pending(room).length) { patience(room); return null; }
   for (const e of room.entries) if (e.bot && e.jumps.length < room.round) keep(e, robot(room, e));
   const stood = room.entries.some((e) => { const r = e.jumps[room.round - 1]; return !r.fall && !r.void; });
-  room.stage = 'notes'; room.lives = {}; room.due = now + TIMES.notes + (stood ? (hillById(room.hill).after ?? 0) * 1000 : 0); return [state(room, now)];
+  room.stage = 'notes'; room.lives = {}; room.due = now + (agreed(room) ? TIMES.nod : TIMES.notes) + (stood ? (hillById(room.hill).after ?? 0) * 1000 : 0); return [state(room, now)];
 }
 /** Skok tej osoby jest policzony, reszta leci dalej. */
 function landed(room, e, r, now, tail = []) { keep(e, r); delete room.lives[e.id]; return [...tail, { t: 'jump', id: e.id, round: room.round, r }, ...(over(room, now) ?? [state(room, now)])]; }
@@ -166,7 +179,7 @@ function racing(room, e, m, now) {
 
 // --- przebieg konkursu ---
 /** Rusza seria: wspolna albo kolejka. */
-const onward = (room, now) => (together(room) ? race(room, now) : turn(room, now));
+const onward = (room, now) => { unready(room); return together(room) ? race(room, now) : turn(room, now); };
 function start(room, now, here = room.people.filter((p) => p.on)) {
   const rng = createRng(room.seed); room.people = here; room.stir = false;
   const free = [...RIVALS], one = () => free.splice(rng.int(0, free.length - 1), 1)[0];
@@ -189,7 +202,7 @@ function turn(room, now) {
 /** Po serii: tabela i druga seria albo koniec. */
 function finale(room, now) {
   if (room.round === 1) { const order = ranking(room).map((e) => e.id).reverse(); round(room, 2); room.order = order; room.stage = 'half'; room.due = now + TIMES.half; }
-  else { room.stage = 'done'; room.next = after(room.hill); room.held = !room.stir; room.due = room.stir && room.people.some((p) => p.on) ? now + TIMES.rest : null; }
+  else { room.stage = 'done'; unready(room); room.next = after(room.hill); room.held = !room.stir; room.due = room.stir && room.people.some((p) => p.on) ? now + TIMES.rest : null; }
   return [state(room, now)];
 }
 
@@ -198,7 +211,7 @@ function finale(room, now) {
 const stirred = (room, tape) => { try { if (tape.moves.some(([, what]) => what === 'push')) room.stir = true; } catch { /* podrobiony zapis */ } };
 const after = (id) => ROOM_HILLS[(ROOM_HILLS.findIndex((h) => h.id === id) + 1) % ROOM_HILLS.length].id;
 /** Czysta karta na nastepny konkurs, na skoczni, ktora stala przy odliczaniu. */
-function fresh(room) { Object.assign(room, { hill: room.next ?? room.hill, next: null, held: false, entries: [], order: [], index: 0, round: 0, due: null, live: null, tapes: {}, seed: createRng(room.seed).int(1, 2 ** 31) }); for (const p of room.people) p.ready = false; }
+function fresh(room) { Object.assign(room, { hill: room.next ?? room.hill, next: null, held: false, entries: [], order: [], index: 0, round: 0, due: null, live: null, tapes: {}, seed: createRng(room.seed).int(1, 2 ** 31) }); for (const p of room.people) p.ready = p.ok = false; }
 /** Nastepny konkurs bez poczekalni: widzowie wchodza do gry, a kto przed chwila zerwal, ma swoje miejsce. */
 function rematch(room, now) {
   const here = room.people.filter((p) => p.on || (now - p.gone < TIMES.back && !entryOf(room, p.id)?.left)); room.next ??= after(room.hill); fresh(room); room.seats = Math.max(room.seats, here.length); return start(room, now, here);

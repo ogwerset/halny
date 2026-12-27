@@ -53,7 +53,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 .card .srodek { background:var(--granat); box-shadow:var(--kreska); border-radius:0 0 var(--r) 0; padding:.5em 1em .65em var(--m); } .card p { padding:.1em 0 .4em; } .card .wlasny { padding:.06em .5em .12em; border-radius:.22em; } .card dl { margin:0; } .card dl > div { display:grid; grid-template-columns:6.4em 1fr; gap:.6em; padding:.14em 0; } .card dt { color:var(--cichy); } .card dd { margin:0; }
 /* dobry skok: jeden wiersz zamiast karty */
 .card.skrot { width:max-content; } .card.skrot .srodek { border-radius:0 var(--r) var(--r) 0; padding-right:1.4em; } .card.skrot dl { display:flex; gap:1.6em; } .card.skrot dl > div { display:flex; gap:.5em; }
-.dalej { position:absolute; left:var(--m); bottom:calc(var(--dolpasa) + var(--pas) + .5em); display:flex; gap:.2em; } .dalej button { padding-left:1.35em; padding-right:1.35em; }
+.dalej { position:absolute; left:var(--m); bottom:calc(var(--dolpasa) + var(--pas) + .5em); display:flex; gap:.2em; } .dalej button { padding-left:1.35em; padding-right:1.35em; } .dalej .zrobione { opacity:.75; }
 
 /* powtorka */
 .powtorka { position:absolute; left:0; right:0; bottom:0; display:grid; gap:.5em; padding:1.35em var(--mp) max(1.1em, env(safe-area-inset-bottom)) var(--m); background:var(--granat); box-shadow:var(--kreska); user-select:none; -webkit-user-select:none; touch-action:none; }

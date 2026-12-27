@@ -281,8 +281,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     const shaky = (jump.wobble * 9 + jump.deviation * 24) / Math.max(jump.airTime, 1), hard = jump.strain > 0.5; // tak samo licza sedziowie
     lastResult = (slow = false) => {
       ui.tv.result(r, { ...shown, record, mine: true }, slow);
-      // pierwszy Enter odslania reszte wyniku, drugi idzie dalej
-      ui.result(r, { note, next, online, still: online, mouse: input.device === 'mouse', world: contest ? undefined : said, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => ui.tv.skip() || on(), replay: startReplay, keep, menu: online ? contest.ask : menu });
+      // pierwszy Enter odslania reszte wyniku, drugi idzie dalej; w pokoju karta i tak zostaje, wiec „Gotowe” dziala od razu
+      ui.result(r, { note, next, online, still: online, mouse: input.device === 'mouse', world: contest ? undefined : said, force: forceOf(jump.wind), wild, mad: !!jump.wind.mad, shaky, hard, touch, arcade: jump.arcade, pro: jump.pro, kept: !mine || jumps.has(mine.id) }, { next: () => { const more = ui.tv.skip(); if (!more || online) on(); }, replay: startReplay, keep, menu: online ? contest.ask : menu });
     };
     lastResult(!!contest && !now);
   }
@@ -469,7 +469,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (contest?.online && what === 'pause' && (mode === 'watch' || (mode === 'play' && jump.phase === 'gate'))) return contest.ask();
     if (what === 'cheer') return mode === 'watch' && contest?.online ? contest.cheer(v) : undefined;
     if (what === 'ghost') return mode === 'play' && contest?.online && (field || jump.phase === 'gate') ? contest.nextGhost(v) : undefined;
-    if (mode === 'watch' && contest?.online) return;
+    if (mode === 'watch' && contest?.online) { if ((main && what !== 'touch') || what === 'launch') contest.turn(); return; } // skoczylem i ogladam reszte: „Gotowe”
     if (mode === 'watch' && !paused) {
       if (main) contest.skip();
       if (what === 'pause' || what === 'blur') pause();
@@ -547,7 +547,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Ladowanie, ktore czeka na zielone pole: telemark, parallel albo null. */
     get waiting() { return land; },
     /** Wspolny start: co ma teraz do zrobienia ten, kto siedzi na belce (konkurs.js), albo null. */
-    get call() { return mode === 'play' && jump?.phase === 'gate' && field ? contest?.call ?? null : null; },
+    get call() { return field && (mode === 'watch' || (mode === 'play' && jump?.phase === 'gate')) ? contest?.call ?? null : null; },
     get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
     /** Numer belki, z ktorej ruszy skoczek. */

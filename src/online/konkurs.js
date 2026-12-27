@@ -4,7 +4,7 @@ import { createCustomWind, createWind, cleanWind } from '../core/wind.js';
 import { distanceToLead, leader, placeOf, ranking } from '../core/competition.js';
 import { timeToGround } from '../core/physics.js';
 import { noJump } from '../core/scoring.js';
-import { ROOM_HILLS, TIMES, headOf, robotPilot, roundOf, together as inAll } from '../core/room.js';
+import { ROOM_HILLS, TIMES, headOf, robotPilot, roundOf, together as inAll, voters } from '../core/room.js';
 import { FLAGI } from '../game/flagi.js';
 import { VOID, forceOf, num } from '../game/ui/dom.js';
 import { leapsOf, topOf } from '../game/wyniki.js';
@@ -30,6 +30,9 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let call = 0, lated = 0, sentIn = 0, late = 0, cheered = -1e4, warned = ''; // call: ktore swiatla stoja na ekranie, lated: przy ktorych poszlo zgloszenie, ze zielone zgaslo, sentIn: seria mojego skoku w drodze, warned: przed ktorym skokiem bylo juz „Skaczesz nastepny”
   let called = null, field = null, carded = 0, plan = {}; // called: seria, ktora wlasnie puscilem jako gospodarz, plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
   let rival = null, tapes = {}; // rival: czyj duch leci obok mnie ('lead' albo id), tapes: zapisy skokow, ktore juz przyszly
+  /** „Gotowe”: dalem juz znac i ilu dalo. Sam przeciw komputerowi nie licze nikogo. */
+  const nodded = () => !!room?.people.find((p) => p.id === me)?.ok, tally = () => { const all = voters(room); return all.length > 1 ? T.readyCount(all.filter((p) => p.ok).length, all.length) : T.ready; }, nodName = () => (nodded() ? tally() : T.ready);
+  function nod() { if (!room || nodded() || (racing() && !jumped())) return; net?.send({ t: 'ok' }); carded = Math.min(carded, performance.now() - READ); } // przeczytalem: kamera moze isc do tych, ktorzy leca
   const shouts = new Map(), awake = createAwake(); // shouts: kto wlasnie reaguje
 
   const mine = () => comp?.entries.find((e) => e.id === me), entryOf = (id) => comp.entries.find((e) => e.id === id), racing = () => ['race', 'notes'].includes(room?.stage), turnId = () => (racing() ? null : room.order[room.index]), slot = () => (racing() ? `${room.source.seed}:${room.round}:naraz` : `${room.round}:${room.index}:${turnId()}`), host = () => room?.host === me;
@@ -77,8 +80,8 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     const { stage } = room, at = stage === 'lobby' ? 'lobby' : ['gate', 'air', 'verdict'].includes(stage) ? `jump ${slot()}` : `${stage} ${room.round}`, mineNow = stage === 'gate' && turnId() === me, fresh = again || at !== shown || (mineNow && call !== room.call && !head); if (racing()) settleMine(); lostMine(); shown = at;
     if (stage === 'lobby') { if (fresh) { late = 0; live = verdict = answer = null; done = ''; tapes = {}; ui.standing(null); } return lobby(fresh); }
     if (stage === 'list') return fresh && list();
-    if (stage === 'half') return fresh && half();
-    if (stage === 'done') { if (room.next) flow.want(hillById(room.next)); return fresh ? podium() : void ui.boardNote(say?.(), { hold: room.held ? T.toLobby : T.hold }); }
+    if (stage === 'half') return fresh ? half() : void ui.boardNote(say?.(), { ok: nodName() });
+    if (stage === 'done') { if (room.next) flow.want(hillById(room.next)); return fresh ? podium() : void ui.boardNote(say?.(), { hold: room.held ? T.toLobby : T.hold, ok: nodName() }); }
     if (racing()) { if (stage === 'race' && fresh && !again) race(); return together(); }
     if (fresh && !again) { if (turnId() === me) { if (stage === 'gate') jump(); else { if (stage === 'air' && !head) { net.send({ t: 'lost' }); ui.toast(T.lostJump, 4); } watchTurn(); } } else watchTurn(); }
     if (stage === 'verdict' && done !== slot()) { done = slot(); judge(); }
@@ -145,14 +148,14 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   /** Moj skok policzony: karta bez miejsca, bo reszta jeszcze skacze. Miejsca pokazuje wspolna tabela. */
   function settleMine() {
     const e = mine(), r = e?.jumps[room.round - 1], key = slot(); if (!r || done === key) return; done = key; head = whole = null; carded = performance.now();
-    const v = { r, shown: { total: e.total, leaps: leapsOf(comp, e) }, note: '', next: null, online: 'all' }; if (answer) { const go = answer; answer = null; go(v); } else if (!live) flow.cut(v);
+    const v = { r, shown: { total: e.total, leaps: leapsOf(comp, e) }, note: '', next: T.ready, online: 'all' }; if (answer) { const go = answer; answer = null; go(v); } else if (!live) flow.cut(v);
   }
   /** Tabela wspolnej serii: kto ma juz skok, a kto leci. */
   function together() {
     if (!racing() || (room.stage === 'race' && !live && !jumped() && mine())) return ui.standing(null);
-    const over = room.stage === 'notes', all = [...ranking(comp), ...comp.entries.filter((e) => !e.jumps.length)].sort((a, b) => b.jumps.length - a.jumps.length), n = room.entries.filter((e) => !e.bot && e.jumps.length < room.round).length, gone = room.entries.some((e) => !e.bot && e.on === false && e.jumps.length < room.round);
+    ui.resultNext(nodName(), nodded()); const over = room.stage === 'notes', ready = voters(room).some((p) => p.ok) && voters(room).length > 1 ? `. ${tally()}` : '', all = [...ranking(comp), ...comp.entries.filter((e) => !e.jumps.length)].sort((a, b) => b.jumps.length - a.jumps.length), n = room.entries.filter((e) => !e.bot && e.jumps.length < room.round).length, gone = room.entries.some((e) => !e.bot && e.on === false && e.jumps.length < room.round);
     const rows = all.map((e) => { const got = e.jumps[room.round - 1]; return { place: over ? placeOf(comp, e) : '', name: e.name, country: e.country, total: got ? num(e.total) : '', far: got ? (got.void ? '-' : `${num(got.distance)} m`) : e.bot ? '' : T.flies, now: live?.id === e.id && !over, me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }; });
-    ui.standing({ title: T.round(room.round), rows, wide: true, soon: false, foot: over ? (room.round === 1 ? T.halfSoon : T.podiumSoon) : gone ? T.stops : !mine() ? T.guest : T.stillFly(n) });
+    ui.standing({ title: T.round(room.round), rows, wide: true, soon: false, foot: over ? `${room.round === 1 ? T.halfSoon : T.podiumSoon}${ready}` : gone ? T.stops : !mine() ? T.guest : T.stillFly(n) });
   }
   const card = (e) => ({ place: placeOf(comp, e), total: e.total, top: topOf(comp, e), leaps: leapsOf(comp, e) });
   /** Serwer policzyl skok. Moj od razu idzie na karte, a na cudzy czeka obraz. */
@@ -186,17 +189,17 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function half() {
     if (!flow.ready(comp.hill)) flow.want(comp.hill); // kto wszedl w przerwie, wczytuje skocznie juz przy tabeli, a nie dopiero na belce
     const rows = rowsOf(), e = mine(), gap = e ? rows[0].total - e.total : 0; say = () => (e ? (inAll(room) ? T.halfAll : T.halfSub)(seconds(), gap > 0 ? num(gap) : null) : T.guestSub(T.guestHalf(seconds())));
-    board('half', { hill: comp.hill.name, state: T.half, title: e ? T.place(placeOf(comp, e)) : T.guestTitle, sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : [quit], { next: () => net.send({ t: 'next' }), menu: ask });
+    board('half', { hill: comp.hill.name, state: T.half, title: e ? T.place(placeOf(comp, e)) : T.guestTitle, sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : e ? [['ok', nodName()], quit] : [quit], { next: () => net.send({ t: 'next' }), ok: nod, menu: ask });
   }
   function podium() {
     const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== e.id), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
     const title = guest ? T.wonWho(e.name) : place === 1 ? T.won : T.place(place), sub = place === 1 ? (other.total === e.total ? T.tie : T.wonBy(gap)) : T.lostBy(gap), medal = (r) => ({ ...r, detail: `${r.jumps.map((j) => (j.void ? VOID[j.void] : num(j.distance))).join(' i ')} m`, score: num(r.total) }), low = rows.findIndex((r) => r.player);
     if (place === 1 && !guest) audio.play('chime');
-    say = () => (room.next ? `${guest ? T.joins : sub} ${room.held || !room.left ? T.thenHeld(hillById(room.next).name) : T.then(hillById(room.next).name, seconds())}` : sub); // bez next: pokoj sprzed rewanzu
+    say = () => (room.next ? `${guest ? T.joins : sub} ${room.held || !room.left ? T.thenHeld(hillById(room.next).name) : T.then(hillById(room.next).name, seconds())}${voters(room).some((p) => p.ok) && voters(room).length > 1 ? ` ${tally()}.` : ''}` : sub); // bez next: pokoj sprzed rewanzu
     const lead = () => (host() && room.next ? [['hill', T.otherHill], ['hold', room.held ? T.toLobby : T.hold]] : []), on = {
       hill: () => { const at = ROOM_HILLS.findIndex((h) => h.id === room.next); net.send({ t: 'set', hill: ROOM_HILLS[(at + 1) % ROOM_HILLS.length].id }); }, hold: () => net.send({ t: room.held ? 'again' : 'hold' }), menu: leave };
     const full = () => board('results', { hill: comp.hill.name, state: T.results, title, sub: say() }, rows, host() ? [['next', room.next ? T.goNow : T.again], ...lead(), quit] : [quit], { ...on, next: () => net.send({ t: room.next ? 'next' : 'again' }) });
-    board('podium', { hill: comp.hill.name, state: T.podium, title, sub: say() }, rows.slice(0, 3).map(medal), low > 2 ? medal(rows[low]) : null, [['next', T.full], ...lead(), quit], { ...on, next: full });
+    board('podium', { hill: comp.hill.name, state: T.podium, title, sub: say() }, rows.slice(0, 3).map(medal), low > 2 ? medal(rows[low]) : null, [room.next ? ['ok', T.ready] : ['next', T.full], ...lead(), quit], { ...on, next: full, ok: () => { nod(); full(); } }); // jedno klikniecie: pelne wyniki, a serwer wie, ze na mnie nie trzeba czekac
   }
 
   // --- poczekalnia i wyjscie ---
@@ -215,10 +218,10 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
 
   return {
     online: true, open, close, ask, get room() { return room; }, get me() { return me; }, get comp() { return comp; }, get cup() { return false; }, get ahead() { return room?.stage === 'half' ? comp.hill : room?.stage === 'done' && room.next ? hillById(room.next) : null; }, get asking() { return asking; }, get net() { return net; },
-    get source() { return room?.source; }, started() {}, turn: () => {}, skip() {}, skipAll() {},
-    /** Wspolny start widziany z belki: what: start (gospodarz ma kliknac), wait (czekamy na niego) albo count (odliczanie), left: ile s do konca tego etapu. null: pokoj, w ktorym belka rusza sama. */
+    get source() { return room?.source; }, started() {}, turn: nod, skip() {}, skipAll() {},
+    /** Wspolny start widziany z belki: what: start (gospodarz ma kliknac), wait (czekamy na niego) albo count (odliczanie), a gdy ogladam po swoim skoku, ok („Gotowe”), left: ile s do konca tego etapu. null: pokoj, w ktorym belka rusza sama. */
     get call() {
-      if (!field?.led || !room) return null; const s = -field.since(performance.now()), three = TIMES.three; if (s <= 0) return null; if (s <= three + 30 || called === field) return { what: 'count', left: Math.ceil(Math.min(s, three) / 1000) };
+      if (!room || !field) return null; if (live) return jumped() ? { what: 'ok', text: nodName(), done: nodded() } : null; if (!field.led) return null; const s = -field.since(performance.now()), three = TIMES.three; if (s <= 0) return null; if (s <= three + 30 || called === field) return { what: 'count', left: Math.ceil(Math.min(s, three) / 1000) };
       return { what: host() ? 'start' : 'wait', left: Math.ceil((s - three) / 1000), who: room.people.find((p) => p.id === room.host)?.name ?? '' };
     },
     launch() { if (net?.send({ t: 'launch' })) called = field; },

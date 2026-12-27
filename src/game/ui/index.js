@@ -41,6 +41,8 @@ export function createUi() {
     entry: (...a) => { smak(false); showEntry(screen, ...a); }, invite: (...a) => showInvite(screen, ...a), joining: (on) => showJoining(screen, on), room: (...a) => showRoom(screen, ...a, toast), askLeave: (on) => showLeave(screen, on), counting: (offline) => showCounting(screen, offline),
     records: (...a) => showRecords(screen, ...a),
     /** Odpowiedz serwera o rekordzie na karcie wyniku, ktora juz stoi. */
+    /** Przycisk „Gotowe” na karcie wyniku: po kliknieciu mowi, ilu jest gotowych. */
+    resultNext: (text, done) => { const b = screen.root.querySelector('.dalej [data-do=next]'); if (!b) return; if (b.textContent !== text) b.textContent = text; b.classList.toggle('zrobione', done); },
     worldNote: (text) => { const p = screen.root.querySelector('.swiat'); if (p) { p.textContent = text; p.hidden = !text; } },
     /** Mala tabela pokoju przy cudzych skokach; null ja chowa. */
     standing: (info) => drawStanding(live, info),
