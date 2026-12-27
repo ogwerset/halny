@@ -22,7 +22,7 @@ Halny (repo ogwerset/halny): poprawki Serowiny i skoczka, wydajność, fizyka pr
 Najpierw przeczytaj docs/STAN.md, docs/raporty/38.md i 39.md, docs/INTERFEJSY.md (Maskotka, Render i jakość, Online), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md. Zacznij od moich uwag po graniu w pokoju i myszą, jeśli je tu dopisałem:
 UWAGI PO GRANIU:
 
-ZGODY: część A wrzucasz na main od razu, gdy testy przejdą, razem z dokumentacją. Części B, C, D i E tylko na gałąź, a na main po moim ok. Każda część w osobnych commitach. Przy każdym wydaniu podbij wersję w package.json i MARKETING_VERSION w projekcie Maca, bo numer widać na ekranie startowym.
+ZGODY: części A, B, C i D wrzucasz na main od razu, bez pytania mnie, żebym rano miał je gotowe do grania. Każdą osobno, gdy jest skończona: wszystkie testy, sterowanie, build i obejrzane kadry, potem main, sprawdzenie żywej strony i dokumentacja. Jeśli część nie przechodzi testów albo wygląda gorzej niż przedtem, zostaje na gałęzi, a Ty idziesz dalej. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym. Część E tylko na gałąź, na main po moim ok. Każda część w osobnych commitach, a w raporcie napisz, którym commitem ją cofnąć. Przy każdym wydaniu podbij wersję w package.json i MARKETING_VERSION w projekcie Maca, bo numer widać na ekranie startowym.
 
 A. SEROWINA I SKOCZEK
 1. Ruchy maskotki czasami wyglądają dziwnie. Obejrzyj klatka po klatce każdy numer (uścisk, piątka, oblewanie, poślizg, zmartwienie, czekanie w miejscu) i przejścia między nimi: node tools/maskotka.mjs. Popraw dziwne pozy i przeskoki.
@@ -43,7 +43,7 @@ Znalezione w kodzie, jeszcze niezmierzone:
 Oddaj listę: co ile kosztuje, co poprawione, obraz przed i po obok siebie.
 
 C. FIZYKA, przed nowymi skoczniami, bo po niej i tak trzeba przeliczyć wszystkie
-- Zepsuty próg, czyli wybicie za wcześnie albo za późno, ma mocniej skracać skok, tak jak w prawdziwych zawodach. Najpierw znajdź w źródłach, ile naprawdę kosztuje błąd, i pokaż mi liczby przed zmianą i po.
+- Zepsuty próg, czyli wybicie za wcześnie albo za późno, ma mocniej skracać skok, tak jak w prawdziwych zawodach. Najpierw znajdź w źródłach, ile naprawdę kosztuje błąd, i zapisz w raporcie liczby przed zmianą i po. Nie czekaj na moją odpowiedź.
 - Podmuchy na dole, w końcówce lotu nad zeskokiem, mają dawać więcej metrów.
 - Stan przed zmianą jest w docs/raporty/37.md: spóźnienie o 50 ms prawie nic nie kosztuje, a pośpiech o 50 ms już dużo.
 - Bezbłędny skok bez wiatru ma lądować tam, gdzie dziś. Kary i nagrody takie same dla klawiatury, myszy, palca i komputera.
