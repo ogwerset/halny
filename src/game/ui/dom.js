@@ -56,7 +56,9 @@ export const sure = (run) => (value, el) => {
   if (el.dataset.pewny) return run();
   const name = $('span', el), was = name.textContent;
   el.dataset.pewny = 1; name.textContent = 'Na pewno? Naciśnij jeszcze raz';
-  el.addEventListener('focusout', () => { name.textContent = was; delete el.dataset.pewny; }, { once: true });
+  // Safari po kliknieciu ani dotknieciu nie zaznacza przycisku, tylko zdejmuje z niego zaznaczenie. Dlatego pytanie cofa dopiero zaznaczenie albo dotkniecie czegos innego, a nie samo zgubienie zaznaczenia
+  const left = (e) => { if (el.isConnected && el.contains(e.target)) return; removeEventListener('focusin', left); removeEventListener('pointerdown', left); name.textContent = was; delete el.dataset.pewny; };
+  addEventListener('focusin', left); addEventListener('pointerdown', left);
 };
 /** Opis zaznaczonego wiersza w stalym miejscu pod lista. */
 const tell = (el) => { const box = $('.podpis'); if (box) put(box, el?.closest?.('[data-opis]')?.dataset.opis ?? ''); };
