@@ -361,7 +361,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let invited = null; // kod z linku, dopoki gracz nie wszedl albo nie zrezygnowal
   const online = createRoomShow({ save, store, ui, audio, touch, outfit: () => outfit(), flow: {
     begin(src, wind, gate, entry, info, modes, all = null) { contest = online; wants = src.seed; source = src; begin(wind, gate, 0, entry, info, modes, all); },
-    follow, reach, cut: cutOff, ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; field = null; ghost.set(null); mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
+    follow, reach, cut: (v) => { if (contest && jump) cutOff(v); }, /* odswiezona strona jeszcze wczytuje skocznie, a skok juz przepadl: nie ma czego zamykac, pokaze go tabela */ ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; field = null; ghost.set(null); mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
     lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, ready: (next) => hill === next && drawn,
     records: (back, control) => openRecords(back, control), editor: (back) => ui.wind(save, hill, store, { back, jump: back }),
     leave() { rest(); scenes.want(hillById(save.hill)); opening(); }, closed(why) { rest(); scenes.want(hillById(save.hill)); invited = null; lobbyDoor(T.why[why] ?? T.why.siec); },

@@ -1,4 +1,4 @@
-// Zycie wchodzi do pokoju: dwie przegladarki (komputer i telefon w pionie) na prawdziwym serwerze, a po drodze tryb samolotowy w locie, zamknieta karta na belce, przegapione zielone i gospodarz, ktory wychodzi. node tools/zerwania.mjs --out folder
+// Zycie wchodzi do pokoju: dwie przegladarki (komputer i telefon w pionie) na prawdziwym serwerze, a po drodze tryb samolotowy w locie, zamknieta karta na belce, przegapione zielone i gospodarz, ktory wychodzi. node tools/zerwania.mjs --out folder. Po kolei; gdy skacza wszyscy naraz: --tryb naraz (zerwanie w locie, zamknieta karta na belce).
 // Najpierw npm run build. Zasady po kolei, na wirtualnym zegarze, sprawdza tests/siec.test.js.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -26,9 +26,23 @@ const whose = () => until('czyjas kolejka', async () => { for (const n of ['komp
 const play = (name, on = {}) => at(name, (x) => { window.__b = window.__bot({ wait: 60, tau: 0.27, ...x }); }, on), rest = (name) => at(name, () => { if (window.__b) window.__b.on = false; });
 try {
   await load('komputer'); await click('komputer', '[data-do=many]'); await sleep(300); await click('komputer', '[data-do=create]'); await P.komputer.page.waitForSelector('.pokoj'); const { code } = await look('komputer');
-  await at('komputer', () => window.__halny.flow.online.net.send({ t: 'set', hill: 'zajecza-gorka', seats: 2 })); await load('telefon', `&pokoj=${code}`); await sleep(500); await click('telefon', '[data-do=enter]'); await P.telefon.page.waitForSelector('.pokoj');
-  await until('gotowi', () => at('komputer', () => window.__halny.flow.online.room.people.length === 2 && window.__halny.flow.online.room.people.every((p) => p.ready))); await click('komputer', '.pokoj [data-do=start]');
+  await at('komputer', () => window.__halny.flow.online.net.send({ t: 'set', hill: 'zajecza-gorka', seats: 2, mode: 'turns' })); await load('telefon', `&pokoj=${code}`); await sleep(500); await click('telefon', '[data-do=enter]'); await P.telefon.page.waitForSelector('.pokoj');
+  if (o.tryb === 'naraz') { await at('komputer', () => window.__halny.flow.online.net.send({ t: 'set', mode: 'all' })); await sleep(400); } await until('gotowi', () => at('komputer', () => window.__halny.flow.online.room.people.length === 2 && window.__halny.flow.online.room.people.every((p) => p.ready))); await click('komputer', '.pokoj [data-do=start]');
 
+  if (o.tryb === 'naraz') await all(); else await turns();
+} catch (x) { check(false, x.message ?? x); for (const n of Object.keys(P)) await shot(n, 'blad').catch(() => {}); }
+/** Wszyscy naraz: samolot w locie w 1. serii, zamknieta karta na belce w 2. serii. */
+async function all() {
+  const { code } = await look('komputer'), racing = (n) => until('belka', async () => { const s = await look(n); return s.stage === 'race' && s.mode === 'play'; }, 40000);
+  await Promise.all(['komputer', 'telefon'].map(racing)); say('1. samolot w locie: telefon'); for (const n of ['komputer', 'telefon']) await play(n); await until('lot', async () => { const s = await look('telefon'); return s.phase === 'flight' && s.air > 0.5; });
+  await P.telefon.context.setOffline(true); await at('telefon', () => window.__halny.flow.online.net.drop()); await sleep(3000); await shot('komputer', 'rywal-bez-sieci'); await P.telefon.context.setOffline(false); const back = Date.now();
+  const r = await until('wynik telefonu', async () => (await look('telefon')).jumps[0], 30000); check(!r.void && r.distance > 30, `skok bez sieci przez 3 s liczy sie: ${r.void ?? r.distance} m, ${((Date.now() - back) / 1000).toFixed(1)} s po powrocie`); const c = await until('wynik komputera', async () => (await look('komputer')).jumps[0], 30000); check(!c.void, `drugi skoczyl w tym czasie swoje: ${c.void ?? c.distance} m`);
+  await until('druga seria', async () => { const s = await look('telefon'); return s.stage === 'race' && s.round === 2; }, 40000); say('2. zamknieta karta na belce: telefon'); await P.telefon.page.close(); await load('telefon', `&pokoj=${code}`); await sleep(300); if (await at('telefon', () => !!document.querySelector('[data-do=enter]'))) await click('telefon', '[data-do=enter]');
+  const got = await until('powrot', async () => { const s = await look('telefon'); return s.code === code && s.stage !== 'lobby' && s; }, 30000); say('   po powrocie:', got.stage, got.mode); if (got.stage === 'race' && !got.jumps[1]) await play('telefon'); const last = await until('koniec', async () => { const s = await look('komputer'); return s.stage === 'done' && s; }, 60000); check(!last.jumps[1].void, `komputer nie czekal: ${last.jumps[1].void ?? last.jumps[1].distance} m`);
+  const mine = (await look('telefon')).jumps[1]; check(mine && (!mine.void || ['late', 'gone', 'quit'].includes(mine.void)), `telefon po zamknieciu karty: ${mine?.void ?? `${mine?.distance} m`}`); await sleep(1200); for (const n of ['komputer', 'telefon']) await shot(n, 'podium');
+}
+async function turns() {
+  const { code } = await look('komputer');
   // 1. tryb samolotowy w locie
   const a = await whose(), b = other(a); say('1. samolot w locie:', a); await play(a); await until('lot', async () => { const s = await look(a); return s.phase === 'flight' && s.air > 0.7; });
   await P[a].context.setOffline(true); await at(a, () => window.__halny.flow.online.net.drop()); await sleep(700); await shot(a, 'samolot'); await shot(b, 'samolot-widz');
@@ -50,5 +64,5 @@ try {
 
   // 4. gospodarz wychodzi, reszta gra dalej w tym samym pokoju
   say('4. gospodarz wychodzi'); const h = (await look('komputer')).host ? 'komputer' : 'telefon', g = other(h); await at(h, () => window.__halny.flow.online.close()); await until('nowy gospodarz', async () => (await look(g)).host, 30000); await at(g, () => window.__halny.flow.online.net.send({ t: 'again' })); const lob = await until('poczekalnia', async () => { const s = await look(g); return s.stage === 'lobby' && s; }); check(lob.code === code && lob.host, 'nastepny konkurs w tym samym pokoju, prowadzi ktos inny'); await sleep(400); await shot(g, 'nowy-gospodarz');
-} catch (x) { check(false, x.message ?? x); for (const n of Object.keys(P)) await shot(n, 'blad').catch(() => {}); }
+}
 if (errors.length) { console.log(errors.slice(0, 5).join('\n')); bad++; } await browser.close(); server.stop(); console.log(bad ? `BLEDY: ${bad}` : 'wszystko dobrze'); process.exit(bad ? 1 : 0);

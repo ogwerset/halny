@@ -28,7 +28,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let sent = 0, sentAt = 0, last = 0, head = null, whole = null, // head: naglowek zapisu mojego skoku, ktory trwa, whole: caly zapis, dopoki serwer nie odda wyniku
      asking = false, wasHost = false, clock = 0, second = 0;
   let call = 0, lated = 0, sentIn = 0, late = 0, cheered = -1e4, warned = ''; // call: ktore swiatla stoja na ekranie, lated: przy ktorych poszlo zgloszenie, ze zielone zgaslo, sentIn: seria mojego skoku w drodze, warned: przed ktorym skokiem bylo juz „Skaczesz nastepny”
-  let field = null, carded = 0; // field: wspolna seria, carded: kiedy stanela moja karta
+  let field = null, carded = 0, plan = {}; // plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
   let rival = null, tapes = {}; // rival: czyj duch leci obok mnie ('lead' albo id), tapes: zapisy skokow, ktore juz przyszly
   const shouts = new Map(), awake = createAwake(); // shouts: kto wlasnie reaguje
 
@@ -67,7 +67,8 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     room = next; ends = performance.now() + (next.left ?? 0);
     const hill = hillById(room.hill); if (room.source) { const { seed, custom } = room.source, key = `${room.hill}:${seed}:${!!custom}`; if (winds.key !== key) winds = { key, wind: custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed) }; }
     comp = { ...room, hill, wind: winds.wind, baseGate: room.gate, entries: room.entries.map((e) => ({ ...e, player: e.id === me })) }; comp.order = room.order.map((id) => comp.entries.find((e) => e.id === id));
-    if (room.stage === 'race') { const at = performance.now() + room.go; if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
+    if (['list', 'half'].includes(room.stage)) { const key = `${room.source.seed}:${room.round}`, at = ends + TIMES.count; if (plan.key !== key) plan = { key, at }; else plan.at = Math.min(plan.at, at); }
+    if (room.stage === 'race') { const at = Math.min(performance.now() + room.go, plan.key === `${room.source.seed}:${room.round}` ? plan.at : Infinity); if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
     remember(room.code); awake.set(true); if (host() && !wasHost && told) ui.toast(T.newHost, 3); wasHost = host(); told ||= 'x';
     if (asking) return; // pytanie o wyjscie stoi na ekranie, stan i tak juz jest nowy
     show();
@@ -149,7 +150,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   /** Tabela wspolnej serii: kto ma juz skok, a kto leci. */
   function together() {
     if (!racing() || (room.stage === 'race' && !live && !jumped())) return ui.standing(null);
-    const over = room.stage === 'notes', all = [...ranking(comp)].sort((a, b) => b.jumps.length - a.jumps.length), n = room.entries.filter((e) => !e.bot && e.jumps.length < room.round).length, gone = room.entries.some((e) => !e.bot && e.on === false && e.jumps.length < room.round);
+    const over = room.stage === 'notes', all = [...ranking(comp), ...comp.entries.filter((e) => !e.jumps.length)].sort((a, b) => b.jumps.length - a.jumps.length), n = room.entries.filter((e) => !e.bot && e.jumps.length < room.round).length, gone = room.entries.some((e) => !e.bot && e.on === false && e.jumps.length < room.round);
     const rows = all.map((e) => { const got = e.jumps[room.round - 1]; return { place: over ? placeOf(comp, e) : '', name: e.name, country: e.country, total: got ? num(e.total) : '', far: got ? (got.void ? '-' : `${num(got.distance)} m`) : e.bot ? '' : T.flies, now: live?.id === e.id && !over, me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }; });
     ui.standing({ title: T.round(room.round), rows, wide: true, soon: false, foot: over ? (room.round === 1 ? T.halfSoon : T.podiumSoon) : gone ? T.stops : !mine() ? T.guest : T.stillFly(n) });
   }

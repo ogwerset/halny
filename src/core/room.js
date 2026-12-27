@@ -131,9 +131,9 @@ const pending = (room) => room.entries.filter((e) => !e.bot && e.jumps.length < 
 /** Do kiedy czekamy: kazdy ma swoj termin, wiec jedna osoba nie zatrzymuje reszty dluzej niz o chwile. */
 const limitOf = (room, e) => { const live = room.lives[e.id]; return live ? Math.min(live.last + TIMES.quiet, live.from + TIMES.cap) : room.startAt + TIMES.grace; };
 const patience = (room) => { room.due = Math.min(...pending(room).map((e) => limitOf(room, e))); };
-/** Seria: po odliczaniu belka puszcza wszystkich w tej samej chwili. */
+/** Seria: po odliczaniu belka puszcza wszystkich w tej samej chwili. Czas idzie od konca planszy, a nie od obudzenia serwera, wiec gra zna te chwile juz z planszy i spozniona wiadomosc jej nie przesuwa. */
 function race(room, now) {
-  Object.assign(room, { stage: 'race', index: 0, startAt: now + TIMES.count, lives: {} }); for (const e of pending(room)) if (e.left) keep(e, noJump('quit'));
+  Object.assign(room, { stage: 'race', index: 0, startAt: Math.max(now + TIMES.count / 2, Math.min(now, room.due ?? now) + TIMES.count), lives: {} }); for (const e of pending(room)) if (e.left) keep(e, noJump('quit'));
   return over(room, now) ?? [state(room, now)];
 }
 /** Wszyscy ludzie maja juz skok: dochodza skoki komputera i noty. -> null, gdy ktos jeszcze leci */

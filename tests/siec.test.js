@@ -42,10 +42,10 @@ function createNet(server, seed, { lag = [20, 60], jam = 0, stuck = 1200, hang =
 }
 /** Gracz: prawdziwy pokoj z src/online, a obraz i rece udawane. sleepy: ile zielonych przesiedzi. */
 function createPlayer(server, i, net) {
-  const said = [], heard = [], me = { said, heard, net, tables: [], ghosts: [], begun: 0, results: [], sleepy: 0, jump: null, watched: null, id: null };
+  const said = [], heard = [], me = { said, heard, net, tables: [], ghosts: [], follows: [], fields: new Set(), begun: 0, results: [], sleepy: 0, jump: null, watched: null, id: null };
   const save = { name: `Gracz ${i}`, country: 'POL', wind: {}, key: `klucz-przegladarki-${i}`, ghost: false }; let mode = 'menu', gate = null, sent = null;
   const none = () => {}, ui = { toast: (t) => said.push(t), standing: (x) => { me.table = x; if (x) me.tables.push(x.foot); }, tv: { jumper: none, result: none, hide: none }, board: (which) => { me.board = which; }, boardNote: none, room: none, counting: none, clear: none };
-  let start; const flow = { reach: (hill, then) => then(), begin() { mode = 'play'; me.begun++; sent = null; gate = now; me.watched = null; }, ghost: (g, name) => me.ghosts.push(g && name), follow(live) { mode = 'watch'; me.watched = live; sent = null; gate = null; }, cut(v) { mode = 'result'; gate = sent = null; me.results.push(v.r); }, table() { mode = 'table'; gate = sent = null; }, lobby: none, stand: none, ready: () => true, records: none, editor: none, leave: none, closed: (why) => { me.closed = why; } };
+  let start; const flow = { reach: (hill, then) => then(), begin(...a) { mode = 'play'; me.begun++; sent = null; me.field = a[6] ?? null; gate = me.field ? me.field.start : now; me.watched = null; }, ghost: (g, name) => me.ghosts.push(g && name), follow(live, info) { mode = 'watch'; me.watched = live; me.field = info.all ?? null; me.follows.push(info.id); sent = null; gate = null; }, cut(v) { mode = 'result'; gate = sent = null; me.results.push(v.r); }, table() { mode = 'table'; gate = sent = null; }, lobby: none, stand: none, ready: () => true, records: none, editor: none, leave: none, closed: (why) => { me.closed = why; } };
   const show = () => createRoomShow({ save, store: none, ui, audio: { play: (n) => heard.push(n), cheer: (k) => heard.push(k), event: none }, flow, outfit: () => ({}), touch: false });
   me.save = save; me.show = show();
   me.open = (code) => { whose = net; me.show.open(code); };
@@ -53,10 +53,12 @@ function createPlayer(server, i, net) {
   me.reload = () => { net.cut(0); queue = queue.filter((q) => q.whose !== net); me.show = show(); mode = 'menu'; gate = sent = null; me.open('ABCDE'); };
   me.frame = () => {
     whose = net; const s = me.show; s.tick(); me.id = s.me ?? me.id;
+    if (me.field) { me.fields.add(me.field); for (const e of me.field.list) e.run.to(me.field.clock(now) - e.at / 1000, FRAME / 1000); }
     if (mode === 'watch' && me.watched) { const l = me.watched; for (let k = l.due(FRAME / 1000); k > 0; k--) { if (!l.step()) break; l.jump.events.length = 0; } s.seen(l.jump, 5); }
     if (mode !== 'play') return;
-    if (!sent && now - gate > FAST) { if (me.sleepy > 0) { if (now - gate > 12000) { if (!start || start !== me.begun) { start = me.begun; me.sleepy--; } s.forfeit((v) => { mode = 'result'; me.results.push(v.r); }); } return; } if (start === me.begun) return s.forfeit(none);
-      const tape = me.jump = roomJump({ ...s.room, source: s.room.source }, { skill: 0.8, seed: i * 7 + s.room.round }), from = now; sent = { tape, from, get steps() { return Math.min(tape.steps, Math.floor((now - from) / 1000 / DT)); }, since(k) { return tape.moves.slice(k).filter(([n]) => n <= this.steps); }, cut: () => tape }; s.launched(sent); return; }
+    if (me.field && !sent && me.sleepy) return; // naraz nikt nie przesiaduje zielonego: serwer sam konczy czekanie
+    if (!sent && now - (me.field?.start ?? gate) > FAST) { if (me.sleepy > 0) { if (now - gate > 12000) { if (!start || start !== me.begun) { start = me.begun; me.sleepy--; } s.forfeit((v) => { mode = 'result'; me.results.push(v.r); }); } return; } if (start === me.begun) return s.forfeit(none);
+      const tape = me.jump = roomJump({ ...s.room, source: s.room.source }, { skill: 0.8, seed: i * 7 + s.room.round }), from = now; sent = { tape, from, get steps() { return Math.min(tape.steps, Math.floor((now - from) / 1000 / DT)); }, since(k) { return tape.moves.slice(k).filter(([n]) => n <= this.steps); }, cut: () => tape }; s.launched(sent, me.field ? now - me.field.start : 0); return; }
     if (!sent) return; if (sent.steps < sent.tape.steps) return s.stream(sent); const { tape } = sent; sent = null; mode = 'result'; s.submit(null, tape, (v) => me.results.push(v.r));
   };
   Object.defineProperty(me, 'flying', { get: () => !!sent && sent.steps });
@@ -127,4 +129,31 @@ test('ekran telefonu nie gasnie w pokoju i po powrocie do karty zgoda wraca', as
   let asks = 0, held = null; const doc = { visibilityState: 'visible', addEventListener: (_, f) => { doc.back = f; } }, nav = { wakeLock: { request: async () => { asks++; const l = { release: async () => { held = null; l.off?.(); }, addEventListener: (_, f) => { l.off = f; } }; return (held = l); } } }, rest = () => new Promise((r) => setImmediate(r));
   const a = createAwake(nav, doc); a.set(true); await rest(); assert.ok(a.on); a.set(true); await rest(); assert.equal(asks, 1); await held.release(); assert.ok(!a.on); doc.back(); await rest(); assert.ok(a.on); assert.equal(asks, 2); a.set(false); await rest(); assert.ok(!a.on && !held); doc.back(); await rest(); assert.equal(asks, 2);
   const poor = createAwake({}, doc); poor.set(true); await rest(); assert.ok(!poor.on);
+});
+
+/** Naraz: kazdy widzial u siebie dokladnie te skoki, ktore policzyl serwer. */
+const seenAll = (g) => { for (const p of g.all) for (const f of p.fields) for (const e of f.list) { const r = entryOf(g.room, e.id).jumps[f.round - 1]; if (!r.void && !r.fall && e.run.over) assert.equal(e.run.truth.distance, r.distance, `${p.id} widzi ${e.id} w serii ${f.round}`); } };
+const race = (g, n = 0) => g.until(() => g.room.stage === 'race' && g.all.every((p) => p.flying > n));
+test('naraz na zlej sieci: wszyscy ruszaja w tej samej chwili, zaden skok nie przepada, a kazdy widzi te same skoki i te sama tabele', () => {
+  for (let seed = 1; seed <= 5; seed++) for (const all of Object.values({ telefon: { lag: [60, 260], jam: 0.02 }, pociag: { lag: [120, 600], jam: 0.05, stuck: 3000 } })) {
+    const g = open(4, { nets: { all }, seed, set: { mode: 'all', seats: 6 } }), from = now; race(g); const starts = g.all.map((p) => p.field.start); assert.ok(Math.max(...starts) - Math.min(...starts) < (all.jam > 0.03 ? 1500 : 400), `rozrzut startu ${Math.max(...starts) - Math.min(...starts)} ms`);
+    g.done(); assert.ok(now - from < 110000, `${(now - from) / 1000} s`); g.wait(4000); fair(g); seenAll(g);
+  }
+});
+test('naraz, zerwanie w locie: krotkie nic nie kosztuje, dlugie to 0 punktow, a reszta nie czeka dluzej niz 8 s', () => {
+  for (const [long, lost] of [[1500, false], [5000, false], [60000, true]]) {
+    const g = open(3, { set: { mode: 'all' } }); race(g, 900); const [p, ...rest] = g.all; p.net.cut(long); g.until(() => rest.every((q) => g.result(q.id))); const from = now; g.until(() => g.room.stage === 'notes'); assert.ok(now - from < TIMES.quiet + 1000, `${now - from} ms`);
+    if (lost) { assert.equal(g.result(p.id).void, 'gone'); assert.ok(rest.every((q) => q.tables.includes(T.stops)), 'reszta widzi, czemu to trwa'); } else assert.ok(!g.result(p.id).void, `${long}: ${g.result(p.id).void}`);
+    for (const q of rest) assert.ok(!g.result(q.id).void); g.done(); seenAll(g); if (!lost) fair(g);
+  }
+});
+test('naraz: kto nie ruszyl, ma 0 punktow, a w drugiej serii skacze normalnie', () => {
+  const g = open(3, { set: { mode: 'all' } }), p = g.all[1]; p.sleepy = 1; g.until(() => g.room.stage === 'notes'); assert.equal(g.result(p.id).void, 'late'); assert.ok(g.all.filter((q) => q !== p).every((q) => !g.result(q.id).void)); p.sleepy = 0; g.done(); assert.ok(!g.result(p.id, 2).void); assert.equal(entryOf(g.room, p.id).jumps.length, 2);
+});
+test('naraz, odswiezona strona: na belce wraca i zdazy skoczyc, w locie skok przepada od razu, a oglada reszte', () => {
+  const g = open(3, { set: { mode: 'all' } }), p = g.all[1]; g.until(() => g.room.stage === 'race'); g.wait(2000); p.reload(); g.until(() => g.room.stage === 'notes'); assert.ok(!g.result(p.id).void, g.result(p.id).void);
+  g.until(() => g.room.round === 2 && g.room.stage === 'race' && p.flying > 900); const from = now; p.reload(); g.until(() => g.result(p.id, 2)); assert.equal(g.result(p.id, 2).void, 'quit'); assert.ok(now - from < 2000, `${now - from} ms`); g.wait(300); assert.ok(p.watched && p.follows.at(-1) !== p.id, 'kamera idzie na kogos, kto jeszcze leci'); g.done();
+});
+test('naraz, widz w trakcie: wchodzi, oglada tych, ktorzy leca, i ma tabele', () => {
+  const g = open(2, { set: { mode: 'all', seats: 3 } }); race(g, 300); const late = createPlayer(g.server, 9, createNet(g.server, 77)); late.open('ABCDE'); g.all.push(late); g.until(() => late.id && late.watched); assert.ok(g.all.slice(0, 2).some((p) => p.id === late.follows[0])); assert.ok(late.table.rows.length === 3); g.done(); assert.equal(entryOf(g.room, late.id), undefined); seenAll(g);
 });

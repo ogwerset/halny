@@ -30,7 +30,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const all = []; let code = o.kod ?? null; for (let i = 0; i < n; i++) { const p = await player(url, code, i + (o.kod ? 1 : 0), { speed, ...(o.kod || i ? {} : { set: { seats, hill: o.hill ?? 'zajecza-gorka', mode: o.tryb ?? 'all' }, start: n }), log: console.log }); if (p.why) throw new Error(`nie wpuszcza: ${p.why}`); code ??= p.code; all.push(p); }
     console.log('pokoj', code); await Promise.all(all.map((p) => p.done)); const same = new Set(all.map((p) => JSON.stringify(p.room.entries))).size === 1;
     for (const e of ranking(all[0].room)) console.log(`${e.total.toFixed(1).padStart(6)}  ${e.name}${e.bot ? ' (komputer)' : ''}  ${e.jumps.map((r) => (r.void ? r.void : `${r.distance} m${r.fall ? ' upadek' : ''}`)).join(', ')}`);
-    console.log(`tabela ${same ? 'ta sama u wszystkich' : 'ROZNA'}, ${((Date.now() - began) / 1000).toFixed(0)} s, ruchy innych: ${all.map((p) => p.heard)}`); for (const p of all) p.close(); if (!same) process.exitCode = 1;
+    console.log(`tabela ${same ? 'ta sama u wszystkich' : 'ROZNA'}, ${((Date.now() - began) / 1000).toFixed(0)} s, od startu do podium ${(all[0].took / 1000).toFixed(0)} s, ruchy innych: ${all.map((p) => p.heard)}`); for (const p of all) p.close(); if (!same) process.exitCode = 1;
   } finally { if (/error/i.test(server?.log() ?? '')) console.log(server.log().split('\n').filter((l) => /error/i.test(l)).slice(0, 8).join('\n')); server?.stop(); }
   process.exit();
 }

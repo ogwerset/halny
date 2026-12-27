@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 /** -> { url, log(), stop() } gdy serwer odpowiada */
 export async function startServer({ port = 8787, state = mkdtempSync(`${tmpdir()}/halny-`) } = {}) {
+  if (process.env.HALNY_URL) return { url: process.env.HALNY_URL, log: () => '', stop() {} }; // jeden wlaczony serwer dla kilku narzedzi naraz: node tools/serwer.mjs --port 8787, potem HALNY_URL=http://127.0.0.1:8787
   const own = process.env.WRANGLER, root = fileURLToPath(new URL('..', import.meta.url)), url = `http://127.0.0.1:${port}`; let log = '', gone = false;
   const p = spawn(own ?? 'npx', [...(own ? [] : ['--yes', 'wrangler@4']), 'dev', '--port', port, '--ip', '127.0.0.1', '--persist-to', state, '--var', 'OBSZAR:', '--show-interactive-dev-session=false'], { cwd: root, detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { log += d; }); p.on('exit', () => { gone = true; });

@@ -118,7 +118,7 @@ export const showCounting = (screen, offline) => screen.show(`<section class="ca
 
 /** Mala tabela w trakcie ogladania. info: { title, rows: [{ place, name, country, total, now, me, off }], foot } albo null */
 export function drawStanding(root, info) {
-  root.hidden = !info; if (!info) return;
+  root.hidden = !info; if (!info) return; root.classList.toggle('szeroka', !!info.wide);
   const html = `<h3>${info.title}</h3><ol>${info.rows.map((e) => `<li class="${e.now ? 'teraz' : ''} ${e.me ? 'gracz' : ''} ${e.off ? 'poza' : ''}"><b class="ktory">${e.place}</b>${flaga(e.country)}<span class="nazwisko">${esc(e.name)}</span>${e.cheer ? `<i class="wola" title="${T.cheers[e.cheer]}">${CHEER_ICONS[e.cheer]}</i>` : ''}${info.wide ? `<b class="m">${e.far}</b>` : ''}<b class="ile">${e.total}</b></li>`).join('')}</ol><p class="${info.soon ? 'zaraz' : ''}">${esc(info.foot)}</p>`;
   if (root.dataset.was !== html) root.innerHTML = root.dataset.was = html;
 }
