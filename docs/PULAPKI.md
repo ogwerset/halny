@@ -62,4 +62,7 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Podmiana obrazu w teksturze na większy** wymaga najpierw `texture.dispose()`: karta ma już zarezerwowany stary rozmiar i sam `needsUpdate` kończy się błędem.
 - **Udawana karta w chmurze liczy obie strony każdego `if` w shaderze.** Oszczędność z warunku liczonego w trakcie rysowania jest tam niewidoczna, mimo że prawdziwa karta ją ma. Żeby ją zmierzyć i mieć pewność, wycinaj kod przed złożeniem programu (`#ifdef LITE`).
 - **Czas klatki z zegara skacze w chmurze o kilkadziesiąt procent.** `node tools/koszt.mjs --obok <folder>` mierzy czas procesora i rysuje obie wersje na przemian.
+- **Migotanie band, siatki i tablic w szybkiej kamerze** to nie błąd rysowania, tylko za krótka smuga ruchu: przedmiot przeskakuje co klatkę o kilka swoich szerokości. `node tools/migotanie.mjs` liczy to z różnic między klatkami. Leczy je `camera.userData.shutter`, a nie wygładzanie krawędzi.
+- **Drobna rzecz z daleka** nie może mieć sztucznie powiększonego rysunku, bo z rzędu gałązek robi się czarny płot. Minimalna szerokość w pikselach tak, ale przezroczystość musi spaść o tyle, o ile rysunek urósł.
+- **Zdjęcia skoczni w menu** (`public/assets/podglady`) muszą być z tej samej kamery co menu, inaczej przejście na prawdziwą scenę skacze. Po zmianie wyglądu skoczni: `node tools/podglady.mjs`.
 - **Stare i nowe obok siebie:** `git worktree add` z `origin/main` i własne `npm ci` w tamtym folderze. Wspólny `node_modules` psuje pamięć podręczną Vite.

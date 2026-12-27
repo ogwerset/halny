@@ -6,7 +6,7 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 
 - **`npm run controls`** (`controls.mjs`): klawiatura, mysz, dotyk i wszystkie ekrany, krok po kroku
 - **`mysz.mjs`:** mysz i gładzik prawdziwymi zdarzeniami, od startu do lądowania
-- **`dwoje.mjs`:** dwie przeglądarki, komputer i telefon, rozgrywają konkurs w pokoju; `psoty.mjs`: zerwania, odświeżenia i złe kody; `rekordy.mjs`: rekord z jednej przeglądarki w tabeli drugiej
+- **`dwoje.mjs`:** dwie przeglądarki, komputer i telefon, rozgrywają konkurs w pokoju (`--widz 1`: trzecia wchodzi w trakcie i ogląda); `psoty.mjs`: zerwania, odświeżenia i złe kody; `rekordy.mjs`: rekord z jednej przeglądarki w tabeli drugiej
 - **`pokoj.mjs`:** sztuczni gracze przez sieć bez obrazu, `serwer.mjs` stawia do tego lokalny serwer (program `wrangler` bierze z npx albo ze zmiennej `WRANGLER`)
 - **`npm run cup`** (`cup.mjs`): cały konkurs albo puchar z samej klawiatury
 - **`npm run risk`** (`risk.mjs`): jak często upadają różne typy graczy
@@ -19,6 +19,10 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 - **`npm run budget`** (`budget.mjs`): wywołania rysowania i trójkąty w każdej fazie skoku
 - **`miejsce-koszt.mjs`:** to samo w skrócie dla wszystkich skoczni
 - **`koszt.mjs`:** ile procent klatki zabiera każda część obrazu; `--obok <folder innej wersji>` porównuje dwie wersje gry na tej samej klatce
+- **`duch-koszt.mjs`:** klatka z duchem i bez niego, faza po fazie (`--telefon 1`). Pada, gdy ducha nie widać albo budżet jest przekroczony
+- **`samouczek.mjs`:** trzy skoki samouczka na zrzutach (`--telefon 1`, `--input mouse`, `--off 0.03` psuje wybicie)
+- **`podglady.mjs`:** zdjęcia skoczni do menu. Puść od nowa po każdej zmianie wyglądu skoczni
+- **`podglad-czas.mjs`:** ile po kliknięciu widać zdjęcie, a ile prawdziwą skocznię
 - **`telefon.mjs`:** ten sam kadr na telefonie na kolejnych poziomach jakości, piksele i czas
 - **`waga.mjs`:** ile megabajtów pobiera się do menu, co jest największe i czy pełne tekstury nie wchodzą w trakcie skoku
 - **`ladowanie.mjs`:** ekran wczytywania na wolnym łączu, co pisze i gdzie stoi (`--zmiana yukimine` także zmiana skoczni)

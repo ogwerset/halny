@@ -37,6 +37,8 @@ src/game/
   contest.js      przebieg konkursu i pucharu na ekranie
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
   sceny.js        sceny skoczni budowane w tle i kilka gotowych w zapasie
+  ui/podglad.js   zdjęcie wybranej skoczni w menu, zanim stanie prawdziwa
+  ui/samouczek.js, ui/wyjasnienia.js   słowa samouczka i zdania o wietrze, notach i belce
   maskotka.js     maskotka sponsora: co i kiedy zrobi po skoku (bez rysowania)
   ruch-maskotki.js   jej ruch policzony z góry: kroki, uścisk, piątka, chlust, poślizg
   okolice.js      co stoi wokół każdej skoczni (dane)
@@ -254,7 +256,7 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 ## Świat
 
-**Sceny w tle.** `createScenes({ prepare, keep, jumper })` z `sceny.js`: `want(hill)` buduje skocznię po kawałku na klatkę, `arrived` mówi, że jest gotowa, `take(hill)` oddaje ją na ekran (brakującą kończy od razu), `spare(lista)` robi zapas, `work()` to krok na klatkę. `buildWorld` i każda ciężka część są generatorami: `yield` co kilka-kilkanaście ms pracy. Canvas 2D maluje dopiero przy odczycie, dlatego porcja w `shade.js` kończy się małym `getImageData`. `render.prepare(scene, camera)` składa programy i wysyła siatki po trochu, a `jumper.twin()` podstawia na ten czas kopię skoczka. W pucharze następna skocznia (`contest.ahead`) szykuje się przy tabeli.
+**Sceny w tle.** `createScenes({ prepare, keep, jumper })` z `sceny.js`: `want(hill)` buduje skocznię po kawałku na klatkę, `arrived` mówi, że jest gotowa, `awaited`, że gracz na nią czeka, `take(hill)` oddaje ją na ekran (brakującą kończy od razu), `spare(lista)` robi zapas, `work(ms)` to krok na klatkę: pracuje, dopóki starcza czasu. W menu gracz widzi wtedy zdjęcie skoczni (`ui/podglad.js`), więc krok może być długi. `buildWorld` i każda ciężka część są generatorami: `yield` co kilka-kilkanaście ms pracy. Canvas 2D maluje dopiero przy odczycie, dlatego porcja w `shade.js` kończy się małym `getImageData`. `render.prepare(scene, camera)` składa programy i wysyła siatki po trochu, a `jumper.twin()` podstawia na ten czas kopię skoczka. W pucharze następna skocznia (`contest.ahead`) szykuje się przy tabeli.
 
 **Maskotka.** Skocznia z `mascot: true` w `sites.js` ma maskotkę. Wszystko liczy się z samej migawki, więc powtórka, przewijanie i pokój pokazują to samo.
 
@@ -307,6 +309,8 @@ createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(fac
 
 `view` jest czystą funkcją. `front` to metry sprzątane sprzed kamery (zmienia się tylko na cięciu), `near` bliska płaszczyzna, `bank` kołysanie. `rig.take` wybiera jeden z trzech zestawów ujęć Reżysera, `across` stawia kamerę po drugiej stronie, `kick` przyjmuje siłę 0-1. `laneAt(hill, x, wysokość)` mówi, jak daleko w bok może stanąć kamera przed lasem, `seenBy(frame, hill)` daje kamerze ciało wygładzone po upadku. `iris` to przysłona kamery (1 = zwykła jasność), a `lens` średnica obiektywu w metrach. Z niej i z odległości do skoczka (`camera.userData.lens` i `focus`) `post.js` liczy głębię ostrości. `track` to operator, który trzyma skoczka w kadrze, nie jadąc za nim. Ujęcia wspólne dla kilku kamer są w `SHOTS`. Przy oddalaniu kamera cofa się tylko do band (`room`), resztę robi kąt obiektywu. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
 
+`camera.userData.shutter` mówi, jaką część klatki trwa smuga ruchu: cała w kamerze z oczu i zza pleców, 0,7 w telewizyjnych. Krótsza daje migotanie band i siatki.
+
 ## Efekty, dźwięk, UI
 
 ```js
@@ -321,6 +325,15 @@ Skocznia bez wpisu w `miejsca.js` brzmi jak zwykły stadion, nowa powinna dosta�
 `rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`. `menu(save, hill, on)`: `on.cup(fresh)` zaczyna nowy puchar albo wraca do trwającego, `on.change()` zapisuje wybór.
 
 Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny pomarańczową, ultra czerwoną. Menu, ustawienia, pauza i edytor wiatru mają klasę `.plakat` i własny wygląd z `ui/plakat.css`: bez granatowych pól, wybrane jest białe, a zielony (`.skacz`) jest na ekranie tylko jeden przycisk. Biała kropka to na każdym ekranie miejsce, w które trafi Enter. Wiersze listy robią `strip`, `field`, `option`, `slider` i `palette` z `ui/dom.js`; opis zaznaczonego wiersza (`data-opis`) wchodzi zawsze w to samo miejsce, `.podpis`. Wybierak na belce (`.ujecie` w `hud.js`) ma wiersze o stałych kolumnach: kamera, belka (tylko trening) i zoom; `hud.update` dostaje do niego `shot`, `name`, `zoom`, `gate` i `gates`. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+
+## Samouczek
+
+`src/core/lesson.js` zna trzy skoki (`LESSONS`: `edge`, `air`, `land`) i dla każdego mówi, czym steruje gracz. `createGuide(number, jump)` oddaje ster komputera (`lean()`), a `mine` i `may(co)` mówią, kiedy ręka należy do gracza. `lessonVerdict` porównuje skok z tym samym skokiem bez błędu i oddaje powód oraz metry, a zdania składa `ui/samouczek.js`.
+
+- **Ręki gracza nie czytaj, gdy leci komputer.** `ride.read` zostawia ślad w skoku (`led`), więc samo pytanie o ster skraca lot.
+- **Samouczek nie zapisuje rekordu ani taśmy.** `save.lesson` mówi, że gracz ma go za sobą. Kto ma już rekord, nigdy go nie dostaje sam z siebie.
+- **Narzędzia** (`page.mjs`) zaczynają z `lesson: true`. Samouczek włącza `save: { lesson: false }`.
+- **Wyjaśnienia na planszy:** liczba z `data-co` (`noty`, `wiatr`, `belka`) po dotknięciu pokazuje jedno zdanie z `wyjasnienia.js`.
 
 ## Konkurs
 
@@ -389,7 +402,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 - **Pokój** to zwykły obiekt i czyste funkcje: `join`, `leave`, `act(room, id, wiadomość, now)`, `tick`, `wakeAt`. Każda oddaje listę wiadomości do wysłania. Durable Object tylko trzyma połączenia, zapisuje stan i budzi się na terminy z `TIMES`.
 - **Skok na żywo:** gracz co 0,1 s wysyła nowe ruchy (`mv`), a u innych liczy go od nowa `followTape`. Na końcu idzie cały zapis (`end`) i tylko on daje wynik. `judged()` sprawdza warunki, początek zgodny z tym, co płynęło na żywo, i czas.
-- **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `trwa`, `wersja`…), zdania są w `teksty.js`.
+- **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `wersja`…), zdania są w `teksty.js`.
+- **Widz:** kto wejdzie po starcie, jest w `people`, ale nie ma go w `entries`. Ma reakcje i tabelę, a skacze po `again`. Klient poznaje to po pustym `mine()`.
 - **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.
 - **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
 - **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.

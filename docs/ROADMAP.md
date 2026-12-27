@@ -9,8 +9,8 @@ Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa i
 1. **Dwa tryby i telefon:** start z wyborem „Jeden gracz” albo „Multiplayer”, poprawki na telefonie, własny adres, zapis ruchów pod spodem.
 2. **Poprawki po testach,** potem **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu, i rekordy globalne.
 3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż. Wydany 27.12.2026 ([raport 44](raporty/44.md)).
-4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
-5. **Pierwsze wejście i samouczek.**
+4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Waga i tańsza klatka są zrobione ([46](raporty/46.md), [47](raporty/47.md)), liczbę klatek pokaże dopiero pomiar Adama.
+5. **Pierwsze wejście i samouczek.** Zrobione ([raport 49](raporty/49.md)). Przed kontami warto zrobić skakanie wszystkich naraz ([raport 48](raporty/48.md)).
 6. **Konta.**
 7. **Publiczny start:** domena, nazwiska, regulamin, monitoring.
 8. **Skok dnia.**
