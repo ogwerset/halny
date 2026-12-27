@@ -31,7 +31,7 @@ export function createField(room, me, start) {
     /** Czy ten czlowiek jeszcze zjezdza albo leci. */
     aloft: (e) => !e.bot && !e.done && e.run.live && ['gate', 'inrun', 'flight'].includes(e.run.truth.phase),
     /** Skok tego czlowieka do ogladania od tej chwili: ruchy z malym zapasem, bez zgadywania. */
-    live(id) { const e = of(id), tape = createLive(headOf(room, null)); if (e.run.live) { tape.start(e.hands); if (e.known) tape.feed(e.known, 0, e.moves); } if (e.done) tape.end(); return tape; },
+    live(id) { const e = of(id), tape = createLive(headOf(room, null)); if (e.run.live) { tape.start(e.hands); if (e.known) tape.feed(e.known, 0, e.moves); tape.join(); } if (e.done) tape.end(); return tape; },
   };
   return field;
 }

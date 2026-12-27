@@ -5,6 +5,7 @@ import { DT, PHYSICS } from '../src/core/tuning.js';
 import { judgeTape, playTape, ranked } from '../src/core/tape.js';
 import { ranking } from '../src/core/competition.js';
 import { MODES, ROOM_HILLS, TIMES, act, createRoom, entryOf, join, leave, tick, viewOf, wakeAt } from '../src/core/room.js';
+import { createField } from '../src/online/naraz.js';
 import { roomJump } from '../tools/gracze.mjs';
 
 const who = (n, more) => ({ key: `klucz-przegladarki-${n}`, physics: PHYSICS, all: true, name: `Gracz ${n}`, country: 'POL', by: 'key', ...more });
@@ -94,4 +95,15 @@ test('pokoj z wersji 1.7: dokancza konkurs po kolei i ma rewanz', () => {
   const g = open(2, { seats: 2, mode: 'turns' }); g.say('p1', { t: 'start' }); const { room } = g; let { now } = g; for (const k of ['mode', 'next', 'held', 'stir']) delete room[k]; for (const p of room.people) delete p.all; assert.ok(!viewOf(room, now).mode);
   for (let i = 0; room.stage !== 'done' && i < 900; i++) { now += 1000; tick(room, now); } assert.equal(room.stage, 'done'); assert.ok(room.entries.every((e) => e.jumps.length === 2)); assert.ok(room.next && room.held); act(room, 'p1', { t: 'next' }, now); assert.equal(room.stage, 'list'); assert.ok(!['race', 'notes'].includes(room.stage));
   const old = JSON.parse(JSON.stringify(room)); Object.assign(old, { stage: 'done', due: null }); delete old.next; delete old.held; act(old, 'p1', { t: 'again' }, now); assert.equal(old.stage, 'lobby'); assert.equal(old.hill, room.hill, 'podium sprzed wydania wraca do poczekalni jak dawniej');
+});
+
+test('naraz: kamera wchodzi do skoku, ktory juz trwa, w tym miejscu, w ktorym jest, a nie od belki', () => {
+  const g = open(2); g.say('p1', { t: 'start' }); g.until('race'); const view = viewOf(g.room, g.now), { moves, hands, steps } = roomJump(view, { seed: 4 }), known = steps - 480;
+  for (const over of [false, true]) { // over: skok skonczyl sie, zanim przyszla pierwsza klatka
+    const field = createField(view, 'p1', 0); field.go('p2', hands, 20); field.feed('p2', known, 0, moves.filter(([k]) => k <= known));
+    const live = field.live('p2'); if (over) { live.feed(steps, moves.filter(([k]) => k <= known).length, moves.filter(([k]) => k > known)); live.end(); }
+    for (let k = live.due(1 / 60); k > 0; k--) live.step();
+    assert.ok(Math.abs(live.jump.t - (known * DT - 0.3)) < 0.1, `${over}: ${live.jump.t} zamiast ${known * DT - 0.3}`);
+    for (let k = live.due(1 / 60); k > 0; k--) live.step(); assert.ok(live.jump.t < known * DT, 'dalej idzie zwyklym tempem');
+  }
 });

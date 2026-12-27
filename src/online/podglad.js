@@ -8,11 +8,13 @@ import { followTape } from '../core/tape.js';
 const START = 0.3, FAR = 0.5, HURRY = 0.9, MOST = 0.5, LOST = 1.8, TAIL = 5.2;
 
 export function createLive(head) {
-  const tape = followTape(head); let going = false, ended = false, acc = 0, quiet = 0, torn = false; // quiet: od ilu s nic nie przyszlo, torn: skoczek zerwal i dopiero teraz reszta doszla
+  const tape = followTape(head); let going = false, ended = false, acc = 0, quiet = 0, torn = false, skip = 0; // quiet: od ilu s nic nie przyszlo, torn: skoczek zerwal i dopiero teraz reszta doszla
   const lag = () => (tape.known - tape.n) * DT;
   return {
     jump: tape.jump, start: tape.start, step: tape.step,
     feed(n, at, m) { torn = quiet > LOST; quiet = 0; return tape.feed(n, at, m); },
+    /** Ogladam od tej chwili: poczatek przewija sie w pierwszej klatce, nawet gdy skok skonczyl sie, zanim ona przyszla. */
+    join() { skip = Math.max(0, Math.round((lag() - START) / DT)); },
     /** Skoczek skonczyl: wiecej ruchow nie bedzie, reszta idzie zwyklym tempem. */
     end() { ended = true; }, get ended() { return ended; },
     /** s, o ktore obraz jest za tym, co juz przyszlo. */
@@ -21,6 +23,7 @@ export function createLive(head) {
     get part() { return Math.min(1, acc / DT); },
     /** Ile krokow zrobic w tej klatce. */
     due(dt) {
+      if (skip) { const n = skip; skip = 0; acc = 0; going = true; return n; }
       quiet += dt; if (ended && torn && lag() > TAIL) { torn = false; acc = 0; going = true; return Math.round((lag() - TAIL) / DT); }
       if (!going) { if (!(ended ? lag() > 0 : lag() >= START)) return 0; going = true; }
       if (!ended && lag() > LOST) { acc = 0; return Math.round((lag() - START) / DT); }
