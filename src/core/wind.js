@@ -122,6 +122,14 @@ export function windName(wind) {
   const now = windPrint(wind), strength = strengthOf(wind);
   return readyWinds(strength).find(([, w]) => windPrint(w) === now)?.[0] ?? STRENGTHS.find(([id]) => id === strength)[1];
 }
+/** Wiatry do wyboru jednym ruchem: pogoda skoczni, to, co teraz ustawione, zapisane zestawy i gotowe wiatry tej samej sily. wind: { on, ...ustawienia }, sets: [{ name, wind }] -> [{ name, wind, now }], wind null: pogoda skoczni */
+export function windList(wind, sets = []) {
+  const own = windPrint(wind), out = [{ name: 'Pogoda skoczni', wind: null, now: !wind.on }], add = (name, w) => { const print = windPrint(w), had = out.find((x) => x.print === print); if (!had) out.push({ name, wind: w, print, now: !!wind.on && print === own }); };
+  for (const s of sets) add(s.name, s.wind);
+  for (const [name, w] of readyWinds(strengthOf(wind))) add(name, w);
+  if (!out.some((x) => x.print === own)) out.splice(1, 0, { name: 'Twój wiatr', wind: cleanWind(wind), print: own, now: !!wind.on });
+  return out;
+}
 /** Ustawienia z kodu albo null, gdy to nie jest kod wiatru. */
 export function windFromCode(code) {
   const [tag, ...rest] = String(code).trim().split('_'), n = rest.map(Number), mad = tag === 'H2', aside = mad || tag === 'H3', first = aside ? 12 : 11;

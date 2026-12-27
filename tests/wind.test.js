@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hillById } from '../src/core/hills.js';
-import { cleanWild, createCustomWind, createWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
+import { cleanWild, cleanWind, createCustomWind, readyWinds, windList, createWind, windProfile, DEFAULT_WIND, WILD_LIMITS, WILD_PRESETS, WIND_PRESETS } from '../src/core/wind.js';
 import { chooseGate, pilotJump, trainingGate } from '../src/core/pilot.js';
 import { HILLS } from '../src/core/hills.js';
 import { PLAYERS, playJump } from '../tools/players.mjs';
@@ -85,4 +85,10 @@ test('na treningu belka nie zjada wiatru: pod narty leci sie dalej, w plecy bliz
     assert.equal(back[1], calm[1]); assert.ok(storm[1] < calm[1] && storm[0] < 1.06 * h.HS / h.K, `${id}: ${storm}`);
     assert.equal(trainingGate(h, createWind(h, 1)), trainingGate(h, createWind(h, 2)));
   }
+});
+test('lista wiatrow do pauzy: pogoda, moj wlasny, zapisane i gotowe, kazdy raz, a wybrany zaznaczony', () => {
+  const own = cleanWind({ base: 1.3, gust: 0.4, tempo: 1 }), sets = [{ name: 'Pod narty', wind: cleanWind({ base: 2.7 }) }];
+  const off = windList({ on: false, ...own }, sets); assert.equal(off[0].wind, null); assert.ok(off[0].now); assert.equal(off.filter((w) => w.now).length, 1); assert.equal(off[1].name, 'Twój wiatr'); assert.equal(off[2].name, 'Pod narty');
+  const on = windList({ on: true, ...own }, sets); assert.equal(on.find((w) => w.now).name, 'Twój wiatr'); assert.equal(on.length, off.length);
+  const [name, ready] = readyWinds('zwykly')[0], picked = windList({ on: true, ...cleanWind(ready) }, sets); assert.equal(picked.find((w) => w.now).name, name); assert.ok(!picked.some((w) => w.name === 'Twój wiatr'));
 });
