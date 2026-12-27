@@ -1,5 +1,7 @@
 // Skok innego gracza na zywo: ruchy przychodza co 0,1 s, a obraz idzie za nimi rowno, troche z tylu, zeby drgania sieci nie szarpaly skoczkiem.
 import { DT } from '../core/tuning.js';
+import { settled } from '../core/coast.js';
+import { step } from '../core/physics.js';
 import { followTape } from '../core/tape.js';
 
 /** s: START zapasu na poczatku i po przestoju, od FAR gra przyspiesza tym mocniej, im wiecej ma do nadrobienia (HURRY na sekunde, najwyzej o MOST), a od LOST przeskakuje */
@@ -28,3 +30,7 @@ export function createLive(head) {
     },
   };
 }
+
+/** Z czego powstaje duch: { jump, step() -> czy byl jeszcze krok }. */
+export function fromTape(tape) { const { steps, moves, ...head } = tape, f = followTape(head); f.start(head.hands); f.feed(steps, 0, moves); return { jump: f.jump, step: f.step }; }
+export const fromPilot = ({ jump, lean }) => ({ jump, step() { if (settled(jump)) return false; step(jump, lean()); return true; } });

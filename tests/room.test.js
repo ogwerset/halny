@@ -74,7 +74,7 @@ test('ogladajacy widzi co do bitu ten sam skok, takze gdy wszedl w polowie', () 
 });
 test('na Hali Serowinie noty stoja dluzej, bo do skoczka podbiega maskotka, ale nie po skoku, ktorego nie bylo', () => {
   const g = open(2, { seats: 2, hill: 'hala-serowina' }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); jump(g, currentId(g.room)); assert.equal(g.room.stage, 'verdict'); assert.equal(g.room.due - g.now, TIMES.verdict + 7000);
-  g.wait(TIMES.verdict + 7000); g.wait(TIMES.gate); assert.equal(g.room.stage, 'verdict'); assert.equal(g.room.due - g.now, TIMES.verdict);
+  g.wait(TIMES.verdict + 7000); g.wait(TIMES.gate); assert.equal(g.room.stage, 'gate', 'jedno przesiedziane zielone to jeszcze nie koniec'); g.wait(TIMES.gate); assert.equal(g.room.stage, 'verdict'); assert.equal(g.room.due - g.now, TIMES.verdict);
 });
 test('cudzy skok na zywo idzie najwyzej o sekunde z tylu, a po przestoju sieci szybko nadrabia', () => {
   const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const view = viewOf(g.room, g.now), { moves, hands, steps } = roomJump(view, { seed: 4 }), live = createLive(headOf(view, null)); live.start(hands);
@@ -84,8 +84,8 @@ test('cudzy skok na zywo idzie najwyzej o sekunde z tylu, a po przestoju sieci s
   const worst = (a, b) => Math.max(...late.filter(([t]) => t > a && t < b).map(([, l]) => l)); assert.ok(worst(0.7, 4) < 0.8, worst(0.7, 4)); assert.ok(worst(7, steps / 240) < 0.8, worst(7, steps / 240)); assert.ok(late.every(([, l]) => l >= 0));
 });
 test('zerwanie nie wywraca pokoju: na belce, w locie i w poczekalni', () => {
-  const g = open(3, { seats: 3 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const a = currentId(g.room); g.out(a); assert.equal(g.room.stage, 'gate'); g.wait(TIMES.gate); assert.equal(entryOf(g.room, a).jumps[0].void, 'late');
-  g.wait(TIMES.verdict); const b = currentId(g.room); jump(g, b, { cut: 400 }); g.out(b); g.wait(TIMES.air); assert.equal(entryOf(g.room, b).jumps[0].void, 'quit');
+  const g = open(3, { seats: 3 }); g.say('p1', { t: 'start' }); g.wait(TIMES.list); const a = currentId(g.room); g.out(a); assert.equal(g.room.stage, 'gate'); g.wait(TIMES.wait); assert.equal(g.room.order.at(-1), a, 'raz na koniec kolejki'); assert.equal(entryOf(g.room, a).jumps.length, 0);
+  const b = currentId(g.room); jump(g, b, { cut: 400 }); g.out(b); g.wait(TIMES.air); assert.equal(entryOf(g.room, b).jumps[0].void, 'quit');
   const back = g.in(who(+b[1])); assert.equal(back.id, b); assert.equal(entryOf(g.room, b).on, true); play(g); assert.equal(g.room.stage, 'done'); assert.ok(g.room.entries.every((e) => e.jumps.length === 2));
   // w poczekalni miejsce czeka 15 s, a role gospodarza przejmuje nastepna osoba
   const w = open(3); w.out('p1'); w.wait(5000); assert.equal(w.room.host, 'p1'); w.wait(TIMES.back); assert.equal(w.room.host, 'p2'); assert.deepEqual(w.room.people.map((p) => p.id), ['p2', 'p3']);

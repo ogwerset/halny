@@ -148,6 +148,8 @@ export function createAudio({ open = () => { const AC = window.AudioContext ?? w
       // wynik na tablicy: prowadzenie albo rekord podrywa trybuny drugi raz
       if (ev.type === 'verdict' && place) stands.verdict({ first: ev.first, mine: ev.mine, final: !ev.mine || !!ev.slow, at: ev.slow ? SHOWN : 0.5 }, place.fans);
     },
-    play(name) { if (name === 'chime') { [523, 659, 784].forEach((n, i) => tone(n, i * 0.1, 0.5, 0.12, 'triangle')); if (place) stands.verdict({ first: true, mine: true, at: 0.3 }, place.fans); } },
+    /** Reakcja kogos z pokoju: slychac ja nad trybunami. */
+    cheer(kind) { const pan = rng() * 1.2 - 0.6; if (kind === 'trabka') { const rate = 0.95 + rng() * 0.12; for (const [at, cut] of [[0, 0.22], [0.27, 0.22], [0.54, 0.5]]) shot('trabka', 0.5, { rate, pan, cut, at, bus: master }); } else shot(kind === 'brawa' ? 'brawa' : 'uuu', kind === 'brawa' ? 0.7 : 0.8, { rate: 0.97 + rng() * 0.08, pan, bus: master }); },
+    play(name) { if (name === 'next') { [659, 988].forEach((n, i) => tone(n, i * 0.16, 0.55, 0.16, 'triangle')); return; } if (name === 'chime') { [523, 659, 784].forEach((n, i) => tone(n, i * 0.1, 0.5, 0.12, 'triangle')); if (place) stands.verdict({ first: true, mine: true, at: 0.3 }, place.fans); } },
   };
 }

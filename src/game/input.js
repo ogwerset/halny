@@ -4,6 +4,7 @@
 // a dotkniecie samego paska stawia znacznik pod palcem. 'let' to puszczenie spacji, przycisku albo palca.
 import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
+const CHEER = { KeyT: 'trabka', KeyB: 'brawa', KeyO: 'ooo' }; // reakcje przy ogladaniu w pokoju
 
 const TAKES = 0.08; // tyle drazka wystarczy, zeby mysz przejela ster od klawiatury
 const FLICK = 0.6; // tyle drazka w bok albo w pionie to juz polecenie
@@ -52,6 +53,8 @@ export function createInput(canvas, act, gauge = () => null) {
     else if (e.code === 'KeyC') act('camera');
     else if (/^Digit[1-6]$/.test(e.code)) act('camera', +e.code.at(-1) - 1);
     else if (e.code === 'KeyR') act('restart');
+    else if (e.code === 'KeyG' && !e.repeat) act('ghost');
+    else if (Object.hasOwn(CHEER, e.code) && !e.repeat) act('cheer', CHEER[e.code]);
     else if (e.code === 'KeyV') act('wind');
     else if (e.code === 'KeyQ') act('heli', -1);
     else if (e.code === 'KeyE') act('heli', 1);

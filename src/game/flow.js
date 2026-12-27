@@ -1,5 +1,6 @@
 // Tryby gry: menu, skok gracza, ogladanie rywala, wynik, tabele i powtorka. Prowadzi symulacje i rozsyla zdarzenia skoku.
 import { BY_SIZE as HILLS, hillById } from '../core/hills.js'; // ta sama kolejnosc co w menu, bo wedlug niej czekaja gotowe sasiednie skocznie
+import * as assets from './assets.js';
 import { siteOf } from './sites.js';
 import { DT, TUNING, createJump, load, release, step, timeToGround } from '../core/physics.js';
 import { nextPose } from '../core/arcade.js';
@@ -22,6 +23,7 @@ import { createInput } from './input.js';
 import { createReplay } from './replay.js';
 import { modeOf, ruinOf, recordKey } from './store.js';
 import { download, sharer } from './film.js';
+import { createGhost } from './duch.js';
 import { createRoomShow } from '../online/konkurs.js';
 import { barred, createRecords } from '../online/rekordy.js';
 import { T } from '../online/teksty.js';
@@ -55,14 +57,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const records = createRecords({ save, store }); let chase = null, said = ''; // chase: ten skok treningowy moze wejsc do tabeli wszystkich graczy, said: co o nim powiedzial serwer
   let start = null; // start: swiatlo startowe, dopoki skoczek siedzi na belce
   const jumps = createJumps(); let mine = null, from = null, filming = null; // mine: wlasnie oddany albo ogladany skok, gotowy do listy, from: powtorka otwarta z listy, filming: { hold: s ostatniego kadru }
+  const ghost = createGhost({ assets, ui });
   const slide = createGateRide(); let gateNow = 1, who = null; // slide: belka jedzie na nowe miejsce, gateNow: gdzie naprawde stoi
   const trainGate = {}, modules = () => [jumper, world, fx, rig, audio, ui.tv];
 
   function setHill(next) {
     if (world && hill === next) return;
-    if (world) world.scene.remove(jumper.root);
+    if (world) world.scene.remove(jumper.root, ghost.root);
     hill = next; const set = scenes.take(hill); ({ world, fx } = set); warm = set.warm;
-    world.scene.add(jumper.root); jumper.setHill(hill); world.wear(jumper.root);
+    world.scene.add(jumper.root, ghost.root); jumper.setHill(hill); world.wear(jumper.root);
     rig.snap(); calm = 0;
   }
   /** Menu: skocznia powstaje w tle, a na ekranie stoi poprzednia. Zapas robi sie sam, najpierw w te strone, w ktora gracz idzie. */
@@ -104,7 +107,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     stage(createJump(hill, wind, { gate, assist: even ? FAIR.assist : save.assist, startTime: at, pro, arcade, ruin: even ? FAIR.ruin : ruinOf(save) }), gate, save, entry.bib, entry.yellow);
     who = { bib: entry.bib ?? null, yellow: !!entry.yellow, name: entry.name, look: outfit() }; aim(info.round ? info.goal : info.best); who.mood = feel(entry.name);
     ui.tv.jumper(entry, { hill, gate, force: forceOf(wind), wild: !!wind.wild, arcade, ...info });
-    ui.smak(!contest, hill); ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS });
+    ui.smak(!contest, hill); ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS, ghost: !!contest?.online }); ghost.set(null);
     start = createStart({ free: !contest });
     mode = 'play'; rig.select(save.camera);
   }
@@ -270,7 +273,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Cudzy skok na zywo: ruchy przychodza z pokoju, a fizyka liczy sie tutaj. */
   function follow(live, { gate, look, bib, goal: line }) {
     contest = online; stage(live.jump, gate, look, bib); aim(line); feel(look.id); rival = { live };
-    ui.hud.init({ touch, act: (e, ...a) => act(...a), watching: true, online: true }); mode = 'watch'; rig.select(DIRECTOR);
+    ui.hud.init({ touch, act: (e, ...a) => act(...a), watching: true, online: true }); ghost.set(null); mode = 'watch'; rig.select(DIRECTOR);
   }
   function playLive(dt) {
     const { live } = rival; for (let left = live.due(dt); left > 0; left--) { if (left === 1) prev = frameOf(jump, ski); if (!live.step()) break; stepSki(ski, jump, DT); }
@@ -328,7 +331,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let invited = null; // kod z linku, dopoki gracz nie wszedl albo nie zrezygnowal
   const online = createRoomShow({ save, store, ui, audio, touch, outfit: () => outfit(), flow: {
     begin(src, wind, gate, entry, info, modes) { contest = online; wants = src.seed; source = src; begin(wind, gate, 0, entry, info, modes); },
-    follow, reach, cut: cutOff, table() { if (mode === 'menu') contest = online; mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
+    follow, reach, cut: cutOff, ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
     lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, ready: (next) => hill === next && drawn,
     records: (back, control) => openRecords(back, control), editor: (back) => ui.wind(save, hill, store, { back, jump: back }),
     leave() { rest(); scenes.want(hillById(save.hill)); opening(); }, closed(why) { rest(); scenes.want(hillById(save.hill)); invited = null; lobbyDoor(T.why[why] ?? T.why.siec); },
@@ -430,6 +433,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       return;
     }
     if (contest?.online && what === 'pause' && (mode === 'watch' || (mode === 'play' && jump.phase === 'gate'))) return contest.ask();
+    if (what === 'cheer') return mode === 'watch' && contest?.online ? contest.cheer(v) : undefined;
+    if (what === 'ghost') return mode === 'play' && contest?.online && jump.phase === 'gate' ? contest.nextGhost(v) : undefined;
     if (mode === 'watch' && contest?.online) return;
     if (mode === 'watch' && !paused) {
       if (main) contest.skip();
@@ -484,7 +489,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     get stake() { if (!contest) return 0.35; const last = contest.comp?.round === 2 ? 0.3 : 0; return mode === 'watch' ? 0.35 + last + (rival?.stay > 2 ? 0.2 : 0) : 0.6 + last; },
     /** Tylko w trybie still: klatka tuz przed zatrzymaniem. */
     get before() { return before; },
-    freeze, menu, online,
+    freeze, menu, online, ghost,
+    /** Duch jest w kadrze tylko przy wlasnym skoku w pokoju. */
+    get haunted() { return mode === 'play' && !!contest?.online; },
     get training() { return !contest; },
     get fitting() { return fitting; },
     /** Czy wybicie to puszczenie (przysiad trzymany od belki), czy wcisniecie. */

@@ -11,8 +11,12 @@ import { RIVALS, ranking } from './competition.js';
 import { goodHands } from './ranked.js';
 
 export const SEATS = { min: 2, max: 8, usual: 4 };
-/** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, air: najdluzsza cisza w trakcie skoku, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok */
-export const TIMES = { list: 7000, gate: 20000, air: 30000, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000 };
+/** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, wait: ile konkurs czeka na kogos, kto zerwal przed swoim skokiem, air: najdluzsza cisza w trakcie skoku i czas na doslanie reszty ruchow, hush: dopiero dluzsza przerwa w ruchach to cisza sieci, a nie zwykle drgania, cheer: najszybciej co tyle jedna reakcja, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok */
+export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000 };
+/** Swiatla: tyle zielonych mozna przesiedziec. Zerwania: tyle razy w jednej kolejce konkurs czeka na powrot. */
+export const CHANCES = { lights: 2, drops: 2 };
+/** Reakcje ogladajacych. Bez czatu. */
+export const CHEERS = ['trabka', 'brawa', 'ooo'];
 /** Skocznie w pokoju: wszystkie oprocz Konca Swiata, gdzie jeden skok trwa 51 s. */
 export const ROOM_HILLS = HILLS.filter((h) => h.id !== 'koniec-swiata');
 const LETTERS = 'ABCDEFGHJKLMNPRSTUWXYZ23456789'; // bez znakow, ktore myla sie przy dyktowaniu: O i 0, I i 1, Q, V
@@ -28,7 +32,7 @@ const LOOK = { suit: '#c9401b', suitArt: 'gladki', trim: '#15263d', helmet: '#c9
 export const cleanPerson = (p) => ({ name: text(p?.name, 16) || 'Gracz', country: /^[A-Z]{3}$/.test(p?.country) ? p.country : 'POL', by: ['key', 'mouse', 'touch'].includes(p?.by) ? p.by : 'key', look: Object.fromEntries(Object.entries(LOOK).map(([k, usual]) => [k, typeof p?.look?.[k] === 'string' && (usual[0] === '#' ? /^#[0-9a-f]{6}$/i : /^[a-z0-9-]{1,16}$/).test(p?.look?.[k]) ? p.look[k] : usual])) });
 
 /** seed: ziarno konkursu, losuje je serwer. */
-export const createRoom = (code, seed) => ({ code, seed: seed >>> 0, physics: PHYSICS, stage: 'lobby', host: null, count: 0, people: [], hill: 'krucza-gran', seats: SEATS.usual, control: 'simple', wind: null, entries: [], order: [], index: 0, round: 0, gate: 0, due: null, live: null });
+export const createRoom = (code, seed) => ({ code, seed: seed >>> 0, physics: PHYSICS, stage: 'lobby', host: null, count: 0, people: [], hill: 'krucza-gran', seats: SEATS.usual, control: 'simple', wind: null, entries: [], order: [], index: 0, round: 0, gate: 0, call: 0, due: null, live: null, tapes: {} });
 
 /** Wiatr i belka serii. To samo ziarno dla wszystkich, a zegar wiatru rusza ze skoczkiem, wiec kazdy skacze w tym samym. */
 export const windSourceOf = (room) => ({ seed: (room.seed + room.round * 1013) >>> 0, ...(room.wind ? { custom: room.wind } : {}) });
@@ -38,7 +42,7 @@ export const entryOf = (room, id) => room.entries.find((e) => e.id === id);
 export const currentId = (room) => (['gate', 'air', 'verdict'].includes(room.stage) ? room.order[room.index] : null);
 
 /** To, co widza wszyscy: bez kluczy graczy i bez trwajacych ruchow. now: zeby kazdy odliczal od swojego zegara. */
-export const viewOf = (room, now) => { const { people, live, due, count, seed, ...rest } = room; return { ...rest, people: people.map(({ key, gone, ...p }) => p), left: due ? Math.max(0, due - now) : null, source: room.round ? windSourceOf(room) : null }; };
+export const viewOf = (room, now) => { const { people, live, due, count, seed, tapes, ...rest } = room; return { ...rest, people: people.map(({ key, gone, cheered, ...p }) => p), left: due ? Math.max(0, due - now) : null, source: room.round ? windSourceOf(room) : null }; };
 
 /** Jedna wiadomosc od serwera. to: id osoby, bez niego do wszystkich. */
 const state = (room, now) => ({ t: 'room', room: viewOf(room, now) });
@@ -54,20 +58,21 @@ export function join(room, { key, physics, ...who }, now) {
     if (room.people.length >= room.seats) return { id: null, out: no('pelny') };
     p = { id: `p${++room.count}`, key, ready: false }; room.people.push(p);
   }
-  Object.assign(p, cleanPerson(who), { on: true, gone: null }); const e = entryOf(room, p.id); if (e) Object.assign(e, { on: true });
-  room.host ??= p.id;
+  Object.assign(p, cleanPerson(who), { on: true, gone: null }); const e = entryOf(room, p.id); if (e) Object.assign(e, { on: true, left: false });
+  room.host ??= p.id; if (room.stage === 'gate' && currentId(room) === p.id) call(room, now); // wrocil na belke: swiatla od nowa
   return { id: p.id, out: [{ t: 'you', id: p.id, to: p.id }, state(room, now), ...midway(room, p.id)] };
 }
 /** Kto wraca w trakcie czyjegos skoku, dostaje go od poczatku. */
 const midway = (room, to) => (room.live ? [{ t: 'go', to, ...whose(room), hands: room.live.hands }, { t: 'mv', to, ...whose(room), n: room.live.n, at: 0, m: room.live.moves }] : []);
 const whose = (room) => ({ id: room.order[room.index], round: room.round });
-/** Zerwane polaczenie (left: wyszedl sam). W poczekalni miejsce czeka chwile, w konkursie zostaje do konca. */
-export function leave(room, id, now, left = false) {
+/** Zerwane polaczenie (left: wyszedl sam). W poczekalni miejsce czeka chwile, w konkursie zostaje do konca. Kto wyszedl sam, na tego nikt juz nie czeka. since: od kiedy naprawde nic nie przychodzi, gdy serwer zauwazyl to pozniej. */
+export function leave(room, id, now, left = false, since = now) {
   const p = personOf(room, id); if (!p) return [];
-  p.on = false; p.gone = now; const e = entryOf(room, id); if (e) e.on = false;
+  p.on = false; p.gone = now; const e = entryOf(room, id); if (e) Object.assign(e, { on: false, left });
   if (room.stage === 'lobby' && left) room.people = room.people.filter((q) => q !== p);
   heir(room, now, left);
   if (left && currentId(room) === id && room.stage !== 'verdict') return verdict(room, noJump('quit'), now);
+  if (room.stage === 'gate' && currentId(room) === id) { e.drops++; room.due = e.drops > CHANCES.drops ? now : Math.max(now, since + TIMES.wait); } // kto zrywa raz za razem, nie trzyma reszty bez konca
   return [state(room, now)];
 }
 /** Gospodarz, ktory wyszedl albo nie wraca, oddaje role nastepnej osobie. */
@@ -97,13 +102,16 @@ export function act(room, id, m, now) {
     if (m.t === 'set' && room.stage === 'lobby') { HOST.set(room, m); return [state(room, now)]; }
     if (m.t === 'start' && room.stage === 'lobby') return start(room, now);
     if (m.t === 'next' && ['list', 'half'].includes(room.stage)) return turn(room, now);
-    if (m.t === 'again' && room.stage === 'done') { Object.assign(room, { stage: 'lobby', entries: [], order: [], index: 0, round: 0, due: null, live: null, seed: createRng(room.seed).int(1, 2 ** 31) }); room.people = room.people.filter((q) => q.on); return [state(room, now)]; }
+    if (m.t === 'again' && room.stage === 'done') { Object.assign(room, { stage: 'lobby', entries: [], order: [], index: 0, round: 0, due: null, live: null, tapes: {}, seed: createRng(room.seed).int(1, 2 ** 31) }); room.people = room.people.filter((q) => q.on); return [state(room, now)]; }
   }
+  if (m.t === 'cheer') { if (room.stage === 'lobby' || !CHEERS.includes(m.kind) || now - (p.cheered ?? -Infinity) < TIMES.cheer) return []; p.cheered = now; return [{ t: 'cheer', id, kind: m.kind, quiet: true }]; }
+  if (m.t === 'ghost') { const g = room.tapes?.[m.of]; return g ? [{ t: 'ghost', to: id, of: m.of, round: g.round, tape: g.tape, quiet: true }] : []; } // zapis skoku, ktory juz sie odbyl, na ducha
   if (currentId(room) !== id) return [];
   if (m.t === 'go' && room.stage === 'gate') return go(room, m, now);
   if (m.t === 'mv' && room.stage === 'air') return flow(room, m, now);
-  if (m.t === 'end' && room.stage === 'air') { const { live } = room, r = judged(room, m.tape, now), fine = !['bad', 'slow'].includes(r.void); return [...(fine ? [{ t: 'mv', ...whose(room), n: m.tape.steps, at: live.moves.length, m: m.tape.moves.slice(live.moves.length) }] : []), ...verdict(room, r, now)]; } // koncowka, ktora ogladajacy jeszcze beda dogrywac
-  if (m.t === 'late' && room.stage === 'gate') return verdict(room, noJump('late'), now);
+  if (m.t === 'end' && room.stage === 'air') { const { live } = room, r = judged(room, m.tape, now), fine = !['bad', 'slow'].includes(r.void); if (!r.void) (room.tapes ??= {})[id] = { round: room.round, tape: m.tape }; return [...(fine ? [{ t: 'mv', ...whose(room), n: m.tape.steps, at: live.moves.length, m: m.tape.moves.slice(live.moves.length) }] : []), ...verdict(room, r, now)]; } // koncowka, ktora ogladajacy jeszcze beda dogrywac
+  if (m.t === 'late' && room.stage === 'gate') return m.call !== undefined && m.call !== room.call ? [] : missed(room, now); // spozniona wiadomosc o poprzednich swiatlach nie zabiera nastepnych
+  if (m.t === 'lost' && room.stage === 'air') return verdict(room, noJump('quit'), now); // odswiezona strona nie ma juz tego skoku, wiec nie ma na co czekac
   return [];
 }
 
@@ -112,37 +120,47 @@ function start(room, now) {
   const rng = createRng(room.seed), here = room.people.filter((p) => p.on);
   room.people = here;
   const free = [...RIVALS], one = () => free.splice(rng.int(0, free.length - 1), 1)[0];
-  room.entries = here.map((p) => ({ id: p.id, name: p.name, country: p.country, look: p.look, on: true, jumps: [], total: 0 }));
+  room.entries = here.map((p) => ({ id: p.id, name: p.name, country: p.country, look: p.look, on: true, left: false, missed: 0, drops: 0, moved: 0, jumps: [], total: 0 }));
   while (room.entries.length < room.seats) { const { id, name, country, skill } = one(); room.entries.push({ id, name, country, bot: true, skill, jumps: [], total: 0 }); }
   room.order = room.entries.map((e) => e.id); for (let i = room.order.length - 1; i > 0; i--) { const j = rng.int(0, i); [room.order[i], room.order[j]] = [room.order[j], room.order[i]]; }
   room.order.forEach((id, i) => { entryOf(room, id).bib = i + 1; });
   round(room, 1); room.stage = 'list'; room.due = now + TIMES.list; return [state(room, now)];
 }
-function round(room, n) { room.round = n; room.index = 0; const wind = windOfRoom(room); room.gate = chooseGate(hillById(room.hill), wind.gateMean ?? wind.mean); }
+function round(room, n) { room.round = n; room.index = 0; for (const e of room.entries) if (!e.bot) Object.assign(e, { missed: 0, drops: 0 }); const wind = windOfRoom(room); room.gate = chooseGate(hillById(room.hill), wind.gateMean ?? wind.mean); }
 /** Rusza kolejka: skoki komputera licza sie od razu, a na czlowieka czeka belka. */
 function turn(room, now) {
   for (; room.index < room.order.length; room.index++) {
     const e = entryOf(room, room.order[room.index]);
-    if (!e.bot) { room.stage = 'gate'; room.live = null; room.due = now + TIMES.gate; return [state(room, now)]; }
-    keep(e, robot(room, e));
+    if (!e.bot && !e.left) { call(room, now); return [state(room, now)]; }
+    keep(e, e.bot ? robot(room, e) : noJump('quit'));
   }
   if (room.round === 1) { const order = ranking(room).map((e) => e.id).reverse(); round(room, 2); room.order = order; room.stage = 'half'; room.due = now + TIMES.half; }
   else { room.stage = 'done'; room.due = null; }
   return [state(room, now)];
 }
-const keep = (e, r) => { e.jumps.push(r); e.total = Math.round((e.total + r.total) * 10) / 10; };
-/** Skok komputera: ten sam wiatr, belka i ci sami sedziowie, co u ludzi. */
-function robot(room, e) {
-  const hill = hillById(room.hill), wind = windOfRoom(room), { seed } = windSourceOf(room);
-  return slim(judgeJump(flyOut(createPilot(hill, wind, { gate: room.gate, skill: e.skill, rng: createRng((seed ^ Math.imul(e.bib, 0x9e3779b1)) >>> 0), startTime: 0 })), createRng(seed), room.gate));
+/** Zawodnik na belke. call rosnie przy kazdym nowym wejsciu, wiec gra wie, ze swiatla ida od nowa. */
+function call(room, now) { const e = entryOf(room, room.order[room.index]); room.stage = 'gate'; room.live = null; room.call = (room.call ?? 0) + 1; room.due = now + (e.on ? TIMES.gate : TIMES.wait); }
+/** Zielone zgaslo, a on siedzi. Jest jeszcze jedno, potem 0 punktow. */
+function missed(room, now) { const e = entryOf(room, room.order[room.index]); if (++e.missed >= CHANCES.lights) return verdict(room, noJump('late'), now); call(room, now); return [state(room, now)]; }
+/** Nie wrocil na czas. Raz w konkursie skacze na koncu kolejki, drugi raz to 0 punktow. */
+function absent(room, now) {
+  const e = entryOf(room, room.order[room.index]); if (e.moved) return verdict(room, noJump('gone'), now);
+  e.moved = room.round; e.drops = 0; room.order.push(...room.order.splice(room.index, 1)); return turn(room, now);
 }
+const keep = (e, r) => { e.jumps.push(r); e.total = Math.round((e.total + r.total) * 10) / 10; };
+/** Pilot komputera na te serie. source: wiatr serii ({ seed, custom }). Gra liczy z tego samego ducha zawodnika z komputera. */
+export function robotPilot({ hill: id, gate }, { seed, custom }, e) { const hill = hillById(id), wind = custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed); return createPilot(hill, wind, { gate, skill: e.skill, rng: createRng((seed ^ Math.imul(e.bib, 0x9e3779b1)) >>> 0), startTime: 0 }); }
+/** Wiatr i belka innej serii tego konkursu. source: wiatr serii round. */
+export function roundOf({ hill: id, round }, source, n) { const hill = hillById(id), s = { ...source, seed: (source.seed + (n - round) * 1013) >>> 0 }, wind = s.custom ? createCustomWind(hill, s.custom, s.seed) : createWind(hill, s.seed); return { hill: id, source: s, gate: chooseGate(hill, wind.gateMean ?? wind.mean) }; }
+/** Skok komputera: ten sam wiatr, belka i ci sami sedziowie, co u ludzi. */
+const robot = (room, e) => { const source = windSourceOf(room); return slim(judgeJump(flyOut(robotPilot(room, source, e)), createRng(source.seed), room.gate)); };
 /** Z wyniku zostaje to, co stoi na planszach. */
-const slim = ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, void: why }) => ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, ...(why ? { void: why } : {}) });
+const slim = ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, void: why, gap }) => ({ distance, notes, dropped, style, distancePts, windPts, gatePts, total, wind, speed, tau, landing, fall, ...(why ? { void: why } : {}), ...(gap ? { gap } : {}) });
 
 /** Skoczek ruszyl z belki. head: naglowek zapisu, zeby inni mogli ogladac skok w trakcie. */
 function go(room, { hands, by }, now) {
   const p = personOf(room, room.order[room.index]); if (['key', 'mouse', 'touch'].includes(by)) p.by = by;
-  room.stage = 'air'; room.due = now + TIMES.air; room.live = { from: now, n: 0, moves: [], lag: [], hands: JSON.stringify(hands ?? null).length < 2000 ? hands : null };
+  room.stage = 'air'; room.due = now + TIMES.air; room.live = { from: now, last: now, hush: 0, n: 0, moves: [], lag: [], hands: JSON.stringify(hands ?? null).length < 2000 ? hands : null };
   return [{ t: 'go', ...whose(room), hands: room.live.hands }, state(room, now)];
 }
 /** Naglowek zapisu w tym pokoju. Zapis gracza musi miec dokladnie takie warunki. */
@@ -151,9 +169,11 @@ export const headOf = (room, hands, by = 'key') => ({ physics: PHYSICS, hill: ro
 function flow(room, { n, at, m }, now) {
   const { live } = room; if (!Number.isInteger(n) || n < live.n || !Array.isArray(m) || m.length > 20000) return [];
   const old = live.moves.length - at; if (old >= 0) live.moves.push(...m.slice(old)); else live.torn = true; // pokoj zasnal w trakcie i nie zna poczatku, wiec nie ma z czym porownac
-  live.n = n; live.lag = [...live.lag.slice(-4), now - live.from - n * DT * 1000]; room.due = now + TIMES.air;
+  live.n = n; hushed(live, now); live.lag = [...live.lag.slice(-4), now - live.from - live.hush - n * DT * 1000]; room.due = now + TIMES.air;
   return [{ t: 'mv', ...whose(room), n, at, m, quiet: true }];
 }
+/** Siec stala, a gra szla dalej: ten czas nie jest zwolnieniem gry. Skok z taka cisza liczy sie w pokoju, ale nie do rekordow, bo przez cisze nikt nie pilnowal zegara. */
+const hushed = (live, now) => { const gap = now - live.last; if (gap > TIMES.hush) live.hush += gap; live.last = now; };
 /** Zapis calego skoku na wynik. Inne warunki, inny poczatek niz ten, ktory plynal na zywo, albo zwolniona gra to skok nieuznany. */
 export function judged(room, tape, now) {
   const { live } = room;
@@ -162,8 +182,8 @@ export function judged(room, tape, now) {
     if (JSON.stringify(sorted(head)) !== JSON.stringify(sorted(want))) return noJump('bad');
     if (!goodHands(head.hands)) return noJump('bad');
     if (!live.torn && live.moves.length && JSON.stringify(moves.slice(0, live.moves.length)) !== JSON.stringify(live.moves)) return noJump('bad');
-    if (Math.min(...(live.lag.length ? live.lag : [now - live.from - steps * DT * 1000])) > TIMES.slow) return noJump('slow');
-    return slim(judgeTape(tape, playTape(tape)));
+    hushed(live, now); if (Math.min(...live.lag, now - live.from - live.hush - steps * DT * 1000) > TIMES.slow || live.hush > TIMES.air) return noJump('slow');
+    return slim({ ...judgeTape(tape, playTape(tape)), gap: live.hush > 0 });
   } catch { return noJump('bad'); }
 }
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
@@ -177,7 +197,7 @@ export function tick(room, now) {
   const out = []; let changed = heir(room, now);
   if (room.stage === 'lobby') { const had = room.people.length; room.people = room.people.filter((p) => p.on || now - p.gone < TIMES.back); if (room.people.length !== had) { heir(room, now); changed = true; } }
   if (room.due && now >= room.due) {
-    if (room.stage === 'gate') return verdict(room, noJump('late'), now);
+    if (room.stage === 'gate') return entryOf(room, currentId(room)).on ? missed(room, now) : absent(room, now);
     if (room.stage === 'air') return verdict(room, noJump('quit'), now);
     if (room.stage === 'verdict') room.index++;
     return turn(room, now);
