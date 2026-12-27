@@ -180,7 +180,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     /** Nastepny duch: bez, prowadzacy, potem kazdy, kto juz skoczyl. way: 1 albo -1 */
     nextGhost(way = 1) { const list = rivals(); if (!list.length) return ui.toast(T.ghostNone, 2); const all = [null, 'lead', ...list.map((e) => e.id)], at = Math.max(0, all.indexOf(rival)); rival = all[(at + way + all.length) % all.length]; save.ghost = rival !== null; store(); summon(); },
     /** Napis w wybieraku na belce. */
-    get ghostName() { const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead(e.name) : e.name; },
+    get ghostName() { const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead : T.ghostOf(e.name.length > 12 ? e.name.split(' ').at(-1) : e.name); },
     /** Obraz cudzego skoku doszedl do ustania albo upadku. */
     seen(jump, wait) { if (verdict && (live?.tape.over || (jump.phase === 'crash' ? wait > SETTLED : jump.landedT > SETTLED))) reveal(); },
     /** Raz na klatke, takze w poczekalni. */

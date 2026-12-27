@@ -17,7 +17,7 @@ export const T = {
   round: (n) => `${n}. seria`, soon: (n) => (n === 1 ? 'Skaczesz następny' : `Skaczesz za ${n} ${much(n, 'skok', 'skoki', 'skoków')}`), doneRound: 'Twój skok w tej serii oddany', now: 'Twój skok',
   first: 'Skaczesz pierwszy', again2: 'Zielone zgasło. Masz jeszcze jedno, ostatnie', waits: (who, s) => `Czekamy na: ${who}, ${s} s`, stops: (who) => `${who}: przerwa w połączeniu`, moved: 'Nie było Cię za długo, skaczesz na końcu kolejki',
   cheers: { trabka: 'Trąbka', brawa: 'Brawa', ooo: 'Ooo!' }, cheered: (who, what) => `${who}: ${what}`,
-  ghost: 'Duch', noGhost: 'Bez ducha', ghostLead: (who) => `Lider: ${who}`, ghostNone: 'Ducha włączysz, gdy ktoś już skoczy',
+  ghost: 'Duch', noGhost: 'Bez ducha', ghostLead: 'Duch: lider', ghostOf: (who) => `Duch: ${who}`, ghostNone: 'Ducha włączysz, gdy ktoś już skoczy',
   counting: 'Liczymy', countingSub: 'Serwer sprawdza skok.', next: 'Czekaj na następny skok',
   ask: 'Wyjść z pokoju?', askSub: 'Za skoki, których nie oddasz, będzie 0 punktów. Reszta skacze dalej.', stay: 'Zostaję', go: 'Wychodzę',
   lostJump: 'Ten skok przepadł razem z połączeniem', newHost: 'Teraz Ty prowadzisz pokój',
