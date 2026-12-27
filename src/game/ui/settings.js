@@ -38,7 +38,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   const now = (id) => (id === 'ruin' ? ruinOn(save) : save[id]), set = (id, v) => { if (id === 'ruin') setRuin(save, v); else save[id] = v; };
   const paint = (id) => (id === 'country' ? flagRow(id, 'Kraj', FLAGS, save.country) : palette(id, COLORS[id], KOLORY, save[id])), painted = (id) => id === 'country' || id in COLORS;
   const draw = (id) => (painted(id) ? paint(id)
-    : id === 'assist' ? field('Pomoc w równowadze', slider('assist', { lo: 0, hi: 1, by: 0.05, value: save.assist }), 'Im więcej, tym słabiej rzuca Tobą wiatr')
+    : id === 'assist' ? field('Pomoc w równowadze', slider('assist', { lo: 0, hi: 1, by: 0.04, value: save.assist }), 'Im więcej, tym słabiej rzuca Tobą wiatr. Do tabeli graczy wchodzą skoki ze zwykłą, 12%')
       : id === 'name' ? field('Imię na tablicy', `<input type="text" id="name" maxlength="22" spellcheck="false" value="${esc(save.name)}">`)
         : id === 'lesson' ? strip('lesson', 'Samouczek', { value: '3 skoki', more: 'Wybicie, lot i lądowanie. Resztę robi komputer' })
         : id === 'measure' ? strip('measure', 'Zmierz płynność', { value: 'do 2 minut', more: 'Klatki na każdej jakości. Wynik da się skopiować' })

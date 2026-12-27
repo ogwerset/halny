@@ -23,7 +23,7 @@ const landed = async (p) => { await p.waitForFunction(() => window.__halny.flow.
 async function jump(p) { for (let i = 0; i < 4; i++) { const said = await landed(p); if (said) return said; await click(p, '[data-do=next]'); } return ''; }
 const table = async (p) => { await p.waitForFunction(() => !/Wczytuj/.test(document.querySelector('.rekordzisci')?.innerText ?? 'Wczytuj'), null, { timeout: 9000 }); return text(p, '.rekordzisci'); };
 try {
-  const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam', country: 'POL' }); await click(pc, '[data-do=one]'); await sleep(600);
+  const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam', country: 'POL', assist: 0.1 }); await click(pc, '[data-do=one]'); await sleep(600);
   if (o.do !== 'lokalne') await tables(pc); if (o.do !== 'tabela') await locals(pc);
 } catch (e) { console.log('BLAD', e.message ?? e); bad++; }
 async function tables(pc) {

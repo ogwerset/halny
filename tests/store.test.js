@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { barred } from '../src/online/rekordy.js';
 import { load, read, recordKey, ruinOf, save } from '../src/game/store.js';
 import { shellOf } from '../src/game/kolory.js';
 import { BASE_ASSIST } from '../src/core/tuning.js';
@@ -13,6 +15,11 @@ test('stary zapis wczytuje sie bez strat i dostaje kominy i huragan wylaczone', 
   assert.deepEqual(s.wind, { ...old.wind, wild: { on: false, along: 0, up: 0, spots: [] } });
   assert.equal(read(JSON.stringify({ assist: 0.8 })).assist, 0.8);
   assert.deepEqual(read(JSON.stringify(s)), s);
+});
+test('pomoc w rownowadze: kazdy zapis sprzed poprawki suwaka wraca na zwykla, a pozniejszy wybor gracza zostaje', () => {
+  for (const v of [3, 4]) { const s = read(JSON.stringify({ v, name: 'Adam', assist: 0.1, best: { 'krucza-gran': 131.5 } })); assert.equal(s.assist, BASE_ASSIST); assert.equal(s.name, 'Adam'); assert.equal(s.best['krucza-gran'], 131.5); assert.equal(barred({ ...s, wind: { on: false }, physics: 'normal' }), null); }
+  const own = read(JSON.stringify({ ...read(null), assist: 0.4 })); assert.equal(own.assist, 0.4); assert.equal(barred(own), 'pomoc');
+  const step = +/slider\('assist', \{[^}]*by: ([\d.]+)/.exec(readFileSync(new URL('../src/game/ui/settings.js', import.meta.url), 'utf8'))[1]; assert.equal(+(Math.round(BASE_ASSIST / step) * step).toFixed(2), BASE_ASSIST, 'suwak musi umiec wrocic na zwykla pomoc'); assert.ok(Math.abs(1 / step - Math.round(1 / step)) < 1e-9);
 });
 test('pusty albo zepsuty zapis daje ustawienia startowe', () => {
   for (const json of [null, '', '{', 'null', '{"wind":7,"windSets":[{"name":1}]}']) {

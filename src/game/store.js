@@ -5,7 +5,7 @@ import { CUP_CLASSIC, cupIds } from '../core/hills.js';
 import { FLAGI } from './flagi.js';
 import { shellOf } from './kolory.js';
 const KEY = 'halny-save-v1';
-const VERSION = 4, OLD_ASSIST = 0.35, OLD_CAMERAS = ['side', 'tower', 'visor', 'runout', 'side', 'director']; // do wersji 2 zapis trzymal numer; zero to dawna kamera domyslna, wiec dostaje nowa
+const VERSION = 5, OLD_ASSIST = 0.35, OLD_CAMERAS = ['side', 'tower', 'visor', 'runout', 'side', 'director']; // do wersji 2 zapis trzymal numer; zero to dawna kamera domyslna, wiec dostaje nowa
 const SUIT = '#c9401b', TRIM = '#15263d', LOUD = '#ff6a3d', PALE = '#16324f'; // glebsza pomarancz i granat jak na prawdziwych strojach; LOUD i PALE to dawne barwy domyslne
 const BASE = { v: VERSION, name: 'Ty', country: 'POL', suit: SUIT, suitArt: 'gladki', trim: TRIM, helmet: SUIT, helmetArt: 'fala', goggles: 'zar', skis: 'r1', assist: BASE_ASSIST, control: 'simple', physics: 'normal', hints: true, streams: false, rivals: 'all', holes: true, breaks: true, damage: true, quality: 'auto', step: null, camera: 'side', zoom: {}, ghost: false, lesson: false, hill: 'krucza-gran', best: {}, cup: null, cupHills: CUP_CLASSIC, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
 
@@ -27,8 +27,9 @@ export const ruinOf = ({ holes, breaks, damage }) => ({ holes, breaks, damage })
 /** Stare zapisy: kto nie ruszal suwaka asysty albo kamery, dostaje nowa wartosc domyslna. */
 export function upgrade(s) {
   if (s.v === VERSION) return s;
+  if (s.v === 4) { const { assist, ...rest } = s; return { ...rest, v: VERSION }; } // do wersji 4 suwak pomocy chodzil co 5%, wiec kto go raz ruszyl, nie mogl wrocic na zwykle 12%, a tylko z nimi skok wchodzi do tabeli graczy. Wszyscy zaczynaja od zwyklych
   const { streams, ...old } = s; // do wersji 3 linie wiatru wlaczaly sie same i kazdy zapis je mial, wiec nie wiadomo, kto ich chcial: wszyscy zaczynaja bez nich
-  if (s.v === 3) return { ...old, v: VERSION };
+  if (s.v === 3) return upgrade({ ...old, v: 4 });
   const { assist, camera, ...rest } = old;
   return {
     ...rest, ...(assist === undefined || (s.v !== 2 && assist === OLD_ASSIST) ? {} : { assist }),
