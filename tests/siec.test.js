@@ -15,6 +15,7 @@ const FRAME = 25, FAST = 60; // ms klatki; FAST: ms, po ktorych gracz rusza na z
 let now = 0, queue = [], serial = 0, whose = null; const at = (ms, run, every = 0) => { queue.push({ id: ++serial, when: now + Math.max(0, ms), run, every, whose }); return serial; }, drop = (id) => { queue = queue.filter((q) => q.id !== id); };
 Object.assign(globalThis, { setTimeout: (f, ms = 0) => at(ms, f), clearTimeout: drop, setInterval: (f, ms) => at(ms, f, ms), clearInterval: drop }); performance.now = () => now;
 globalThis.WebSocket = class { constructor() { return new whose.Socket(); } }; // whose: czyja przegladarka teraz dziala
+const ears = []; globalThis.addEventListener = (what, f) => { if (what === 'online') ears.push([whose, f]); }; globalThis.removeEventListener = () => {};
 globalThis.location = { search: '', hostname: 'localhost', protocol: 'http:', origin: 'http://localhost', href: 'http://localhost/' }; globalThis.history = { replaceState() {} }; globalThis.sessionStorage = { setItem() {}, removeItem() {} };
 function run(until, each) { for (;;) { queue.sort((a, b) => a.when - b.when || a.id - b.id); const next = queue[0]; if (!next || next.when > until) { now = until; return; } now = Math.max(now, next.when); if (next.every) next.when = now + next.every; else queue.shift(); whose = next.whose; next.run(); each?.(); } }
 
@@ -26,18 +27,18 @@ function createServer(seed) {
     hear(s, text) { const m = JSON.parse(text); if (m.t === 'hello') { const r = join(room, m, now); if (!r.id) return s.kick(4003); for (const o of socks) if (o !== s && o.id === r.id) { o.id = null; o.kick(4009); } s.id = r.id; return tell(r.out); } if (s.id) tell(act(room, s.id, m, now)); if (m.t === 'bye') { s.id = null; s.kick(1000); } },
     gone(s) { socks.delete(s); if (!s.id) return; const { id } = s; s.id = null; tell(leave(room, id, now)); } };
 }
-/** Siec jednej osoby: lag [od, do] ms, jam: szansa, ze wiadomosc utknie (TCP wysyla ja jeszcze raz, a reszta czeka za nia), cut(ms): zerwanie, w ktorym ginie wszystko, co jest w drodze. */
-function createNet(server, seed, { lag = [20, 60], jam = 0, stuck = 1200 } = {}) {
+/** Siec jednej osoby: lag [od, do] ms, jam: szansa, ze wiadomosc utknie (TCP wysyla ja jeszcze raz, a reszta czeka za nia), cut(ms): zerwanie, w ktorym ginie wszystko, co jest w drodze. hang: proba polaczenia bez zasiegu nie konczy sie bledem, tylko wisi. */
+function createNet(server, seed, { lag = [20, 60], jam = 0, stuck = 1200, hang = false } = {}) {
   const rng = createRng(seed); let dark = 0, open = null; const net = {}, mine = (f) => { const was = whose; whose = net; f(); whose = was; };
   const wait = () => rng.range(...lag) + (rng.next() < jam ? rng.range(0.3, 1) * stuck : 0);
   class Socket {
-    constructor() { this.readyState = 0; this.up_ = this.down_ = 0; this.id = null; open = this; at(wait() * 2, () => { if (now < dark || this.readyState) return this.end(1006); this.readyState = 1; server.socks.add(this); mine(() => this.onopen()); }); }
+    constructor() { this.readyState = 0; this.up_ = this.down_ = 0; this.id = null; open = this; at(wait() * 2, () => { if (this.readyState) return; if (now < dark || this.mute) { if (!hang) this.end(1006); return; } this.readyState = 1; server.socks.add(this); mine(() => this.onopen()); }); }
     send(text) { if (this.readyState !== 1) return; this.up_ = Math.max(this.up_, now + wait()); const when = this.up_; at(when - now, () => { if (this.lost) return; if (text === 'ping') return this.down('pong'); server.hear(this, text); }); }
     down(text) { this.down_ = Math.max(this.down_, now + wait()); at(this.down_ - now, () => { if (this.readyState === 1 && !this.lost) mine(() => this.onmessage({ data: text })); }); }
     end(code) { if (this.readyState === 3) return; this.readyState = 3; this.lost = true; server.gone(this); mine(() => this.onclose?.({ code })); }
     kick(code) { at(wait(), () => this.end(code)); } close(code = 1005) { if (this.readyState > 1) return; this.readyState = 2; at(Math.max(0, this.up_ - now), () => { server.gone(this); }); at(1, () => { this.readyState = 3; mine(() => this.onclose?.({ code })); }); } // co bylo wyslane przed zamknieciem, jeszcze dochodzi
   }
-  return Object.assign(net, { Socket, cut(ms) { dark = now + ms; open?.end(1006); } });
+  return Object.assign(net, { Socket, cut(ms) { dark = now + ms; open?.end(1006); }, silent(ms, tells = true) { dark = now + ms; if (open) open.lost = true; if (tells) at(ms, () => { for (const [n, f] of ears) if (n === net) mine(f); }); } }); // silent: zasieg znika, a przegladarka o tym nie mowi: gniazdo dalej wyglada na otwarte. tells: czy po powrocie sieci przyjdzie zdarzenie „online”
 }
 /** Gracz: prawdziwy pokoj z src/online, a obraz i rece udawane. sleepy: ile zielonych przesiedzi. */
 function createPlayer(server, i, net) {
@@ -77,7 +78,7 @@ test('przed startem: kto wroci w 20 s, dostaje swiatla od nowa i skacze normalni
   const g = open(2); g.until(() => g.room.stage === 'gate'); const p = g.jumper(), { begun } = p; p.sleepy = 9; p.net.cut(9000); g.wait(14000); assert.equal(g.room.stage, 'gate'); assert.ok(p.begun > begun, 'swiatla ida od nowa'); assert.ok(p.said.includes(T.found)); p.sleepy = 0; p.net.cut(100); g.until(() => g.result(p.id)); assert.ok(!g.result(p.id).void); g.done(); fair(g);
 });
 test('przed startem: po 20 s idzie raz na koniec kolejki, wraca i skacze, a drugi raz to 0 punktow', () => {
-  const g = open(3); g.until(() => g.room.stage === 'gate'); const p = g.jumper(), rest = g.all.filter((q) => q !== p); p.sleepy = 9; p.away = true; p.net.cut(26000); g.wait(3000); assert.ok(rest.some((q) => /^Czekamy na: Gracz/.test(q.table?.foot ?? '')), 'inni widza, na kogo czekaja');
+  const g = open(3); g.until(() => g.room.stage === 'gate'); const p = g.jumper(), rest = g.all.filter((q) => q !== p); p.sleepy = 9; p.away = true; p.net.cut(26000); g.wait(3000); assert.ok(rest.some((q) => /^Czekamy na powrót/.test(q.table?.foot ?? '')), 'inni widza, na kogo czekaja');
   g.wait(TIMES.wait); assert.equal(g.room.order.at(-1), p.id); assert.notEqual(currentId(g.room), p.id); assert.equal(entryOf(g.room, p.id).jumps.length, 0); p.away = false; p.sleepy = 0; g.until(() => g.result(p.id)); assert.ok(!g.result(p.id).void); assert.ok(p.said.includes(T.moved));
   g.until(() => g.room.round === 2 && g.room.stage === 'gate' && currentId(g.room) === p.id); p.away = true; p.net.cut(9e5); g.until(() => g.result(p.id, 2)); assert.equal(g.result(p.id, 2).void, 'gone'); g.done(); assert.equal(entryOf(g.room, p.id).jumps.length, 2);
 });
@@ -86,6 +87,12 @@ test('w locie: krotkie zerwanie nic nie kosztuje, a ogladajacy widza ten sam sko
 });
 test('w locie: tryb samolotowy do konca skoku, wynik dochodzi po powrocie sieci', () => {
   const g = open(2); g.until(() => g.room.stage === 'air' && g.jumper().flying > 1000); const p = g.jumper(), left = (p.jump.steps - p.flying) * DT * 1000; assert.ok(left < 20000); p.net.cut(left + 4000); g.wait(left + 500); assert.equal(g.room.stage, 'air'); assert.equal(p.results.length, 0); g.until(() => g.result(p.id)); assert.ok(!g.result(p.id).void); g.wait(1000); assert.equal(p.results.at(-1).distance, g.result(p.id).distance); g.done(); fair(g);
+});
+test('proba polaczenia, ktora wisi bez odpowiedzi, nie blokuje powrotu', () => {
+  const g = open(2, { nets: { all: { hang: true } } }); g.until(() => g.room.stage === 'air' && g.jumper().flying > 1000); const p = g.jumper(); p.net.cut(9000); g.wait(9000); const from = now; g.until(() => g.result(p.id)); assert.ok(!g.result(p.id).void, g.result(p.id).void); assert.ok(now - from < 13000, `${now - from} ms`); g.done(); fair(g);
+});
+test('zasieg znika po cichu: gra sama to zauwaza, laczy sie od nowa i dosyla skok', () => {
+  for (const [long, tells] of [[4000, true], [9000, true], [9000, false], [15000, true]]) for (const hang of [false, true]) { const g = open(2, { nets: { all: { hang } } }); g.until(() => g.room.stage === 'air' && g.jumper().flying > 1000); const p = g.jumper(); p.net.silent(long, tells); g.until(() => g.result(p.id)); assert.ok(!g.result(p.id).void, `${long} ${tells} ${hang}: ${g.result(p.id).void}`); g.done(); fair(g); }
 });
 test('w locie: po 30 s bez dosylki skok przepada, konkurs idzie dalej, a po powrocie gracz wie dlaczego', () => {
   const g = open(3); g.until(() => g.room.stage === 'air' && g.jumper().flying > 1000); const p = g.jumper(); p.net.cut(TIMES.air + 9000); const from = now; g.until(() => g.result(p.id)); assert.equal(g.result(p.id).void, 'quit'); assert.ok(now - from < TIMES.air + 1500 && now - from > TIMES.air - 1500); g.done(); assert.ok(p.said.includes(T.lostJump)); assert.ok(!g.result(p.id, 2).void);

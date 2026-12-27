@@ -76,7 +76,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 }
 @media (max-width:620px) and (orientation:portrait) {
   .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); }
-  #toast { top:calc(var(--gora) + 10.6em); }
+  #toast { top:calc(var(--gora) + 12.6em); }
   .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + 3.7em); } .card.skrot { width:auto; max-width:calc(100vw - var(--z) * 7.75 - 1em); } .card.skrot dl { display:block; } .card dl > div, .card.skrot dl > div { display:grid; grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + .3em); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
   .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .war { position:static; justify-content:space-between; padding:0 0 .7em; line-height:1.4; background:none; box-shadow:none; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }

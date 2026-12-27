@@ -32,7 +32,7 @@ try {
   // 1. tryb samolotowy w locie
   const a = await whose(), b = other(a); say('1. samolot w locie:', a); await play(a); await until('lot', async () => { const s = await look(a); return s.phase === 'flight' && s.air > 0.7; });
   await P[a].context.setOffline(true); await at(a, () => window.__halny.flow.online.net.drop()); await sleep(700); await shot(a, 'samolot'); await shot(b, 'samolot-widz');
-  await until('koniec skoku', async () => (await look(a)).mode === 'result', 40000); await rest(a); const wait = await look(a); await shot(a, 'liczymy'); check(/Liczymy/.test(wait.screen), 'bez sieci skok konczy sie normalnie, a karta czeka na serwer'); check(/przerwa|Czekamy/.test((await look(b)).table), 'drugi widzi, ze polaczenie stoi'); await sleep(4000);
+  await until('koniec skoku', async () => (await look(a)).mode === 'result', 40000); await rest(a); const wait = await look(a); await shot(a, 'liczymy'); check(/Brak połączenia/.test(wait.screen), 'bez sieci skok konczy sie normalnie, a karta czeka na serwer'); check(/Przerwa|Czekamy/.test((await look(b)).table), 'drugi widzi, ze polaczenie stoi'); await sleep(4000);
   await P[a].context.setOffline(false); const back = Date.now(), got = await until('wynik', async () => (await look(a)).jumps[0], 30000); check(!got.void && got.distance > 30, `wynik doszedl ${((Date.now() - back) / 1000).toFixed(1)} s po powrocie sieci: ${got.void ?? got.distance} m`); await sleep(2500); await shot(a, 'wynik-po-sieci'); await shot(b, 'wynik-po-sieci-widz');
 
   // 2. zamknieta karta na belce
@@ -41,7 +41,11 @@ try {
   await until('moja belka', async () => { const s = await look(c); return s.mine && s.mode === 'play' && s.phase === 'gate'; }, 60000); await shot(c, 'belka-po-powrocie'); await play(c); const r2 = await until('skok', async () => (await look(c)).jumps[0], 60000); check(!r2.void, `skok oddany po powrocie: ${r2.void ?? r2.distance} m`);
 
   // 3. przegapione zielone w drugiej serii
-  const e = await whose(); say('3. przegapione zielone:', e); await rest(e).catch(() => {}); await until('drugie swiatla', async () => (await look(e)).said.some((x) => /jeszcze jedno/.test(x)), 40000); await sleep(400); await shot(e, 'drugie-zielone'); await play(e); const r3 = await until('skok', async () => (await look(e)).jumps[1], 60000); check(!r3.void, `skok na drugim zielonym: ${r3.void ?? r3.distance} m`);
+  const e = await whose(); say('3. przegapione zielone:', e); await rest(e).catch(() => {}); await until('drugie swiatla', async () => (await look(e)).said.some((x) => /jeszcze jedno/.test(x)), 40000); await sleep(400); await shot(e, 'drugie-zielone');
+  // prawdziwy klawisz i prawdziwy palec: duch na belce, reakcja u ogladajacego
+  const name = (n) => at(n, () => document.querySelector('.duchem')?.textContent), press = async (n, sel, key) => { if (n === 'komputer') return P[n].page.keyboard.press(key); const box = await P[n].page.locator(sel).boundingBox(); await P[n].page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); };
+  const was = await name(e); await press(e, '[data-ghost="1"]', 'g'); await sleep(250); const next = await name(e); check(was !== next && /uch/.test(next), `duch na belce: ${was} -> ${next}`); while (await name(e) !== was) { await press(e, '[data-ghost="1"]', 'g'); await sleep(150); }
+  await press(other(e), '[data-cheer="brawa"]', 'b'); await sleep(300); check(await at(other(e), () => !!document.querySelector('.naZywo .wola')), `reakcja prawdziwym ${other(e) === 'komputer' ? 'klawiszem' : 'palcem'}, znak stoi przy imieniu`); await play(e); await until('duch w locie', () => at(e, () => window.__halny.flow.ghost.on && window.__halny.flow.ghost.root.visible && window.__halny.jump.airTime > 1), 40000).then(() => shot(e, 'duch'), () => check(false, 'duch leci')); const r3 = await until('skok', async () => (await look(e)).jumps[1], 60000); check(!r3.void, `skok na drugim zielonym: ${r3.void ?? r3.distance} m`);
   const f = await whose(); await play(f); await until('koniec', async () => (await look('komputer')).stage === 'done', 90000); await sleep(1500); await shot('telefon', 'podium');
 
   // 4. gospodarz wychodzi, reszta gra dalej w tym samym pokoju

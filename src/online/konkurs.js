@@ -35,12 +35,12 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function open(code) {
     close(); save.key ??= newKey(); store();
     net = connect(code, { key: save.key, name: save.name, country: save.country, look: outfit(), by: touch ? 'touch' : 'key' }, {
-      message, lost: () => ui.toast(T.lost, 60), back: resume,
+      message, lost: () => { ui.toast(T.lost, 60); if (whole) ui.counting(true); }, back: resume,
       closed: (why) => { const had = !!room; reset(); flow.closed(why, had); },
     });
   }
   /** Polaczenie wrocilo: wszystko o moim skoku, co moglo przepasc, idzie jeszcze raz. */
-  function resume() { ui.toast(T.found); if (head) net.send({ t: 'go', hands: head.hands, by: head.by }); sent = 0; if (whole) net.send({ t: 'end', tape: whole }); }
+  function resume() { ui.toast(T.found); if (head) net.send({ t: 'go', hands: head.hands, by: head.by }); sent = 0; if (whole) { net.send({ t: 'end', tape: whole }); ui.counting(false); } }
   function reset() { net = null; room = comp = me = live = verdict = answer = head = whole = null; shown = done = told = warned = ''; call = lated = late = 0; tapes = {}; rival = save.ghost ? 'lead' : null; shouts.clear(); awake.set(false); asking = wasHost = false; ui.standing(null); remember(null); }
   function close() { const n = net; reset(); n?.close(); }
   /** Kod pokoju zostaje w adresie, wiec odswiezenie strony wraca do srodka. */
@@ -128,7 +128,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     const hide = verdict?.e.id, seen = hide ? { ...comp, entries: comp.entries.map((e) => (e.id === hide ? { ...e, jumps: e.jumps.slice(0, -1), total: Math.round((e.total - e.jumps.at(-1).total) * 10) / 10 } : e)) } : comp; // miejsce nie moze zdradzic wyniku, zanim obraz doleci
     const all = [...ranking(seen), ...seen.entries.filter((e) => !e.jumps.length)], rows = all.map((e) => ({ place: e.jumps.length ? placeOf(seen, e) : '', name: e.name, country: e.country, total: e.jumps.length ? num(e.total) : '', now: e.id === turnId(), me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }));
     const left = ahead(), now = entryOf(turnId()), away = now && !now.bot && now.on === false && room.stage !== 'verdict';
-    ui.standing({ title: T.round(room.round), rows, soon: left === 1, foot: away ? (room.stage === 'gate' ? T.waits(now.name, seconds()) : T.stops(now.name)) : left > 0 ? T.soon(left) : T.doneRound });
+    ui.standing({ title: T.round(room.round), rows, soon: left === 1 && !away, foot: away ? (room.stage === 'gate' ? T.waits(seconds()) : T.stops) : left > 0 ? T.soon(left) : T.doneRound });
   }
 
   // --- plansze ---
@@ -173,7 +173,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     /** Raz na klatke: nowe ruchy ida do pokoju. */
     stream(tape) { const now = performance.now(); if (!tape || now - last < CHUNK) return; const m = tape.since(sent); if (net?.send({ t: 'mv', n: tape.steps, at: sent, m })) sent += m.length; last = now; },
     /** Koniec mojego skoku. Karta czeka na serwer, bo tylko jego wynik sie liczy. */
-    submit(jump, tape, then) { answer = then; whole = tape; net?.send({ t: 'end', tape }); ui.counting(); },
+    submit(jump, tape, then) { answer = then; whole = tape; ui.counting(!net?.send({ t: 'end', tape })); },
     forfeit(then) { answer = then; if (lated !== call && net?.send({ t: 'late', call })) lated = call; return noJump('late'); },
     /** Reakcja z klawisza albo przycisku: u mnie od razu, u innych przez serwer. */
     cheer(kind) { const now = performance.now(); if (!room || turnId() === me || now - cheered < TIMES.cheer + 100 || !net?.send({ t: 'cheer', kind })) return; cheered = now; shout({ id: me, kind }); },

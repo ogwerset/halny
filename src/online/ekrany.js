@@ -111,7 +111,7 @@ export function showRecords(screen, save, { hill, control }, on) {
 export const showLeave = (screen, on) => screen.show(`<div class="scena pytanie gra"><section class="plakat okno"><h2 class="nazwa">${T.ask}</h2><p class="opis">${T.askSub}</p><p class="wybor2">${goButton('stay', T.stay, 'autofocus')}<button class="cichy" data-do="go">${T.go}</button></p></section></div>`, on, on.stay);
 
 /** Karta mojego skoku, zanim serwer odpowie. */
-export const showCounting = (screen) => screen.show(`<section class="card gra skrot liczy"><h2>${T.counting}</h2><div class="srodek"><p>${T.countingSub}</p></div></section>`);
+export const showCounting = (screen, offline) => screen.show(`<section class="card gra skrot liczy"><h2>${offline ? T.offline : T.counting}</h2><div class="srodek"><p>${offline ? T.offlineSub : T.countingSub}</p></div></section>`);
 
 /** Mala tabela w trakcie ogladania. info: { title, rows: [{ place, name, country, total, now, me, off }], foot } albo null */
 export function drawStanding(root, info) {

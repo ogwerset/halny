@@ -21,12 +21,15 @@ export function connect(code, who, on) {
   let ws = null, room = code, tries = 0, since = 0, over = false, inside = false, beat = null, dead = null, again = null;
   const stop = () => { clearInterval(beat); clearTimeout(dead); clearTimeout(again); globalThis.removeEventListener?.('online', hurry); globalThis.document?.removeEventListener('visibilitychange', hurry); };
   const end = (why) => { if (over) return; over = true; stop(); on.closed(why); };
+  /** Zerwane: gra wie o tym raz, a po powrocie dosyla, co przepadlo. -> ile ms do nastepnej proby */
+  const miss = () => { if (!tries) { since = performance.now(); on.lost(); } return WAITS[Math.min(tries++, WAITS.length - 1)]; };
   function open() {
+    clearTimeout(dead); dead = null; if (ws && ws.readyState < 2) { ws.onopen = ws.onmessage = ws.onclose = null; try { ws.close(); } catch { /* nie zdazylo sie otworzyc */ } } // poprzednia proba nie moze obudzic sie pozniej i zabrac miejsca nastepnej
     let refused = null; const own = ws = new WebSocket(`${serverOf().replace(/^http/, 'ws')}/api/pokoj/${room ?? 'nowy'}`);
     const alive = () => { clearTimeout(dead); dead = null; };
     own.onopen = () => { own.send(JSON.stringify({ t: 'hello', physics: PHYSICS, ...who })); beat = setInterval(() => { if (own.readyState !== 1) return; own.send('ping'); dead ??= setTimeout(own.gone, DEAD); }, BEAT); };
     /** Gniazdo wisi, ale nic nie odpowiada: przegladarka zamykalaby je jeszcze pol minuty, wiec nie czekamy na nia. */
-    own.gone = () => { const { onclose } = own; if (!onclose) return; own.onclose = null; try { own.close(4000); } catch { /* juz zamkniete */ } onclose({ code: 4000 }); };
+    own.born = performance.now(); own.gone = () => { const { onclose } = own; if (!onclose) return; own.onclose = null; try { own.close(4000); } catch { /* juz zamkniete */ } onclose({ code: 4000 }); }; dead = setTimeout(own.gone, inside ? DEAD : DEAD * 2); // proba bez zasiegu potrafi wisiec bez konca
     own.onmessage = ({ data }) => {
       alive(); if (data === 'pong' || own !== ws) return; let m; try { m = JSON.parse(data); } catch { return; }
       if (m.t === 'no') { refused = m.why; return; }
@@ -38,13 +41,13 @@ export function connect(code, who, on) {
       if (refused || e.code in FINAL) return end(refused ?? FINAL[e.code] ?? 'siec');
       if (!inside && serverOf() !== location.origin && !globalThis.__APLIKACJA) return end('poza'); // plik albo podglad: przegladarka nie wpuszcza na obcy serwer
       if (!inside || (tries && performance.now() - since > PATIENCE)) return end('siec');
-      if (!tries) { since = performance.now(); on.lost(); } again = setTimeout(open, WAITS[Math.min(tries++, WAITS.length - 1)]);
+      again = setTimeout(open, miss());
     };
   }
   /** Telefon odzyskal zasieg albo gracz wrocil do karty: nie ma co czekac na nastepna probe. */
   const hurry = () => {
     if (over || !inside || globalThis.document?.visibilityState === 'hidden') return;
-    if (ws.readyState === 1) { ws.send('ping'); clearTimeout(dead); dead = setTimeout(ws.gone, SOON); } else if (ws.readyState > 1) { clearTimeout(again); open(); }
+    if (ws.readyState === 1) { ws.send('ping'); clearTimeout(dead); dead = setTimeout(ws.gone, SOON); } else if (ws.readyState > 1 || performance.now() - ws.born > 1000) { clearTimeout(again); miss(); open(); }
   };
   globalThis.addEventListener?.('online', hurry); globalThis.document?.addEventListener('visibilitychange', hurry);
   open();
@@ -52,6 +55,6 @@ export function connect(code, who, on) {
     send(m) { if (ws.readyState !== 1) return false; ws.send(JSON.stringify(m)); return true; },
     close() { if (over) return; over = true; stop(); try { if (ws.readyState === 1) ws.send('{"t":"bye"}'); ws.close(1000); } catch { /* juz zamkniete */ } },
     /** Do prob: zrywa polaczenie tak, jak robi to siec. */
-    drop() { ws.close(4000); },
+    drop() { ws.gone(); },
   };
 }
