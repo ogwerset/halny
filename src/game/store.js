@@ -7,7 +7,7 @@ import { shellOf } from './kolory.js';
 const KEY = 'halny-save-v1';
 const VERSION = 4, OLD_ASSIST = 0.35, OLD_CAMERAS = ['side', 'tower', 'visor', 'runout', 'side', 'director']; // do wersji 2 zapis trzymal numer; zero to dawna kamera domyslna, wiec dostaje nowa
 const SUIT = '#c9401b', TRIM = '#15263d', LOUD = '#ff6a3d', PALE = '#16324f'; // glebsza pomarancz i granat jak na prawdziwych strojach; LOUD i PALE to dawne barwy domyslne
-const BASE = { v: VERSION, name: 'Ty', country: 'POL', suit: SUIT, suitArt: 'gladki', trim: TRIM, helmet: SUIT, helmetArt: 'fala', goggles: 'zar', skis: 'r1', assist: BASE_ASSIST, control: 'simple', physics: 'normal', hints: true, streams: false, rivals: 'all', holes: true, breaks: true, damage: true, quality: 'auto', step: null, camera: 'side', zoom: {}, ghost: false, hill: 'krucza-gran', best: {}, cup: null, cupHills: CUP_CLASSIC, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
+const BASE = { v: VERSION, name: 'Ty', country: 'POL', suit: SUIT, suitArt: 'gladki', trim: TRIM, helmet: SUIT, helmetArt: 'fala', goggles: 'zar', skis: 'r1', assist: BASE_ASSIST, control: 'simple', physics: 'normal', hints: true, streams: false, rivals: 'all', holes: true, breaks: true, damage: true, quality: 'auto', step: null, camera: 'side', zoom: {}, ghost: false, lesson: false, hill: 'krucza-gran', best: {}, cup: null, cupHills: CUP_CLASSIC, wind: { on: false, ...DEFAULT_WIND, wild: DEFAULT_WILD }, windSets: [] };
 
 /** Rekordy z wlasnym wiatrem, w trybie arcade i w trudnym sterowaniu trzymamy osobno, zwyklych nic nie rusza. */
 export const recordKey = (hillId, own, { pro = false, arcade = false } = {}) => `${hillId}${own ? ':wlasny' : ''}${arcade ? ':arcade' : ''}${pro ? ':trudny' : ''}`;

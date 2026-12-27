@@ -30,16 +30,17 @@ const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Drugi kolor' };
 const FLAGS = Object.entries(FLAGI).map(([code, [name]]) => [code, name, flaga(code)]);
 const HEAD = { helmet: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych wierszach kamera podchodzi do kasku
 /** [id, nazwa, wiersze]. W zakladce skoczka kamera pokazuje stroj z bliska. */
-const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
+const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin', 'lesson']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
 
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): widac skoczka zamiast skoczni, a 'glowa' i 'gogle': sam kask. */
-export const showSettings = (screen, save, change, back, picture, fitting = () => {}) => {
+export const showSettings = (screen, save, change, back, picture, fitting = () => {}, lesson = null) => {
   let tab = 'skok';
   const now = (id) => (id === 'ruin' ? ruinOn(save) : save[id]), set = (id, v) => { if (id === 'ruin') setRuin(save, v); else save[id] = v; };
   const paint = (id) => (id === 'country' ? flagRow(id, 'Kraj', FLAGS, save.country) : palette(id, COLORS[id], KOLORY, save[id])), painted = (id) => id === 'country' || id in COLORS;
   const draw = (id) => (painted(id) ? paint(id)
     : id === 'assist' ? field('Pomoc w równowadze', slider('assist', { lo: 0, hi: 1, by: 0.05, value: save.assist }), 'Im więcej, tym słabiej rzuca Tobą wiatr')
       : id === 'name' ? field('Imię na tablicy', `<input type="text" id="name" maxlength="22" spellcheck="false" value="${esc(save.name)}">`)
+        : id === 'lesson' ? strip('lesson', 'Samouczek', { value: '3 skoki', more: 'Wybicie, lot i lądowanie. Resztę robi komputer' })
         : id === 'measure' ? strip('measure', 'Zmierz płynność', { value: 'do 2 minut', more: 'Klatki na każdej jakości. Wynik da się skopiować' })
           : option(id, ...OPTIONS[id], now(id), HEAD[id] || id === 'skis' ? 'data-barwa' : ''));
   /** Nastepna albo poprzednia wartosc. */
@@ -72,7 +73,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
     return el?.dataset.opt === undefined ? false : painted(el.dataset.do) ? dye(el.dataset.do, null, way) : turn(el.dataset.do, way);
   };
   screen.show(`<main class="plakat panel ustawienia strona gra"><header class="szczyt"><h1 class="logo spon">${NAPIS}</h1></header><section class="lewa"><h2 class="nazwa">Ustawienia</h2><nav class="zakladki" aria-label="Zakładki">${TABS.map(([id, name]) => `<button data-do="karta" data-v="${id}">${name}</button>`).join('')}</nav><div class="lista"></div><p class="podpis"></p><button class="cichy wroc" data-do="back"><i>‹</i>${key('Esc')}<span>Wróć</span></button></section><p class="obroc">Złap i obróć</p></main>`,
-    { back, measure: picture.measure, karta: (id) => open(id), ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(['country', ...Object.keys(COLORS)].map((id) => [id, (value, el, to) => dye(id, to)])) },
+    { back, lesson, measure: picture.measure, karta: (id) => open(id), ...Object.fromEntries(Object.keys(OPTIONS).map((id) => [id, (value, el, way) => turn(id, way)])), ...Object.fromEntries(['country', ...Object.keys(COLORS)].map((id) => [id, (value, el, to) => dye(id, to)])) },
     back, () => { screen.root.removeEventListener('focusin', look); fitting(false); }, { ArrowLeft: side(-1), ArrowRight: side(1) });
   open(tab, true); screen.root.addEventListener('focusin', look);
 };

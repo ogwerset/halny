@@ -22,6 +22,8 @@
 .istouch .ujecie { width:12.6em; } .istouch .ujecie p { grid-template-columns:2.4em 1fr 2.4em; height:2.3em; }
 .jedzie .ujecie { transform:translateY(calc(-100% - var(--gora))); opacity:0; visibility:hidden; pointer-events:none; transition:transform .45s cubic-bezier(.5,0,.8,.4), opacity .4s, visibility 0s .45s; }
 .istouch .touch { display:flex; } .istouch:not(.lot) .touch { display:none; } .istouch.wysoko .touch { visibility:hidden; opacity:0; transform:translateX(1.5em); }
+/* samouczek: ta sama kapsula co wybierak, zostaje przez caly skok */
+.ujecie.lekcja { width:auto; } .ujecie.lekcja p, .istouch .ujecie.lekcja p { display:flex; align-items:center; justify-content:space-between; gap:1.4em; padding:0 .3em 0 .8em; } .ujecie.lekcja button { padding:.2em .6em; opacity:.8; } .ujecie.lekcja button:hover { opacity:1; } .jedzie .ujecie.lekcja { transform:none; opacity:1; visibility:visible; pointer-events:auto; }
 @media (max-height:520px) { .gauge { top:45%; } }
 @media (max-width:620px) and (orientation:portrait) { .istouch .ujecie p { grid-template-columns:2.7em 1fr 2.7em; height:2.6em; } .hint { top:calc(var(--gora) + 8.4em); font-size:1.1em; } .jedzie .hint { top:calc(var(--gora) + 4.6em); } .gauge { left:1.1em; } .timing { bottom:31vh; } }
 /* licznik figur: przy lewej krawedzi, jak tabliczka z transmisji; zolty mnoznik rosnie z kombo */

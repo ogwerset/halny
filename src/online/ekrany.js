@@ -37,7 +37,7 @@ export function showEntry(screen, save, { why = '', code = '' } = {}, on) {
 /** Zaproszenie z linku. on: { enter(), practice(), back(), change() } */
 export function showInvite(screen, save, code, on) {
   let dye = null; const { root } = screen;
-  screen.show(`<main class="plakat panel wejscie zaproszenie strona gra">${logo}<section class="lewa"><h2 class="nazwa">${T.invites()}</h2><p class="opis">${T.asking}</p><div class="lista">${about(save)}</div>${goButton('enter', T.enter, nameOf(save) ? 'autofocus' : '')}<button class="cichy" data-do="practice">${T.practice}</button><p class="blad" role="status"></p>${wroc}</section></main>`,
+  screen.show(`<main class="plakat panel wejscie zaproszenie strona gra">${logo}<section class="lewa"><h2 class="nazwa">${T.invites()}</h2><p class="opis">${T.asking}</p><div class="lista">${about(save)}</div>${on.first ? `${goButton('practice', T.practice, nameOf(save) ? 'autofocus' : '')}<button class="cichy" data-do="enter">${T.enter}</button>` : `${goButton('enter', T.enter, nameOf(save) ? 'autofocus' : '')}<button class="cichy" data-do="practice">${T.practice}</button>`}<p class="blad" role="status"></p>${wroc}</section></main>`,
     { enter: on.enter, practice: on.practice, back: on.back, country: (v, el, to) => dye('country', to) }, on.back, null, { ...sides((...a) => dye(...a)), Enter: (el) => (el?.id === 'imie' ? on.enter() : false) });
   dye = person(screen, save, on.change); if (!nameOf(save)) screen.pick($('#imie', root));
   const page = $('.zaproszenie', root); peek(code).then((card) => {

@@ -7,6 +7,7 @@ import { showStart } from './start.js';
 import { showWind } from './wind-editor.js';
 import { showFilm, showFilmDone, showReplayBar, showResult } from './result.js';
 import { showJumps } from './skoki.js';
+import { showLesson } from './samouczek.js';
 import { boards } from './plansze.js';
 import { createHud } from './hud.js';
 import { createTv } from './tv.js';
@@ -18,7 +19,7 @@ export function createUi() {
   let toastT = 0;
   const toast = (t, time = 1.5) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), time * 1000); };
   return {
-    hud: createHud($('#hud')), tv: createTv($('#tv')),
+    hud: createHud($('#hud')), tv: createTv($('#tv'), (text) => toast(text, 6)),
     start: (on) => { smak(false); showStart(screen, on); }, smak,
     menu: (...a) => showMenu(screen, ...a),
     hillShown,
@@ -26,6 +27,7 @@ export function createUi() {
     wind: (...a) => showWind(screen, toast, ...a),
     pause: (...a) => showPause(screen, ...a),
     result: (...a) => showResult(screen, ...a),
+    lesson: (...a) => showLesson(screen, ...a),
     /** Plansza konkursu albo pucharu, which: nazwa z plansze.js. */
     board: (which, ...a) => { toastEl.classList.remove('on'); boards[which](screen, ...a); }, // komunikat o ostatnim rywalu zaslanialby plansze
     replayBar: (...a) => showReplayBar(screen, ...a),
