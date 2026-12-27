@@ -271,14 +271,16 @@ export function createCameraRig(aspect, zoom = {}) {
       // 3. czlowiek za kamera: kadr powoli plynie wokol skoczka, a dlugi obiektyw lekko drzy
       clock += live;
       { const w = 2 * Math.PI * KICK.hz, n = Math.max(1, Math.ceil(live * 240)), h = live / n; for (let i = 0; i < n; i++) { dipV += (-w * w * dip - 2 * KICK.damp * w * dipV) * h; dip += dipV * h; } if (snap) dip = dipV = 0; }
+      const jolt = c.id === 'visor' ? dip * 0.35 : dip; // glowa sama ugina sie z cialem, drugie takie szarpniecie na wierzchu to juz mrugniecie calego kadru
       const hand = c.id === 'visor' ? 0 : v.fixed ? 0.045 : c.id === 'chase' ? 0.012 : 0.025, tremor = v.fixed ? 0.0035 : 0, T = clock;
       camera.lookAt(aim);
-      const visor = c.id === 'visor' && f.phase === 'inrun' ? 0.004 : 0, sx = hand * (Math.sin(T * 0.83) * 0.7 + Math.sin(T * 2.1 + 1.3) * 0.3) + tremor * (Math.sin(T * 23) + Math.sin(T * 31.7 + 2)) + dip * 0.25, sy = hand * (Math.sin(T * 1.07 + 0.6) * 0.65 + Math.sin(T * 2.7) * 0.35) + tremor * (Math.sin(T * 27.1 + 1) + Math.sin(T * 19.3)) + dip + visor * (Math.sin(T * 61) + Math.sin(T * 43));
+      const visor = c.id === 'visor' && f.phase === 'inrun' ? 0.004 : 0, sx = hand * (Math.sin(T * 0.83) * 0.7 + Math.sin(T * 2.1 + 1.3) * 0.3) + tremor * (Math.sin(T * 23) + Math.sin(T * 31.7 + 2)) + jolt * 0.25, sy = hand * (Math.sin(T * 1.07 + 0.6) * 0.65 + Math.sin(T * 2.7) * 0.35) + tremor * (Math.sin(T * 27.1 + 1) + Math.sin(T * 19.3)) + jolt + visor * (Math.sin(T * 61) + Math.sin(T * 43));
       if (sx || sy) { const size = c.id === 'visor' ? Math.exp(wide) * 12 : half; across.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(size * sx); aim.add(across); across.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(size * sy); aim.add(across); camera.lookAt(aim); }
       // dron kladzie sie w zakret, poza nim horyzont stoi rowno
       bank += ((v.bank ? v.bank * Math.sin(T * 0.9) + clamp((f.side || 0) * 0.12, -0.12, 0.12) : 0) - bank) * (snap ? 1 : 1 - Math.exp(-3 * dt)); if (Math.abs(bank) > 1e-4) camera.rotateZ(bank);
       if (cut) camera.userData.front = v.front ?? 0; camera.userData.wall = !!v.wall; camera.userData.iris = v.iris ?? 1; // kazda kamera ma swoja przyslone
       camera.userData.focus = Math.max(0.5, camera.position.distanceTo(across.set(f.x, f.y + 0.7, f.fall?.z ?? 0))); camera.userData.lens = v.lens ?? (c.id === 'visor' ? 0 : 0.012);
+      camera.userData.shutter = c.id === 'visor' || c.id === 'chase' ? 1 : 0.7; // jaka czesc klatki trwa smuga: kamera pedzaca przy sniegu nagrywa noca cala klatke, inaczej plot, bandy i galazki skacza jak kolo wozu na filmie. Telewizyjna ma krotsza, zeby dalo sie czytac tabliczki
       camera.near = v.near ?? 1; // im dalej zaczyna sie obraz, tym dokladniejsza glebia: nadruki leza 1 mm nad materialem, a las i gory 2 km dalej
       camera.updateProjectionMatrix();
       last = { t, phase: f.phase, hit: f.fall?.hit ?? 0 };

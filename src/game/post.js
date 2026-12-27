@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
 const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 4 }, high: { samples: 4, blur: 14, haze: 2 }, ultra: { samples: 4, blur: 26, haze: 2, ao: 1 } }; // haze: ile razy mniejszy obraz swiatla lamp we mgle, 0: bez mgly
+const MOST = 0.24; // najdluzsza smuga jako czesc wysokosci obrazu. Stala liczba pikseli na duzym ekranie urywala ja w polowie drogi i bliskie rzeczy skakaly z klatki na klatke
 const DENSE = 1.5; // Retina: piksel ekranu jest o polowe mniejszy, wiec dwie probki i SMOOTH daja ten sam obraz co cztery, a pamieci na klatke idzie o 40% mniej. Liczy sie gestosc ekranu, a nie obrazu: inaczej automat, schodzac nizej, dokladalby probek
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
@@ -119,7 +120,7 @@ const FINAL = () => /* glsl */`
       // tlo rozmyte ruchem kamery i glebia ostrosci; skoczek zostaje ostry
       vec4 old = before * vec4(sky ? eye + ray * 900. : p, 1.);
       vec2 v = (uv0 - (old.xy / max(old.w, 1e-2) * .5 + .5)) * shutter;
-      float reach = length(v * size); v *= min(1., 90. / max(reach, 1e-3));
+      float reach = length(v * size); float most = max(90., size.y * ${MOST}); v *= min(1., most / max(reach, 1e-3)); reach = min(reach, most);
       float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
       if (reach > .7 || off > .6) {
         vec3 s = vec3(0.); float n = 0.; bool far = max(reach, off * 2.) > 7.;
@@ -261,7 +262,7 @@ export function createPost(renderer) {
         dark.uniforms.depth.value = main.depthTexture; dark.uniforms.toView.value.copy(camera.projectionMatrixInverse); dark.uniforms.px.value.set(1 / dim.width, 1 / dim.height); dark.uniforms.zoom.value = camera.projectionMatrix.elements[5] / 2;
         draw(dark, dim); even.uniforms.src.value = dim.texture; even.uniforms.px.value.set(1 / dim.width, 1 / dim.height); draw(even, dimmed); u.shade.value = dimmed.texture; camera.getWorldDirection(u.ahead.value);
       }
-      u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
+      u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed; u.shutter.value = camera.userData.shutter ?? 0.5;
       // Ostrosc trzyma skoczek. Krazek rozproszenia jak w prawdziwym obiektywie: srednica zrenicy podzielona przez wysokosc kadru przy skoczku, wiec teleobiektyw rozogniskowuje tlo, a szeroki kat prawie wcale
       const { focus = 10, lens = 0 } = camera.userData; u.focus.value = focus; u.defocus.value = ((lens / 4) * size.y) / (Math.tan((camera.fov * Math.PI) / 360) * focus);
       draw(final, plain);
