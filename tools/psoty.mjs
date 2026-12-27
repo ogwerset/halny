@@ -27,6 +27,12 @@ try {
   // odswiezenie strony w srodku konkursu
   await page.reload(); await boot(); ok('odswiezona strona wraca do pokoju', await until('!!r && r.entries.length === 3', 20000), await room('r.stage')); await page.evaluate(() => window.__bot({ wait: 60, tau: 0.27 }));
   ok('konkurs dobiega konca', await until('r.stage === "done"', 90000)); await sleep(500); await shot('podium'); const same = JSON.stringify(friend.room.entries.map((e) => e.total)) === JSON.stringify(await room('r.entries.map((e) => e.total)')); ok('ta sama tabela', same);
-  await click('[data-do=next]'); await sleep(200); await click('[data-do=next]'); ok('nastepny konkurs wraca do poczekalni', await until('r.stage === "lobby" && !!document.querySelector(".pokoj")', 5000)); await page.keyboard.press('Escape'); await sleep(600); ok('wyjscie do startu', await page.evaluate(() => !!document.querySelector('.start') && !location.search.includes('pokoj'))); ok('role gospodarza przejmuje kolega', friend.room.host === friend.you, friend.room.host);
+  // po podium: zwykle „Zatrzymaj” i „Poczekalnia”, a z --zaraz „Pelne wyniki” i „Zaczynamy”
+  const was = await room('r.hill'), next = await room('r.next'); ok('odliczanie do nastepnej skoczni', !!next && next !== was && await room('!r.held'), next);
+  if (process.argv.includes('--zaraz')) { await click('[data-do=next]'); await sleep(200); await click('[data-do=next]'); ok('nastepny konkurs rusza od razu, bez poczekalni', await until(`r.stage === "list" && r.hill === ${JSON.stringify(next)}`, 5000)); }
+  else {
+    await click('[data-do=hold]'); ok('Zatrzymaj zatrzymuje odliczanie', await until('r.stage === "done" && r.held', 3000)); await sleep(20000); ok('i po 20 s dalej stoi', await room('r.stage === "done" && r.held'));
+    await click('[data-do=hold]'); ok('Poczekalnia wraca do poczekalni', await until('r.stage === "lobby" && !!document.querySelector(".pokoj")', 5000));
+  } await page.keyboard.press('Escape'); await sleep(600); ok('wyjscie do startu', await page.evaluate(() => !!document.querySelector('.start') && !location.search.includes('pokoj'))); ok('role gospodarza przejmuje kolega', friend.room.host === friend.you, friend.room.host);
 } catch (e) { console.log('BLAD', e.message); bad++; await shot('blad').catch(() => {}); }
 if (errors.length) { bad++; console.log(errors.slice(0, 5).join('\n')); } await browser.close(); server.stop(); process.exit(bad ? 1 : 0);
