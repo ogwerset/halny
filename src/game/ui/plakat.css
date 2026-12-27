@@ -19,6 +19,7 @@
 
 /* menu: skocznia na calym ekranie, u dolu tryb, nazwa i pasek zdjec */
 .menu { display:grid; grid-template:auto 1fr auto / minmax(0,1fr) auto; gap:0 2em; padding:var(--gora) var(--mp) calc(var(--dol) * .75) var(--m); overflow:hidden; }
+.menu { isolation:isolate; } .plakat > .podglad { position:absolute; inset:0; z-index:-1; pointer-events:none; } .podglad i { position:absolute; inset:0; background:center/cover no-repeat; opacity:0; transition:opacity .5s ease-out; } .podglad i.stoi { opacity:1; transition-duration:.18s; } /* zdjecie skoczni, zanim stanie prawdziwa */
 .menu::before { background:linear-gradient(90deg,rgba(var(--mrok),.74),rgba(var(--mrok),.34) 38%,transparent 62%),linear-gradient(0deg,rgba(var(--mrok),.94),rgba(var(--mrok),.72) 25%,rgba(var(--mrok),.4) 38%,transparent 56%),linear-gradient(180deg,rgba(var(--mrok),.66),transparent 19%); }
 .menu > .szczyt, .menu > .skocznie { grid-column:1 / -1; } .menu .rog { margin-left:auto; } .menu .co { color:#fff; font-weight:650; }
 .wybor { align-self:end; min-width:0; } .menu .nazwa { margin-top:.16em; font-size:6.1em; } .menu .dane, .zestawy { display:flex; flex-wrap:wrap; align-items:center; gap:.1em 1.3em; margin-top:.55em; min-height:2em; color:#d5dcf0; } .dane b { color:#fff; font-weight:750; } .zestawy { gap:.45em; }

@@ -1,6 +1,6 @@
 // Ekrany HTML nad scena 3D: jeden ekran naraz, nakladka skoku i krotkie komunikaty.
 import { $, createScreen, smak } from './dom.js';
-import { hillShown, showMenu } from './menu.js';
+import { hillShown, menuCovers, showMenu } from './menu.js';
 import { showPause } from './pauza.js';
 import { showSettings } from './settings.js';
 import { showStart } from './start.js';
@@ -43,7 +43,7 @@ export function createUi() {
     jumps: (list, on) => showJumps(screen, list, on, toast),
     toast,
     /** Ekran zaslania cala scene, wiec nie trzeba jej rysowac. */
-    get covers() { return !!screen.root.firstElementChild?.dataset.pelny; },
+    get covers() { return !!screen.root.firstElementChild?.dataset.pelny || menuCovers(); },
     clear: () => screen.clear(),
   };
 }

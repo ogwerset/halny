@@ -76,18 +76,18 @@ perf = createPerf({ flow, view, camera: rig.camera, jumper, setStep, closed: () 
 /** Zmiana calego obrazu (inna skocznia, wejscie do przymiarki) wchodzi miekko. */
 const soften = () => canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
-let time = 0, near = false;
+let time = 0, came = 0, seen = null, near = false; // came: kiedy skocznia weszla na ekran menu. Obejscie zaczyna sie wtedy od nowa, wiec zgadza sie ze zdjeciem z ui/podglad.js
 /** Pierwszy pelny obraz jest gotowy: ekran wczytywania schodzi. Brak drzew czy desek nie zatrzymuje gry, brak skoczka tak. */
 let files = false, heat = null; // heat: krok szykowania karty, prawda gdy gotowa
  Promise.allSettled([jumper.ready, flow.world.ready]).then(() => { files = true; });
 let first = true; const loaded = () => { if (!first) return; first = false; jumper.ready.then(loading.hide, loading.failed); };
 function tick(now) {
   requestAnimationFrame(tick);
-  if (!files) return; if (heat !== true) { heat ??= view.prepare(flow.world.scene, camera); const over = heat(true); loading.warmed(heat.at); if (over) { heat = true; flow.heated(); } return; } // pod ekranem wczytywania nie ma czego rysowac. Karta dostaje wszystko po trochu, bo naraz zatrzymalaby strone na kilka sekund
+  if (!files) return; if (heat !== true) { heat ??= view.prepare(flow.world.scene, camera); const over = heat(24); loading.warmed(heat.at); if (over) { heat = true; flow.heated(); } return; } // pod ekranem wczytywania nie ma czego rysowac. Karta dostaje wszystko po trochu, bo naraz zatrzymalaby strone na kilka sekund
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
   const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', step = pace.frame(now, calm); if (!step) return;
   // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
-  const beat = rest.frame(step, !perf.on && !film.on && !near && !flow.awaiting && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
+  const beat = rest.frame(step, !perf.on && !film.on && !near && !flow.awaiting && !flow.awaited && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
   flow.update(dt, now); if (flow.awaiting) return; // zaslona wczytywania jest nieprzezroczysta: cala klatka idzie na budowe nowej skoczni, nie na rysowanie starej
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
@@ -95,10 +95,11 @@ function tick(now) {
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);
+  if (seen !== world) { seen = world; came = time; }
   const moved = near !== (near = mode === 'menu' && flow.fitting);
   if (moved) { fitting.leave(); soften(); }
   if (near) fitting.place(camera, frame, head, dt, near);
-  else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
+  else if (mode === 'menu' || mode === 'table') flyover(camera, hill, time - came); // plansze konkursu stoja na tle calej skoczni, jak w transmisji
   else if (mode === 'still') { rig.snap(); rig.update(dt, flow.before, hill, world.anchors, head); view.follow(camera, true); rig.update(1 / 60, frame, hill, world.anchors, head); }
   else rig.update(dt, frame, hill, world.anchors, head);
   world.update(dt, { time, frame, camera, light: flow.light, excitement, windAt: flow.windAt, streams: save.streams, rate, view: mode === 'menu' || mode === 'table' ? null : rig.current.id });
@@ -139,6 +140,7 @@ if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get(
 // Uchwyt dla narzedzi z tools/: tryb deweloperski albo ?test=1
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
+    arrive() { came = time; },
     flow, save,
     get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(() => fine() && assets.finest()).then(() => { heat = true; loading.hide(); }); },
     get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,

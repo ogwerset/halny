@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)), assets = join(root, 
 const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.bin': 'application/octet-stream' };
 const files = {};
 for (const name of readdirSync(assets, { recursive: true })) {
+  if (name.startsWith('podglady')) continue; // zdjecia do menu skracaja czekanie na stronie, a w jednym pliku tylko by wazyly
   const path = join(assets, name), type = TYPES[extname(name)];
   if (type && statSync(path).isFile() && !name.endsWith('-maly.webp')) // pelne wersje i tak sa w srodku
     files[relative(assets, path).replaceAll('\\', '/')] = `data:${type};base64,${readFileSync(path).toString('base64')}`;
