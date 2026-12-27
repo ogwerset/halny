@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from '../src/game/quality.js';
+import { FLOOR, RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from '../src/game/quality.js';
 
 /** Komputer, ktory na milion pikseli potrzebuje cost ms, a obraz oddaje w rytmie monitora. */
 function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = () => true, choice = 'auto' } = {}) {
@@ -71,4 +71,9 @@ test('menu, ktorego nikt nie dotyka, rysuje polowe klatek, czas gry nie ucieka, 
   const r = createRest(); let now = 0, drawn = 0, game = 0; const run = (s, still) => { drawn = game = 0; for (let i = 0; i < s * 60; i++) { now += 1000 / 60; const f = r.frame({ ms: 1000 / 60, dt: 1000 / 60 }, still, now); if (f) { drawn++; game += f.dt; } } };
   r.touch(0); run(9, true); assert.equal(drawn, 540); run(2, true); run(10, true); assert.ok(drawn >= 299 && drawn <= 301, `${drawn}`); assert.ok(Math.abs(game - 10000) < 40);
   r.touch(now); run(1, true); assert.equal(drawn, 60); run(30, false); assert.equal(drawn, 1800, 'w skoku nigdy');
+});
+test('telefon: nizszy szczebel naprawde rysuje mniej pikseli, a w locie obraz nie schodzi do plamy', () => {
+  const phone = (step, squeeze = 1) => ratioFor(step, 390, 844, 3, squeeze, true), work = [0, 1, 2, 3, 4, 5].map((i) => phone(i) ** 2);
+  assert.ok(work[0] < work[1] && work[1] < work[2] && work[3] < work[4] && work[4] < work[5]); assert.ok(work[0] < 0.5 * work[5], `${work}`); assert.ok(Math.abs(phone(5) - 1.5) < 1e-9, 'najlepszy szczebel jak dotad');
+  assert.ok(phone(0, 0.5) >= FLOOR && phone(4, 0.72) < phone(4)); assert.equal(ratioFor(0, 390, 844, 1, 1, true), 1);
 });

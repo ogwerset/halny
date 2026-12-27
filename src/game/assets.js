@@ -7,10 +7,12 @@ const cache = new Map();
 /** Rozmiary plikow w bajtach (vite.config.js) i ile z kazdego juz przyszlo, 0-1. Dzwieki doczytuja sie w tle i nikt na nie nie czeka. */
 const SIZE = typeof __ROZMIARY__ === 'undefined' ? {} : __ROZMIARY__, came = new Map();
 const note = (path, part) => { if (!path.startsWith('dzwiek/')) came.set(path, part); };
-/** Jaka czesc zamowionych bajtow juz przyszla, 0-1. */
-export function filesDone() { let all = 0, got = 0; for (const [path, part] of came) { const size = SIZE[path] ?? 1e5; all += size; got += size * part; } return all ? got / all : 0; }
+/** Zamowione pliki: { all, got } w bajtach i open: foldery, z ktorych jeszcze cos idzie. */
+export function filesNow() { let all = 0, got = 0; const open = new Set(); for (const [path, part] of came) { const size = SIZE[path] ?? 1e5; all += size; got += size * part; if (part < 1) open.add(path.split('/')[0]); } return { all, got, open: [...open] }; }
 /** Pobiera plik po kawalku, zeby bylo wiadomo, ile go juz jest. */
-async function grab(path) {
+const AGAIN = 1200; // ms do drugiej proby: siec w telefonie potrafi zgubic jeden plik z trzydziestu
+const grab = (path) => take(path).catch(async () => { await new Promise((r) => setTimeout(r, AGAIN)); return take(path); });
+async function take(path) {
   const r = await fetch(url(path)); if (!r.ok) throw new Error(`HTTP ${r.status}`);
   if (!r.body || !SIZE[path]) return r.arrayBuffer();
   const reader = r.body.getReader(), parts = []; let size = 0;
