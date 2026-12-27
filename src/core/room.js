@@ -18,9 +18,9 @@ const led = (room) => together(room) && room.entries.length > 0 && room.entries.
 export const SEATS = { min: 2, max: 8, usual: 4 };
 /** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, wait: ile konkurs czeka na kogos, kto zerwal przed swoim skokiem, air: najdluzsza cisza w trakcie skoku i czas na doslanie reszty ruchow, hush: dopiero dluzsza przerwa w ruchach to cisza sieci, a nie zwykle drgania, cheer: najszybciej co tyle jedna reakcja, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok.
  * rest: po podium tyle do nastepnego konkursu, pick: tyle najmniej zostaje, gdy gospodarz zmieni skocznie.
- * Naraz: count: odliczanie na belce, grace: tyle po starcie mozna jeszcze ruszyc (skocznia wczytuje sie wolniej, siec wraca), quiet: tyle ciszy w trakcie skoku i skok przepada, cap: najdluzszy skok, notes: noty i tabela po ostatnim ladowaniu
+ * Naraz: count: odliczanie na belce, grace: tyle po starcie mozna jeszcze ruszyc (skocznia wczytuje sie wolniej, siec wraca), quiet: tyle ciszy w trakcie skoku i skok przepada, resend: a kto w tym czasie wrocil, ma jeszcze tyle na doslanie zapisu, cap: najdluzszy skok, notes: noty i tabela po ostatnim ladowaniu
  * Start gospodarza: arm: tyle belka czeka na jego klikniecie, potem rusza sama, three: odliczanie u wszystkich po kliknieciu, miss: tyle po starcie dziala „Skacz teraz” dla kogos, kto go przegapil, nod: tyle tabela postoi jeszcze, gdy wszyscy dali znac, ze sa gotowi */
-export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000, miss: 15000, nod: 1500 };
+export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, resend: 2000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000, miss: 15000, nod: 1500 };
 /** Swiatla: tyle zielonych mozna przesiedziec. Zerwania: tyle razy w jednej kolejce konkurs czeka na powrot. */
 export const CHANCES = { lights: 2, drops: 2 };
 /** Reakcje ogladajacych. Bez czatu. */
@@ -49,8 +49,8 @@ const personOf = (room, id) => room.people.find((p) => p.id === id);
 export const entryOf = (room, id) => room.entries.find((e) => e.id === id);
 export const currentId = (room) => (['gate', 'air', 'verdict'].includes(room.stage) ? room.order[room.index] : null);
 
-/** To, co widza wszyscy: bez kluczy graczy i bez trwajacych ruchow. now: zeby kazdy odliczal od swojego zegara. go: za ile ms wspolny start (ujemne: ile temu byl), flying: kto juz ruszyl */
-export const viewOf = (room, now) => { const { people, live, lives, due, startAt, count, seed, tapes, stir, ...rest } = room; return { ...rest, led: room.stage === 'race' ? !!room.led : led(room), people: people.map(({ key, gone, cheered, all, led: knows, ...p }) => p), left: due ? Math.max(0, due - now) : null, ...(room.stage === 'race' ? { go: startAt - now, flying: Object.keys(lives) } : {}), source: room.round ? windSourceOf(room) : null }; };
+/** To, co widza wszyscy: bez kluczy graczy i bez trwajacych ruchow. now: zeby kazdy odliczal od swojego zegara. go: za ile ms wspolny start (ujemne: ile temu byl), clock: zegar serwera, zeby wiadomosc spozniona w sieci nie opozniala startu, flying: kto juz ruszyl */
+export const viewOf = (room, now) => { const { people, live, lives, due, startAt, count, seed, tapes, stir, ...rest } = room; return { ...rest, led: room.stage === 'race' ? !!room.led : led(room), people: people.map(({ key, gone, cheered, all, led: knows, ...p }) => p), left: due ? Math.max(0, due - now) : null, ...(room.stage === 'race' ? { go: startAt - now, clock: now, flying: Object.keys(lives) } : {}), source: room.round ? windSourceOf(room) : null }; };
 
 /** „Gotowe”: na kogo czekamy. Tylko ci, ktorzy sa przy grze, wiec nieobecny nikogo nie zatrzymuje; na podium takze widzowie, bo w nastepnym konkursie skacza. */
 export const voters = (room) => room.people.filter((p) => { const e = entryOf(room, p.id); return p.on && (room.stage === 'done' || (e && !e.left)); });
@@ -79,6 +79,7 @@ export function join(room, { key, physics, all, led: knows, ...who }, now) {
     p = { id: `p${++room.count}`, key, ready: false }; room.people.push(p);
   }
   Object.assign(p, cleanPerson(who), { on: true, gone: null, all: !!all, led: !!knows }); const e = entryOf(room, p.id); if (e) Object.assign(e, { on: true, left: false });
+  const mine = room.stage === 'race' && e && room.lives[p.id]; if (mine && e.drops <= CHANCES.drops) { mine.last = Math.max(mine.last, now - TIMES.quiet + TIMES.resend); patience(room); }
   room.host ??= p.id; if (room.stage === 'done' && room.next && !room.due && !room.held) room.due = now + TIMES.rest; if (room.stage === 'gate' && currentId(room) === p.id) call(room, now); // wrocil na belke: swiatla od nowa
   return { id: p.id, out: [{ t: 'you', id: p.id, to: p.id }, state(room, now), ...midway(room, p.id)] };
 }

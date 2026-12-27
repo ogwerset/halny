@@ -28,7 +28,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let sent = 0, sentAt = 0, last = 0, head = null, whole = null, // head: naglowek zapisu mojego skoku, ktory trwa, whole: caly zapis, dopoki serwer nie odda wyniku
      asking = false, wasHost = false, clock = 0, second = 0;
   let call = 0, lated = 0, sentIn = 0, late = 0, cheered = -1e4, warned = ''; // call: ktore swiatla stoja na ekranie, lated: przy ktorych poszlo zgloszenie, ze zielone zgaslo, sentIn: seria mojego skoku w drodze, warned: przed ktorym skokiem bylo juz „Skaczesz nastepny”
-  let called = null, field = null, carded = 0, plan = {}; // called: seria, ktora wlasnie puscilem jako gospodarz, plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
+  let skew = Infinity, called = null, field = null, carded = 0, plan = {}; // called: seria, ktora wlasnie puscilem jako gospodarz, plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
   let rival = null, tapes = {}; // rival: czyj duch leci obok mnie ('lead' albo id), tapes: zapisy skokow, ktore juz przyszly
   /** „Gotowe”: dalem juz znac i ilu dalo. Sam przeciw komputerowi nie licze nikogo. */
   const nodded = () => !!room?.people.find((p) => p.id === me)?.ok, tally = () => { const all = voters(room); return all.length > 1 ? T.readyCount(all.filter((p) => p.ok).length, all.length) : T.ready; }, nodName = () => (nodded() ? tally() : T.ready);
@@ -71,7 +71,8 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     const hill = hillById(room.hill); if (room.source) { const { seed, custom } = room.source, key = `${room.hill}:${seed}:${!!custom}`; if (winds.key !== key) winds = { key, wind: custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed) }; }
     comp = { ...room, hill, wind: winds.wind, baseGate: room.gate, entries: room.entries.map((e) => ({ ...e, player: e.id === me })) }; comp.order = room.order.map((id) => comp.entries.find((e) => e.id === id));
     if (['list', 'half'].includes(room.stage)) { const key = `${room.source.seed}:${room.round}`, at = ends + TIMES.count; if (plan.key !== key) plan = { key, at }; else plan.at = Math.min(plan.at, at); }
-    if (room.stage === 'race') { const at = Math.min(performance.now() + room.go, !room.led && plan.key === `${room.source.seed}:${room.round}` ? plan.at : Infinity); if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
+    if (room.stage === 'race') { const sent = room.clock ?? performance.now(), late = performance.now() - sent; if (!(late >= skew && late < skew + 10000)) skew = late; // skew: o ile moj zegar rozni sie od zegara serwera, wedlug najszybszej wiadomosci
+      const at = Math.min(sent + skew + room.go, !room.led && plan.key === `${room.source.seed}:${room.round}` ? plan.at : Infinity); if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
     remember(room.code); awake.set(true); if (host() && !wasHost && told) ui.toast(T.newHost, 3); wasHost = host(); told ||= 'x';
     if (asking) return; // pytanie o wyjscie stoi na ekranie, stan i tak juz jest nowy
     show();
