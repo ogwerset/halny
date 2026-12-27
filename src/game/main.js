@@ -24,7 +24,7 @@ import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createFitting } from './przymiarka.js';
 import { createPerf, measureSave, measuring } from './perf.js';
-import { RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from './quality.js';
+import { RANGE, START, START_PHONE, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { createScenes } from './sceny.js';
 import { load, save as persist } from './store.js';
@@ -33,16 +33,16 @@ import { createLoading } from './wczytywanie.js';
 import { groundHeight } from './world/ground.js';
 
 const loading = createLoading(), save = load(), canvas = document.querySelector('#stage');
-const view = createRender(canvas), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
-const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches;
+const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches, phone = touch && Math.min(screen.width, screen.height) < 600; // tablet ma ekran jak laptop
+const view = createRender(canvas, phone), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
 const pace = createPace(), rest = createRest(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
-  const [bottom, most] = rangeOf(save.quality, inApp), ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
+  const [bottom, most] = rangeOf(save.quality, inApp), ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio, 1, phone);
   let top = most; while (top > bottom && STEPS[top - 1].look === STEPS[top].look && ratio(top - 1) >= ratio(top) - 0.01) top--; // wyzej na tym ekranie nic sie juz nie zmienia
-  governor = createGovernor({ step: save.step ?? (inApp ? RANGE.ultra[0] : START), bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
+  governor = createGovernor({ step: save.step ?? (inApp ? RANGE.ultra[0] : phone ? START_PHONE : START), bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
   setStep(governor.step);
 }
 /** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */
@@ -85,9 +85,9 @@ function tick(now) {
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
   const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', step = pace.frame(now, calm); if (!step) return;
   // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
-  const beat = rest.frame(step, !perf.on && !film.on && !near && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
+  const beat = rest.frame(step, !perf.on && !film.on && !near && !flow.awaiting && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
-  flow.update(dt, now);
+  flow.update(dt, now); if (flow.awaiting) return; // zaslona wczytywania jest nieprzezroczysta: cala klatka idzie na budowe nowej skoczni, nie na rysowanie starej
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
   flow.ghost.update(dt * rate, frame, { gain: 1 / (world.scene.userData.post?.exposure ?? 1), show: flow.haunted });
   jumper.update(dt * rate, frame);
@@ -136,7 +136,7 @@ if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get(
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     flow, save,
-    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(loading.hide); },
+    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(() => { heat = true; loading.hide(); }); },
     get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }

@@ -11,6 +11,7 @@ import { buildWorld } from './world/index.js';
  * keep: ile scen trzymac naraz, razem z ta na ekranie.
  */
 export function createScenes({ prepare, keep, jumper }) {
+  const PATIENCE = 8000; // ms: tyle gracz czeka na pliki wybranej skoczni, potem staje ona w prostszych kolorach
   const SLICE = 14; // ms pracy, po ktorych obraz dostaje chwile dla siebie
   const done = new Map(); // id skoczni -> gotowa scena, najdawniej uzyta pierwsza
   let quality = 'high', shown = null, job = null, wanted = null;
@@ -47,7 +48,7 @@ export function createScenes({ prepare, keep, jumper }) {
     rush(hill) {
       if (!done.has(hill.id) && job?.hill !== hill) start(hill); if (done.has(hill.id)) return { part: 1 };
       if (!job.set) { const t = performance.now(); while (!job.set && performance.now() - t < 2 * SLICE) advance(); return { part: 0.45 * partOf(hill), name: job.name }; }
-      this.work(true); if (!job) return { part: 1 }; const card = job.last?.at; return { part: 0.5 + 0.5 * (card?.part ?? 0), files: !job.loaded, card };
+      const now = performance.now(); job.since ??= now; if (now - job.since > PATIENCE) job.loaded = true; this.work(true); if (!job) return { part: 1 }; const card = job.last?.at; return { part: 0.5 + 0.5 * (card?.part ?? 0), files: !job.loaded, card };
     },
     /** Ile tej skoczni juz jest, 0-1: budowa, a potem pliki i karta. */
     part: (hill) => (done.has(hill.id) ? 1 : job?.hill !== hill ? 0 : job.set ? (job.last ? 0.92 : 0.8) : 0.8 * partOf(hill)),

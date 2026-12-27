@@ -339,7 +339,7 @@ Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flag�
 createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene, camera), resize(w, h) /* działa przy najbliższym rysowaniu */, render(scene, camera, dt), info() }
 ```
 
-`setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli. Wygląd `q` to `low`, `medium`, `high` albo `ultra`. Ultra w przeglądarce włącza gracz, w aplikacji na Maca (`window.__APLIKACJA`) automat zaczyna od niego sam. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
+`setStep(n)` ustawia szczebel z `quality.js`: wygląd i limit pikseli (na telefonie z listy `PHONE`). Pasek wczytywania (`wczytywanie.js`) dostaje postęp z budowy (`built`), plików (`filesNow`) i karty (`warmed`), a `statusOf` zamienia go na napis; `node tools/ladowanie.mjs` pokazuje, gdzie pasek stoi. Wygląd `q` to `low`, `medium`, `high` albo `ultra`. Ultra w przeglądarce włącza gracz, w aplikacji na Maca (`window.__APLIKACJA`) automat zaczyna od niego sam. Moduły dostają ją przez `setQuality` i same wiedzą, co obciąć.
 
 | Budżet na klatkę | low | medium | high | ultra |
 |---|---|---|---|---|

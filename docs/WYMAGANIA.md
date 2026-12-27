@@ -115,5 +115,7 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 71. **Noga nie może wchodzić w brzuch** w żadnej pozycji. Zrobione.
 72. **Łysa głowa** skoczka zamiast kominiary po spadnięciu kasku. Zrobione.
 73. **Trzy nowe skocznie:** mamut o profilu Vikersund z długim i niskim lotem, śnieżna skocznia jak ta z lotu Kobayashiego na 291 m i mała, niska K50. Zrobione: Stormvidda, Frostafell i Mossbury, [raport 43](raporty/43.md). Nazwy do zatwierdzenia przez Adama.
+74. **Ładowanie** ma mówić, co się teraz dzieje, zmieniać napisy i nie stawać na 95-98%, żeby gracz nie pomyślał, że gra się zepsuła. Gotowe w 1.6.1, [raport 45](raporty/45.md).
+75. **Grafika na telefonie** ma chodzić płynniej. Pierwszy krok w 1.6.1, [raport 45](raporty/45.md), dalej po pomiarze na iPhonie.
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

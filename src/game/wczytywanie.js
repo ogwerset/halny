@@ -55,6 +55,6 @@ export function createLoading(root = document.querySelector('#start')) {
     /** Czekanie na inna skocznie: jej nazwa, a po niej to samo co przy starcie. */
     wait(title) { open = true; shown = 0; said = ''; since = -HOLD; root.inert = false; root.classList.remove('znika'); draw(0); put('i', title); put('small', ''); },
     /** at: { part, name, card } ze scenes.push */
-    set(at, title) { draw(at.part); say(statusOf({ part: { hill: at.card || at.files ? 1 : 0, files: at.files ? 0 : 1, card: 0 }, name: at.name, files: filesNow(), card: at.card, now: performance.now(), local: !!window.__PLIKI }), performance.now(), title); },
+    set(at, title) { draw(at.part); say(statusOf({ part: { hill: at.card || at.files || at.part >= 1 ? 1 : 0, files: at.files ? 0 : 1, card: at.part >= 1 ? 1 : 0 }, name: at.name, files: filesNow(), card: at.card, now: performance.now(), local: !!window.__PLIKI }), performance.now(), title); },
   };
 }

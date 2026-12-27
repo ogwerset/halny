@@ -525,7 +525,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Karta ma juz te scene, wiec rozgrzewka jest niepotrzebna. */
     get warm() { return warm; }, heated() { warm = true; },
     /** Trwa szykowanie skoczni w tle: klatki moga sie spoznic i nie mowia nic o jakosci. */
-    get busy() { return mode === 'menu' && scenes.busy; },
+    get awaiting() { return !!waiting; }, get busy() { return mode === 'menu' && scenes.busy; },
     /** Raz po zmianie skoczni w menu: obraz ma wejsc miekko. */
     get swapped() { const was = swapped; swapped = false; return was; },
     /** To samo ziarno wiatru i konkursu przy kazdym uruchomieniu; null przywraca losowanie. */
