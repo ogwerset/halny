@@ -1,12 +1,13 @@
 """Logotypy zmyslonych sponsorow. Uzycie: python tools/marki.py <katalog z node_modules/@fontsource> [podglad.svg]
 Litery sa z krojow OFL (npm: @fontsource/...), zamienione na sciezki i przerobione, sygnety narysowane tutaj. Wynik: src/game/marki.js.
-Nazwy wymyslone i sprawdzone w wyszukiwarce 25.12.2026: nie znalazla firmy ani marki o takiej nazwie."""
+Nazwy wymyslone i sprawdzone w wyszukiwarce 25.12 i 28.12.2026: nie znalazla firmy ani marki o takiej nazwie."""
 import json, math, sys
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
+import loga
 
 FONTS = Path(sys.argv[1]); num = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
 def word(text, font, cap=100, track=0, slant=0, wide=1, kern={}):
@@ -76,6 +77,7 @@ def make():
     w, a, b = word('Serowina', 'rubik/files/rubik-latin-800-normal.woff', cap=112, track=-16)
     x = a - 132; cheese = poly((x, 60), (x + 112, 14), (x + 112, 60)) + f'M{num(x)} 68h112v44H{num(x)}Z' + ring(x + 30, 90, 10, True) + ring(x + 78, 88, 13, True)
     yield 'serowina', w, cheese, (x, 0, b, 116), ('#ffd84a', '#7a1f12', '#d9341c')
+    yield from loga.make(FONTS)          # na wesolo: znane nazwy w krzywym zwierciadle
     # --- producenci nart ---
     w, a, b = word('SKAVLO', 'kanit/files/kanit-latin-800-italic.woff', track=22, wide=1.3)
     yield 'skavlo', w, None, (a, 0, b, 100), ('#ff5fa2', '#ffffff', None)
@@ -89,11 +91,12 @@ def make():
     yield 'linjar', w, None, (a, 0, b, 100), ('#f2f4f6', '#c4161c', None)
 
 marks = {}
-for name, path, extra, (l, t, r, d), (back, ink, accent) in make():
+for name, path, extra, (l, t, r, d), (back, ink, accent), *more in make():
     marks[name] = {'box': [round(l, 1), round(t, 1), round(r - l, 1), round(d - t, 1)], 'back': back, 'ink': ink, 'path': path}
     if extra: marks[name] |= {'accent': accent, 'sign': extra}
+    if more: marks[name] |= more[0]
 lines = ',\n'.join(f"  {k}: {json.dumps(v)}" for k, v in marks.items())
-Path('src/game/marki.js').write_text(f"""// Zmysleni sponsorzy. Plik robi tools/marki.py: litery z krojow OFL zamienione na sciezki, sygnety wlasne. back, ink, accent: barwy firmowe.
+Path('src/game/marki.js').write_text(f"""// Zmysleni sponsorzy. Plik robi tools/marki.py: litery z krojow OFL zamienione na sciezki, sygnety wlasne. back, ink, accent: barwy firmowe, icon: sam znak, bez napisu.
 /* eslint-disable max-len */
 export const MARKI = {{
 {lines},
@@ -101,5 +104,5 @@ export const MARKI = {{
 """)
 if len(sys.argv) > 2:
     y, svg = 0, ''
-    for k, v in marks.items(): b = v['box']; s = 90 / b[3]; s = min(s, 620 / b[2]); svg += f'<rect y="{y}" width="720" height="150" fill="{v["back"]}"/><g transform="translate({360 - b[2] * s / 2} {y + 75 - b[3] * s / 2}) scale({s}) translate({-b[0]} {-b[1]})"><path fill="{v["ink"]}" d="{v["path"]}"/>' + (f'<path fill="{v["accent"]}" fill-rule="evenodd" d="{v["sign"]}"/>' if 'sign' in v else '') + '</g>'; y += 150
+    for k, v in marks.items(): b = v['box']; s = 90 / b[3]; s = min(s, 620 / b[2]); svg += f'<rect y="{y}" width="720" height="150" fill="{v["back"]}"/><g transform="translate({360 - b[2] * s / 2} {y + 75 - b[3] * s / 2}) scale({s}) translate({-b[0]} {-b[1]})"><path fill="{v["ink"]}" fill-rule="evenodd" d="{v["path"]}"/>' + (f'<path fill="{v["accent"]}" fill-rule="evenodd" d="{v["sign"]}"/>' if 'sign' in v else '') + '</g>'; y += 150
     Path(sys.argv[2]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="720" height="{y}">{svg}</svg>')
