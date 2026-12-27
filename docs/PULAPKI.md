@@ -69,3 +69,10 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Drobna rzecz z daleka** nie może mieć sztucznie powiększonego rysunku, bo z rzędu gałązek robi się czarny płot. Minimalna szerokość w pikselach tak, ale przezroczystość musi spaść o tyle, o ile rysunek urósł.
 - **Zdjęcia skoczni w menu** (`public/assets/podglady`) muszą być z tej samej kamery co menu, inaczej przejście na prawdziwą scenę skacze. Po zmianie wyglądu skoczni: `node tools/podglady.mjs`.
 - **Stare i nowe obok siebie:** `git worktree add` z `origin/main` i własne `npm ci` w tamtym folderze. Wspólny `node_modules` psuje pamięć podręczną Vite.
+- **HUD treningu rysuje się od nowa przy każdej zmianie belki,** więc przycisk pod palcem znika. Przytrzymanie musi pamiętać kierunek, a nie element.
+- **Safari na iPhonie nie daje przyciskowi fokusu po dotknięciu.** Kto szuka klikniętego przycisku przez `document.activeElement`, na komputerze ma działający ekran, a na telefonie martwy.
+- **Czas do ziemi z nachylenia pod nartami** kłamie na małych skoczniach dwukrotnie. Licz go `groundIn(jump)`.
+- **Zrzut z przeglądarki zatrzymuje grę** na setki milisekund. Skoki automatu się wtedy psują, a pomiar czasu klatki skacze. Do liczb puszczaj `naraz.mjs` bez kadrów albo z `--kadry x`.
+- **Czas od chwili odebrania wiadomości** to nie czas od jej wysłania. Terminy krótsze niż kilka sekund licz z zegara serwera.
+- **Automat wybijający stuknięciem** musi nacisnąć ok. 0,26 s przed progiem, bo wybicie trwa 0,3 s.
+- **Czerwone zadanie „Mac” na GitHubie** przy komunikacie „not acquired by Runner” znaczy, że zabrakło wolnych maszyn. Puść je drugi raz.

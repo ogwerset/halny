@@ -396,6 +396,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 - **Drugi przycisk przychodzi po pierwszym,** więc lewy od razu zaczyna telemark, a `both` (`bothFeet` w `physics.js`) zmienia go na dwie nogi, jeśli minęło mniej niż `TUNING.bothIn`. W zapisie skoku to osobny ruch.
 - **Ster nie wymaga trzymania przycisku.** Kto ruszył spacją i nie dotyka strzałek, temu ruch myszy sam oddaje ster. Strzałka zabiera go z powrotem.
+- **Lądowanie** ma jeden zegar dla gry i paska: `groundIn(jump)`, który toczy lot w przód po profilu zeskoku. Granice są w `LAND`. Za wczesne kliknięcie czeka w `flow.waiting` na początek zielonego pola.
+- **Palec:** `calmTouch()` w `ui/palce.js` wyłącza zoom strony i lupkę iOS. Przytrzymanie strzałki belki pilnuje kierunku, a nie przycisku.
 - **Kursor znika na czas skoku** (`capture()`, blokada wskaźnika), żeby ruch nie kończył się na krawędzi okna. Esc oddaje go i robi pauzę. Gdy przeglądarka odmówi blokady, ster działa dalej.
 
 ## Online
@@ -404,8 +406,13 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - **Skok na żywo:** gracz co 0,1 s wysyła nowe ruchy (`mv`), a u innych liczy go od nowa `followTape`. Na końcu idzie cały zapis (`end`) i tylko on daje wynik. `judged()` sprawdza warunki, początek zgodny z tym, co płynęło na żywo, i czas.
 - **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `wersja`…), zdania są w `teksty.js`.
 - **Naraz** (`room.mode: 'all'`, bez pola albo `'turns'` pokój skacze po kolei): etapy `race` i `notes` zamiast `gate`, `air`, `verdict`. `viewOf` oddaje `go`, czyli ms do wspólnego startu. Klient zna tę chwilę już z planszy (`plan` w `konkurs.js`) i bierze najwcześniejszy odczyt. Każdy ma własny termin (`limitOf`), więc jedna osoba nie trzyma reszty.
-- **`createField`** (`naraz.js`) to lista rywali jednej serii. `run.to(t, dt, each)` prowadzi skok do chwili t: człowieka z ruchów i przewidywania (`rywal.js`), komputer z ziarna. `run.truth` to skok tylko z tego, co naprawdę przyszło. Obraz rysuje `ghost.race(field, hill)` w `duch.js`, a podpisy rozsuwa `plakietki.js`.
+- **`createField`** (`naraz.js`) to lista rywali jednej serii. `run.to(t, dt, each)` prowadzi skok do chwili t: człowieka z ruchów i przewidywania (`rywal.js`), komputer z ziarna. `run.truth` to skok tylko z tego, co naprawdę przyszło. Obraz rysuje `ghost.race(field, hill)` w `duch.js`, a podpisy rozsuwa `plakietki.js`. Ciało (`createBody`) mają najwyżej dwaj najbliżsi (`FULL`), reszta to `createFlag`: punkt z nazwiskiem. Ilu widać, trzyma `save.others`: `all`, `near`, `none`.
 - **Klient bez flagi `all`** w `hello` nie zna wspólnego startu: pusty pokój przełącza na „po kolei”, a do pokoju naraz nie wchodzi (`wersja`).
+- **Start gospodarza** (`room.led`): w `race` gospodarz wysyła `launch`, a pokój ustawia start na `TIMES.three` od teraz. Bez kliknięcia belka rusza po `TIMES.arm`. Klient mówi, że to zna, flagą `led` w `hello`. Gdy w składzie jest człowiek bez niej, zostaje dawne odliczanie `TIMES.count`.
+- **Zegar serwera:** `viewOf` w `race` oddaje też `clock`. Klient trzyma najmniejszą różnicę zegarów (`skew`), więc wiadomość spóźniona w sieci nie przesuwa startu.
+- **`contest.call`** mówi, co widzi ten, kto siedzi na belce albo ogląda: `start`, `wait`, `count`, `late` („Skacz teraz”) albo `ok` („Gotowe”). HUD rysuje z tego `.wspolnie`.
+- **„Gotowe”:** wiadomość `ok` po własnym skoku, w przerwie i na podium. `voters(room)` to ci, na których czekamy, czyli tylko obecni. Zgoda wszystkich skraca etap, a gotowość zeruje się przed następnym.
+- **Spóźniony start:** w pokoju `led` ruszyć można do `TIMES.miss` po starcie. Powyżej `CATCH` gra nie rusza sama, tylko czeka na kliknięcie.
 - **Rewanż:** w `done` pokój ma `next` (skocznia) i `held` (odliczanie stoi). Gospodarz wysyła `set {hill}`, `hold`, `next` albo `again` (poczekalnia). Bez jednego wybicia w konkursie (`stir`) odliczanie nie rusza, żeby zostawiona karta nie grała bez końca.
 - **Widz:** kto wejdzie po starcie, jest w `people`, ale nie ma go w `entries`. Ma reakcje i tabelę, a skacze w następnym konkursie. Klient poznaje to po pustym `mine()`.
 - **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.

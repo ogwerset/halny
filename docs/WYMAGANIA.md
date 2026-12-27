@@ -127,4 +127,18 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 80. **Podgląd skoczni w menu** ma się ładować szybciej. Zrobione, [raport 50](raporty/50.md).
 81. **W pokoju wszyscy skaczą naraz,** a nie po kolei. Zrobione ([raport 51](raporty/51.md)), do wyboru zostało też po kolei. Po podium następny konkurs rusza sam.
 
+## Po graniu w 1.8.0, 27.12.2026
+
+Zrobione w 1.8.1 i 1.9.0, [raport 52](raporty/52.md). Na telefonie do sprawdzenia przez Adama.
+
+82. **Przycisk „gotowy”** po wyniku skoku i szybszy start następnego konkursu.
+83. **Mniej tłoku** przy ośmiu osobach.
+84. **Duch** nie może migać ani przeskakiwać, a wydajność ma wrócić.
+85. **Skok po spóźnieniu** na wspólny start.
+86. **Gospodarz** rozpoczyna skok dla wszystkich.
+87. **Nowy puchar** ma ruszać z przycisku także na telefonie.
+88. **Wysoka jakość** na telefonie wyglądała fatalnie.
+89. **Lądowanie** było nieintuicyjne: przycisk nie wyskakiwał albo wyskakiwał za późno.
+90. **Belka w górę** przez długie przytrzymanie, bez zoomu strony i bez lupki iOS.
+
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

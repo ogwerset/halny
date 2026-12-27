@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.8.0: wszyscy skaczą naraz, rewanż bez poczekalni ([raport 51](raporty/51.md)) i rekordy wszystkich graczy.
+Wersja 1.9.0: start gospodarza, „Gotowe”, „Skacz teraz”, mniej tłoku, nowe lądowanie i poprawki na telefonie ([raport 52](raporty/52.md)). Leży na gałęzi `ogserwer/awesome-planck-xu43p3` i czeka na ok Adama. Na `main` jest 1.8.1.
 
 ## 0. Rekordy, stan
 
@@ -13,19 +13,22 @@ Na `main` jest 1.8.0: wszyscy skaczą naraz, rewanż bez poczekalni ([raport 51]
 Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): poprawki po moim graniu w 1.8.0, potem wieczór z kilku skoczni. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): poprawki po moim graniu w 1.9.0, potem wieczór z kilku skoczni. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
 Decyduj sam i nie czekaj na moje granie, a w raporcie napisz, co założyłeś i co mam sprawdzić.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/48.md i 51.md, docs/INTERFEJSY.md (Online), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Najpierw przeczytaj docs/STAN.md, docs/raporty/51.md i 52.md, docs/INTERFEJSY.md (Online), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
 A. MOJE UWAGI PO GRANIU
 Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
-- Wspólny start (czy odliczanie jest jasne, czy belka nie puszcza za szybko):
-- Rywale obok mnie (czytelni, przeszkadzają, skaczą płynnie):
+- Start gospodarza i 3 s odliczania:
+- „Gotowe” (czy jasne, czy za szybko leci dalej):
+- „Skacz teraz” (czy 15 s wystarcza):
+- Lądowanie na małej i dużej skoczni:
+- Rywale obok mnie (czy duch jeszcze miga, czy punkty z nazwiskami są czytelne):
 - Oglądanie reszty po moim lądowaniu:
 - Rewanż (18 s to za długo, za krótko, w sam raz):
-- Pokój na telefonie, płynność z duchami:
+- Telefon (płynność w pokoju, Wysoka jakość, długie przytrzymanie belki, lupka iOS):
 - Rekordy (Mac i iPhone widzą się nawzajem):
 - Migotanie z oczu skoczka i zza pleców:
 - Samouczek:
@@ -64,18 +67,21 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Rekordy i uwagi Adama, 1.7.1:** ostatni commit 30876c5, bez scalenia
 - **Pomoc w równowadze, 1.7.2:** 183a690, bez scalenia
 - **Wszyscy naraz i rewanż, 1.8.0:** 2bb7546 do e85db37, bez scalenia
+- **Nowy puchar z przycisku na telefonie, 1.8.1:** d9cf45c, bez scalenia
+- **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
 
 ## Czeka na Adama
 
 - **Do sprawdzenia przy graniu,** od najważniejszego:
-  1. Pokój w dwie osoby, naraz: czy wspólny start jest jasny, czy rywal obok leci płynnie i czy po podium zdążysz przeczytać wyniki.
-  2. To samo na telefonie: płynność z duchami i podpisy.
-  3. Skok na Macu i na iPhonie w zwykłych ustawieniach: czy oba są w tabeli.
-  4. Kamera z oczu skoczka i zza pleców: czy migotanie zniknęło i czy rozmycie nie jest za duże.
-  5. Menu: przeklikaj kilka skoczni. Czy zdjęcie staje od razu i czy widać przeskok na prawdziwą.
-  6. Samouczek: Ustawienia, zakładka Skok, „Samouczek”. Najlepiej daj go komuś, kto nie grał, i nic nie mów.
-  7. Pokój: niech ktoś wejdzie z linku w połowie konkursu. Ma oglądać, a w następnym skakać.
-  8. Gałązki na liniach z progu i z wieży, etykieta Serowiny w menu.
+  1. Lądowanie w treningu na telefonie: Zajęcza Górka i Krucza Grań. Czy przycisk wyskakuje w porę i czy zielone pole jest jasne.
+  2. Pokój w dwie osoby, naraz: „Start”, „Gotowe” i czy duch przestał migać. Raz niech ktoś przegapi start.
+  3. Telefon: Wysoka jakość, długie przytrzymanie belki, podwójne stuknięcie bez lupki.
+  4. Skok na Macu i na iPhonie w zwykłych ustawieniach: czy oba są w tabeli.
+  5. Kamera z oczu skoczka i zza pleców: czy migotanie zniknęło i czy rozmycie nie jest za duże.
+  6. Menu: przeklikaj kilka skoczni. Czy zdjęcie staje od razu i czy widać przeskok na prawdziwą.
+  7. Samouczek: Ustawienia, zakładka Skok, „Samouczek”. Najlepiej daj go komuś, kto nie grał, i nic nie mów.
+  8. Pokój: niech ktoś wejdzie z linku w połowie konkursu. Ma oglądać, a w następnym skakać.
+  9. Gałązki na liniach z progu i z wieży, etykieta Serowiny w menu.
 - **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)).
 - **Sześć prób na telefonie** w pokoju, lista w [raporcie 44](raporty/44.md).
 - **Kara za próg** ([raport 42](raporty/42.md)) i trzy nowe skocznie z nazwami ([raport 43](raporty/43.md)).
