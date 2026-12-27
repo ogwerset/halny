@@ -267,6 +267,19 @@ async function landing() {
   check('za wczesny telemark czeka, a przycisk to pokazuje', !s.how && s.waits === 'telemark' && await page.getAttribute('.lad[data-t=main]', 'aria-pressed') === 'true' && /Telemark w zielonym polu/.test(await page.innerText('#h-hint')), `${s.left.toFixed(2)} s, ${await page.innerText('#h-hint')}`);
   await g.tick(400, 'j.landing'); s = await at(); check('i zaczyna sie na poczatku zielonego pola', s.how === 'telemark' && s.left > 0.66 && s.left < 0.8, `${s.left.toFixed(2)} s`); await g.tick(2000, "j.phase!=='flight'"); check('skoczek laduje telemarkiem', await page.evaluate(() => __halny.jump.landing === 'telemark' && !__halny.jump.fall)); errors.push(...g.errors); await g.close();
 }
+/** Palce na telefonie: przytrzymana belka jedzie dalej, a strona sie nie powieksza i nie zaznacza tekstu. */
+async function fingers() {
+  const g = await openGame({ width: 390, height: 844, touch: true }), { page } = g, cdp = await page.context().newCDPSession(page), touch = (type, ...at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) }), wait = (ms) => page.waitForTimeout(ms);
+  const at = () => page.evaluate(() => ({ gate: __halny.jump.gate, label: document.querySelector('.belki')?.textContent, scale: visualViewport.scale, chosen: String(getSelection()) })), spot = async (sel) => { const b = await page.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  await page.evaluate(() => __halny.train('krucza-gran')); await g.tick(3); const from = (await at()).gate, up = await spot('[data-gate="-1"]');
+  await touch('touchStart', up); await wait(80); await touch('touchEnd'); await g.tick(1); let s = await at(); check('krotkie dotkniecie przesuwa belke o jedna', s.gate === from + 1, `${from} -> ${s.gate}`); await wait(600); s = await at(); check('i na tym koniec', s.gate === from + 1, `${s.gate}`);
+  await touch('touchStart', up); await wait(1000); s = await at(); const held = s.gate; await touch('touchEnd'); check('przytrzymanie wiezie belke w gore', held >= from + 4, `${from + 1} -> ${held}`); await wait(500); await g.tick(2); s = await at(); check('puszczenie ja zatrzymuje', s.gate <= held + 1 && s.label === `Belka ${s.gate}`, `${s.gate}, ${s.label}`);
+  const top = s.gate, low = await spot('[data-gate="1"]'); await touch('touchStart', low); await wait(1000); await touch('touchEnd'); s = await at(); check('i w dol tak samo', s.gate <= top - 4, `${top} -> ${s.gate}`);
+  for (const where of [up, [195, 420]]) { for (let i = 0; i < 2; i++) { await touch('touchStart', where); await wait(30); await touch('touchEnd'); await wait(60); } } await wait(400); s = await at(); check('dwa szybkie stukniecia nie powiekszaja strony ani nic nie zaznaczaja', s.scale === 1 && s.chosen === '', `${s.scale}`);
+  const pinch = async () => { await touch('touchStart', [180, 500], [210, 500]); for (let i = 1; i < 9; i++) await touch('touchMove', [180 - 15 * i, 500], [210 + 15 * i, 500]); await touch('touchEnd'); await wait(200); return (await at().catch(() => null))?.scale ?? page.evaluate(() => visualViewport.scale); };
+  check('szczypanie na belce nie powieksza strony', await pinch() === 1); await page.evaluate(() => __halny.flow.menu?.()); await g.tick(5); check('ani w menu', await pinch() === 1);
+  errors.push(...g.errors); await g.close();
+}
 /** Moje skoki i film: zapis, lista, odtworzenie z ruchow, plik do pobrania. */
 async function jumps() {
   const g = await openGame({ save: { name: 'Łucja' } }), { page } = g, at = () => page.evaluate(() => ({ mode: __halny.mode, rows: [...document.querySelectorAll('.skok')].map((r) => r.innerText.replace(/\s+/g, ' ')), kept: JSON.parse(localStorage.getItem('halny-skoki-v1') ?? '[]') }));
@@ -300,7 +313,7 @@ async function lesson() {
     await page.locator('[data-skip]').tap(); await g.tick(3); s = await at(g); check('pomin od razu daje zwykly skok', s.n === null && s.phase === 'gate' && (await saved(g)).lesson === true);
     await page.evaluate(() => __halny.flow.home()); await g.tick(2); await g.click('[data-do=settings]'); await g.tick(2); await page.evaluate(() => [...document.querySelectorAll('.ustawienia .zakladki button')].find((b) => /Skok$/.test(b.innerText.trim())).click()); await g.click('[data-do=lesson]'); await g.tick(5); s = await at(g); check('samouczek wraca z ustawien', s.n === 1 && s.phase === 'gate'); errors.push(...g.errors); await g.close(); }
 }
-const ALL = { lesson, keyboard, windEditor, pointer, contest, zoom, selection, modes, landing, ruin, fresh, jumps }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
+const ALL = { lesson, keyboard, windEditor, pointer, contest, zoom, selection, modes, landing, fingers, ruin, fresh, jumps }, only = process.argv.slice(2).filter((n) => ALL[n]); // npm run controls -- modes selection
 if (only.length) await Promise.all(only.map((n) => ALL[n]())); else { await Promise.all([keyboard(), windEditor(), pointer(), modes()]); await Promise.all([contest(), zoom(), selection()]); await Promise.all([ruin(), fresh(), jumps(), lesson()]); }
 console.log(out.join('\n'), '\nstrona:', errors.length ? errors : 'bez bledow');
 process.exitCode = errors.length || out.some((l) => l.startsWith('ZLE')) ? 1 : 0;

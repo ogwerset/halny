@@ -29,6 +29,7 @@ const skis = (step) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 
 const CHEER_KEYS = { trabka: 'T', brawa: 'B', ooo: 'O' };
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
+const HOLD = [380, 110], ENDS = ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']; // ms do pierwszego powtorzenia i miedzy kolejnymi
 export function createHud(root) {
   let lesson = null, known = false, grip = true, hints = true, onTouch = false, byMouse = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0, waits = null; // waits: ladowanie, ktore czeka na zielone pole, picked: numer kamery z tej klatki
   const by = (touch, mouse, keys) => (onTouch ? touch : byMouse ? mouse : keys); // ta sama rada dla palca, myszy i klawiatury
@@ -79,12 +80,16 @@ export function createHud(root) {
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
         <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate">Beczka</button>'}<button data-t="heli">Helikopter</button><button data-t="pose">Poza</button></div>` : ''}<button class="lad" data-t="main">${SKIS.telemark}Telemark</button><button class="lad" data-t="parallel">${SKIS.parallel}Dwie nogi</button></div>${lesson ? `<div class="ujecie lekcja"><p><b>${lesson.number} z 3: ${LESSON[lesson.number - 1]}</b><button data-skip>pomiń ›</button></p></div>` : ''}${watching || lesson ? '' : `<div class="ujecie"><p><button data-camera="-1" aria-label="Poprzednia kamera">‹</button><b class="kamera"></b><button data-camera="1" aria-label="Następna kamera">›</button>${touch ? '' : key('C')}</p>${training ? `<p><button data-gate="1" aria-label="Niższa belka">−</button><b class="belki"></b><button data-gate="-1" aria-label="Wyższa belka">+</button>${touch ? '' : key('←') + key('→')}</p>` : ''}<p><button data-zoom="-1" aria-label="Oddal">−</button><b class="skala"></b><button data-zoom="1" aria-label="Przybliż">+</button></p>${ghost ? `<p class="duch" title="${T.ghost}"><button data-ghost="-1" aria-label="Poprzedni duch">‹</button><b class="duchem"></b><button data-ghost="1" aria-label="Następny duch">›</button>${touch ? '' : key('G')}</p>` : ''}</div>`}${rival && live ? `<div class="reakcje">${Object.entries(CHEER_KEYS).map(([kind, k]) => `<button data-cheer="${kind}" aria-label="${T.cheers[kind]}" title="${T.cheers[kind]}">${CHEER_ICONS[kind]}${touch ? '' : key(k)}</button>`).join('')}</div>` : ''}`;
       const press = (b, run) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); run(e); }); b.addEventListener('mousedown', (e) => e.preventDefault()); }; // bez zaznaczenia, bo spacja ma ruszac z belki, a nie klikac
+      const holdOn = (b, now, run) => { // przytrzymany przycisk powtarza sie jak klawisz, az palec sie podniesie albo nie ma juz dokad. now(): ten przycisk teraz, bo nowa belka rysuje je od nowa
+        let left = 0; const stop = () => { clearTimeout(left); for (const n of ENDS) { removeEventListener(n, stop, true); b.removeEventListener(n, stop); } }; for (const n of ENDS) { addEventListener(n, stop, true); b.addEventListener(n, stop); } // Safari konczy dotyk na przycisku, ktorego juz nie ma w dokumencie
+        left = setTimeout(function again() { const it = now(); if (!it || it.disabled || root.hidden) return stop(); run(); left = setTimeout(again, HOLD[1]); }, HOLD[0]);
+      };
       const skip = root.querySelector('[data-skip]'); if (skip) press(skip, lesson.skip);
       root.querySelectorAll('[data-camera]').forEach((b) => press(b, (e) => act(e, 'camera', picked + +b.dataset.camera)));
       root.querySelectorAll('[data-zoom]').forEach((b) => press(b, (e) => act(e, 'zoom', ZOOM.step ** (2 * b.dataset.zoom))));
       root.querySelectorAll('[data-ghost]').forEach((b) => press(b, (e) => act(e, 'ghost', +b.dataset.ghost)));
       root.querySelectorAll('[data-cheer]').forEach((b) => press(b, (e) => { act(e, 'cheer', b.dataset.cheer); b.animate?.([{ transform: 'scale(.86)' }, { transform: 'none' }], 180); }));
-      root.querySelectorAll('[data-gate]').forEach((b) => press(b, (e) => act(e, 'gate', +b.dataset.gate)));
+      root.querySelectorAll('[data-gate]').forEach((b) => press(b, (e) => { const way = +b.dataset.gate; act(e, 'gate', way); holdOn(b, () => root.querySelector(`[data-gate="${way}"]`), () => act({ timeStamp: performance.now() }, 'gate', way, true)); }));
       root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); act(e, b.dataset.t === 'main' ? 'telemark' : b.dataset.t, 1); }));
     },
     hide() { root.hidden = true; },

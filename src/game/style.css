@@ -14,6 +14,8 @@
 
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
+/* gra to nie strona do czytania: palce nie powiekszaja jej ani nie zaznaczaja tekstu, a na iPhonie nie wyskakuje lupka. Pola do pisania dzialaja jak zwykle. */
+html,body { touch-action:pan-x pan-y; } body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; } input { -webkit-user-select:text; user-select:text; } #hud { touch-action:none; }
 html,body { margin:0; height:100%; overflow:hidden; background:var(--ink); }
 #stage { position:fixed; inset:0; width:100%; height:100%; touch-action:none; display:block; }
 #screen { position:fixed; inset:0; pointer-events:none; }
