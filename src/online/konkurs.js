@@ -226,9 +226,9 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     /** Reakcja z klawisza albo przycisku: u mnie od razu, u innych przez serwer. */
     cheer(kind) { const now = performance.now(); if (!room || turnId() === me || (racing() && !live) || now - cheered < TIMES.cheer + 100 || !net?.send({ t: 'cheer', kind })) return; cheered = now; shout({ id: me, kind }); },
     /** Nastepny duch: bez, prowadzacy, potem kazdy, kto juz skoczyl. way: 1 albo -1 */
-    nextGhost(way = 1) { if (field) return; const list = rivals(); if (!list.length) return ui.toast(T.ghostNone, 2); const all = [null, 'lead', ...list.map((e) => e.id)], at = Math.max(0, all.indexOf(rival)); rival = all[(at + way + all.length) % all.length]; save.ghost = rival !== null; store(); summon(); },
+    nextGhost(way = 1) { if (field) { const all = Object.keys(T.others); save.others = all[(Math.max(0, all.indexOf(save.others)) + way + all.length) % all.length]; store(); return; } const list = rivals(); if (!list.length) return ui.toast(T.ghostNone, 2); const all = [null, 'lead', ...list.map((e) => e.id)], at = Math.max(0, all.indexOf(rival)); rival = all[(at + way + all.length) % all.length]; save.ghost = rival !== null; store(); summon(); },
     /** Napis w wybieraku na belce. */
-    get ghostName() { const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead : T.ghostOf(e.name.length > 12 ? e.name.split(' ').at(-1) : e.name); },
+    get ghostName() { if (field) return T.others[save.others] ?? T.others.all; const e = comp && chosen(); return !e ? T.noGhost : rival === 'lead' ? T.ghostLead : T.ghostOf(e.name.length > 12 ? e.name.split(' ').at(-1) : e.name); },
     /** Obraz cudzego skoku doszedl do ustania albo upadku. */
     seen(jump, wait) {
       if (field) { if (live && room.stage === 'race' && (live.tape.over || jump.landedT > SETTLED || (jump.phase === 'crash' && wait > SETTLED))) { const was = live; live = null; look(was); live ??= was; } return; }

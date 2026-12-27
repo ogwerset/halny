@@ -110,7 +110,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     stage(createJump(hill, wind, { gate, assist: even ? FAIR.assist : save.assist, startTime: at, pro, arcade, ruin: even ? FAIR.ruin : ruinOf(save) }), gate, save, entry.bib, entry.yellow);
     who = { bib: entry.bib ?? null, yellow: !!entry.yellow, name: entry.name, look: outfit() }; aim(info.round ? info.goal : info.best); who.mood = feel(entry.name);
     ui.tv.jumper(entry, { hill, gate, force: forceOf(wind), wild: !!wind.wild, arcade, ...info });
-    ui.smak(!contest, hill); ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS, ghost: !!contest?.online && !all, lesson: lesson && { number: lesson.number, skip: () => skipLesson() } }); field = all; ghost.race(field, hill);
+    ui.smak(!contest, hill); ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS, ghost: !!contest?.online, lesson: lesson && { number: lesson.number, skip: () => skipLesson() } }); field = all; ghost.race(field, hill);
     start = field ? createCountdown(() => -field.since(performance.now()) / 1000) : createStart({ free: !contest });
     mode = 'play'; rig.select(save.camera);
   }
@@ -363,7 +363,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   let invited = null; // kod z linku, dopoki gracz nie wszedl albo nie zrezygnowal
   const online = createRoomShow({ save, store, ui, audio, touch, outfit: () => outfit(), flow: {
     begin(src, wind, gate, entry, info, modes, all = null) { contest = online; wants = src.seed; source = src; begin(wind, gate, 0, entry, info, modes, all); },
-    follow, reach, cut: (v) => { if (contest && jump) cutOff(v); }, /* odswiezona strona jeszcze wczytuje skocznie, a skok juz przepadl: nie ma czego zamykac, pokaze go tabela */ ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; field = null; ghost.set(null); mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
+    follow, reach, cut: (v) => { if (contest && jump) cutOff(v); }, /* odswiezona strona jeszcze wczytuje skocznie, a skok juz przepadl: nie ma czego zamykac, pokaze go tabela */ ghost: (...a) => ghost.set(...a), table() { if (mode === 'menu') contest = online; field = null; ghost.set(null); ghost.warm(); mode = 'table'; contest = online; ui.hud.hide(); ui.tv.hide(); input.hold(false); },
     lobby(next) { if (hill !== next) scenes.want(next); if (mode !== 'menu') rest(); }, stand(next) { if (hill !== next) scenes.want(next); }, want: (next) => scenes.want(next), ready: (next) => hill === next && drawn,
     records: (back, control) => openRecords(back, control), editor: (back) => ui.wind(save, hill, store, { back, jump: back }),
     leave() { rest(); scenes.want(hillById(save.hill)); opening(); }, closed(why) { rest(); scenes.want(hillById(save.hill)); invited = null; lobbyDoor(T.why[why] ?? T.why.siec); },
@@ -468,7 +468,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     }
     if (contest?.online && what === 'pause' && (mode === 'watch' || (mode === 'play' && jump.phase === 'gate'))) return contest.ask();
     if (what === 'cheer') return mode === 'watch' && contest?.online ? contest.cheer(v) : undefined;
-    if (what === 'ghost') return mode === 'play' && contest?.online && jump.phase === 'gate' ? contest.nextGhost(v) : undefined;
+    if (what === 'ghost') return mode === 'play' && contest?.online && (field || jump.phase === 'gate') ? contest.nextGhost(v) : undefined;
     if (mode === 'watch' && contest?.online) return;
     if (mode === 'watch' && !paused) {
       if (main) contest.skip();

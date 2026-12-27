@@ -19,7 +19,7 @@ export const T = {
   flies: 'leci', stillFly: (n) => (n > 1 ? `Jeszcze ${n} ${much(n, 'osoba', 'osoby', 'osób')} w powietrzu` : 'Jeszcze jedna osoba w powietrzu'), halfSoon: 'Zaraz druga seria', podiumSoon: 'Zaraz podium', beginsAll: (s) => `Wspólny start za chwilę, belka za ${s} s.`, halfAll: (s, gap) => `${gap ? `Do prowadzenia brakuje ${gap} pkt.` : 'Prowadzisz.'} Druga seria za ${s} s.`,
   first: 'Skaczesz pierwszy', again2: 'Zielone zgasło. Masz jeszcze jedno, ostatnie', waits: (s) => `Czekamy na powrót, ${s} s`, stops: 'Przerwa w połączeniu', moved: 'Nie było Cię za długo, skaczesz na końcu kolejki',
   cheers: { trabka: 'Trąbka', brawa: 'Brawa', ooo: 'Ooo!' }, cheered: (who, what) => `${who}: ${what}`,
-  ghost: 'Duch', noGhost: 'Bez ducha', ghostLead: 'Duch: lider', ghostOf: (who) => `Duch: ${who}`, ghostNone: 'Ducha włączysz, gdy ktoś już skoczy',
+  ghost: 'Duch', noGhost: 'Bez ducha', ghostLead: 'Duch: lider', ghostOf: (who) => `Duch: ${who}`, others: { all: 'Wszyscy', near: 'Najbliżsi', none: 'Bez rywali' }, ghostNone: 'Ducha włączysz, gdy ktoś już skoczy',
   counting: 'Liczymy', countingSub: 'Serwer sprawdza skok.', offline: 'Brak połączenia', offlineSub: 'Skok jest zapisany. Wynik dojdzie, gdy wróci sieć.', next: 'Czekaj na następny skok',
   ask: 'Wyjść z pokoju?', askSub: 'Za skoki, których nie oddasz, będzie 0 punktów. Reszta skacze dalej.', stay: 'Zostaję', go: 'Wychodzę',
   lostJump: 'Ten skok przepadł razem z połączeniem', newHost: 'Teraz Ty prowadzisz pokój',

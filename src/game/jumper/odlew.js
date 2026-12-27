@@ -13,8 +13,8 @@ function skeletonOf(meshes) {
  * meshes: czesci po pack(), levels: ktore poziomy z lod.js maja wejsc, od najgestszego. normals: czy odlew bedzie oswietlony (cien ich nie potrzebuje).
  * Bierze tylko te wierzcholki, ktorych uzywaja wybrane poziomy: z 46 tysiecy zostaje kilka. geometry.userData.levels: zakresy listy w tej samej kolejnosci.
  */
-export function castGeometry(meshes, levels, normals = false) {
-  const { at, skeleton } = skeletonOf(meshes), names = [...new Set(meshes.flatMap((m) => Object.keys(m.morphTargetDictionary ?? {})))], out = { position: [], normal: [], skinIndex: [], skinWeight: [] }, bends = names.map(() => ({ position: [], normal: [] })), lists = levels.map(() => []); let n = 0;
+export function castGeometry(meshes, levels, normals = false, folds = true) {
+  const { at, skeleton } = skeletonOf(meshes), names = folds ? [...new Set(meshes.flatMap((m) => Object.keys(m.morphTargetDictionary ?? {})))] : [], out = { position: [], normal: [], skinIndex: [], skinWeight: [] }, bends = names.map(() => ({ position: [], normal: [] })), lists = levels.map(() => []); let n = 0;
   for (const m of meshes) {
     const { attributes: a, index, morphAttributes: morph, userData } = m.geometry, own = new Map(), put = (to, from, i, size) => { for (let k = 0; k < size; k++) to.push(from ? from.getComponent(i, k) : 0); };
     levels.forEach((l, k) => { const [from, count] = userData.levels[l]; for (let i = from; i < from + count; i++) { const v = index.array[i]; if (!own.has(v)) own.set(v, n + own.size); lists[k].push(own.get(v)); } });
@@ -38,10 +38,16 @@ export function createCast(meshes, material, levels, normals) {
   meshes[0].parent.add(one); return one;
 }
 
-/** Duch: ten sam ksztalt zamiast osobnych czesci, ktore po nim znikaja. Najgestszy poziom to 1: przez polprzezroczysta sylwetke gesciejszej siatki i tak nie widac. */
-export function castInstead(meshes, material, lod) {
-  const cast = createCast(meshes.filter((m) => m.visible), material, [1, 2, 3], true), { levels } = cast.geometry.userData; cast.geometry.userData.levels = [levels[0], ...levels]; lod.use(cast);
-  for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } return cast;
+let mould = null; // odlew ducha: jedna geometria dla wszystkich, wiec tylko pierwszy sklada ja z czesci
+/**
+ * Duch: ten sam ksztalt w jednej siatce, bez fald i bez gestej siatki: przez swiecaca sylwetke i tak ich nie widac, a karta liczy kilka tysiecy wierzcholkow zamiast siedemnastu razy czternascie poprawek.
+ * model: swieza kopia modelu, parts(): jego czesci po pack(). Kosci kazda kopia ma swoje, w tej samej kolejnosci.
+ */
+export function castGhost(model, parts, lod) {
+  const nodes = []; model.traverse((o) => { if (!o.isMesh) nodes.push(o); }); const meshes = () => { const list = []; model.traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
+  if (!mould) { const from = parts().filter((m) => m.visible), { geometry, skeleton } = castGeometry(from, [2, 3], true, false), [a, b] = geometry.userData.levels; geometry.userData.levels = [a, a, a, b]; mould = { geometry, bones: skeleton.bones.map((x) => nodes.indexOf(x)), inverses: skeleton.boneInverses, bind: from[0].bindMatrix.clone(), under: nodes.indexOf(from[0].parent) }; for (const m of from) m.geometry.dispose(); }
+  const one = new THREE.SkinnedMesh(mould.geometry, new THREE.MeshBasicMaterial()); one.name = 'odlew'; one.frustumCulled = false; one.bind(new THREE.Skeleton(mould.bones.map((i) => nodes[i]), mould.inverses), mould.bind);
+  for (const m of meshes()) m.removeFromParent(); nodes[mould.under].add(one); lod.use(one); return one;
 }
 
 /**

@@ -5,7 +5,7 @@ import { createBody } from './body.js';
 import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
 import { createLod } from './lod.js';
-import { castInstead, createShadeCast } from './odlew.js';
+import { castGhost, createShadeCast } from './odlew.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
@@ -29,13 +29,12 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
   const ready = Promise.all([assets.loadJumper(FILE), ...SHEETS.map(sheet)]).then(([{ scene: model, lods }, ...sheets]) => {
-    const scene = clone(model); if (copy) scene.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
-    if (!copy) outfit = dress(scene, looks, Object.fromEntries(sheets));
-    const rig = createRig(scene);
+    const scene = clone(model); if (!copy) outfit = dress(scene, looks, Object.fromEntries(sheets));
+    const rig = createRig(scene); let all;
     body = createBody(rig);
-    const packed = pack(scene, lods, lod); if (copy) castInstead(packed.all, scene.getObjectByProperty('isSkinnedMesh', true).material, lod); else ({ head: face, cap, bald } = packed);
-    folds = createFolds(scene, rig, body); root.add(scene);
-    if (!copy) { breakage = createBreakage(scene, rig, cap); root.add(breakage.object); shade = createShadeCast(packed.all); folds.meshes.push(shade.cast); }
+    if (copy) castGhost(scene, () => pack(scene, lods, lod).all, lod); else ({ head: face, cap, bald, all } = pack(scene, lods, lod));
+    if (!copy) folds = createFolds(scene, rig, body); root.add(scene);
+    if (!copy) { breakage = createBreakage(scene, rig, cap); root.add(breakage.object); shade = createShadeCast(all); folds.meshes.push(shade.cast); }
     if (last) place(last, 0);
   });
 
@@ -56,13 +55,13 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
     const before = last; last = frame; outfit?.blow(frame); breakage?.place(frame); heads();
     SPOTKANIE.cialo = body; if (body && frame.fall) {
       if (!tumble.active && before && !before.fall) tumble.capture(root, body, before);
-      tumble.place(root, body, frame); folds.update(); outfit?.bend(folds.amount); outfit?.press(body); attach();
+      tumble.place(root, body, frame); folds?.update(); outfit?.bend(folds.amount); outfit?.press(body); attach();
       return;
     }
     root.position.set(frame.x, frame.y + LIFT, 0); root.quaternion.identity();
     if (!body) { root.updateMatrixWorld(); return; }
     const { pose } = motion;
-    body.solve(pose, frame.ski); folds.update(); outfit?.bend(folds.amount); outfit?.press(body);
+    body.solve(pose, frame.ski); folds?.update(); outfit?.bend(folds.amount); outfit?.press(body);
     if (frame.phase === 'flight' || frame.phase === 'outrun') root.position.y += body.sunk(frame); // przy ladowaniu dotykaja najpierw tyly
     if (frame.phase === 'flight') wheel(frame);
     if (frame.phase === 'outrun' && frame.swerve) root.quaternion.setFromAxisAngle(AXIS.set(Math.sin(frame.slope), Math.cos(frame.slope), 0), -frame.swerve); // hamowanie: narty w poprzek jazdy, twarza do kamery
