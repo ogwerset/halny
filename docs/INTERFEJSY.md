@@ -346,6 +346,8 @@ createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene,
 
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
+**Numer wersji.** `__WERSJA__` z `vite.config.js` to wersja z `package.json` i skrót commita. Pokazuje ją ekran startowy (`ui/start.js`). Przy wydaniu podbij też `MARKETING_VERSION` w projekcie Maca.
+
 **Pomiar.** `perf.js` zaczyna od pustego ekranu (ile klatek w ogóle daje przeglądarka), potem robi skoki z FPS co 2 s, a na końcu zatrzymuje kadr i sprawdza każdą część obrazu w kolejności: jest, nie ma, nie ma, jest. Dzięki temu zwalniający zegar telefonu nie udaje oszczędności.
 
 ## Zasoby
