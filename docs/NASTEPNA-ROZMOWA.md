@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Etapy 4 i 5 z planu są zbudowane i czekają na gałęzi `ogserwer/jolly-goldberg-vilsot` na ok Adama: waga ([46](raporty/46.md)), płynność na telefonie ([47](raporty/47.md)), pokój na telefonie i przegląd multi ([48](raporty/48.md)), samouczek ([49](raporty/49.md)), migotanie, gałązki, Serowina i podgląd w menu ([50](raporty/50.md)). Na `main` jest 1.6.1. Tabela rekordów czeka na bazę (sekcja 0).
+Etapy 4 i 5 z planu są na `main`, wersja 1.7.0: waga ([46](raporty/46.md)), płynność na telefonie ([47](raporty/47.md)), pokój na telefonie i przegląd multi ([48](raporty/48.md)), samouczek ([49](raporty/49.md)), migotanie, gałązki, Serowina i podgląd w menu ([50](raporty/50.md)). Tabela rekordów czeka na bazę (sekcja 0).
 
 ## 0. Włączenie rekordów, w tej kolejności
 
@@ -14,46 +14,48 @@ Nowa fizyka (numer 3) jest już wydana, więc bazę można zakładać i podłąc
 
 ## 1. Prompt na następną rozmowę
 
-Najpierw uwagi po graniu, potem skakanie wszystkich naraz. Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
+Adam zdecydował 27.12.2026: w pokoju wszyscy mają skakać naraz. Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): poprawki po moim graniu, potem multiplayer, w którym wszyscy skaczą naraz. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): multiplayer, w którym wszyscy skaczą naraz, potem rewanż bez poczekalni i poprawki po moim graniu. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/46.md do 50.md, docs/INTERFEJSY.md (Online, Samouczek, Render i jakość), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md. Puste pole poniżej znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
+Na main jest wersja 1.7.0. Decyduj sam i nie czekaj na moje granie, a w raporcie napisz, co założyłeś i co mam sprawdzić.
 
-MOJE UWAGI
+Najpierw przeczytaj docs/STAN.md, docs/raporty/44.md, 48.md i 50.md, docs/INTERFEJSY.md (Online, Samouczek, Render i jakość), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+
+A. WSZYSCY NARAZ
+1. Przebieg: w serii jest jedno wspólne zielone. Po odliczaniu belka puszcza wszystkich w tej samej chwili i każdy skacze swój skok. Potem noty, wspólna tabela i druga seria.
+2. Rywale: widzę ich na żywo jako duchy z imieniem, obok siebie, bez zderzeń. Kto wylądował, ogląda tych, którzy jeszcze lecą.
+3. Uczciwość: wiatr i belka takie same dla wszystkich, wynik liczy serwer z zapisu ruchów, tak jak dziś. Ruchy rywala dochodzą ok. 0,5 s później, więc jego duch wyglądałby, jakby przegrywał. Przewiduj jego lot tą samą fizyką i poprawiaj płynnie, gdy ruchy dojdą. Zmierz, o ile metrów się myli.
+4. Komputer na wolnych miejscach skacze razem z ludźmi i też jest duchem.
+5. Zerwania: brak jednej osoby nie zatrzymuje reszty. Kto nie ruszył albo nie wrócił na czas, ma 0 punktów za ten skok.
+6. Wybór w warunkach pokoju: „Naraz” albo „Po kolei”. „Naraz” jest domyślnie. Po kolei zostaje bez zmian.
+7. Telefon: siedem duchów ma się zmieścić w budżecie klatki na niskiej jakości (node tools/duch-koszt.mjs). Jeśli się nie mieszczą, rysuj najbliższych, a resztę pokaż w tabeli na żywo. Podpisy nie mogą się nakładać.
+Zmierz czas konkursu w 2, 4 i 8 osób i porównaj z raportem 48.
+
+B. REWANŻ BEZ POCZEKALNI
+Po podium następny konkurs rusza sam po kilkunastu sekundach na kolejnej skoczni. Gospodarz może zmienić skocznię albo zatrzymać odliczanie. Widzowie wchodzą wtedy do gry.
+
+C. MOJE UWAGI PO GRANIU W 1.7.0
+Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
 - Migotanie z oczu skoczka i zza pleców (zniknęło, za dużo rozmycia, w sam raz):
 - Gałązki na liniach z daleka:
 - Podgląd skoczni w menu (szybkość, czy widać przeskok ze zdjęcia):
 - Samouczek (klawiatura, mysz, palec, czy ktoś nowy sobie poradził):
-- Powered by Serowina:
-- Pokój na telefonie, oglądanie, duch, wejście w trakcie konkursu:
+- Pokój na telefonie, duch, wejście w trakcie konkursu:
 - Kara za próg i podmuchy na dole (za mocno, za słabo, w sam raz):
 - Stormvidda, Frostafell, Mossbury (jak się skacze, nazwy):
 - Dźwięk:
 - Inne:
+- Pomiar Mac (Ustawienia, Obraz, Zmierz płynność):
+- Pomiar iPhone:
+- Baza rekordów (database_id z Cloudflare, wtedy zrób też sekcję 0 z docs/NASTEPNA-ROZMOWA.md):
 
-MÓJ POMIAR (Ustawienia, Obraz, Zmierz płynność)
-- Mac:
-- iPhone:
+NIE RUSZAJ: fizyki i sterowania, chyba że wpisałem uwagę wyżej (wtedy nowy numer PHYSICS i wszystkie zmiany fizyki naraz, przed podłączeniem bazy). Nie ruszaj też kont i tras smakuwy.
 
-BAZA REKORDÓW (database_id z Cloudflare, jeśli już założyłem):
+ZGODY: wszystko na gałąź, każda część w osobnym commicie, na main po moim ok. Przy wydaniu podbij wersję w package.json i package-lock.json oraz MARKETING_VERSION w projekcie Maca. Pokój otwarty w chwili wydania ma dokończyć konkurs. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym.
 
-A. POPRAWKI PO MOICH UWAGACH
-Każda w osobnym commicie. Zmiana fizyki oznacza nowy numer PHYSICS, taśmy i przeliczniki, a rekordy zaczynają się od zera, więc zrób wszystkie zmiany fizyki naraz i przed podłączeniem bazy. Jeśli podałem numer bazy, zrób sekcję 0 z docs/NASTEPNA-ROZMOWA.md.
-
-B. WSZYSCY NARAZ
-Drugi tryb pokoju z raportu 48. W serii każdy skacze swój skok w tej samej chwili, a pozostałych widzi na żywo jako duchy z imieniem. Potem wspólne noty, tabela i druga seria. Wiatr i belka takie same dla wszystkich, wynik liczy serwer z zapisu, tak jak dziś. Po kolei zostaje do wyboru w warunkach pokoju, a domyślnie „naraz” jest od czterech osób.
-Dopilnuj: zerwanie jednej osoby nie zatrzymuje reszty, kto skoczył wcześniej, ogląda pozostałych, a siedem duchów mieści się w budżecie klatki na telefonie (sprawdź node tools/duch-koszt.mjs, w razie potrzeby pokaż najbliższych trzech). Zrób zrzuty na komputerze i telefonie.
-
-C. REWANŻ BEZ POCZEKALNI
-Po podium następny konkurs rusza sam po kilkunastu sekundach na kolejnej skoczni. Gospodarz może zmienić skocznię albo zatrzymać odliczanie. Widzowie wchodzą wtedy do gry.
-
-NIE RUSZAJ: fizyki i sterowania poza moimi uwagami, kont, tras smakuwy.
-
-ZGODY: wszystko na gałąź, każda część w osobnym commicie, na main po moim ok. Przy wydaniu podbij wersję w package.json i package-lock.json oraz MARKETING_VERSION w projekcie Maca. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym.
-
-ODBIÓR: przed końcem każdej części wszystkie testy, sterowanie (node tools/controls.mjs, w porcjach), build, node tools/zerwania.mjs, node tools/dwoje.mjs --widz 1 i obejrzane kadry, na komputerze i na telefonie w pionie. Potem raport w docs/raporty, zrzuty dla mnie, lista tego, czego nie wiadomo, i prompt na kolejną rozmowę.
+ODBIÓR: przed końcem każdej części wszystkie testy, sterowanie (node tools/controls.mjs, w porcjach), build, node tools/zerwania.mjs, node tools/dwoje.mjs --widz 1 i obejrzane kadry, na komputerze i na telefonie w pionie. Potem raport w docs/raporty, zrzuty dla mnie, lista tego, czego nie wiadomo, krótka lista rzeczy do sprawdzenia, gdy zagram, i prompt na kolejną rozmowę.
 ```
 
 ## Wydania i jak je cofnąć
@@ -66,10 +68,10 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **D, trzy skocznie, 1.5.0:** afd0ddb, [raport 43](raporty/43.md)
 - **E, pokój odporny na zerwania, 1.6.0:** `615a293`, [raport 44](raporty/44.md)
 - **Ładowanie i obraz na telefonie, 1.6.1:** scalenie „Wydanie 1.6.1”, [raport 45](raporty/45.md)
+- **Etapy 4 i 5, 1.7.0:** scalenie „Wydanie 1.7.0”, raporty [46](raporty/46.md), [47](raporty/47.md), [48](raporty/48.md), [49](raporty/49.md), [50](raporty/50.md)
 
 ## Czeka na Adama
 
-- **Ok na wydanie** etapów 4 i 5 na `main`.
 - **Do sprawdzenia przy graniu,** od najważniejszego:
   1. Kamera z oczu skoczka i zza pleców: czy migotanie zniknęło i czy rozmycie nie jest za duże.
   2. Menu: przeklikaj kilka skoczni. Czy zdjęcie staje od razu i czy widać przeskok na prawdziwą.

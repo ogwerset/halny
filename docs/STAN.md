@@ -1,4 +1,4 @@
-# Stan na 27.12.2026, wersja 1.6.1 i etapy 4-5 na gałęzi
+# Stan na 27.12.2026, wersja 1.7.0
 
 Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Poprawki po testach Adama (17 punktów) też. Etap 2, czyli pokój na żywo i nowe sterowanie myszą ([raport](raporty/37.md)), oraz Hala Serowina są na `main`. Wyłączone są tylko rekordy wszystkich graczy, bo czekają na bazę. Jak je włączyć, mówi [NASTEPNA-ROZMOWA](NASTEPNA-ROZMOWA.md).
 

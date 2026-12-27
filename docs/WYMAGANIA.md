@@ -125,5 +125,6 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 78. **Multiplayer:** sprawdzić, czy działa dobrze i wydajnie, i co usprawnić na wzór gier, które odniosły sukces online. [Raport 48](raporty/48.md).
 79. **Gałązki na liniach** z daleka są za duże i nierealistyczne. Zrobione, [raport 50](raporty/50.md).
 80. **Podgląd skoczni w menu** ma się ładować szybciej. Zrobione, [raport 50](raporty/50.md).
+81. **W pokoju wszyscy skaczą naraz,** a nie po kolei. Do zrobienia, prompt w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).
