@@ -46,7 +46,7 @@ export function createHud(root) {
     if (lesson) return noteLeft > 0 && f.phase !== 'gate' ? note : lessonHint(lesson.number, f, { by, known: known || onTouch, grip, touching, zone: edgeIn(f) < TAKEOFF.span + 0.6 });
     if (online) return ''; // cudzego skoku na zywo nie da sie pominac
     if (watching) return by('Dotknij: następny. Przytrzymaj: Twoja kolejka', 'Klik: następny. Przytrzymaj: Twoja kolejka', `${key('Spacja')} następny ${key('Przytrzymaj')} Twoja kolejka`);
-    if (f.phase === 'gate' && calls && !watching) return calls.what === 'start' ? '' : calls.what === 'wait' ? T.callWait(esc(calls.who)) : T.callCount;
+    if (f.phase === 'gate' && calls && !watching) return calls.what === 'start' ? '' : calls.what === 'wait' ? T.callWait(esc(calls.who)) : calls.what === 'late' ? T.callLate : T.callCount;
     if (f.phase === 'gate') return !training && light ? gate(light) : by('Przytrzymaj palec', 'Kliknij, żeby ruszyć', `Przytrzymaj ${key('Spacja')} ${training ? `${key('V')} wiatr` : ''}`);
     if (!hints) return '';
     if (f.fall) return noteLeft > 0 && f.fall.cause === 'early' ? note : f.fall.t > 0.4 ? skip() : ''; // po za wczesnym wybiciu gracz ma wiedziec, czemu lezy
@@ -77,7 +77,7 @@ export function createHud(root) {
     const box = $('.wspolnie', root); if (!box || (box.hidden = !call || call.what === 'wait')) return; const count = call.what === 'count', ok = call.what === 'ok'; box.classList.toggle('spokojnie', ok);
     $('b', box).hidden = !count; $('button', box).hidden = $('p', box).hidden = count; if (count) return put($('b', box), `${call.left}`);
     if (ok) { $('p', box).hidden = true; $('button', box).classList.toggle('zrobione', call.done); return put($('button span', box), call.text); }
-    put($('button span', box), T.start); put($('p', box), T.callHost(call.left));
+    const late = call.what === 'late'; put($('button span', box), late ? T.jumpNow : T.start); put($('p', box), late ? T.lateLeft(call.left) : T.callHost(call.left));
   }
   return {
     init({ hints: showHints, touch, act, wild: sick = false, training: alone = false, watching: rival = false, online: live = false, pro: hard = false, arcade: loose = false, hs: size = Infinity, ghost = false, lesson: taught = null }) {

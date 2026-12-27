@@ -4,6 +4,7 @@ import { TIMES, headOf, robotPilot } from '../core/room.js';
 import { fromPilot, createLive } from './podglad.js';
 import { createRival } from './rywal.js';
 
+export const CATCH = 400;        // ms: tyle spoznienia klatki przy wspolnym starcie gra nadrabia, zeby kazdy ruszyl rowno
 const LAG = 17;                  // ms, o ktore obraz idzie za zegarem, tyle samo co moj skok (LAG w flow.js)
 const STARTS = [40, 260];        // ms po starcie, w ktorych ruszaja skoczkowie komputera: rowno co do kroku wygladaloby jak jeden skoczek
 const spread = (id) => { let n = 7; for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 997; return STARTS[0] + ((STARTS[1] - STARTS[0]) * n) / 997; };
@@ -22,7 +23,9 @@ export function createField(room, me, start) {
     /** Kolejny stan pokoju: najszybsza wiadomosc najlepiej mowi, kiedy jest start. */
     sooner(at) { if (at < start) start = at; },
     /** ms po wspolnym starcie, z minusem przed nim. */
-    since: (now) => now - start, get grace() { return TIMES.grace; },
+    since: (now) => now - start,
+    /** Start uciekl na dobre: skocznia sie wczytywala, siec padla albo karta spala. Drobne spoznienie klatki gra nadrabia sama. */
+    missed: (now) => !!room.led && now - start >= CATCH, left: (now) => Math.max(0, start + TIMES.miss - now),
     /** s po starcie w chwili now, tyle samo z tylu za zegarem co moj skok. */
     clock: (now) => (now - start - LAG) / 1000,
     go(id, hands, at = 0) { const e = of(id); if (!e || e.bot || e.run.live) return e; Object.assign(e, { hands, at }); e.run.start(hands); return e; },

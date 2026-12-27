@@ -19,8 +19,8 @@ export const SEATS = { min: 2, max: 8, usual: 4 };
 /** Czasy pokoju w ms. list: lista startowa, gate: na belce razem ze swiatlami, wait: ile konkurs czeka na kogos, kto zerwal przed swoim skokiem, air: najdluzsza cisza w trakcie skoku i czas na doslanie reszty ruchow, hush: dopiero dluzsza przerwa w ruchach to cisza sieci, a nie zwykle drgania, cheer: najszybciej co tyle jedna reakcja, verdict: noty na ekranie, half: tabela po 1. serii, back: ile czeka miejsce po zerwaniu w poczekalni, empty: pusty pokoj znika, slow: o tyle wolniej niz zegar moze isc skok.
  * rest: po podium tyle do nastepnego konkursu, pick: tyle najmniej zostaje, gdy gospodarz zmieni skocznie.
  * Naraz: count: odliczanie na belce, grace: tyle po starcie mozna jeszcze ruszyc (skocznia wczytuje sie wolniej, siec wraca), quiet: tyle ciszy w trakcie skoku i skok przepada, cap: najdluzszy skok, notes: noty i tabela po ostatnim ladowaniu
- * Start gospodarza: arm: tyle belka czeka na jego klikniecie, potem rusza sama, three: odliczanie u wszystkich po kliknieciu, nod: tyle tabela postoi jeszcze, gdy wszyscy dali znac, ze sa gotowi */
-export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000, nod: 1500 };
+ * Start gospodarza: arm: tyle belka czeka na jego klikniecie, potem rusza sama, three: odliczanie u wszystkich po kliknieciu, miss: tyle po starcie dziala „Skacz teraz” dla kogos, kto go przegapil, nod: tyle tabela postoi jeszcze, gdy wszyscy dali znac, ze sa gotowi */
+export const TIMES = { list: 7000, gate: 20000, wait: 20000, air: 30000, hush: 1200, cheer: 700, verdict: 6500, half: 12000, back: 15000, empty: 600000, slow: 4000, count: 7000, grace: 8000, quiet: 8000, cap: 75000, notes: 6000, rest: 18000, pick: 10000, arm: 15000, three: 3000, miss: 15000, nod: 1500 };
 /** Swiatla: tyle zielonych mozna przesiedziec. Zerwania: tyle razy w jednej kolejce konkurs czeka na powrot. */
 export const CHANCES = { lights: 2, drops: 2 };
 /** Reakcje ogladajacych. Bez czatu. */
@@ -149,8 +149,10 @@ const rest = (who, live, tape) => ({ t: 'mv', ...who, n: tape.steps, at: live.mo
 // --- wszyscy naraz ---
 /** Kto jeszcze nie ma skoku w tej serii. */
 const pending = (room) => room.entries.filter((e) => !e.bot && e.jumps.length < room.round);
+/** Ile po starcie mozna jeszcze ruszyc. */
+const graceOf = (room) => (room.led ? TIMES.miss : TIMES.grace);
 /** Do kiedy czekamy: kazdy ma swoj termin, wiec jedna osoba nie zatrzymuje reszty dluzej niz o chwile. */
-const limitOf = (room, e) => { const live = room.lives[e.id]; return live ? Math.min(live.last + TIMES.quiet, live.from + TIMES.cap) : room.startAt + TIMES.grace; };
+const limitOf = (room, e) => { const live = room.lives[e.id]; return live ? Math.min(live.last + TIMES.quiet, live.from + TIMES.cap) : room.startAt + graceOf(room); };
 const patience = (room) => { room.due = Math.min(...pending(room).map((e) => limitOf(room, e))); };
 /** Seria: wszyscy siadaja na belce, a gospodarz puszcza ich kliknieciem albo po TIMES.arm belka rusza sama. Gdy gospodarz nie skacze, nie ma na kogo czekac i zostaje zwykle odliczanie. Tak samo w skladzie z karta sprzed wydania; tam czas idzie od konca planszy, a nie od obudzenia serwera, wiec gra zna te chwile juz z planszy i spozniona wiadomosc jej nie przesuwa. */
 function race(room, now) {
@@ -169,7 +171,7 @@ function landed(room, e, r, now, tail = []) { keep(e, r); delete room.lives[e.id
 /** Wiadomosc skoczka w trakcie wspolnej serii. */
 function racing(room, e, m, now) {
   if (!e || !pending(room).includes(e)) return []; const { id } = e, who = { id, round: room.round }, live = room.lives[id];
-  if (m.t === 'go' && !live && now >= room.startAt - 1000) { const mine = room.lives[id] = liveOf(room, id, m, now); mine.at = Math.round(Math.max(0, Math.min(TIMES.grace, +m.at || 0))); patience(room); return [{ t: 'go', ...who, hands: mine.hands, at: mine.at }]; } // at: ile ms po wspolnym starcie ruszyl u siebie, tylko dla obrazu u innych
+  if (m.t === 'go' && !live && now >= room.startAt - 1000) { const mine = room.lives[id] = liveOf(room, id, m, now); mine.at = Math.round(Math.max(0, Math.min(graceOf(room), +m.at || 0))); patience(room); return [{ t: 'go', ...who, hands: mine.hands, at: mine.at }]; } // at: ile ms po wspolnym starcie ruszyl u siebie, tylko dla obrazu u innych
   if (m.t === 'late' && !live) return landed(room, e, noJump('late'), now);
   if (!live) return []; // ruszyl za wczesnie albo zapis nalezy do poprzedniej serii
   if (m.t === 'mv') { const out = flow(room, live, who, m, now); patience(room); return out; }

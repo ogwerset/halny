@@ -18,6 +18,7 @@ import { createRng } from '../core/rng.js';
 import { judgeJump, noJump } from '../core/scoring.js';
 import { createCountdown, createStart, windSteady } from '../core/start.js';
 import { TIMES, cleanCode } from '../core/room.js';
+import { CATCH } from '../online/naraz.js';
 import { LESSONS, createGuide, finishLesson, lessonTerms, lessonVerdict } from '../core/lesson.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
@@ -36,7 +37,6 @@ const SKIP_FROM = 0.4; // s od ladowania albo od poczatku upadku: od tej chwili 
 const RIVAL_WAIT = 0.7; // s na belce, zanim rywal ruszy
 const SHORT_FROM = 1.5; // skrot skoku rywala zaczyna sie tyle s przed ladowaniem
 const HOLD = 0.45; // s trzymania spacji, po ktorych przewijamy do kolejki gracza
-const CATCH = 400; // ms: tyle spoznienia klatki przy wspolnym starcie gra nadrabia, zeby kazdy ruszyl rowno
 const TAP = 0.45; // s od belki: krotsze przytrzymanie to stukniecie. Skoczek jedzie w przysiadzie sam, a wybicie to nastepne wcisniecie
 const BLOW = 0.9; // s przed ziemia: wyzej spacja w arcade odpala podmuch, nizej laduje
 const BIB = 47; // numer na plastronie poza konkursem
@@ -214,7 +214,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   function play(dt, now) {
     if (jump.phase === 'gate') {
       start.step(dt, wants !== null || windSteady(hill, jump.wind, jump.clock));
-      if (field) { const late = field.since(now); if (late >= 0) go(late < CATCH ? field.start : now); } // belka puszcza wszystkich w tej samej chwili, a kto wczytywal sie dluzej, rusza od razu
+      if (field) { const late = field.since(now); if (late >= 0 && !field.missed(now)) go(late < CATCH ? field.start : now); } // belka puszcza wszystkich w tej samej chwili, a kto ja przegapil, rusza sam („Skacz teraz”)
       // kto trzyma juz na zoltym, rusza z zielonym
       if (early && !input.holding) early = false;
       if (!field && (early || queued) && !slide.moving && start.go()) go(now);
@@ -502,7 +502,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       const from = jump.gate, kept = slide.now; startTraining(jump.wind, gate, jump.clock); return moveFrom(from, kept);
     }
-    if ((main || what === 'launch') && phase === 'gate' && field) { if (contest.call?.what === 'start' && what !== 'touch') contest.launch(); return; } // wspolny start puszcza gospodarz; palec polozony na obrazie to jeszcze nie decyzja
+    if ((main || what === 'launch') && phase === 'gate' && field) { const c = contest.call?.what; if (c === 'late') go(); else if (c === 'start' && what !== 'touch') contest.launch(); return; } // wspolny start puszcza gospodarz; palec polozony na obrazie to jeszcze nie decyzja
     if (main && phase === 'gate') { if (slide.moving && !contest) queued = true; else if (!slide.moving && start.go()) go(); else early = true; } // z belki, ktora jeszcze jedzie, nikt nie rusza
     else if (main && phase === 'inrun' && field && jump.t < CLUTCH && jump.pushT === null) { grip = input.gripping; gripped = jump.t; }
     else if (main && phase === 'inrun') kick(); // kto tylko stuknal na belce, wybija sie wcisnieciem

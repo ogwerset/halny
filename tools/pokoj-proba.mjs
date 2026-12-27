@@ -20,7 +20,7 @@ export function race(g, ids = g.ids, how = () => ({})) {
   g.until('race'); const start = g.room.startAt, list = [], tapes = {};
   for (const [i, id] of ids.entries()) {
     const { late = 20 + i * 15, stop = Infinity, change = null, skip = false } = how(id); if (skip) continue;
-    const tape = tapes[id] = roomJump(viewOf(g.room, g.now), { seed: g.room.round * 10 + i }), from = start + late; let at = 0; list.push([from, id, { t: 'go', hands: tape.hands, by: 'key' }]);
+    const tape = tapes[id] = roomJump(viewOf(g.room, g.now), { seed: g.room.round * 10 + i }), from = start + late; let at = 0; list.push([from, id, { t: 'go', hands: tape.hands, by: 'key', at: late }]);
     for (let n = 24; n < Math.min(tape.steps, stop); n += 24) { const m = tape.moves.slice(at).filter(([k]) => k <= n); list.push([from + n * DT * 1000, id, { t: 'mv', n, at, m }]); at += m.length; }
     if (stop === Infinity) list.push([from + tape.steps * DT * 1000, id, { t: 'end', tape: change ? change(structuredClone(tape)) : tape }]);
   }
