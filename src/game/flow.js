@@ -83,7 +83,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (next !== hill) { setHill(next); backdrop(); } then();
   }
   function await_() {
-    const { next, then } = waiting; loading.set(scenes.rush(next)); if (!scenes.has(next)) return;
+    const { next, then } = waiting; loading.set(scenes.rush(next), next.name); if (!scenes.has(next)) return;
     waiting = null; leaving = 2; setHill(next); backdrop(); then();
   }
 
@@ -523,7 +523,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     home() { setHill(hillById(save.hill)); menu(); },
     setQuality(q) { scenes.setQuality(q); warm = false; },
     /** Karta ma juz te scene, wiec rozgrzewka jest niepotrzebna. */
-    get warm() { return warm; },
+    get warm() { return warm; }, heated() { warm = true; },
     /** Trwa szykowanie skoczni w tle: klatki moga sie spoznic i nie mowia nic o jakosci. */
     get busy() { return mode === 'menu' && scenes.busy; },
     /** Raz po zmianie skoczni w menu: obraz ma wejsc miekko. */

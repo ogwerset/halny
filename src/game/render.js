@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, STEPS, ratioFor } from './quality.js';
 
+const HURRY = 24; // ms na klatke, gdy na ekranie stoi pasek wczytywania
 const BATCH = 5, SPARE = 4; // ile rzeczy najwyzej i ile ms na klatke, gdy scena szykuje sie w tle: rzecz z nowym programem potrafi zajac cala klatke sama
 
 export function createRender(canvas) {
@@ -18,6 +19,7 @@ export function createRender(canvas) {
   // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
   const target = () => new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) });
   const drawn = (scene) => { const list = []; scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) list.push(o); }); return list; };
+  const heavy = (o) => Math.max(...[o.material].flat().map((m) => m?.fragmentShader?.length ?? 0)); // wlasne shadery (snieg, gory) skladaja sie najdluzej
   /** Rysuje do malego celu tylko te rzeczy z listy, za to na pewno: takze ukryte, za kadrem i puste gromady, ktore kiedys sie zapelnia. */
   function trial(scene, camera, small, only) {
     const mine = new Set(only), changed = [], groups = []; for (const o of only) for (let up = o.parent; up; up = up.parent) if (!up.visible) { up.visible = true; groups.push(up); } // takze to, co siedzi w ukrytej grupie
@@ -51,23 +53,25 @@ export function createRender(canvas) {
     },
     /** Rysuje raz wszystko (albo sama czesc part), takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
     warm(scene, camera, part = scene) { const small = target(); try { trial(scene, camera, small, drawn(part)); } finally { small.depthTexture.dispose(); small.dispose(); } hold(); },
-    /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe */
+    /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe. krok.at mowi, ile za nami: { state, done, of, part }. hurry: gracz i tak patrzy na pasek, wiec kawalki moga byc wieksze */
     prepare(scene, camera) {
-      let state = 'start', small = null, left = [], waits = [];
-      return () => {
+      let state = 'start', small = null, left = [], waits = [], total = 0, ripe = 0;
+      const step = (hurry = false) => {
+        const spare = hurry ? HURRY : SPARE;
         if (state === 'start') {
-          state = 'compile'; small = target(); left = drawn(scene); return false;
+          state = 'compile'; small = target(); left = drawn(scene); total = left.length; return false;
         }
         if (state === 'compile') { // po kilka materialow na klatke: przy nowym rodzaju swiatla dochodzi ich kilkadziesiat naraz
           const t = performance.now(); renderer.setRenderTarget(small);
-          while (left.length && performance.now() - t < SPARE) waits.push(renderer.compileAsync(left.pop(), camera, scene));
+          while (left.length && performance.now() - t < spare) waits.push(renderer.compileAsync(left.pop(), camera, scene).then(() => { ripe++; }));
           renderer.setRenderTarget(null); if (left.length) return false;
-          state = 'wait'; Promise.all(waits).then(() => { left = drawn(scene); state = 'draw'; }); return false;
+          state = 'wait'; Promise.all(waits).then(() => { left = drawn(scene).sort((a, b) => heavy(b) - heavy(a)); state = 'draw'; }); // najciezsze najpierw: postoj na poczatku mniej drazni niz tuz przed koncem return false;
         }
         if (state === 'wait') return false;
-        const t = performance.now(); for (let i = 0; i < BATCH && left.length && (!i || performance.now() - t < SPARE); i++) trial(scene, camera, small, left.splice(0, 1)); if (left.length) return false;
-        small.depthTexture.dispose(); small.dispose(); hold(); return true;
+        const t = performance.now(); for (let i = 0; (hurry || i < BATCH) && left.length && (!i || performance.now() - t < spare); i++) trial(scene, camera, small, left.splice(0, 1)); if (left.length) return false;
+        small.depthTexture.dispose(); small.dispose(); hold(); state = 'done'; return true;
       };
+      return Object.defineProperty(step, 'at', { get() { const drawing = state === 'draw' || state === 'done', done = drawing ? total - left.length : ripe; return { state, done, of: total, part: total ? (drawing ? 0.5 + (0.5 * done) / total : (0.5 * done) / total) : 0 }; } });
     },
     info() {
       const { render, memory } = renderer.info;

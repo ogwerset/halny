@@ -76,11 +76,12 @@ const soften = () => canvas.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { dur
 const head = new THREE.Vector3(), facing = new THREE.Vector3(), { camera } = rig;
 let time = 0, near = false;
 /** Pierwszy pelny obraz jest gotowy: ekran wczytywania schodzi. Brak drzew czy desek nie zatrzymuje gry, brak skoczka tak. */
-let files = false, drawn = false; Promise.allSettled([jumper.ready, flow.world.ready]).then(() => { files = true; });
+let files = false, heat = null; // heat: krok szykowania karty, prawda gdy gotowa
+ Promise.allSettled([jumper.ready, flow.world.ready]).then(() => { files = true; });
 let first = true; const loaded = () => { if (!first) return; first = false; jumper.ready.then(loading.hide, loading.failed); };
 function tick(now) {
   requestAnimationFrame(tick);
-  if (!files) return; if (!drawn) { drawn = true; return loading.built(1); } // pod ekranem wczytywania nie ma czego rysowac, a rysowanie zatrzymywaloby pasek
+  if (!files) return; if (heat !== true) { heat ??= view.prepare(flow.world.scene, camera); const over = heat(true); loading.warmed(heat.at); if (over) { heat = true; flow.heated(); } return; } // pod ekranem wczytywania nie ma czego rysowac. Karta dostaje wszystko po trochu, bo naraz zatrzymalaby strone na kilka sekund
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
   const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', step = pace.frame(now, calm); if (!step) return;
   // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
@@ -114,7 +115,7 @@ function tick(now) {
   if (perf.blank) return perf.frame(delta, js);
   view.render(world.scene, camera, dt); film.draw(frame, flow.over);
   if (flow.swapped) soften();
-  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }).then(loaded, loaded); }
+  if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }).then(loaded, loaded); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }).then(loaded, loaded); }
   if (perf.on) perf.frame(delta, js);
   else if (!flow.busy && !beat.rested) governor?.frame(delta, calm);
 }
