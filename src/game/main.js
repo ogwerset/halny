@@ -90,9 +90,9 @@ function tick(now) {
   // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
   const beat = rest.frame(step, !perf.on && !film.on && !near && !flow.awaiting && !flow.awaited && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
-  flow.update(dt, now); if (flow.awaiting) return; // zaslona wczytywania jest nieprzezroczysta: cala klatka idzie na budowe nowej skoczni, nie na rysowanie starej
+  flow.update(dt, step.at); if (flow.awaiting) return; // zaslona wczytywania jest nieprzezroczysta: cala klatka idzie na budowe nowej skoczni, nie na rysowanie starej
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
-  flow.ghost.update(dt * rate, frame, { gain: 1 / (world.scene.userData.post?.exposure ?? 1), show: flow.haunted, ...flow.crowd(now) });
+  flow.ghost.update(dt * rate, frame, { gain: 1 / (world.scene.userData.post?.exposure ?? 1), show: flow.haunted, ...flow.crowd(step.at) });
   jumper.update(dt * rate, frame);
   jumper.setHeadVisible(rig.current.id !== 'visor' || mode === 'menu');
   jumper.head.getWorldPosition(head);

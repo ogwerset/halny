@@ -96,7 +96,7 @@ export function createPace() {
   return {
     get every() { return every; }, get period() { return period; },
     frame(now, calm = false) {
-      if (last === null) { last = drawn = now; return { ms: 1000 / 60, dt: 1000 / 60 }; }
+      if (last === null) { last = drawn = now; return { ms: 1000 / 60, dt: 1000 / 60, at: now }; }
       const gap = now - last; last = now;
       if (gap > 0 && gap < 60) { seen.push(gap); if (seen.length > SEEN) seen.shift(); if (seen.length >= 20) period = [...seen].sort((a, b) => a - b)[seen.length >> 2]; }
       const ms = now - drawn; if (every > 1 && period && ms < period * (every - 0.5)) return null;
@@ -107,9 +107,9 @@ export function createPace() {
         else if (every === 2 && calm && now - since > rest) { every = 1; trying = true; late = []; since = now; }
       } else late = [];
       const whole = period ? Math.max(1, Math.round(ms / period)) * period : ms;
-      if (!period || ms > 250 || Math.abs(ms - whole) > period * 0.3) { owed = 0; return { ms, dt: ms }; }
+      if (!period || ms > 250 || Math.abs(ms - whole) > period * 0.3) { owed = 0; return { ms, dt: ms, at: now }; }
       owed += ms - whole; const back = owed * 0.1; owed -= back; // co zaokraglenie ujelo, wraca po trochu, wiec zegar gry nie ucieka
-      return { ms, dt: whole + back };
+      return { ms, dt: whole + back, at: now - owed }; // at: ta sama chwila na rownym zegarze. Safari zaokragla czas klatki do 1 ms, a przy 25 m/s to 2,5 cm
     },
   };
 }
