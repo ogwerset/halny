@@ -779,7 +779,6 @@ Odbiór: punkty z etapu 11 w planie.
 - Wyzwań wysyłanych linkiem i przycisku „Wyzwij”.
 - Publicznej listy pokoi, losowych rywali i lig.
 - Czatu tekstowego i głosowego.
-- Skakania wszystkich naraz.
 - Pucharu online i więcej niż dwóch serii.
 - Arcade i Końca Świata w pokojach.
 - Haseł, logowania przez Facebooka i listy znajomych.

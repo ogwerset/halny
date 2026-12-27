@@ -70,7 +70,7 @@ src/game/
             plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
             pismo/  Archivo (OFL), licencja Alfa Slab One
-src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo, duch)  czuwanie.js (niegasnący ekran)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
+src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo, duch)  naraz.js (wspólna seria)  rywal.js (przewidywanie lotu)  czuwanie.js (niegasnący ekran)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
 server/      index.js (adresy /api/)  pokoj.js (Durable Object pokoju)  sedzia.js (Durable Object gracza)  rekordy.js (baza D1)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md
@@ -403,7 +403,11 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - **Pokój** to zwykły obiekt i czyste funkcje: `join`, `leave`, `act(room, id, wiadomość, now)`, `tick`, `wakeAt`. Każda oddaje listę wiadomości do wysłania. Durable Object tylko trzyma połączenia, zapisuje stan i budzi się na terminy z `TIMES`.
 - **Skok na żywo:** gracz co 0,1 s wysyła nowe ruchy (`mv`), a u innych liczy go od nowa `followTape`. Na końcu idzie cały zapis (`end`) i tylko on daje wynik. `judged()` sprawdza warunki, początek zgodny z tym, co płynęło na żywo, i czas.
 - **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `wersja`…), zdania są w `teksty.js`.
-- **Widz:** kto wejdzie po starcie, jest w `people`, ale nie ma go w `entries`. Ma reakcje i tabelę, a skacze po `again`. Klient poznaje to po pustym `mine()`.
+- **Naraz** (`room.mode: 'all'`, bez pola albo `'turns'` pokój skacze po kolei): etapy `race` i `notes` zamiast `gate`, `air`, `verdict`. `viewOf` oddaje `go`, czyli ms do wspólnego startu. Klient zna tę chwilę już z planszy (`plan` w `konkurs.js`) i bierze najwcześniejszy odczyt. Każdy ma własny termin (`limitOf`), więc jedna osoba nie trzyma reszty.
+- **`createField`** (`naraz.js`) to lista rywali jednej serii. `run.to(t, dt, each)` prowadzi skok do chwili t: człowieka z ruchów i przewidywania (`rywal.js`), komputer z ziarna. `run.truth` to skok tylko z tego, co naprawdę przyszło. Obraz rysuje `ghost.race(field, hill)` w `duch.js`, a podpisy rozsuwa `plakietki.js`.
+- **Klient bez flagi `all`** w `hello` nie zna wspólnego startu: pusty pokój przełącza na „po kolei”, a do pokoju naraz nie wchodzi (`wersja`).
+- **Rewanż:** w `done` pokój ma `next` (skocznia) i `held` (odliczanie stoi). Gospodarz wysyła `set {hill}`, `hold`, `next` albo `again` (poczekalnia). Bez jednego wybicia w konkursie (`stir`) odliczanie nie rusza, żeby zostawiona karta nie grała bez końca.
+- **Widz:** kto wejdzie po starcie, jest w `people`, ale nie ma go w `entries`. Ma reakcje i tabelę, a skacze w następnym konkursie. Klient poznaje to po pustym `mine()`.
 - **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.
 - **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
 - **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.
