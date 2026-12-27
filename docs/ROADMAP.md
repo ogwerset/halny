@@ -8,7 +8,7 @@ Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa i
 
 1. **Dwa tryby i telefon:** start z wyborem „Jeden gracz” albo „Multiplayer”, poprawki na telefonie, własny adres, zapis ruchów pod spodem.
 2. **Poprawki po testach,** potem **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu, i rekordy globalne.
-3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż. Gotowy na gałęzi, czeka na ok Adama ([raport 44](raporty/44.md)).
+3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż. Wydany 27.12.2026 ([raport 44](raporty/44.md)).
 4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
 5. **Pierwsze wejście i samouczek.**
 6. **Konta.**

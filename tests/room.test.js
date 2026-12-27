@@ -104,3 +104,11 @@ test('po konkursie gospodarz zaczyna nastepny w tym samym pokoju', () => {
   const g = open(2, { seats: 2 }); play(g); const before = g.room.seed; g.say('p2', { t: 'again' }); assert.equal(g.room.stage, 'done'); g.say('p1', { t: 'again' }); assert.equal(g.room.stage, 'lobby'); assert.notEqual(g.room.seed, before); play(g); assert.equal(g.room.stage, 'done');
   assert.equal(headOf(viewOf(g.room, 0), null).wind.seed, viewOf(g.room, 0).source.seed);
 });
+
+test('pokoj zaczety przed wydaniem, bez licznikow zerwan: nieobecny nie zatrzymuje konkursu', () => {
+  for (const gone of [false, true]) {
+    const g = open(2); g.say(g.ids[0], { t: 'start' }); while (g.room.stage !== 'gate') g.wait(1000);
+    const { room } = g; let { now } = g; for (const e of room.entries) for (const k of ['missed', 'drops', 'moved', 'left']) delete e[k]; delete room.call; // dalej bez JSON, jak na serwerze: JSON zamienilby NaN na null i ukryl blad
+    const id = currentId(room), from = now; if (gone) leave(room, id, now); while (!entryOf(room, id).jumps.length && now - from < 120000) { now += 1000; tick(room, now); } assert.equal(entryOf(room, id).jumps[0]?.void, gone ? 'gone' : 'late');
+  }
+});

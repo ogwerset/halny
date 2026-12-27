@@ -72,7 +72,7 @@ export function leave(room, id, now, left = false, since = now) {
   if (room.stage === 'lobby' && left) room.people = room.people.filter((q) => q !== p);
   heir(room, now, left);
   if (left && currentId(room) === id && room.stage !== 'verdict') return verdict(room, noJump('quit'), now);
-  if (room.stage === 'gate' && currentId(room) === id) { e.drops++; room.due = e.drops > CHANCES.drops ? now : Math.max(now, since + TIMES.wait); } // kto zrywa raz za razem, nie trzyma reszty bez konca
+  if (room.stage === 'gate' && currentId(room) === id) { e.drops = (e.drops ?? 0) + 1; room.due = e.drops > CHANCES.drops ? now : Math.max(now, since + TIMES.wait); } // kto zrywa raz za razem, nie trzyma reszty bez konca
   return [state(room, now)];
 }
 /** Gospodarz, ktory wyszedl albo nie wraca, oddaje role nastepnej osobie. */
@@ -141,7 +141,7 @@ function turn(room, now) {
 /** Zawodnik na belke. call rosnie przy kazdym nowym wejsciu, wiec gra wie, ze swiatla ida od nowa. */
 function call(room, now) { const e = entryOf(room, room.order[room.index]); room.stage = 'gate'; room.live = null; room.call = (room.call ?? 0) + 1; room.due = now + (e.on ? TIMES.gate : TIMES.wait); }
 /** Zielone zgaslo, a on siedzi. Jest jeszcze jedno, potem 0 punktow. */
-function missed(room, now) { const e = entryOf(room, room.order[room.index]); if (++e.missed >= CHANCES.lights) return verdict(room, noJump('late'), now); call(room, now); return [state(room, now)]; }
+function missed(room, now) { const e = entryOf(room, room.order[room.index]); if ((e.missed = (e.missed ?? 0) + 1) >= CHANCES.lights) return verdict(room, noJump('late'), now); call(room, now); return [state(room, now)]; }
 /** Nie wrocil na czas. Raz w konkursie skacze na koncu kolejki, drugi raz to 0 punktow. */
 function absent(room, now) {
   const e = entryOf(room, room.order[room.index]); if (e.moved) return verdict(room, noJump('gone'), now);

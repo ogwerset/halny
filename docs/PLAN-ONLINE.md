@@ -565,7 +565,7 @@ Odbiór: punkty z etapu 2 w planie, sprawdzone na dwóch przeglądarkach naraz, 
 
 ### Etap 3. Pokój, który się nie sypie
 
-Zbudowany 27.12.2026 na gałęzi, czeka na ok Adama: [raport 44](raporty/44.md).
+Wydany 27.12.2026 w wersji 1.6.0: [raport 44](raporty/44.md).
 
 **Efekt:** zerwania, powroty, duch w konkursie, reakcje, rewanż.
 
