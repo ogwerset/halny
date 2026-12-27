@@ -10,7 +10,7 @@ import { metreSpan, OPEN, signScale } from './snow.js';
 
 const KINDS = 6, CELLS = 8, CELL = 128, TALL = 256; // w atlasie: szesc galazek i miekki cien; reszta pusta, bo wymiary maja byc potega dwojki
 const GAP = 0.52, HIGH = [0.2, 0.32]; // m: co ile stoi galazka i jak wystaje ze sniegu. Na kazdej skoczni tyle samo, bo to prawdziwe galazki
-const PIXEL = 1.5; // z daleka galazka nie robi sie wezsza niz tyle pikseli, tylko bledsza: inaczej rzad migocze
+const PIXEL = 1.3; // z daleka rysunek nie jest wezszy niz tyle pikseli, bo inaczej rzad migocze. O ile go przez to przybywa, o tyle blednie, wiec galazka zajmuje w obrazie tyle, ile naprawde
 
 /** Swierkowy czubek narysowany iglami: pion, pedy boczne w gore i igly z dwoch stron kazdego z nich. */
 function draw(g) {
@@ -59,19 +59,19 @@ export function createJodelki(ctx) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index);
   const live = new THREE.InstancedBufferAttribute(at.slice(), 4); g.setAttribute('aAt', live); g.setAttribute('aWay', new THREE.InstancedBufferAttribute(way, 4)); g.instanceCount = n;
   g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 1; g.boundingBox = box;
-  const material = lit(new THREE.MeshStandardMaterial({ map: canvasTexture(CELL * CELLS, TALL, draw), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.95, envMapIntensity: 0.55 }), masts, {
-    uniforms: OPEN.uniforms(ctx), head: OPEN.head, attrs: 'attribute vec4 aAt, aWay;\n', pass: 'varying vec2 vTwig;\n',
+  const tall = { value: 900 }, material = lit(new THREE.MeshStandardMaterial({ map: canvasTexture(CELL * CELLS, TALL, draw), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.95, envMapIntensity: 0.55 }), masts, {
+    uniforms: { ...OPEN.uniforms(ctx), uTall: tall }, head: OPEN.head, attrs: 'attribute vec4 aAt, aWay; uniform float uTall;\n', pass: 'varying vec2 vTwig;\n',
     shape: /* glsl */`
       vec3 up = vec3(sin(aWay.y), cos(aWay.y), 0.), down = vec3(up.y, -up.x, 0.);
-      float far = length(cameraPosition - aAt.xyz), grow = clamp(${PIXEL.toFixed(1)} * far / (projectionMatrix[1][1] * 450. * max(aAt.w, .01) * .5), 1., 3.) * step(.01, aAt.w), high = aAt.w * grow;
+      float far = length(cameraPosition - aAt.xyz), grow = clamp(${PIXEL.toFixed(1)} * far / (projectionMatrix[1][1] * .5 * uTall * max(aAt.w, .01) * .72), 1., 12.), high = aAt.w * grow * step(.01, aAt.w);
       if (position.z > 1.5) transformed = aAt.xyz + up * .012 + (down * position.y * 1.1 + vec3(0., 0., position.x * .9)) * high;
       else { float turn = aWay.x + position.z * 1.5708; vec3 stand = normalize(vec3(0., 1., 0.) + up * .6 + vec3(sin(aWay.w * 9.), 0., aWay.w) * .34);
         transformed = aAt.xyz - up * .015 + vec3(cos(turn), 0., sin(turn)) * position.x * high * .72 + stand * position.y * high; }\n`,
-    vertex: 'vWorldN = vec3(sin(aWay.y), cos(aWay.y), 0.); vMapUv.x = ((position.z > 1.5 ? 6. : floor(aWay.z)) + uv.x) / 8.; vTwig = vec2(clamp(1. / max(1., length(cameraPosition - aAt.xyz) / 260.), .45, 1.), position.z > 1.5 ? 1. : .7 + .6 * fract(aWay.z));\n',
-    color: 'gHalf = halfAt(vWorld.x); gShade = treeShade(vWorld.xz); diffuseColor.rgb *= vTwig.y * (1. - gShade * .3); diffuseColor.a = min(1., diffuseColor.a * (1.25 + 1.4 * smoothstep(8., 50., length(vWorld - cameraPosition)))) * vTwig.x; if (diffuseColor.a < .01) discard;',
+    vertex: 'vWorldN = vec3(sin(aWay.y), cos(aWay.y), 0.); vMapUv.x = ((position.z > 1.5 ? 6. : floor(aWay.z)) + uv.x) / 8.; vTwig = vec2(1. / (grow * grow), position.z > 1.5 ? 1. : .7 + .6 * fract(aWay.z));\n',
+    color: 'gHalf = halfAt(vWorld.x); gShade = treeShade(vWorld.xz); diffuseColor.rgb *= vTwig.y * (1. - gShade * .3); diffuseColor.a = min(1., diffuseColor.a * 1.25) * vTwig.x; if (diffuseColor.a < .004) discard;',
     shade: OPEN.shade('vWorldN.x / max(vWorldN.y, .2)'), soft: true, matte: true,
   });
-  const object = new THREE.Mesh(g, material); object.receiveShadow = true; let shown = '';
+  const object = new THREE.Mesh(g, material); object.receiveShadow = true; object.onBeforeRender = (renderer) => { tall.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; }; let shown = '';
   return {
     object,
     /** W leju po upadku galazek juz nie ma. */
