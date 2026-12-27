@@ -226,7 +226,7 @@ Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaści
 
 **Dłonie, które czegoś dotykają.** Poza ma klucze 0-1: `hold` (deska belki), `eyes` (ramka gogli) i `waist` (biodro) dla każdej ręki, `cap` (kask, prawa) oraz `open` (rozłożone palce). `touch()` w `body.js` prowadzi wtedy rękę od nadgarstka do miejsca z `HOLD`, `EYES`, `CAP` albo `WAIST` i samo puszcza, gdy cel jest za daleko. Wynik oddaje w `body.grasp` i `body.spread`, a `folds.js` zamienia to na klucze kształtu rękawic `chwyt_L/R` i `palce_L/R`. Gdzie jest belka względem stóp, mówi `src/core/seat.js`, wspólny dla belki i skoczka.
 
-Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
+Model `tools/blender/wynik/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 
 `hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Korzeniem łańcucha jest kość 3: jedna gałąź idzie do tyłu, druga do dziobu. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
 
@@ -240,7 +240,9 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 **Strój ustępuje udu.** `jumper/styk.js` liczy, gdzie udo wchodzi w tułów, a `cloth.js` odsuwa tam materiał na karcie (`outfit.press(body)` w każdej klatce, po ułożeniu ciała).
 
-**Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `skoczek/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, pilnuje tego test. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
+**Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `tools/blender/wynik/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, a potem `node tools/paczka.mjs`, pilnują tego testy.
+
+**Paczka skoczka.** Gra pobiera `skoczek/skoczek.bin`: model i listy razem, 1,2 MB zamiast 4,3. `jumper/paczka.js` zaokrągla położenia (błąd do 0,03 mm) i kierunki, zapisuje różnice i ściska je zwykłym deflate. Po rozpakowaniu powstaje zwykły GLB, więc reszta kodu o paczce nie wie. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
 
 **Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce. Na dwie nogi w zwykłej fizyce `squatHold` pozwala ustać mocniejsze uderzenie w głębokim przysiadzie (`s.squat`, liczby `squat*` w `tuning.js`), a `scoring.js` odejmuje za niego noty.
 
@@ -360,7 +362,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 ## Zasoby
 
-- `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- `loadJumper(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- **Najpierw mniejsze, potem pełne.** Plik z siostrą `-maly.webp` (robi je `tools/male.py`, dziś świerki i kibice) startuje z mniejszej. `finish(now, all)` z `main.js` dociąga pełne w tle i podmienia obraz w tej samej teksturze tylko w menu, na planszy i przy cięciu na belkę, nigdy w skoku. Telefon na Niskiej i Średniej zostaje przy mniejszych. Aplikacja na Maca i gra w jednym pliku biorą od razu pełne. Pilnuje tego `node tools/waga.mjs`.
 - Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
 - Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
 

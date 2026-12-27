@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const at = (name) => new URL(`../public/assets/skoczek/${name}`, import.meta.url);
+const at = (name) => new URL(name.endsWith('.glb') ? `../tools/blender/wynik/${name}` : `../public/assets/skoczek/${name}`, import.meta.url);
 const file = readFileSync(at('skoczek.glb')), size = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + size)), data = file.subarray(28 + size);
 
 function read(i) {

@@ -1,6 +1,6 @@
 [
   {
-    "pliki": ["kibice.webp", "kibice-normal.webp"],
+    "pliki": ["kibice.webp", "kibice-normal.webp", "kibice-maly.webp", "kibice-normal-maly.webp"],
     "czesc": "głowa",
     "autor": "Dan Ulrich, Blender Studio",
     "pochodzenie": "Human Base Meshes 1.4.1, obiekt Body Male - Realistic",
@@ -9,10 +9,10 @@
     "data": "2026-12-23"
   },
   {
-    "pliki": ["kibice.webp", "kibice-normal.webp"],
+    "pliki": ["kibice.webp", "kibice-normal.webp", "kibice-maly.webp", "kibice-normal-maly.webp"],
     "czesc": "ubrania, czapki, włosy, pozy",
     "pochodzenie": "własne, zbudowane skryptem",
     "licencja": "własna",
-    "narzedzie": "tools/blender/kibic.py, potem tools/blender/kibic_atlas.py"
+    "narzedzie": "tools/blender/kibic.py, potem tools/blender/kibic_atlas.py, mniejsze wersje tools/male.py"
   }
 ]

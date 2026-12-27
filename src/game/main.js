@@ -37,6 +37,8 @@ const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matc
 const view = createRender(canvas, phone), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
+/** Pelne tekstury lasu i kibicow: telefon na Niskiej i Sredniej zostaje przy dwa razy mniejszych, bo na jego ekranie roznicy nie widac, a pobiera o 4,6 MB mniej. */
+const fine = () => !phone || ['high', 'ultra'].includes(STEPS[view.step].look);
 const pace = createPace(), rest = createRest(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
@@ -110,6 +112,8 @@ function tick(now) {
   const shown = mode === 'result', tall = innerHeight > innerWidth, aside = shown && innerWidth > 820 && !tall ? innerWidth * 0.2 : 0, above = shown && tall ? innerHeight * 0.13 : 0;
   if (aside || above) camera.setViewOffset(innerWidth, innerHeight, -aside, above, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   view.follow(camera, rig.cut || moved);
+  // pelne tekstury dochodza po starcie, a wchodza tylko wtedy, gdy nikt nie zobaczy zmiany: w menu, na planszy i przy cieciu na belke
+  const board = mode === 'menu' || mode === 'table'; if (!first && fine()) assets.finish(board || (rig.cut && frame?.phase === 'gate'), !board);
   const js = performance.now() - began;
   if (ui.covers) return;
   if (perf.blank) return perf.frame(delta, js);
@@ -136,7 +140,7 @@ if (import.meta.env.MODE !== 'plik' && new URLSearchParams(location.search).get(
 if (import.meta.env.DEV || new URLSearchParams(location.search).get('test') === '1') {
   window.__halny = {
     flow, save,
-    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(() => { heat = true; loading.hide(); }); },
+    get jump() { return flow.jump; }, get mode() { return flow.mode; }, get frames() { return flow.frames; }, get frame() { return flow.frame; }, get ready() { return Promise.all([jumper.ready, flow.world.ready]).then(() => fine() && assets.finest()).then(() => { heat = true; loading.hide(); }); },
     get scene() { return flow.world.scene; }, get world() { return flow.world; }, audio, parts: () => costs({ view, world: flow.world, jumper }), rig, view, jumper, train: flow.trainOn, fair: flow.fairOn, get tape() { return flow.tape; }, setQuality: (q) => { governor = null; setStep(RANGE[q][1]); }, get step() { return view.step; }, renderer: view.renderer, act: flow.act, uniformsOf, setSeed: flow.setSeed, HILLS,
   };
 }

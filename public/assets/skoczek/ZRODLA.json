@@ -1,7 +1,7 @@
 [
   {
     "pliki": [
-      "skoczek.glb"
+      "skoczek.bin"
     ],
     "czesc": "ciało, twarz i dłonie",
     "autor": "Dan Ulrich, Blender Studio",
@@ -13,12 +13,12 @@
   },
   {
     "pliki": [
-      "skoczek.glb"
+      "skoczek.bin"
     ],
     "czesc": "kombinezon, plastron, kask, gogle, rękawice, buty, narty",
     "pochodzenie": "własne, zbudowane skryptem",
     "licencja": "własna",
-    "narzedzie": "tools/blender/skoczek.py"
+    "narzedzie": "tools/blender/skoczek.py, potem tools/lod-skoczek.mjs i tools/paczka.mjs"
   },
   {
     "pliki": [
@@ -33,11 +33,11 @@
   },
   {
     "pliki": [
-      "lod.bin"
+      "skoczek.bin"
     ],
     "czesc": "listy trójkątów lżejszego skoczka na daleki kadr",
-    "pochodzenie": "własne, policzone z skoczek.glb",
-    "licencja": "jak skoczek.glb",
+    "pochodzenie": "własne, policzone z modelu",
+    "licencja": "własna, jak skoczek",
     "narzedzie": "tools/lod-skoczek.mjs (meshoptimizer, MIT, z paczki Three.js)"
   }
 ]

@@ -9,7 +9,7 @@ import { flightPose, POSES } from '../src/game/jumper/poses.js';
 import { createRig } from '../src/game/jumper/rig.js';
 
 globalThis.self ??= globalThis;
-const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url));
+const file = readFileSync(new URL('../tools/blender/wynik/skoczek.glb', import.meta.url));
 const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
 const rig = createRig(scene), body = createBody(rig);
 /** Odleglosci srodkow stawow w bok (cm) i to, o ile kolano wystaje na zewnatrz prostej biodro-kostka. */

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { createLod, extend, HIGH, keyOf, read } from '../src/game/jumper/lod.js';
 import { readGlb } from '../tools/lod-skoczek.mjs';
 
-const at = (name) => readFileSync(new URL(`../public/assets/skoczek/${name}`, import.meta.url)), file = at('lod.bin'), lods = read(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), parts = readGlb(at('skoczek.glb'));
+const at = (name) => readFileSync(new URL(`../tools/blender/wynik/${name}`, import.meta.url)), file = at('lod.bin'), lods = read(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), parts = readGlb(at('skoczek.glb'));
 const box = (position, list) => { const b = new THREE.Box3(), p = new THREE.Vector3(); for (const i of list) b.expandByPoint(p.fromArray(position, i * 3)); return b; };
 
 test('lod.bin pasuje do skoczek.glb: po zmianie modelu trzeba go policzyc od nowa', () => {

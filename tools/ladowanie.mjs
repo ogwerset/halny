@@ -1,11 +1,11 @@
-// Ekran wczytywania na wolnym laczu: kiedy co pisze, gdzie stoi i jak dlugo. Najpierw npm run build. node tools/ladowanie.mjs [--mbit 12] [--cpu 4] [--out folder] [--komputer] [--zmiana yukimine]: po starcie wybiera te skocznie i od razu klika Skacz
+// Ekran wczytywania na wolnym laczu: kiedy co pisze, gdzie stoi i jak dlugo. Najpierw npm run build. node tools/ladowanie.mjs [--mbit 12] [--cpu 4] [--out folder] [--komputer] [--dist inny/folder] [--zmiana yukimine]: po starcie wybiera te skocznie i od razu klika Skacz
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { preview } from 'vite';
 import { args } from './page.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), o = args(), size = o.komputer ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const server = await preview({ logLevel: 'error', preview: { port: 0 } }), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await (await browser.newContext(size)).newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message));
+const server = await preview({ logLevel: 'error', preview: { port: 0 }, ...(o.dist && { build: { outDir: o.dist } }) }), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await (await browser.newContext(size)).newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(() => {
   const log = window.__log = []; let was = ''; const read = () => { const s = document.querySelector('#start'); if (!s) return; const line = [s.querySelector('b')?.textContent, s.querySelector('i')?.textContent, s.querySelector('small')?.textContent].map((x) => x ?? '').join(' | '); if (line !== was) { was = line; log.push([performance.now(), line]); } if (s.classList.contains('znika') && !window.__koniec) { window.__koniec = performance.now(); } };
   new MutationObserver(read).observe(document, { subtree: true, childList: true, characterData: true, attributes: true }); let last = 0; window.__przerwy = []; const beat = (t) => { if (last && t - last > 400) window.__przerwy.push([last, t - last]); last = t; requestAnimationFrame(beat); }; requestAnimationFrame(beat);

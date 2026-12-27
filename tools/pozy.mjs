@@ -6,7 +6,7 @@ import { flightPose, POSES } from '../src/game/jumper/poses.js';
 import { createRig } from '../src/game/jumper/rig.js';
 
 globalThis.self ??= globalThis;
-const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url));
+const file = readFileSync(new URL('blender/wynik/skoczek.glb', import.meta.url));
 const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
 const rig = createRig(scene), body = createBody(rig), round = (v) => +v.toFixed(6), out = { stawy: {}, rodzic: {}, pozy: {} };
 const own = [...rig.bones].filter(([n]) => !n.startsWith('ski'));

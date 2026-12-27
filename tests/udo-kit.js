@@ -11,7 +11,7 @@ import { createStyk } from '../src/game/jumper/styk.js';
 const ALONG = 14, AROUND = 24, FROM = 0.3, TO = 1.1; // rura od 30% uda (wyzej jest jeszcze faldem pachwiny) za kolano
 export async function loadSkin() {
   globalThis.self ??= globalThis;
-  const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url)), say = console.error; console.error = () => {}; // tekstur w Node nie da sie wczytac i nie sa potrzebne
+  const file = readFileSync(new URL('../tools/blender/wynik/skoczek.glb', import.meta.url)), say = console.error; console.error = () => {}; // tekstur w Node nie da sie wczytac i nie sa potrzebne
   const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), ''); console.error = say;
   const rig = createRig(scene), body = createBody(rig), styk = createStyk(), folds = createFolds(scene, rig, body), meshes = []; scene.traverse((o) => { if (o.isSkinnedMesh && /^(suit_1|bib)$/.test(o.name)) meshes.push(o); });
   const names = meshes[0].skeleton.bones.map((b) => b.name), v = new THREE.Vector3();

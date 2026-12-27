@@ -4,7 +4,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { createBody } from './body.js';
 import { copyOf, createBreakage } from './breakage.js';
 import { createFolds } from './folds.js';
-import { createLod, read } from './lod.js';
+import { createLod } from './lod.js';
 import { dress } from './graphics.js';
 import { createMotion } from './motion.js';
 import { pack } from './pack.js';
@@ -14,7 +14,7 @@ import { PRO_TUNING } from '../../core/tuning.js';
 import { SPOTKANIE } from '../maskotka.js';
 import { disposeTree } from '../world/kit.js';
 
-const FILE = 'skoczek/skoczek.glb', LIGHTER = 'skoczek/lod.bin', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
+const FILE = 'skoczek/skoczek.bin', SHEETS = ['lot', 'dojazd', 'telemark'], LIFT = 0.004; // m, slizg tuz nad sniegiem, zeby nie migotal
 const HEAD = new THREE.Vector3(0.01, 1.71, 0), MOUTH = new THREE.Vector3(0.115, 1.625, 0);
 const ENDS = { tip: ['7', 1.56, 0.05], tail: ['0', -0.81, 0.01], foot: ['3', 0.05, 0.02] };
 
@@ -27,12 +27,12 @@ export function createJumper(assets, look = {}, { copy = false } = {}) {
   const at = new THREE.Vector3(), rest = new THREE.Vector3();
 
   const sheet = (name) => assets.loadTexture(`skoczek/faldy-${name}.webp`, { srgb: false }).then((t) => { t.anisotropy = 4; return [name, t]; });
-  const ready = Promise.all([assets.loadModel(FILE), assets.loadBytes(LIGHTER), ...SHEETS.map(sheet)]).then(([{ scene: model }, lighter, ...sheets]) => {
+  const ready = Promise.all([assets.loadJumper(FILE), ...SHEETS.map(sheet)]).then(([{ scene: model, lods }, ...sheets]) => {
     const scene = clone(model); if (copy) scene.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
     outfit = dress(scene, looks, Object.fromEntries(sheets));
     const rig = createRig(scene);
     body = createBody(rig);
-    ({ head: face, cap, bald } = pack(scene, read(lighter), lod));
+    ({ head: face, cap, bald } = pack(scene, lods, lod));
     folds = createFolds(scene, rig, body);
     breakage = createBreakage(scene, rig, cap);
     root.add(scene, breakage.object);

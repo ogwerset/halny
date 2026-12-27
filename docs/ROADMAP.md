@@ -39,7 +39,7 @@ Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 - **Suwak asysty** zmienia fizykę. W rankingu musi być jeden, wspólny.
 - **Powtórka zapisuje klatki, a nie ruchy.** Do ducha i sprawdzania na serwerze trzeba dodać zapis ruchów.
 - **Prawdziwe Safari i Firefox** niesprawdzone. Przy sztucznie zaburzonej ostatniej cyfrze obliczeń 0 z 180 skoków zmieniło wynik, a z zapisu ruchów odtwarza się 180 na 180. Przeglądarki sprawdza etap 1.
-- **Do menu gra pobiera 12,3 MB,** z dźwiękiem 13,8 MB. Cel to 8 MB, najwięcej ważą tekstury (6,9 MB) i skoczek (3,7 MB).
+- **Waga:** rozwiązana, do menu 5,9 MB zamiast 12 ([raport 46](raporty/46.md)).
 - **Płynność na prawdziwym sprzęcie:** jedyny pomiar to iPhone Adama, 17-30 FPS przed ostatnimi poprawkami. Androida, Maca i słabego laptopa nikt nie mierzył.
 - **Zapis gry** jest tylko w przeglądarce, bez konta i bez kopii.
 - **Samouczka nie ma.** Są podpowiedzi w trakcie skoku i ściąga sterowania w menu.

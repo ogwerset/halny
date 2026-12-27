@@ -20,6 +20,7 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 - **`miejsce-koszt.mjs`:** to samo w skrócie dla wszystkich skoczni
 - **`koszt.mjs`:** ile procent klatki zabiera każda część obrazu
 - **`telefon.mjs`:** ten sam kadr na telefonie na kolejnych poziomach jakości, piksele i czas
+- **`waga.mjs`:** ile megabajtów pobiera się do menu, co jest największe i czy pełne tekstury nie wchodzą w trakcie skoku
 - **`ladowanie.mjs`:** ekran wczytywania na wolnym łączu, co pisze i gdzie stoi (`--zmiana yukimine` także zmiana skoczni)
 - **`nowe.mjs`:** czy w trakcie skoku karta musi złożyć nowy program (przycięcie)
 - **`uderzenie.mjs`:** klatka po klatce wokół upadku
@@ -51,8 +52,9 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 
 ## Robienie zasobów
 
-- **Skoczek:** `blender/skoczek.py`, a po nim zawsze `lod-skoczek.mjs`. Po zmianie póz w grze najpierw `pozy.mjs` ([kolejność](../docs/PULAPKI.md))
+- **Skoczek:** `blender/skoczek.py`, a po nim zawsze `lod-skoczek.mjs` i `paczka.mjs`. Po zmianie póz w grze najpierw `pozy.mjs` ([kolejność](../docs/PULAPKI.md))
 - **Kibice i świerki:** `blender/kibic.py`, `blender/swierk.py` i ich `_atlas.py`
+- **Mniejsze atlasy na start:** `male.py`, po każdej zmianie świerków albo kibiców
 - **Śnieg, lód, tekstury:** `snieg.py`, `lod.py`, `tekstury.py`
 - **Logotypy zmyślonych sponsorów:** `marki.py`
 - **Dźwięki:** `dzwiek.py` (skok), `dzwiek_miejsca.py` (trybuny i skocznie), `dzwiek_ser.py` (chlust i gejzer)
