@@ -28,7 +28,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let sent = 0, sentAt = 0, last = 0, head = null, whole = null, // head: naglowek zapisu mojego skoku, ktory trwa, whole: caly zapis, dopoki serwer nie odda wyniku
      asking = false, wasHost = false, clock = 0, second = 0;
   let call = 0, lated = 0, sentIn = 0, late = 0, cheered = -1e4, warned = ''; // call: ktore swiatla stoja na ekranie, lated: przy ktorych poszlo zgloszenie, ze zielone zgaslo, sentIn: seria mojego skoku w drodze, warned: przed ktorym skokiem bylo juz „Skaczesz nastepny”
-  let field = null, carded = 0, plan = {}; // plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
+  let called = null, field = null, carded = 0, plan = {}; // called: seria, ktora wlasnie puscilem jako gospodarz, plan: kiedy ruszy nastepna wspolna seria, policzone juz z planszy przed nia, field: wspolna seria, carded: kiedy stanela moja karta
   let rival = null, tapes = {}; // rival: czyj duch leci obok mnie ('lead' albo id), tapes: zapisy skokow, ktore juz przyszly
   const shouts = new Map(), awake = createAwake(); // shouts: kto wlasnie reaguje
 
@@ -38,7 +38,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   // --- polaczenie ---
   function open(code) {
     close(); save.key ??= newKey(); store();
-    net = connect(code, { key: save.key, all: true, name: save.name, country: save.country, look: outfit(), by: touch ? 'touch' : 'key' }, {
+    net = connect(code, { key: save.key, all: true, led: true, name: save.name, country: save.country, look: outfit(), by: touch ? 'touch' : 'key' }, {
       message, lost: () => { ui.toast(T.lost, 60); if (whole) ui.counting(true); }, back: resume,
       closed: (why) => { const had = !!room; reset(); flow.closed(why, had); },
     });
@@ -68,7 +68,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     const hill = hillById(room.hill); if (room.source) { const { seed, custom } = room.source, key = `${room.hill}:${seed}:${!!custom}`; if (winds.key !== key) winds = { key, wind: custom ? createCustomWind(hill, custom, seed) : createWind(hill, seed) }; }
     comp = { ...room, hill, wind: winds.wind, baseGate: room.gate, entries: room.entries.map((e) => ({ ...e, player: e.id === me })) }; comp.order = room.order.map((id) => comp.entries.find((e) => e.id === id));
     if (['list', 'half'].includes(room.stage)) { const key = `${room.source.seed}:${room.round}`, at = ends + TIMES.count; if (plan.key !== key) plan = { key, at }; else plan.at = Math.min(plan.at, at); }
-    if (room.stage === 'race') { const at = Math.min(performance.now() + room.go, plan.key === `${room.source.seed}:${room.round}` ? plan.at : Infinity); if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
+    if (room.stage === 'race') { const at = Math.min(performance.now() + room.go, !room.led && plan.key === `${room.source.seed}:${room.round}` ? plan.at : Infinity); if (field?.round !== room.round || field.seed !== room.source.seed) field = createField(room, me, at); else field.sooner(at); } else if (room.stage !== 'notes') field = null;
     remember(room.code); awake.set(true); if (host() && !wasHost && told) ui.toast(T.newHost, 3); wasHost = host(); told ||= 'x';
     if (asking) return; // pytanie o wyjscie stoi na ekranie, stan i tak juz jest nowy
     show();
@@ -180,7 +180,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   let say = null; // tekst planszy, ktory co sekunde liczy na nowo
   function list() {
     late = 0; live = verdict = answer = null; done = ''; tapes = {}; // po podium nastepny konkurs przychodzi bez poczekalni
-    const first = comp.order.find((e) => !e.bot)?.id === me; say = () => (mine() && inAll(room) ? T.beginsAll(seconds() + TIMES.count / 1000) : mine() ? `${first ? `${T.first}. ` : ''}${T.begins(seconds())}` : T.guestSub(T.begins(seconds()))); flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
+    const first = comp.order.find((e) => !e.bot)?.id === me; say = () => (mine() && room.led ? T.onGate(seconds()) : mine() && inAll(room) ? T.beginsAll(seconds() + TIMES.count / 1000) : mine() ? `${first ? `${T.first}. ` : ''}${T.begins(seconds())}` : T.guestSub(T.begins(seconds()))); flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
       board('start', { hill: comp.hill.name, state: T.list, title: mine() ? T.bib(mine().bib) : T.guestTitle, sub: say(), buttons: host() ? [['next', T.begin], quit] : [quit] }, rows, { next: () => net.send({ t: 'next' }), menu: ask }); });
   }
   function half() {
@@ -216,6 +216,12 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   return {
     online: true, open, close, ask, get room() { return room; }, get me() { return me; }, get comp() { return comp; }, get cup() { return false; }, get ahead() { return room?.stage === 'half' ? comp.hill : room?.stage === 'done' && room.next ? hillById(room.next) : null; }, get asking() { return asking; }, get net() { return net; },
     get source() { return room?.source; }, started() {}, turn: () => {}, skip() {}, skipAll() {},
+    /** Wspolny start widziany z belki: what: start (gospodarz ma kliknac), wait (czekamy na niego) albo count (odliczanie), left: ile s do konca tego etapu. null: pokoj, w ktorym belka rusza sama. */
+    get call() {
+      if (!field?.led || !room) return null; const s = -field.since(performance.now()), three = TIMES.three; if (s <= 0) return null; if (s <= three + 30 || called === field) return { what: 'count', left: Math.ceil(Math.min(s, three) / 1000) };
+      return { what: host() ? 'start' : 'wait', left: Math.ceil((s - three) / 1000), who: room.people.find((p) => p.id === room.host)?.name ?? '' };
+    },
+    launch() { if (net?.send({ t: 'launch' })) called = field; },
     /** Ruszylem z belki. */
     launched(tape, at = 0) { sent = 0; sentAt = Math.round(at); last = performance.now(); head = tape.cut(); sentIn = room.round; net?.send({ t: 'go', hands: head.hands, by: head.by, at: sentAt }); },
     /** Raz na klatke: nowe ruchy ida do pokoju. */

@@ -17,7 +17,7 @@ import { chooseGate, createPilot, trainingGate } from '../core/pilot.js';
 import { createRng } from '../core/rng.js';
 import { judgeJump, noJump } from '../core/scoring.js';
 import { createCountdown, createStart, windSteady } from '../core/start.js';
-import { cleanCode } from '../core/room.js';
+import { TIMES, cleanCode } from '../core/room.js';
 import { LESSONS, createGuide, finishLesson, lessonTerms, lessonVerdict } from '../core/lesson.js';
 import { createContest } from './contest.js';
 import { createInput } from './input.js';
@@ -111,7 +111,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     who = { bib: entry.bib ?? null, yellow: !!entry.yellow, name: entry.name, look: outfit() }; aim(info.round ? info.goal : info.best); who.mood = feel(entry.name);
     ui.tv.jumper(entry, { hill, gate, force: forceOf(wind), wild: !!wind.wild, arcade, ...info });
     ui.smak(!contest, hill); ui.hud.init({ hints: save.hints, touch, act: (e, ...a) => input.later(e, () => act(...a)), wild: !!wind.wild, training: !contest, pro, arcade, hs: hill.HS, ghost: !!contest?.online, lesson: lesson && { number: lesson.number, skip: () => skipLesson() } }); field = all; ghost.race(field, hill);
-    start = field ? createCountdown(() => -field.since(performance.now()) / 1000) : createStart({ free: !contest });
+    start = field ? createCountdown(() => -field.since(performance.now()) / 1000, all.led ? TIMES.three / 1000 : Infinity) : createStart({ free: !contest });
     mode = 'play'; rig.select(save.camera);
   }
   /** Skoczek rusza z belki: swiatlo wraca na czerwone. */
@@ -502,7 +502,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       const from = jump.gate, kept = slide.now; startTraining(jump.wind, gate, jump.clock); return moveFrom(from, kept);
     }
-    if (main && phase === 'gate' && field) return; // wspolny start: belka puszcza sama
+    if ((main || what === 'launch') && phase === 'gate' && field) { if (contest.call?.what === 'start' && what !== 'touch') contest.launch(); return; } // wspolny start puszcza gospodarz; palec polozony na obrazie to jeszcze nie decyzja
     if (main && phase === 'gate') { if (slide.moving && !contest) queued = true; else if (!slide.moving && start.go()) go(); else early = true; } // z belki, ktora jeszcze jedzie, nikt nie rusza
     else if (main && phase === 'inrun' && field && jump.t < CLUTCH && jump.pushT === null) { grip = input.gripping; gripped = jump.t; }
     else if (main && phase === 'inrun') kick(); // kto tylko stuknal na belce, wybija sie wcisnieciem
@@ -546,6 +546,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     /** Skok palcem: czy lezy na ekranie. Przy klawiaturze i myszy null. */
     /** Ladowanie, ktore czeka na zielone pole: telemark, parallel albo null. */
     get waiting() { return land; },
+    /** Wspolny start: co ma teraz do zrobienia ten, kto siedzi na belce (konkurs.js), albo null. */
+    get call() { return mode === 'play' && jump?.phase === 'gate' && field ? contest?.call ?? null : null; },
     get touching() { return input.device === 'touch' ? input.touching : null; },
     /** Swiatlo startowe: { on, left: sekundy zielonego albo null, windy: czekamy na wiatr }. Poza belka pali sie czerwone. */
     /** Numer belki, z ktorej ruszy skoczek. */

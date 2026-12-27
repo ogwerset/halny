@@ -26,8 +26,8 @@ export function createStart({ free = false } = {}) {
   };
 }
 
-/** Wspolny start: zolte odlicza, a w zerze belka puszcza wszystkich. left(): s do startu wedlug zegara pokoju. */
-export const createCountdown = (left) => ({ get light() { return left() > 0 ? 'yellow' : 'green'; }, get left() { return left() > 0 ? Math.ceil(left()) : null; }, late: false, windy: false, step() {}, go: () => left() <= 0 });
+/** Wspolny start: zolte odlicza, a w zerze belka puszcza wszystkich. left(): s do startu wedlug zegara pokoju, from: od ilu sekund je widac, bo wczesniej wszyscy czekaja na gospodarza. */
+export const createCountdown = (left, from = Infinity) => ({ get light() { return left() > 0 ? 'yellow' : 'green'; }, get left() { return left() > 0 && left() <= from ? Math.ceil(left()) : null; }, late: false, windy: false, step() {}, go: () => left() <= 0 });
 
 /** Czy sredni wiatr nad zeskokiem jest blisko tego, ktory jury przyjelo dla tej serii. Kominy i huragan z edytora puszczamy zawsze. */
 export function windSteady(hill, wind, clock) {

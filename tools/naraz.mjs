@@ -25,7 +25,7 @@ async function open(name, size, save, query = '') {
   await page.addScriptTag({ path: fileURLToPath(new URL('bot.js', import.meta.url)) }); return (P[name] = page);
 }
 const want = o.kadry ? String(o.kadry).split(',') : null; let shots = 0; const shot = async (name, what) => { const p = P[name]; await p.evaluate(() => window.__paint()); await p.screenshot({ path: `${out}/${String(++shots).padStart(2, '0')}-${what}-${name}.png` }); };
-const state = (p) => p.evaluate(() => { const { flow } = window.__halny, r = flow.online.room, j = flow.jump; return { mode: flow.mode, stage: r?.stage, round: r?.round, phase: j?.phase, air: j?.airTime ?? 0, landed: j?.landedT ?? 0, seen: flow.ghost.crowd?.list.filter((g) => g.on > 0.01).length ?? 0 }; });
+const state = (p) => p.evaluate(() => { const { flow } = window.__halny, r = flow.online.room, j = flow.jump; return { mode: flow.mode, stage: r?.stage, round: r?.round, phase: j?.phase, call: flow.call?.what, air: j?.airTime ?? 0, landed: j?.landedT ?? 0, seen: flow.ghost.crowd?.list.filter((g) => g.on > 0.01).length ?? 0 }; });
 const click = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
 try {
   const pc = await open('komputer', { viewport: { width: 1440, height: 900 } }, { name: 'Adam' }); await click(pc, '[data-do=many]'); await sleep(200); await click(pc, '[data-do=create]'); await pc.waitForSelector('.pokoj', { timeout: 15000 });
@@ -37,7 +37,7 @@ try {
     await sleep(50); const list = await Promise.all(Object.entries(P).map(async ([n, p]) => [n, await state(p).catch(() => ({}))])), a = list[0][1], r = a.round;
     if (`${a.stage} ${r}` !== was) { was = `${a.stage} ${r}`; console.log(stamp(), was, list.map(([n, s]) => `| ${n} ${s.mode} ${s.phase ?? ''}`).join(' ')); if (a.stage === 'done') { check('czas konkursu', true, `${((Date.now() - from) / 1000).toFixed(0)} s, ${seats} miejsc`); break; } }
     for (const [n, s] of list) {
-      if (['list', 'half'].includes(s.stage)) await once(s.stage, n); if (s.stage === 'race' && s.mode === 'play' && s.phase === 'gate' && r === 1) await once('belka', n);
+      if (['list', 'half'].includes(s.stage)) await once(s.stage, n); if (s.stage === 'race' && s.mode === 'play' && s.phase === 'gate' && r === 1) await once('belka', n); if (s.call && r === 1) await once(s.call, n);
       if (s.phase === 'flight' && s.stage === 'race') { if (s.air > 0.9) await once(`lot${r}`, n); if (s.air > 2) await once(`dalej${r}`, n); } if (s.phase === 'outrun' && s.landed > 0.2 && s.mode === 'play') await once(`ladowanie${r}`, n);
       if (s.mode === 'result' && s.stage === 'race') await once(`karta${r}`, n); if (s.stage === 'notes') await once(`noty${r}`, n);
     }

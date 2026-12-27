@@ -34,4 +34,8 @@
 .kombo.gotowe li:last-child { animation:figura .35s ease-out; } @keyframes figura { from { background:var(--zolty); } } .kombo.stracone h3 { background:linear-gradient(#e2384a,#b90f25); color:#fff; } .kombo.stracone li b, .kombo.stracone p b { text-decoration:line-through; }
 .figury { display:flex; gap:.5em; flex-direction:column; } .touch .figury button { justify-content:center; min-height:2.7em; }
 @media (max-width:620px) and (orientation:portrait) { .kombo { top:63%; font-size:1em; min-width:12em; } }
+/* wspolny start: przycisk gospodarza w kolorze „Skacz” i cyfra odliczania, nad pasem z nazwiskiem */
+.wspolnie { position:absolute; left:50%; bottom:calc(var(--dolpasa) + var(--pas) + 2.2em); transform:translateX(-50%); display:grid; justify-items:center; gap:.5em; text-align:center; pointer-events:auto; } .wspolnie p { margin:0; padding:.3em .9em; border-radius:1em; background:var(--dym); white-space:nowrap; }
+.wspolnie button { display:flex; align-items:center; gap:.5em; height:1.7em; padding:0 .8em; font-size:2.4em; font-style:italic; font-stretch:62%; font-weight:850; line-height:1; background:var(--zielony); border-radius:.12em; transform:skewX(-8deg); box-shadow:0 .16em .7em rgba(0,0,0,.4); text-shadow:none; } .wspolnie button > * { transform:skewX(8deg); } .wspolnie button::before { content:none !important; } .wspolnie button:active { background:#fff; color:var(--ink); } .wspolnie kbd { font-size:.36em; font-style:normal; font-stretch:88%; }
+.wspolnie b { font-size:7em; font-style:italic; font-stretch:62%; font-weight:850; line-height:1; text-shadow:0 .03em .12em rgba(8,8,40,.7); }
 @media (prefers-reduced-motion:reduce) { .ujecie, .touch { transition:none !important; } .kombo.gotowe li:last-child { animation:none; } }

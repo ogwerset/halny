@@ -7,30 +7,7 @@ import { ranking } from '../src/core/competition.js';
 import { MODES, ROOM_HILLS, TIMES, act, createRoom, entryOf, join, leave, tick, viewOf, wakeAt } from '../src/core/room.js';
 import { createField } from '../src/online/naraz.js';
 import { roomJump } from '../tools/gracze.mjs';
-
-const who = (n, more) => ({ key: `klucz-przegladarki-${n}`, physics: PHYSICS, all: true, name: `Gracz ${n}`, country: 'POL', by: 'key', ...more });
-/** Pokoj z n osobami. Wszystko idzie przez JSON, a pokoj budzi sie sam, jak na serwerze. */
-function open(n, set = {}, seed = 5) {
-  let room = createRoom('ABCDE', seed), now = 1000; const heard = [], ids = [];
-  const hear = (out) => { room = JSON.parse(JSON.stringify(room)); for (const m of JSON.parse(JSON.stringify(out))) heard.push(m); return out; };
-  const g = { heard, ids, get room() { return room; }, get now() { return now; },
-    say: (id, m) => hear(act(room, id, JSON.parse(JSON.stringify(m)), now)), out: (id, left) => hear(leave(room, id, now, left)), in(p) { const r = join(room, p, now); hear(r.out); return r; },
-    to(when) { for (;;) { const at = wakeAt(room, now); if (at === null || at > when) break; now = at; hear(tick(room, now)); } now = Math.max(now, when); }, until(stage) { for (let i = 0; room.stage !== stage; i++) { assert.ok(i < 400, `nie doczekalem sie: ${stage}, jest ${room.stage}`); g.to(now + 250); } return g; } };
-  for (let i = 1; i <= n; i++) { ids.push(g.in(who(i)).id); if (i === 1) g.say('p1', { t: 'set', hill: 'zajecza-gorka', seats: Math.max(2, n), ...set }); }
-  return g;
-}
-/** Wspolna seria: kazdy z ids rusza po starcie z wlasnym opoznieniem i nadaje co 0,1 s. how(id) -> { late: ms, stop: krok, na ktorym milknie, change(zapis), skip } */
-function race(g, ids = g.ids, how = () => ({})) {
-  g.until('race'); const start = g.room.startAt, list = [], tapes = {};
-  for (const [i, id] of ids.entries()) {
-    const { late = 20 + i * 15, stop = Infinity, change = null, skip = false } = how(id); if (skip) continue;
-    const tape = tapes[id] = roomJump(viewOf(g.room, g.now), { seed: g.room.round * 10 + i }), from = start + late; let at = 0; list.push([from, id, { t: 'go', hands: tape.hands, by: 'key' }]);
-    for (let n = 24; n < Math.min(tape.steps, stop); n += 24) { const m = tape.moves.slice(at).filter(([k]) => k <= n); list.push([from + n * DT * 1000, id, { t: 'mv', n, at, m }]); at += m.length; }
-    if (stop === Infinity) list.push([from + tape.steps * DT * 1000, id, { t: 'end', tape: change ? change(structuredClone(tape)) : tape }]);
-  }
-  for (const [when, id, m] of list.sort((a, b) => a[0] - b[0])) { g.to(when); g.say(id, m); } return tapes;
-}
-const at = (g, id, round = 1) => entryOf(g.room, id).jumps[round - 1];
+import { at, open, race, who } from '../tools/pokoj-proba.mjs';
 
 test('naraz: osmioro ma jedno wspolne zielone, dwie serie i wyniki co do bitu z zapisow, w ponad minute zamiast siedmiu', () => {
   const g = open(5, { seats: 8 }); assert.equal(g.room.mode, 'all'); assert.deepEqual(MODES, ['all', 'turns']); const from = g.now; g.say('p1', { t: 'start' });

@@ -18,7 +18,7 @@ function createRobot(pilot) {
 export function createField(room, me, start) {
   const list = room.entries.filter((e) => e.id !== me && e.jumps.length < room.round).map((e) => ({ id: e.id, name: e.name, bot: !!e.bot, at: e.bot ? spread(e.id) : 0, hands: null, known: 0, moves: [], done: false, run: e.bot ? createRobot(robotPilot(room, room.source, e)) : createRival(headOf(room, null)) }));
   const of = (id) => list.find((e) => e.id === id), field = {
-    list, round: room.round, seed: room.source.seed, get start() { return start; },
+    list, led: !!room.led, round: room.round, seed: room.source.seed, get start() { return start; },
     /** Kolejny stan pokoju: najszybsza wiadomosc najlepiej mowi, kiedy jest start. */
     sooner(at) { if (at < start) start = at; },
     /** ms po wspolnym starcie, z minusem przed nim. */
