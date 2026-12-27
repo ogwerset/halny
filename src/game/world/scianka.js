@@ -34,7 +34,7 @@ export function createWall({ hill, half, material, glow }) {
   object.add(frame.mesh(material({ vertexColors: true, roughness: 0.5, metalness: 0.3 })), face); for (const o of object.children) o.castShadow = o.receiveShadow = true;
   return {
     object,
-    /** Stoi pionowo na lodzie za belka. gate: { x, y, tilt } to miejsce stop skoczka. Widac ja tylko w ujeciu z przodu (wall w cameras.js), gdzie jest calym tlem. */
+    /** Stoi pionowo na lodzie za belka. gate: { x, y, tilt } to miejsce stop skoczka. Widac ja w ujeciu z przodu, gdzie jest calym tlem, i z boku (wall w cameras.js). */
     place({ x, y, tilt }, camera) {
       const back = BEHIND + 0.51; object.position.set(x - back * Math.cos(tilt), y + back * Math.sin(tilt), 0);
       object.visible = !!camera?.userData.wall;

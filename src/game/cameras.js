@@ -17,7 +17,7 @@ const BULGE = [3, 29]; // m od progu: na tym odcinku rozbiegu pokazuje skoczka k
 /** Ujecia, ktorych nie wybiera sie z menu. lens: srednica zrenicy obiektywu w metrach, od niej zalezy, jak nieostre jest tlo. */
 const SHOTS = {
   // belka od przodu, jak pokazuja ja transmisje: twarz, numer, a za plecami scianka sponsorow na cale tlo. Kamera wisi na wysokosci piersi skoczka i patrzy poziomo, inaczej scianka wychodzi krzywo.
-  // wall: tylko w tym ujeciu scianka stoi na rozbiegu; w szerszych kadrach wygladalaby jak bilbord posrodku toru
+  // wall: scianka stoi na rozbiegu w tym ujeciu i w kamerze z boku; zza plecow, z gory i z daleka zaslanialaby tor albo wygladala jak bilbord
   gate(f) {
     return { pos: V(f.x + 7.2, f.y + 1.02, 0.34), look: V(f.x + 0.1, f.y + 0.86, 0.02), fov: 14.4, wide: 1.5, lead: 0, lens: 0.09, wall: true, cut: 'belka' };
   },
@@ -81,7 +81,7 @@ export const CAMERAS = [
     const long = f.phase === 'outrun' ? clamp((f.x - h.flatX) / 30, 0, 1) : 0, off = 1 + long * 0.42;
     // gdy staje, obiektyw dochodzi: cala sylwetka od kasku po narty, nad paskiem z wynikiem
     const slow = f.phase === 'outrun' && f.landedT > 2 ? clamp(1 - Math.hypot(f.vx, f.vy) / 5, 0, 1) : 0, near = slow * slow * (3 - 2 * slow), guest = goscie(f, h), high = slup(f, h), broad = tryska(f, h) ? 1.14 + 0.46 * high : 1, X = x - near * (ahead - 0.45) + guest * 0.5;
-    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - Math.min(low * 0.14, z * 0.09) - run * 0.1 + near * 0.3 + 2.15 * high, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near + 0.17 * guest) * broad / off), wide: 5.2 - 2.7 * near + 0.9 * guest, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16 };
+    return { pos: V(X, y, Z * off), look: V(X, f.y + 0.55 - Math.min(low * 0.14, z * 0.09) - run * 0.1 + near * 0.3 + 2.15 * high, body), ...(across && { cut: 'druga' }), fov: (360 / Math.PI) * Math.atan(Math.tan((14 * Math.PI) / 180) * (1 - 0.47 * near + 0.17 * guest) * broad / off), wide: 5.2 - 2.7 * near + 0.9 * guest, lead: ahead - near * (ahead - 0.45), lens: 0.034 + long * 0.05, front: 16, wall: f.phase === 'inrun' };
   } },
   { id: 'chase', name: 'Za skoczkiem', stiff: 8, view(f) {
     const [dx, dy] = dirOf(f), air = f.phase === 'flight' ? 1 : 0;
@@ -131,7 +131,7 @@ const turn = (list, n) => list[((n % list.length) + list.length) % list.length];
 /** Na jakim odcinku (m od progu) pokazuje sie ujecie progu. */
 const edgeOf = (edge, h) => (edge === 'under' ? [-0.7, Math.min(h.n * 0.17, 24)] : edge === 'edge' ? [-22, 9] : [-26, Math.min(h.n * 0.25, 46)]);
 /** Zwykla kamera jako ujecie Rezysera. */
-const named = (id, f, h, anchors, head, across, cut) => { const v = byId(id).view(f, h, anchors, head, null, across); return { ...v, wall: false, cut: `${cut ?? id}${v.cut ?? ''}` }; };
+const named = (id, f, h, anchors, head, across, cut) => { const v = byId(id).view(f, h, anchors, head, null, across); return { ...v, cut: `${cut ?? id}${v.cut ?? ''}` }; };
 
 /** Realizacja powtorki w miejsce Rezysera: krawedz progu z bliska, najazd na twarz albo dron w locie, ladowanie znad samego sniegu. tape: { land } z createReplay(). */
 const TAPE = { id: 'director', name: 'Reżyser', stiff: 8, view(f, h, anchors, head, { land }, across, take = 0) {
