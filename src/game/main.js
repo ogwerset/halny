@@ -33,6 +33,7 @@ import { createLoading } from './wczytywanie.js';
 import { groundHeight } from './world/ground.js';
 
 const loading = createLoading(), save = load(), canvas = document.querySelector('#stage');
+if (new URLSearchParams(location.search).get('test') !== '1') save.camera = 'side'; // kazde otwarcie gry zaczyna z boku, a inna kamera zostaje do jej zamkniecia; narzedzia wybieraja swoja w zapisie
 const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches, phone = touch && Math.min(screen.width, screen.height) < 600; // tablet ma ekran jak laptop
 const view = createRender(canvas, phone), ui = createUi(), audio = createAudio(), ear = createEar(), rig = createCameraRig(innerWidth / innerHeight, save.zoom), jumper = createJumper(assets, save);
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
