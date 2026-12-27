@@ -42,7 +42,7 @@ export function showInvite(screen, save, code, on) {
   dye = person(screen, save, on.change); if (!nameOf(save)) screen.pick($('#imie', root));
   const page = $('.zaproszenie', root); peek(code).then((card) => {
     if (!page.isConnected) return; if (card.why) return on.bad(card.why);
-    $('.nazwa', page).textContent = T.invites(card.host); $('.opis', page).textContent = T.inviteAbout(hillById(card.hill).name, card.people, card.seats);
+    $('.nazwa', page).textContent = T.invites(card.host); $('.opis', page).textContent = card.stage && card.stage !== 'lobby' ? T.inviteRuns(hillById(card.hill).name) : T.inviteAbout(hillById(card.hill).name, card.people, card.seats);
   });
 }
 

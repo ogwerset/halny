@@ -98,7 +98,15 @@ test('wejscie do pokoju: kod, komplet, trwajacy konkurs, inna wersja gry i dlugi
   g.say('p1', { t: 'set', seats: 2 }); assert.equal(g.room.seats, 4, 'miejsc nie moze byc mniej niz ludzi');
   g.say('p2', { t: 'me', name: `  <b>${'Bardzo dlugie imie'.repeat(3)}`, country: 'zle', look: { suit: 'x'.repeat(500) } }); const p = g.room.people[1]; assert.ok(p.name.length <= 16 && !p.name.includes('<')); assert.equal(p.country, 'POL'); assert.ok(p.look.suit.length <= 12);
   for (const look of [undefined, null, 5, { suit: null, skis: {} }]) g.say('p2', { t: 'me', name: null, country: 3, look, by: 'x' }); assert.equal(g.room.people[1].look.skis, 'r1');
-  g.say('p1', { t: 'start' }); assert.equal(why(who(9)), 'trwa'); assert.equal(ROOM_HILLS.length, 15); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
+  assert.equal(ROOM_HILLS.length, 15); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
+});
+test('kto wchodzi po starcie, oglada: nie ma skoku ani punktow, nie psuje kolejki, a w nastepnym konkursie skacze', () => {
+  const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); while (g.room.stage !== 'gate') g.wait(1000);
+  const first = currentId(g.room), late = g.in(who(7)); assert.equal(late.id, 'p3'); assert.equal(entryOf(g.room, 'p3'), undefined); assert.equal(g.room.order.length, 2);
+  g.say('p3', { t: 'go', hands: null }); g.say('p3', { t: 'end', tape: {} }); g.say('p3', { t: 'late' }); assert.equal(currentId(g.room), first); assert.equal(g.room.stage, 'gate');
+  g.say('p3', { t: 'cheer', kind: 'brawa' }); assert.equal(g.heard[0].got.at(-1), 'cheer', 'widz moze reagowac');
+  for (let i = 0; i < 5; i++) assert.ok(g.in(who(20 + i)).id); assert.equal(g.in(who(30)).out[0].why, 'pelny', 'razem najwyzej osmioro'); g.out('p4', true); assert.ok(!g.room.people.some((p) => p.id === 'p4'), 'widz, ktory wyszedl, zwalnia miejsce od razu'); assert.ok(g.in(who(31)).id);
+  play(g); assert.equal(g.room.stage, 'done'); assert.equal(g.room.entries.length, 2); g.say('p1', { t: 'again' }); assert.equal(g.room.seats, 8); g.say('p1', { t: 'start' }); assert.ok(entryOf(g.room, 'p3')); assert.equal(g.room.entries.length, 8);
 });
 test('po konkursie gospodarz zaczyna nastepny w tym samym pokoju', () => {
   const g = open(2, { seats: 2 }); play(g); const before = g.room.seed; g.say('p2', { t: 'again' }); assert.equal(g.room.stage, 'done'); g.say('p1', { t: 'again' }); assert.equal(g.room.stage, 'lobby'); assert.notEqual(g.room.seed, before); play(g); assert.equal(g.room.stage, 'done');

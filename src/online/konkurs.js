@@ -89,7 +89,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   const buzz = () => { try { if (touch) navigator.vibrate?.([90, 70, 90]); } catch { /* bez drgan */ } };
 
   // --- reakcje i duch ---
-  function shout({ id, kind }) { if (!T.cheers[kind]) return; audio.cheer(kind); shouts.set(id, { kind, until: performance.now() + SHOUT }); if (turnId() === me && room.stage === 'verdict' && id !== me) ui.toast(T.cheered(entryOf(id)?.name ?? '', T.cheers[kind]), 1.6); standing(); }
+  function shout({ id, kind }) { if (!T.cheers[kind]) return; audio.cheer(kind); shouts.set(id, { kind, until: performance.now() + SHOUT }); if (turnId() === me && room.stage === 'verdict' && id !== me) ui.toast(T.cheered(entryOf(id)?.name ?? room.people.find((p) => p.id === id)?.name ?? '', T.cheers[kind]), 1.6); standing(); }
   /** Kogo mozna puscic obok siebie: kazdy, kto ma juz skok z odleglosca. */
   const rivals = () => ranking(comp).filter((e) => e.id !== me && e.jumps.some((r) => !r.void)), chosen = () => { const list = rivals(); return rival === null ? null : rival === 'lead' ? list[0] ?? null : list.find((e) => e.id === rival) ?? list[0] ?? null; };
   /** Skok ducha: komputer liczy sie z ziarna, a zapis czlowieka daje serwer. */
@@ -128,7 +128,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     const hide = verdict?.e.id, seen = hide ? { ...comp, entries: comp.entries.map((e) => (e.id === hide ? { ...e, jumps: e.jumps.slice(0, -1), total: Math.round((e.total - e.jumps.at(-1).total) * 10) / 10 } : e)) } : comp; // miejsce nie moze zdradzic wyniku, zanim obraz doleci
     const all = [...ranking(seen), ...seen.entries.filter((e) => !e.jumps.length)], rows = all.map((e) => ({ place: e.jumps.length ? placeOf(seen, e) : '', name: e.name, country: e.country, total: e.jumps.length ? num(e.total) : '', now: e.id === turnId(), me: e.id === me, off: !e.bot && e.on === false, cheer: shouts.get(e.id)?.kind }));
     const left = ahead(), now = entryOf(turnId()), away = now && !now.bot && now.on === false && room.stage !== 'verdict';
-    ui.standing({ title: T.round(room.round), rows, soon: left === 1 && !away, foot: away ? (room.stage === 'gate' ? T.waits(seconds()) : T.stops) : left > 0 ? T.soon(left) : T.doneRound });
+    ui.standing({ title: T.round(room.round), rows, soon: left === 1 && !away, foot: away ? (room.stage === 'gate' ? T.waits(seconds()) : T.stops) : left > 0 ? T.soon(left) : mine() ? T.doneRound : T.guest });
   }
 
   // --- plansze ---
@@ -136,17 +136,17 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   const board = (which, ...a) => { flow.table(); ui.standing(null); live = null; ui.board(which, ...a); }, quit = ['menu', T.leave, 'cichy'];
   let say = null; // tekst planszy, ktory co sekunde liczy na nowo
   function list() {
-    const first = comp.order.find((e) => !e.bot)?.id === me; say = () => `${first ? `${T.first}. ` : ''}${T.begins(seconds())}`; flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
-      board('start', { hill: comp.hill.name, state: T.list, title: T.bib(mine().bib), sub: say(), buttons: host() ? [['next', T.begin], quit] : [quit] }, rows, { next: () => net.send({ t: 'next' }), menu: ask }); });
+    const first = comp.order.find((e) => !e.bot)?.id === me; say = () => (mine() ? `${first ? `${T.first}. ` : ''}${T.begins(seconds())}` : T.guestSub(T.begins(seconds()))); flow.reach(comp.hill, () => { if (room?.stage !== 'list') return; const rows = comp.order.map((e) => ({ ...e, place: e.bib }));
+      board('start', { hill: comp.hill.name, state: T.list, title: mine() ? T.bib(mine().bib) : T.guestTitle, sub: say(), buttons: host() ? [['next', T.begin], quit] : [quit] }, rows, { next: () => net.send({ t: 'next' }), menu: ask }); });
   }
   function half() {
-    const rows = rowsOf(), e = mine(), gap = rows[0].total - e.total; say = () => T.halfSub(seconds(), gap > 0 ? num(gap) : null);
-    board('half', { hill: comp.hill.name, state: T.half, title: T.place(placeOf(comp, e)), sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : [quit], { next: () => net.send({ t: 'next' }), menu: ask });
+    const rows = rowsOf(), e = mine(), gap = e ? rows[0].total - e.total : 0; say = () => (e ? T.halfSub(seconds(), gap > 0 ? num(gap) : null) : T.guestSub(T.guestHalf(seconds())));
+    board('half', { hill: comp.hill.name, state: T.half, title: e ? T.place(placeOf(comp, e)) : T.guestTitle, sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : [quit], { next: () => net.send({ t: 'next' }), menu: ask });
   }
   function podium() {
-    say = null; const rows = rowsOf(), e = mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== me), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
-    const title = place === 1 ? T.won : T.place(place), sub = place === 1 ? (other.total === e.total ? T.tie : T.wonBy(gap)) : T.lostBy(gap), medal = (r) => ({ ...r, detail: `${r.jumps.map((j) => (j.void ? VOID[j.void] : num(j.distance))).join(' i ')} m`, score: num(r.total) }), low = rows.findIndex((r) => r.player);
-    if (place === 1) audio.play('chime');
+    say = null; const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== me), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
+    const title = guest ? T.wonWho(e.name) : place === 1 ? T.won : T.place(place), sub = place === 1 ? (other.total === e.total ? T.tie : T.wonBy(gap)) : T.lostBy(gap), medal = (r) => ({ ...r, detail: `${r.jumps.map((j) => (j.void ? VOID[j.void] : num(j.distance))).join(' i ')} m`, score: num(r.total) }), low = rows.findIndex((r) => r.player);
+    if (place === 1 && !guest) audio.play('chime');
     const full = () => board('results', { hill: comp.hill.name, state: T.results, title, sub }, rows, host() ? [['next', T.again], quit] : [quit], { next: () => net.send({ t: 'again' }), menu: leave });
     board('podium', { hill: comp.hill.name, state: T.podium, title, sub }, rows.slice(0, 3).map(medal), low > 2 ? medal(rows[low]) : null, [['next', T.full], quit], { next: full, menu: leave });
   }
@@ -160,7 +160,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
   function leave() { close(); flow.leave(); }
   /** W trakcie konkursu wyjscie kosztuje, wiec gra pyta. Konkurs na to nie czeka. */
   function ask() {
-    if (!room || room.stage === 'lobby' || room.stage === 'done') return leave(); if (asking) return;
+    if (!room || room.stage === 'lobby' || room.stage === 'done' || !mine()) return leave(); if (asking) return;
     asking = true; const back = () => { asking = false; ui.clear(); if (!room) return; if (['list', 'half', 'done', 'lobby'].includes(room.stage)) shown = ''; show(); };
     ui.askLeave({ stay: back, go: leave });
   }
