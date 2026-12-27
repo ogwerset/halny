@@ -13,7 +13,7 @@ export const T = {
   rulesAll: ['Każdy skacze dwa razy, wszyscy w tej samej chwili.', 'Belkę puszcza gospodarz, wszystkim naraz. Do Ciebie należy wybicie, lot i lądowanie.', 'Wiatr i belka są w serii takie same dla wszystkich.', 'Kto przegapi start, ma 15 sekund na „Skacz teraz”, z tym samym wiatrem i belką. Potem 0 punktów.'],
   rules: ['Każdy skacze dwa razy. W drugiej serii ostatni rusza pierwszy.', 'Wiatr i belka są w serii takie same dla wszystkich.', 'Na zielonym masz 10 sekund, żeby ruszyć. Drugie przegapione zielone to 0 punktów.', 'Kto straci połączenie przed skokiem, ma 20 sekund na powrót, a potem raz skacze na końcu.'],
   jumpNow: 'Skacz teraz', callLate: 'Start uciekł, ale wiatr i belka czekają', lateLeft: (s) => `masz jeszcze ${s} s`, onBar: 'na belce', mayJump: (who, s) => `Na belce: ${who}, jeszcze ${s} s`,
-  ready: 'Gotowe', readyCount: (n, all) => `Gotowi ${n} z ${all}`,
+  ready: 'Gotowe', readyCount: (n, all) => `Gotowi ${n} z\u00a0${all}`,
   onGate: (s) => `Na belkę za ${s} s.`, callHost: (s) => `albo belka ruszy sama za ${s} s`, callWait: (who) => (who ? `${who} puszcza belkę` : 'Gospodarz puszcza belkę'), callCount: 'Przygotuj się',
   start: 'Start', waitHost: (who) => `Zaczyna ${who}`, waiting: 'Czekamy na gospodarza',
   list: 'lista startowa', bib: (n) => `Masz numer ${n}`, begins: (s) => `Pierwszy skok za ${s} s.`, begin: 'Zaczynamy', half: 'po 1. serii', place: (n) => `${n}. miejsce`, halfSub: (s, gap) => `${gap ? `Do prowadzenia brakuje ${gap} pkt.` : 'Prowadzisz i skaczesz na końcu.'} Druga seria za ${s} s.`, second: 'Druga seria', leave: 'Wyjdź',
