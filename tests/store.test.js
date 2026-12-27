@@ -87,3 +87,8 @@ test('puchar idzie na wybranych skoczniach w kolejnosci wyboru, a zapis bez list
   for (const bad of [[], ['sorholm'], ['sorholm', 'sorholm'], ['sorholm', 'nie-ma-takiej'], 'sorholm', null]) assert.deepEqual(read(JSON.stringify({ cupHills: bad })).cupHills, CUP_CLASSIC);
   assert.deepEqual(hillsOf({ hills: HILLS.map((h) => h.id) }), HILLS.map((h) => h.id));
 });
+test('opisy i paski to dwa osobne przelaczniki, a stary zapis z jednym zachowuje wybor gracza', () => {
+  assert.deepEqual([read('{}').hints, read('{}').bars], [true, true]);
+  assert.deepEqual([read('{"v":3,"hints":false}').hints, read('{"v":3,"hints":false}').bars], [false, false]);
+  const own = read('{"hints":false,"bars":true}'); assert.deepEqual([own.hints, own.bars], [false, true]);
+});

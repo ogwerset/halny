@@ -74,7 +74,7 @@ export function createTv(root, explain = () => {}) {
       // ile trzeba do prowadzenia, wisi pod wiatrem przez caly skok: tam patrzy sie w locie, gdy pas z nazwiskiem juz zjechal
       { const need = $('.wiatr .pod', root); need.hidden = goal == null; if (goal != null) put($('b', need), `${num(goal)} m`); }
       second(before ? leap(before) : season?.points ? `<span>Puchar<small>${season.place}.</small></span><span>${season.points} pkt</span>` : round ? `<span>${first || info.together ? `${round}. seria` : 'Otwiera serię'}</span>` : best ? pair('Rekord', `${num(best)} m`) : '<span>Jeszcze bez rekordu</span>',
-        `${first && !info.short ? `<span class="szeroko">Prowadzi ${esc(first.name)} ${num(first.total)}</span>` : ''}${pair('Belka', gate)}`);
+        `${first && !info.short ? `<span class="szeroko">Prowadzi ${esc(first.name)} ${num(first.total)}</span>` : ''}${round ? pair('Belka', gate) : `<span class="szeroko">${pair('Belka', gate)}</span>`}`);
       if (info.short) panel(first ? `<span class="nazwisko">${esc(first.name)}</span><b>${num(first.total)}</b>` : `<b>${round}. seria</b>`);
       else panel(`<span class="swiatla" role="img"><i></i><i></i><i></i></span>${round ? '<b class="czas"></b>' : ''}`);
     },
