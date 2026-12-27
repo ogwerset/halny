@@ -17,7 +17,8 @@ export async function openGame({ save = null, width = 960, height = 540, scale =
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: touch, isMobile: touch }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
-  if (save) await page.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('halny-save-v1', JSON.stringify(s)); } }, { v: 2, ...save });
+  // samouczek ma za soba kazdy, kto nie sprawdza samouczka (lesson: false)
+  await page.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('halny-save-v1', JSON.stringify(s)); } }, save ? { v: 2, lesson: true, ...save } : { v: 4, lesson: true });
   await page.addInitScript({ path: file('clock.js') });
   // start: zostan na wyborze trybu, normalnie narzedzia wchodza od razu do menu jednego gracza
   const boot = async () => { await page.waitForFunction(() => window.__halny); await page.evaluate(() => window.__halny.ready.then(() => 0)); await page.addScriptTag({ path: file('bot.js') }); if (!start) await page.evaluate(() => document.querySelector('.start [data-do=one]')?.click()); };

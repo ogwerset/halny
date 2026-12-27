@@ -2,6 +2,7 @@
 import { flaga } from '../flagi.js';
 import { $, esc, lay, num, put, signed, VOID, windClass } from './dom.js';
 import { createWindArrow, sideways } from './wind-arrow.js';
+import { why } from './wyjasnienia.js';
 import { judgesOf, LOGO } from './znak.js';
 
 const SPEED_TIME = 2.5; // s, tyle po progu stoi predkosc. Potem znika, a w dlugim locie zmienia sie w odleglosc na zywo. Po ladowaniu wraca na pas
@@ -15,7 +16,8 @@ export const nation = (code) => `<span class="kraj"><b>${code}</b>${flaga(code)}
 
 const LIGHTS = { red: 'czerwone', yellow: 'żółte', green: 'zielone' };
 
-export function createTv(root) {
+/** explain(text): dotknieta liczba na planszy wyniku mowi, skad sie wziela. */
+export function createTv(root, explain = () => {}) {
   let who = null, step = 0, steps = false, since = 0, speedLeft = 0, long = false, judges = [], read = 0, turned = '';
   const arrow = createWindArrow(), mould = document.createElement('template');
   const set = (name, on) => root.classList.toggle(name, on);
@@ -23,6 +25,7 @@ export function createTv(root) {
     <div class="predkosc">${LOGO}<div class="pole"><span class="ile"></span></div><div class="pod" hidden></div></div>
     <ol class="czolowka"></ol><ol class="noty"></ol><div class="tvbar">${LOGO}<div class="gora"><div class="belka"></div><div class="panel"></div><div class="dol"></div></div></div>`;
 
+  root.addEventListener('pointerdown', (e) => { const what = e.target.closest?.('[data-co]')?.dataset.co, text = what && who?.r?.notes?.length && why(what, who.r); if (text) { e.preventDefault(); e.stopPropagation(); explain(text); } });
   const pair = (name, value) => `<span>${name} ${value}</span>`;
   /** Drugi wiersz pasa: po lewej pod nazwiskiem, po prawej drobniej. */
   const second = (left, right = '') => fill($('.dol', root), `${left}${right ? `<em>${right}</em>` : ''}`);
@@ -45,10 +48,10 @@ export function createTv(root) {
     set('schowana', false);
     const speed = who.speed ? pair('Próg', `${num(who.speed)} km/h`) : '', fell = r.fall || who.fallen;
     // rekompensaty i predkosc na progu mieszcza sie tylko na szerokim ekranie; punkty za skok i miejsce sa zawsze
-    if (n > 2) second(info.leaps ? info.leaps.map(leap).join('') : r.void ? `<span>${VOID[r.void]}</span><span>0 pkt</span>` : `<span>${num(r.distance)} m</span><span>${num(r.total)} pkt</span>`, `${r.void ? '' : `${fell ? '<span>Upadek</span>' : ''}<span class="szeroko">Wiatr ${signed(r.windPts)}</span><span class="szeroko">Belka ${signed(r.gatePts)}</span>${r.trickPts ? pair('Figury', signed(r.trickPts)) : ''}`}`);
+    if (n > 2) second(info.leaps ? info.leaps.map(leap).join('') : r.void ? `<span>${VOID[r.void]}</span><span>0 pkt</span>` : `<span>${num(r.distance)} m</span><span>${num(r.total)} pkt</span>`, `${r.void ? '' : `${fell ? '<span>Upadek</span>' : ''}<span data-co="wiatr">Wiatr ${signed(r.windPts)}</span><span data-co="belka">Belka ${signed(r.gatePts)}</span>${r.trickPts ? pair('Figury', signed(r.trickPts)) : ''}`}`);
     else second(`<span>${num(r.distance)} m</span>`, fell ? '<span>Upadek</span>' : speed);
     if (n > 2 && info.top) table(info.top);
-    const notes = $('.noty', root), was = notes.childElementCount; if (n < 2 || !was || !steps) notes.innerHTML = n > 1 && !r.void ? r.notes.map((v, i) => `<li class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
+    const notes = $('.noty', root), was = notes.childElementCount; if (n < 2 || !was || !steps) notes.innerHTML = n > 1 && !r.void ? r.notes.map((v, i) => `<li data-co="noty" class="${r.dropped.includes(i) ? 'skreslona' : ''}">${flaga(judges[i])}<span>${JUDGES[i]}</span><b>${num(v)}</b></li>`).join('') : '';
     if (n > 2 && info.place) panel(`<strong class="miejsce">${info.place}</strong><b>${num(info.total)}</b>`);
     else if (n > 2 && info.record) panel('<b>Nowy rekord</b>');
     else if (!info.round && info.best) panel(`<span>Rekord</span><b>${num(info.best)}<span class="szeroko"> m</span></b>`);

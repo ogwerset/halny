@@ -7,6 +7,7 @@ import { T } from '../../online/teksty.js';
 import { $, digits, goButton, key, num, smak, sure, windClass } from './dom.js';
 import { styleTag } from './opcje.js';
 import { SETS, board, enough, howMany, moved, running, setOf } from './puchar.js';
+import { createPreview } from './podglad.js';
 import { NAPIS } from './znak.js';
 
 const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Od 2 do 16 konkursów']];
@@ -18,9 +19,10 @@ const photo = (id) => new URL(`./skocznie/${id}.jpg`, import.meta.url).href; // 
 /** Nazwa wiatru: gotowy zestaw albo sila, na etykiecie w barwie sily. */
 export const windTag = ({ wind }) => (wind.on ? `<span class="${windClass(strengthOf(wind))}">${windName(wind)}</span>` : 'pogoda skoczni');
 let tab = 'train', last = 'go'; // zakladka i miejsce, na ktorych gracz skonczyl
-let arrived = null; // otwarte menu slucha, ktora skocznia stoi juz na ekranie
+let preview = null, arrived = null; // preview: zdjecie wybranej skoczni, zanim stanie prawdziwa; arrived: otwarte menu slucha, ktora skocznia stoi juz na ekranie
 /** Scena skoczni jest gotowa i widac ja w tle menu. */
 export const hillShown = (hill) => arrived?.(hill);
+export const menuCovers = () => !!preview?.covers;
 
 /** on: { hill(id), train(), comp(), cup(fresh), wind(), settings(), change(), back() }. cup: fresh to nowy puchar, inaczej wraca do trwajacego. */
 export const showMenu = (screen, save, hill, on) => {
@@ -44,6 +46,7 @@ export const showMenu = (screen, save, hill, on) => {
     el('#m-co').textContent = cup ? (cup.next ? 'Punkty z poprzednich konkursów czekają' : '') : picks() && save.cup ? 'Skasuje punkty z trwającego pucharu' : about;
     row(list, cup);
     if (!list) all('.sk').forEach((b) => { const on = b.dataset.v === h.id; b.setAttribute('aria-pressed', on); b.ariaBusy = on && h !== stage; });
+    preview?.set(!list && h !== stage ? h.id : null);
     all('.zestawy button').forEach((b) => { b.dataset.dol = '.skocznie .sk'; });
     go.dataset.gora = goes() ? '[data-do=nowy]' : TAB; go.dataset.dol = list ? '.skocznie .sk' : '.sk[aria-pressed=true]';
   }
@@ -93,7 +96,7 @@ export const showMenu = (screen, save, hill, on) => {
   const strike = (b) => (b?.matches('.trasa .sk') && picks() ? off(b.dataset.v) : false), touch = matchMedia('(pointer: coarse)').matches;
 
   const focus = (what) => (what === last ? 'autofocus' : ''), style = styleTag(save);
-  screen.show(`<main class="plakat menu gra">
+  screen.show(`<main class="plakat menu gra"><div class="podglad"></div>
     <header class="szczyt"><h1 class="logo spon">${NAPIS}</h1><button class="cichy" data-do="back"><i>‹</i>Jeden gracz</button><button class="cichy rog" data-do="jumps" aria-label="Moje skoki" ${focus('jumps')}>${ICON.jumps}<span class="slowo">Moje skoki</span></button><button class="cichy" data-do="wind" aria-label="Wiatr" ${focus('wind')}>${ICON.wind}<span class="slowo">Wiatr:</span><span class="co">${windTag(save)}</span></button><button class="cichy" data-do="settings" aria-label="Ustawienia" ${focus('settings')}>${ICON.settings}<span class="slowo">Ustawienia${style && ':'}</span>${style && `<span class="co">${style}</span>`}</button></header>
     <section class="wybor"><nav class="zakladki" aria-label="Tryb">${TABS.map(([id, name], i) => `<button data-do="tryb" data-v="${id}" data-dol="[data-do=records],[data-do=go]">${key(i + 1)}${name}</button>`).join('')}</nav><h2 class="nazwa" id="m-hill"></h2><div class="dane"><span id="m-size"></span><button class="cichy tabele" data-do="records" ${focus('records')} data-gora="${TAB}" data-dol="[data-do=go]">${T.recordsOpen}<i>›</i></button></div><nav class="zestawy" aria-label="Gotowe zestawy">${SETS.map(([id, name]) => `<button data-do="zestaw" data-v="${id}">${name}</button>`).join('')}</nav></section>
     <section class="akcja"><p id="m-co"></p><button class="cichy" data-do="nowy" data-gora="${TAB}">Nowy puchar</button>${goButton('go', '', focus('go'))}</section>
@@ -104,7 +107,8 @@ export const showMenu = (screen, save, hill, on) => {
     kon: (id) => { if (performance.now() - dropped < 80) return; held = held === id ? null : id; draw(); }, dodaj: add, zdejmij: off, wczesniej: () => carry(-1), pozniej: () => carry(1),
     zestaw: (id) => { held = null; put([...SETS.find(([v]) => v === id)[2]]); },
     nowy: () => { fresh = true; draw(); screen.pick(el('[data-do=go]')); },
-  }, leave('back'), () => { clearTimeout(timer); arrived = null; }, { ArrowLeft: side(-1), ArrowRight: side(1), ...digits(TABS.map(([id]) => () => { open(id); screen.pick(el(TAB)); })), Enter: enter, NumpadEnter: enter, Delete: strike, Backspace: strike });
+  }, leave('back'), () => { clearTimeout(timer); arrived = preview = null; }, { ArrowLeft: side(-1), ArrowRight: side(1), ...digits(TABS.map(([id]) => () => { open(id); screen.pick(el(TAB)); })), Enter: enter, NumpadEnter: enter, Delete: strike, Backspace: strike });
   el('.skocznie').addEventListener('pointerdown', drag);
+  preview = createPreview(el('.podglad'), (id) => { const i = HILLS.findIndex((h) => h.id === id); return [1, -1].map((k) => HILLS[(i + k + HILLS.length) % HILLS.length].id); });
   arrived = (h) => { stage = h; draw(); }; draw(); center(false);
 };

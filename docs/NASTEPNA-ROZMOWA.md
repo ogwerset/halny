@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Wszystkie części A-E z nocy 27.12.2026 oraz ładowanie i obraz na telefonie są na `main`, wersja 1.6.1: Serowina i skoczek, wydajność, próg i podmuchy, trzy skocznie, etap 3 trybu online. Tabela rekordów czeka na bazę (sekcja 0). Kolejność dalej jest w [planie](PLAN-ONLINE.md), w sekcji 12, a języki idą na końcu, przed publicznym startem.
+Etapy 4 i 5 z planu są na `main`, wersja 1.7.0: waga ([46](raporty/46.md)), płynność na telefonie ([47](raporty/47.md)), pokój na telefonie i przegląd multi ([48](raporty/48.md)), samouczek ([49](raporty/49.md)), migotanie, gałązki, Serowina i podgląd w menu ([50](raporty/50.md)). Tabela rekordów czeka na bazę (sekcja 0).
 
 ## 0. Włączenie rekordów, w tej kolejności
 
@@ -14,46 +14,48 @@ Nowa fizyka (numer 3) jest już wydana, więc bazę można zakładać i podłąc
 
 ## 1. Prompt na następną rozmowę
 
-Poprawki po graniu, rekordy, potem etap 4 z planu. Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
+Adam zdecydował 27.12.2026: w pokoju wszyscy mają skakać naraz. Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): poprawki po moim graniu, rekordy, potem etap 4 online, waga i płynność. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): multiplayer, w którym wszyscy skaczą naraz, potem rewanż bez poczekalni i poprawki po moim graniu. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/40.md do 45.md, docs/INTERFEJSY.md (Online, Render i jakość), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md. Puste pole poniżej znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
+Na main jest wersja 1.7.0. Decyduj sam i nie czekaj na moje granie, a w raporcie napisz, co założyłeś i co mam sprawdzić.
 
-MOJE UWAGI
+Najpierw przeczytaj docs/STAN.md, docs/raporty/44.md, 48.md i 50.md, docs/INTERFEJSY.md (Online, Samouczek, Render i jakość), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+
+A. WSZYSCY NARAZ
+1. Przebieg: w serii jest jedno wspólne zielone. Po odliczaniu belka puszcza wszystkich w tej samej chwili i każdy skacze swój skok. Potem noty, wspólna tabela i druga seria.
+2. Rywale: widzę ich na żywo jako duchy z imieniem, obok siebie, bez zderzeń. Kto wylądował, ogląda tych, którzy jeszcze lecą.
+3. Uczciwość: wiatr i belka takie same dla wszystkich, wynik liczy serwer z zapisu ruchów, tak jak dziś. Ruchy rywala dochodzą ok. 0,5 s później, więc jego duch wyglądałby, jakby przegrywał. Przewiduj jego lot tą samą fizyką i poprawiaj płynnie, gdy ruchy dojdą. Zmierz, o ile metrów się myli.
+4. Komputer na wolnych miejscach skacze razem z ludźmi i też jest duchem.
+5. Zerwania: brak jednej osoby nie zatrzymuje reszty. Kto nie ruszył albo nie wrócił na czas, ma 0 punktów za ten skok.
+6. Wybór w warunkach pokoju: „Naraz” albo „Po kolei”. „Naraz” jest domyślnie. Po kolei zostaje bez zmian.
+7. Telefon: siedem duchów ma się zmieścić w budżecie klatki na niskiej jakości (node tools/duch-koszt.mjs). Jeśli się nie mieszczą, rysuj najbliższych, a resztę pokaż w tabeli na żywo. Podpisy nie mogą się nakładać.
+Zmierz czas konkursu w 2, 4 i 8 osób i porównaj z raportem 48.
+
+B. REWANŻ BEZ POCZEKALNI
+Po podium następny konkurs rusza sam po kilkunastu sekundach na kolejnej skoczni. Gospodarz może zmienić skocznię albo zatrzymać odliczanie. Widzowie wchodzą wtedy do gry.
+
+C. MOJE UWAGI PO GRANIU W 1.7.0
+Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
+- Migotanie z oczu skoczka i zza pleców (zniknęło, za dużo rozmycia, w sam raz):
+- Gałązki na liniach z daleka:
+- Podgląd skoczni w menu (szybkość, czy widać przeskok ze zdjęcia):
+- Samouczek (klawiatura, mysz, palec, czy ktoś nowy sobie poradził):
+- Pokój na telefonie, duch, wejście w trakcie konkursu:
 - Kara za próg i podmuchy na dole (za mocno, za słabo, w sam raz):
-- Stormvidda, Frostafell, Mossbury (jak się skacze, jak wyglądają, nazwy):
-- Maskotka, gejzery, głowa bez kasku:
-- Pokój na telefonie, sześć prób z raportu 44:
-- Duch i reakcje:
-- Ładowanie (napisy, czy gdzieś jeszcze staje):
-- Obraz na telefonie (płynność, ostrość):
+- Stormvidda, Frostafell, Mossbury (jak się skacze, nazwy):
 - Dźwięk:
 - Inne:
+- Pomiar Mac (Ustawienia, Obraz, Zmierz płynność):
+- Pomiar iPhone:
+- Baza rekordów (database_id z Cloudflare, wtedy zrób też sekcję 0 z docs/NASTEPNA-ROZMOWA.md):
 
-MÓJ POMIAR (Ustawienia, Obraz, Zmierz płynność)
-- Mac:
-- iPhone (na wersji 1.6.1 albo nowszej, bo automat jakości na telefonie jest poprawiony):
+NIE RUSZAJ: fizyki i sterowania, chyba że wpisałem uwagę wyżej (wtedy nowy numer PHYSICS i wszystkie zmiany fizyki naraz, przed podłączeniem bazy). Nie ruszaj też kont i tras smakuwy.
 
-BAZA REKORDÓW (database_id z Cloudflare, jeśli już założyłem):
+ZGODY: wszystko na gałąź, każda część w osobnym commicie, na main po moim ok. Przy wydaniu podbij wersję w package.json i package-lock.json oraz MARKETING_VERSION w projekcie Maca. Pokój otwarty w chwili wydania ma dokończyć konkurs. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym.
 
-A. POPRAWKI PO MOICH UWAGACH
-Każda w osobnym commicie. Zmiana fizyki oznacza nowy numer PHYSICS, taśmy i przeliczniki, a rekordy zaczynają się od zera, więc zrób wszystkie zmiany fizyki naraz i przed podłączeniem bazy.
-
-B. REKORDY WSZYSTKICH GRACZY
-Tylko jeśli podałem numer bazy: zrób sekcję 0 z docs/NASTEPNA-ROZMOWA.md, sprawdź node tools/rekordy.mjs i node tools/dwoje.mjs do końca, a po wydaniu żywą tabelę w menu i w pokoju.
-
-C. ETAP 4: WAGA I PŁYNNOŚĆ
-Przeczytaj docs/PLAN-ONLINE.md (sekcja 11 i etap 4), docs/POMIAR.md i docs/raporty/41.md i 45.md, tam jest już policzone, co ile kosztuje.
-1. Waga: zmierz, ile pobiera się do menu i co z tego jest największe. Zejdź do 8 MB. Reszta ma się dociągać w tle, bez czekania przy pierwszym skoku.
-2. Płynność: popraw to, co pokazuje mój pomiar, od najdroższego. Na telefonie w locie najwięcej biorą śnieg, skoczek i maszty. Bez pomiaru zostaw płynność i zrób samą wagę.
-3. Pokój na telefonie: osobno oglądanie i skok z duchem. Duch dokłada 29 wywołań i na niskiej jakości zostaje po nim tylko kilka zapasu.
-Komputer jest ważniejszy niż telefon: wyglądu na Macu nie pogarszaj, pokaż zrzuty przed i po obok siebie.
-
-ZGODY: wszystko na gałąź, na main po moim ok. Przy wydaniu podbij wersję w package.json i MARKETING_VERSION w projekcie Maca. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym.
-
-ODBIÓR: przed końcem każdej części wszystkie testy, sterowanie, build, node tools/zerwania.mjs i obejrzane kadry, na komputerze i na telefonie w pionie. Potem raport w docs/raporty, zrzuty dla mnie i lista tego, czego nie wiadomo. Dla C punkty z etapu 4 w planie.
+ODBIÓR: przed końcem każdej części wszystkie testy, sterowanie (node tools/controls.mjs, w porcjach), build, node tools/zerwania.mjs, node tools/dwoje.mjs --widz 1 i obejrzane kadry, na komputerze i na telefonie w pionie. Potem raport w docs/raporty, zrzuty dla mnie, lista tego, czego nie wiadomo, krótka lista rzeczy do sprawdzenia, gdy zagram, i prompt na kolejną rozmowę.
 ```
 
 ## Wydania i jak je cofnąć
@@ -66,16 +68,23 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **D, trzy skocznie, 1.5.0:** afd0ddb, [raport 43](raporty/43.md)
 - **E, pokój odporny na zerwania, 1.6.0:** `615a293`, [raport 44](raporty/44.md)
 - **Ładowanie i obraz na telefonie, 1.6.1:** scalenie „Wydanie 1.6.1”, [raport 45](raporty/45.md)
+- **Etapy 4 i 5, 1.7.0:** scalenie „Wydanie 1.7.0”, raporty [46](raporty/46.md), [47](raporty/47.md), [48](raporty/48.md), [49](raporty/49.md), [50](raporty/50.md)
 
 ## Czeka na Adama
 
+- **Do sprawdzenia przy graniu,** od najważniejszego:
+  1. Kamera z oczu skoczka i zza pleców: czy migotanie zniknęło i czy rozmycie nie jest za duże.
+  2. Menu: przeklikaj kilka skoczni. Czy zdjęcie staje od razu i czy widać przeskok na prawdziwą.
+  3. Samouczek: Ustawienia, zakładka Skok, „Samouczek”. Najlepiej daj go komuś, kto nie grał, i nic nie mów.
+  4. Pokój: niech ktoś wejdzie z linku w połowie konkursu. Ma oglądać, a w następnym skakać.
+  5. Gałązki na liniach z progu i z wieży, etykieta Serowiny w menu.
+- **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)).
 - **Sześć prób na telefonie** w pokoju, lista w [raporcie 44](raporty/44.md).
-- **Granie w nowe rzeczy z `main`:** czy kara za próg jest w sam raz ([raport 42](raporty/42.md)), jak skacze się na trzech nowych skoczniach i czy zostają ich nazwy ([raport 43](raporty/43.md)).
+- **Kara za próg** ([raport 42](raporty/42.md)) i trzy nowe skocznie z nazwami ([raport 43](raporty/43.md)).
 - **Kroki z sekcji 0:** baza rekordów.
 - **Mysz i gładzik:** czy czułość pasuje i czy sam lewy na progu nie przeszkadza.
 - **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”. Do tego palec w locie i film z powtórki w Safari.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
-- **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)). Jeśli telefon ma mniej niż 30 FPS, płynność w etapie 4 idzie przed wagą.
 
 ## Zasady przy budowie, na kolejne rozmowy
 
@@ -85,4 +94,5 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji. Bez prawdziwych marek. Zawodnicy mają prawdziwe flagi krajów i nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026).
 - Testów nie wyłączaj ani nie rozluźniaj. Budżet obrazu jest w [ROADMAP.md](ROADMAP.md#zostaje-bez-zmian).
 - Bez zakupów, pobierania modeli i PR, dopóki Adam nie poprosi. Na `main` dopiero po jego ok, bo `main` sam się wydaje. Hosting tylko pod halny.smakuwa.com, na darmowym planie.
+- Po zmianie wyglądu skoczni zrób od nowa zdjęcia do menu: `node tools/podglady.mjs`.
 - Rzeczy już sprawdzone, których nie warto odkrywać drugi raz: [PULAPKI.md](PULAPKI.md).

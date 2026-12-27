@@ -13,6 +13,11 @@
 .ser :is(.hint, .podmuchy, .ujecie) { color:var(--krem); text-shadow:none; } .ser .ujecie button { color:#ffdf8a; } .ser .podmuchy i.pelny { background:#ffcf45; } .ser .plus { color:#ffcf45; } .ser .kombo h3 { color:var(--krem); } .ser .kombo li.teraz { background:rgba(120,56,4,.2); }
 .ser .touch button { background:var(--plaster); color:var(--tusz); box-shadow:0 0 0 .1em #8e0f14; text-shadow:none; } .ser .touch button:active { background:var(--wosk); color:var(--krem); }
 
+/* sponsor logo gry: w menu woskowa tabliczka pod napisem HALNY, na zegarach obok niego, bo pod nim jest juz pas */
+.moc { display:none; } .ser .moc { display:flex; align-items:center; gap:.4em; white-space:nowrap; font-weight:600; font-style:normal; letter-spacing:0; text-transform:none; line-height:1; } .ser .moc svg { height:1.24em; width:auto; fill:currentColor; }
+.ser .logo { position:relative; } .ser .logo .moc { position:absolute; left:0; top:100%; padding:.42em .9em .46em var(--m); font-size:.82em; border-radius:0 0 .4em 0; background:var(--blekit); color:var(--krem); box-shadow:var(--kreska2); }
+.ser :is(.tvbar, .predkosc) .moc { margin-left:.7em; font-size:.44em; color:var(--wosk); }
+
 /* tabliczki: plaster smietankowego sera z woskowym brzegiem; spod pasow kapie */
 .ser .spon:not(.wlasny) { background:var(--dziury) .4em 0/9em auto,linear-gradient(180deg,#ffe594,#ffd257); box-shadow:inset 0 -.1em 0 rgba(150,80,4,.35); }
 .ser .tvbar :is(.dol, .panel)::after { content:''; position:absolute; top:calc(100% - .06em); height:1.25em; pointer-events:none; } .ser .tvbar .dol { position:relative; border-radius:0; } .ser .tvbar .dol::after { left:0; right:0; margin:0; background:var(--krople) 0 0/12.5em auto repeat-x; } .ser .tvbar .panel { position:relative; } .ser .tvbar .panel::after { left:.1em; right:0; margin:0; background:var(--krople) 3em 0/12.5em auto repeat-x; animation:none; }

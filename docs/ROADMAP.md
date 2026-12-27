@@ -9,8 +9,8 @@ Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Budowa i
 1. **Dwa tryby i telefon:** start z wyborem „Jeden gracz” albo „Multiplayer”, poprawki na telefonie, własny adres, zapis ruchów pod spodem.
 2. **Poprawki po testach,** potem **Multiplayer:** pokój na żywo dla 2-8 osób, z linku albo kodu, i rekordy globalne.
 3. **Pokój odporny:** zerwania, powroty, duch prowadzącego, rewanż. Wydany 27.12.2026 ([raport 44](raporty/44.md)).
-4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Jeśli pomiar pokaże mniej niż 30 FPS, idzie przed etapem 2.
-5. **Pierwsze wejście i samouczek.**
+4. **Płynność i waga:** 8 MB do menu, 30 FPS na telefonie. Waga i tańsza klatka są zrobione ([46](raporty/46.md), [47](raporty/47.md)), liczbę klatek pokaże dopiero pomiar Adama.
+5. **Pierwsze wejście i samouczek.** Zrobione ([raport 49](raporty/49.md)). Następne przed kontami: skakanie wszystkich naraz (decyzja Adama z 27.12.2026, [raport 48](raporty/48.md)).
 6. **Konta.**
 7. **Publiczny start:** domena, nazwiska, regulamin, monitoring.
 8. **Skok dnia.**
@@ -39,7 +39,7 @@ Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 - **Suwak asysty** zmienia fizykę. W rankingu musi być jeden, wspólny.
 - **Powtórka zapisuje klatki, a nie ruchy.** Do ducha i sprawdzania na serwerze trzeba dodać zapis ruchów.
 - **Prawdziwe Safari i Firefox** niesprawdzone. Przy sztucznie zaburzonej ostatniej cyfrze obliczeń 0 z 180 skoków zmieniło wynik, a z zapisu ruchów odtwarza się 180 na 180. Przeglądarki sprawdza etap 1.
-- **Do menu gra pobiera 12,3 MB,** z dźwiękiem 13,8 MB. Cel to 8 MB, najwięcej ważą tekstury (6,9 MB) i skoczek (3,7 MB).
+- **Waga:** rozwiązana, do menu 5,9 MB zamiast 12 ([raport 46](raporty/46.md)).
 - **Płynność na prawdziwym sprzęcie:** jedyny pomiar to iPhone Adama, 17-30 FPS przed ostatnimi poprawkami. Androida, Maca i słabego laptopa nikt nie mierzył.
 - **Zapis gry** jest tylko w przeglądarce, bez konta i bez kopii.
 - **Samouczka nie ma.** Są podpowiedzi w trakcie skoku i ściąga sterowania w menu.

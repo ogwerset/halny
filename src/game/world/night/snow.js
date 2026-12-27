@@ -73,12 +73,20 @@ const COLOR = /* glsl */`
   comb = relief(textureGrad(tGroomed, vec2(p.x * tile.x + fract(sin(row * 12.9898) * 437.58), lane), px * tile, py * tile)); comb.x *= back;
   // zeskok udeptany w poprzek na nartach: schodki, kazda para kolumn przesunieta i odbita, miejscami zatarta przez ratrak
   float duo = p.y / 3.8 + .27, pair = floor(duo), turn = mod(pair, 2.) * 2. - 1.; vec2 bit = vec2(1. / 8.6, turn / 3.8);
-  vec3 tread = relief(textureGrad(tTread, vec2(p.x * bit.x + fract(sin(pair * 41.37) * 951.13), duo * turn), px * bit, py * bit)); tread.y *= turn;
   float trod = smoothstep(3., 12., p.x) * (1. - smoothstep(uHill.y - 26., uHill.y - 4., p.x)) * smoothstep(-.24, -.02, field + .5 * field2);
-  comb = mix(comb, tread * vec3(1.15, 1., 1.7), trod);
+  #ifdef LITE
+  if (trod > .01) // faktura, ktorej w tym miejscu nie ma, nie jest nawet czytana
+  #endif
+  {
+  vec3 tread = relief(textureGrad(tTread, vec2(p.x * bit.x + fract(sin(pair * 41.37) * 951.13), duo * turn), px * bit, py * bit)); tread.y *= turn;
+  comb = mix(comb, tread * vec3(1.15, 1., 1.7), trod); }
   // slady nart: gesto na srodku zeskoku i na wybiegu, wyzej prawie wcale
   float used = smoothstep(uHill.x * .5, uHill.x * .85, p.x) * exp(-p.y * p.y / 60.) * smoothstep(-.16, .10, field2 + field);
+  #ifdef LITE
+  vec3 ski = vec3(0.); if (used > .01) ski = relief(textureGrad(tTracks, p / 8., px / 8., py / 8.));
+  #else
   vec3 ski = relief(texture2D(tTracks, p / 8.));
+  #endif
   // zryty snieg tam, gdzie sie laduje
   float land = smoothstep(uHill.x * .62, uHill.x * .9, p.x) * (1. - smoothstep(uHill.x * 1.2, uHill.x * 1.45, p.x)) * (1. - smoothstep(3., 9., abs(p.y)));
   float churn = land * smoothstep(-.10, .12, field2);
@@ -95,6 +103,7 @@ const COLOR = /* glsl */`
     tone = mix((.92 + .12 * field) * (1. - .2 * exp(-max(out_, 0.) * 1.6) * step(0., p.x)), tone, gGroom);
   }
   gRough = mix(.92, .74, gGroom);
+  #ifndef LITE
   if (uClose > 0.) { // Ultra: grudki, okruchy i skorupka z bliska. Gina, gdy ziarno robi sie mniejsze od piksela, wiec nic nie mruga
     float dot_ = .7 * sqrt(length(px) * length(py)), near1 = smoothstep(.045, .012, dot_), near2 = smoothstep(.016, .005, dot_); // srednia z obu osi: kamera patrzy na snieg plasko, a tekstury i tak sa ostrzone wzdluz
     if (near1 > 0.) {
@@ -104,6 +113,7 @@ const COLOR = /* glsl */`
       float lit_ = .85 * dot(l1, vec2(.42, .9)) + .45 * dot(l2, vec2(.42, .9)); tone *= 1. + near1 * (lit_ * mix(1., .25, step(.5, uOpen)) - .22 * smoothstep(.05, .6, dot(l1, l1)));
     }
   }
+  #endif
   gSlope = slope;
   snowColor = mix(vec3(.955, .97, .985), vec3(.985, .99, 1.), smoothstep(-.1, .1, field)) * tone;
   // w lesie spod sniegu wychodzi sciolka

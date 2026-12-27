@@ -37,6 +37,8 @@ src/game/
   contest.js      przebieg konkursu i pucharu na ekranie
   flow.js         tryby gry: menu, skok, wynik, konkurs, puchar, powtórka
   sceny.js        sceny skoczni budowane w tle i kilka gotowych w zapasie
+  ui/podglad.js   zdjęcie wybranej skoczni w menu, zanim stanie prawdziwa
+  ui/samouczek.js, ui/wyjasnienia.js   słowa samouczka i zdania o wietrze, notach i belce
   maskotka.js     maskotka sponsora: co i kiedy zrobi po skoku (bez rysowania)
   ruch-maskotki.js   jej ruch policzony z góry: kroki, uścisk, piątka, chlust, poślizg
   okolice.js      co stoi wokół każdej skoczni (dane)
@@ -226,7 +228,7 @@ Ruch idzie w jedną stronę: `motion.js` zamienia migawkę na pozę (kilkanaści
 
 **Dłonie, które czegoś dotykają.** Poza ma klucze 0-1: `hold` (deska belki), `eyes` (ramka gogli) i `waist` (biodro) dla każdej ręki, `cap` (kask, prawa) oraz `open` (rozłożone palce). `touch()` w `body.js` prowadzi wtedy rękę od nadgarstka do miejsca z `HOLD`, `EYES`, `CAP` albo `WAIST` i samo puszcza, gdy cel jest za daleko. Wynik oddaje w `body.grasp` i `body.spread`, a `folds.js` zamienia to na klucze kształtu rękawic `chwyt_L/R` i `palce_L/R`. Gdzie jest belka względem stóp, mówi `src/core/seat.js`, wspólny dla belki i skoczka.
 
-Model `public/assets/skoczek/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
+Model `tools/blender/wynik/skoczek.glb`: skala 1 = 1 m, przód w `+x`, poza spoczynkowa stojąca. Nazwy kości bez kropek, bo Three.js je usuwa:
 
 `hips spine chest neck head`, a dla stron `_L` i `_R`: `shoulder upperarm forearm hand thigh shin foot toe`. Każda narta ma łańcuch `ski_L_0` (tył) do `ski_L_7` (dziób), wiązanie na `ski_L_3`, tak samo `_R`. Korzeniem łańcucha jest kość 3: jedna gałąź idzie do tyłu, druga do dziobu. Narty są osobnymi węzłami `ski_L` i `ski_R`, żeby dało się je wypiąć.
 
@@ -240,7 +242,9 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 **Strój ustępuje udu.** `jumper/styk.js` liczy, gdzie udo wchodzi w tułów, a `cloth.js` odsuwa tam materiał na karcie (`outfit.press(body)` w każdej klatce, po ułożeniu ciała).
 
-**Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `skoczek/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, pilnuje tego test. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
+**Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `tools/blender/wynik/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, a potem `node tools/paczka.mjs`, pilnują tego testy.
+
+**Paczka skoczka.** Gra pobiera `skoczek/skoczek.bin`: model i listy razem, 1,2 MB zamiast 4,3. `jumper/paczka.js` zaokrągla położenia (błąd do 0,03 mm) i kierunki, zapisuje różnice i ściska je zwykłym deflate. Po rozpakowaniu powstaje zwykły GLB, więc reszta kodu o paczce nie wie. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
 
 **Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce. Na dwie nogi w zwykłej fizyce `squatHold` pozwala ustać mocniejsze uderzenie w głębokim przysiadzie (`s.squat`, liczby `squat*` w `tuning.js`), a `scoring.js` odejmuje za niego noty.
 
@@ -252,7 +256,7 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 ## Świat
 
-**Sceny w tle.** `createScenes({ prepare, keep, jumper })` z `sceny.js`: `want(hill)` buduje skocznię po kawałku na klatkę, `arrived` mówi, że jest gotowa, `take(hill)` oddaje ją na ekran (brakującą kończy od razu), `spare(lista)` robi zapas, `work()` to krok na klatkę. `buildWorld` i każda ciężka część są generatorami: `yield` co kilka-kilkanaście ms pracy. Canvas 2D maluje dopiero przy odczycie, dlatego porcja w `shade.js` kończy się małym `getImageData`. `render.prepare(scene, camera)` składa programy i wysyła siatki po trochu, a `jumper.twin()` podstawia na ten czas kopię skoczka. W pucharze następna skocznia (`contest.ahead`) szykuje się przy tabeli.
+**Sceny w tle.** `createScenes({ prepare, keep, jumper })` z `sceny.js`: `want(hill)` buduje skocznię po kawałku na klatkę, `arrived` mówi, że jest gotowa, `awaited`, że gracz na nią czeka, `take(hill)` oddaje ją na ekran (brakującą kończy od razu), `spare(lista)` robi zapas, `work(ms)` to krok na klatkę: pracuje, dopóki starcza czasu. W menu gracz widzi wtedy zdjęcie skoczni (`ui/podglad.js`), więc krok może być długi. `buildWorld` i każda ciężka część są generatorami: `yield` co kilka-kilkanaście ms pracy. Canvas 2D maluje dopiero przy odczycie, dlatego porcja w `shade.js` kończy się małym `getImageData`. `render.prepare(scene, camera)` składa programy i wysyła siatki po trochu, a `jumper.twin()` podstawia na ten czas kopię skoczka. W pucharze następna skocznia (`contest.ahead`) szykuje się przy tabeli.
 
 **Maskotka.** Skocznia z `mascot: true` w `sites.js` ma maskotkę. Wszystko liczy się z samej migawki, więc powtórka, przewijanie i pokój pokazują to samo.
 
@@ -305,6 +309,8 @@ createCameraRig(aspect, zoom) -> { camera, index, current, cut, zoom, zoomBy(fac
 
 `view` jest czystą funkcją. `front` to metry sprzątane sprzed kamery (zmienia się tylko na cięciu), `near` bliska płaszczyzna, `bank` kołysanie. `rig.take` wybiera jeden z trzech zestawów ujęć Reżysera, `across` stawia kamerę po drugiej stronie, `kick` przyjmuje siłę 0-1. `laneAt(hill, x, wysokość)` mówi, jak daleko w bok może stanąć kamera przed lasem, `seenBy(frame, hill)` daje kamerze ciało wygładzone po upadku. `iris` to przysłona kamery (1 = zwykła jasność), a `lens` średnica obiektywu w metrach. Z niej i z odległości do skoczka (`camera.userData.lens` i `focus`) `post.js` liczy głębię ostrości. `track` to operator, który trzyma skoczka w kadrze, nie jadąc za nim. Ujęcia wspólne dla kilku kamer są w `SHOTS`. Przy oddalaniu kamera cofa się tylko do band (`room`), resztę robi kąt obiektywu. Zmiana `cut` oznacza cięcie bez wygładzania. Kolejność i numery 1–6 zostają, bo gracz ma je pod klawiszami. `zoom` to obiekt `{ idKamery: krotność }` z zapisu gry (`save.zoom`), a `cut` jest prawdą w klatce, w której kamera przeskoczyła.
 
+`camera.userData.shutter` mówi, jaką część klatki trwa smuga ruchu: cała w kamerze z oczu i zza pleców, 0,7 w telewizyjnych. Krótsza daje migotanie band i siatki.
+
 ## Efekty, dźwięk, UI
 
 ```js
@@ -319,6 +325,15 @@ Skocznia bez wpisu w `miejsca.js` brzmi jak zwykły stadion, nowa powinna dosta�
 `rate` to tempo obrazu: 0 w pauzie, ułamek w zwolnionej powtórce. Powtórka (`replay.js`) to nagrane migawki z tempami z `RATES`, pauzą i przewijaniem w obie strony; `createReplay(frames, { tv: true })` startuje w tempie transmisji, a `rig.tape = { land }` włącza w miejsce Reżysera jej ujęcia (`TAPE` w `cameras.js`). `ctx` w `hud.update` i `tv.update` to `{ camera, heading, paused, training }`; `heading` to kierunek patrzenia kamery, z niego `wind-arrow.js` liczy strzałkę wiatru widzianą z tej kamery. `tv` ma `jumper(entry, info)`, `update`, `result(r, { place, total, round, record }, slow)`, `skip()`, `event` i `hide`. Przy `slow` noty i miejsce wchodzą po kolei, a `skip()` pokazuje resztę od razu. `wind(save, hill, store, { back, jump })` dostaje obiekt akcji. W `ui/dom.js` są wspólne pomoce ekranów: `num`, `signed`, `esc`, `slider`, `createScreen`. `menu(save, hill, on)`: `on.cup(fresh)` zaczyna nowy puchar albo wraca do trwającego, `on.change()` zapisuje wybór.
 
 Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry, `ui/hud.css` nakładkę w trakcie skoku. Wszystkie biorą kolory z `:root` w `style.css`. Własny wiatr ma żółtą etykietę (`--wlasny`), mocny pomarańczową, ultra czerwoną. Menu, ustawienia, pauza i edytor wiatru mają klasę `.plakat` i własny wygląd z `ui/plakat.css`: bez granatowych pól, wybrane jest białe, a zielony (`.skacz`) jest na ekranie tylko jeden przycisk. Biała kropka to na każdym ekranie miejsce, w które trafi Enter. Wiersze listy robią `strip`, `field`, `option`, `slider` i `palette` z `ui/dom.js`; opis zaznaczonego wiersza (`data-opis`) wchodzi zawsze w to samo miejsce, `.podpis`. Wybierak na belce (`.ujecie` w `hud.js`) ma wiersze o stałych kolumnach: kamera, belka (tylko trening) i zoom; `hud.update` dostaje do niego `shot`, `name`, `zoom`, `gate` i `gates`. Klawisze rysuje `key()` z `ui/dom.js`, a pary strzałek siedzą w `<span class="para">`.
+
+## Samouczek
+
+`src/core/lesson.js` zna trzy skoki (`LESSONS`: `edge`, `air`, `land`) i dla każdego mówi, czym steruje gracz. `createGuide(number, jump)` oddaje ster komputera (`lean()`), a `mine` i `may(co)` mówią, kiedy ręka należy do gracza. `lessonVerdict` porównuje skok z tym samym skokiem bez błędu i oddaje powód oraz metry, a zdania składa `ui/samouczek.js`.
+
+- **Ręki gracza nie czytaj, gdy leci komputer.** `ride.read` zostawia ślad w skoku (`led`), więc samo pytanie o ster skraca lot.
+- **Samouczek nie zapisuje rekordu ani taśmy.** `save.lesson` mówi, że gracz ma go za sobą. Kto ma już rekord, nigdy go nie dostaje sam z siebie.
+- **Narzędzia** (`page.mjs`) zaczynają z `lesson: true`. Samouczek włącza `save: { lesson: false }`.
+- **Wyjaśnienia na planszy:** liczba z `data-co` (`noty`, `wiatr`, `belka`) po dotknięciu pokazuje jedno zdanie z `wyjasnienia.js`.
 
 ## Konkurs
 
@@ -352,6 +367,12 @@ createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene,
 
 Na ekranach o gęstości od 1,5 obraz ma dwie próbki MSAA zamiast czterech (`DENSE` w `post.js`). `createRest` w `quality.js` po 10 s bez ruchu w menu, na planszy i w pauzie przepuszcza co drugą klatkę, a automat takich klatek nie ocenia.
 
+**Obraz oszczędny.** Na `low` i `medium` `render.js` włącza `setLite(true)` z `lit.js`, a programy dostają `#define LITE`: dwa czytania cienia zamiast pięciu, na matowych powierzchniach światło bez odbicia, na śniegu ślady czytane tylko tam, gdzie są. `isLite()` czyta też `lod.js` (czwarty, najlżejszy poziom skoczka) i `odlew.js`. `high` i `ultra` dostają te same programy co wcześniej, co do piksela.
+
+**Odlew** (`jumper/odlew.js`): skoczek w jednej siatce, na tych samych kościach i fałdach. `createShadeCast` rzuca za niego cień jednym wywołaniem zamiast trzynastu, na każdej jakości. Gdy pęka narta, spada kask albo kamera patrzy z oczu, `whole(false)` oddaje cień osobnym częściom. `castInstead` robi z niego całego ducha.
+
+**Las** układa się od nowa tylko z drzew, które mieszczą się w stożku kadru z zapasem na ruch kamery (`LOOSE` w `sprites.js`).
+
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
 **Numer wersji.** `__WERSJA__` z `vite.config.js` to wersja z `package.json` i skrót commita. Pokazuje ją ekran startowy (`ui/start.js`). Przy wydaniu podbij też `MARKETING_VERSION` w projekcie Maca.
@@ -360,7 +381,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 ## Zasoby
 
-- `loadModel(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- `loadJumper(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
+- **Najpierw mniejsze, potem pełne.** Plik z siostrą `-maly.webp` (robi je `tools/male.py`, dziś świerki i kibice) startuje z mniejszej. `finish(now, all)` z `main.js` dociąga pełne w tle i podmienia obraz w tej samej teksturze tylko w menu, na planszy i przy cięciu na belkę, nigdy w skoku. Telefon na Niskiej i Średniej zostaje przy mniejszych. Aplikacja na Maca i gra w jednym pliku biorą od razu pełne. Pilnuje tego `node tools/waga.mjs`.
 - Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
 - Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
 
@@ -380,7 +402,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 
 - **Pokój** to zwykły obiekt i czyste funkcje: `join`, `leave`, `act(room, id, wiadomość, now)`, `tick`, `wakeAt`. Każda oddaje listę wiadomości do wysłania. Durable Object tylko trzyma połączenia, zapisuje stan i budzi się na terminy z `TIMES`.
 - **Skok na żywo:** gracz co 0,1 s wysyła nowe ruchy (`mv`), a u innych liczy go od nowa `followTape`. Na końcu idzie cały zapis (`end`) i tylko on daje wynik. `judged()` sprawdza warunki, początek zgodny z tym, co płynęło na żywo, i czas.
-- **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `trwa`, `wersja`…), zdania są w `teksty.js`.
+- **Serwer wysyła id powodów** (`late`, `quit`, `bad`, `slow`, `pelny`, `wersja`…), zdania są w `teksty.js`.
+- **Widz:** kto wejdzie po starcie, jest w `people`, ale nie ma go w `entries`. Ma reakcje i tabelę, a skacze po `again`. Klient poznaje to po pustym `mine()`.
 - **Wiatr pokoju:** `windSourceOf(room)`, ziarno serii i ewentualnie wiatr autora. Zegar wiatru rusza ze skoczkiem, więc każdy skacze w tym samym.
 - **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
 - **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.

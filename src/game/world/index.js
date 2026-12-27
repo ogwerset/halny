@@ -19,7 +19,7 @@ import { createNightSurroundings } from './night/okolica.js';
 import { createStreams } from './streams.js';
 import { createNightMascot } from './night/maskotka.js';
 import { createNightMountains } from './night/mountains.js';
-import { DECK, FRONT, lit, UNDER, UNDER_TURN } from './night/lit.js';
+import { DECK, FRONT, isLite, lit, setLite, UNDER, UNDER_TURN } from './night/lit.js';
 
 /**
  * Las i gory losuja z jednego strumienia, wiec kolejnosc na liscie decyduje o ich ulozeniu.
@@ -48,7 +48,7 @@ export function* buildWorld(hill, look, assets, quality = 'high') {
     setGate(gate, off) { moveGate(anchors, hill, gate, off); },
     /** Zielona linia na zeskoku: tyle metrow daje prowadzenie, a w treningu rekord. null ja gasi. */
     setLine(far) { for (const p of parts) p.setLine?.(far); },
-    setQuality(q) { for (const p of parts) p.setQuality?.(q); },
+    setQuality(q) { setLite(isLite(), scene); for (const p of parts) p.setQuality?.(q); },
     /** state: { time, frame, camera, excitement, view, windAt(x, wysokosc) -> [wzdluz stoku, w pionie, w bok], streams: czy pokazac linie wiatru, rate: tempo gry } */
     update(dt, state) {
       const { camera: { position: c, userData }, frame: f, view } = state;

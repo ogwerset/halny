@@ -1,4 +1,4 @@
-// Plansza modelu w rendererze gry. npm run model -- [--glb /assets/skoczek/skoczek.glb] [--set obrot|pozy|blisko] [--out out/model.png] [--scale 1] [--clay 1]
+// Plansza modelu w rendererze gry. npm run model -- [--glb /tools/blender/wynik/skoczek.glb] [--set obrot|pozy|blisko] [--out out/model.png] [--scale 1] [--clay 1]
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ deviceScaleFactor: +(o.scale ?? 1) }), base = `http://localhost:${server.httpServer.address().port}`;
 page.on('pageerror', (e) => console.log(e.message)); page.on('console', (m) => { if (m.type() === 'error') console.log(m.text()); });
 await page.goto(`${base}/tools/model.html`); await page.waitForFunction(() => window.__ready);
-const glb = o.glb ?? '/public/assets/skoczek/skoczek.glb';
+const glb = o.glb ?? '/tools/blender/wynik/skoczek.glb';
 if (glb.startsWith('/tmp')) { await page.route('**/__glb', (r) => r.fulfill({ body: readFileSync(glb), contentType: 'model/gltf-binary' })); await page.evaluate((c) => __model.load('/__glb', c).then(() => 0), !!o.clay); }
 else await page.evaluate(([u, c]) => __model.load(u, c).then(() => 0), [glb, !!o.clay]);
 const shots = [];

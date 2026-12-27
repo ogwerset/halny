@@ -9,8 +9,10 @@ const root = fileURLToPath(new URL('..', import.meta.url)), assets = join(root, 
 const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.bin': 'application/octet-stream' };
 const files = {};
 for (const name of readdirSync(assets, { recursive: true })) {
+  if (name.startsWith('podglady')) continue; // zdjecia do menu skracaja czekanie na stronie, a w jednym pliku tylko by wazyly
   const path = join(assets, name), type = TYPES[extname(name)];
-  if (type && statSync(path).isFile()) files[relative(assets, path).replaceAll('\\', '/')] = `data:${type};base64,${readFileSync(path).toString('base64')}`;
+  if (type && statSync(path).isFile() && !name.endsWith('-maly.webp')) // pelne wersje i tak sa w srodku
+    files[relative(assets, path).replaceAll('\\', '/')] = `data:${type};base64,${readFileSync(path).toString('base64')}`;
 }
 // opis dla wyszukiwarki strony, na ktorej lezy podglad
 const ABOUT = 'Halny: przeglądarkowa gra o skokach narciarskich w 3D. Wybierasz skocznię, startujesz z belki, wybijasz się na progu, prowadzisz skoczka w locie i lądujesz telemarkiem. Trening, konkurs, puchar i edytor wiatru, menu i zegary jak w transmisji z sezonu 2001/02.';

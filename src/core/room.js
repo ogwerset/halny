@@ -54,8 +54,7 @@ export function join(room, { key, physics, ...who }, now) {
   if (typeof key !== 'string' || key.length < 8 || key.length > 64) return { id: null, out: no('klucz') };
   let p = room.people.find((q) => q.key === key);
   if (!p) {
-    if (room.stage !== 'lobby') return { id: null, out: no('trwa') };
-    if (room.people.length >= room.seats) return { id: null, out: no('pelny') };
+    if (room.stage === 'lobby' ? room.people.length >= room.seats : room.people.filter((q) => q.on || entryOf(room, q.id)).length >= SEATS.max) return { id: null, out: no('pelny') }; // po starcie wchodzi sie jako widz: oglada, reaguje, a skacze w nastepnym konkursie
     p = { id: `p${++room.count}`, key, ready: false }; room.people.push(p);
   }
   Object.assign(p, cleanPerson(who), { on: true, gone: null }); const e = entryOf(room, p.id); if (e) Object.assign(e, { on: true, left: false });
@@ -69,7 +68,7 @@ const whose = (room) => ({ id: room.order[room.index], round: room.round });
 export function leave(room, id, now, left = false, since = now) {
   const p = personOf(room, id); if (!p) return [];
   p.on = false; p.gone = now; const e = entryOf(room, id); if (e) Object.assign(e, { on: false, left });
-  if (room.stage === 'lobby' && left) room.people = room.people.filter((q) => q !== p);
+  if (left && (room.stage === 'lobby' || !e)) room.people = room.people.filter((q) => q !== p);
   heir(room, now, left);
   if (left && currentId(room) === id && room.stage !== 'verdict') return verdict(room, noJump('quit'), now);
   if (room.stage === 'gate' && currentId(room) === id) { e.drops = (e.drops ?? 0) + 1; room.due = e.drops > CHANCES.drops ? now : Math.max(now, since + TIMES.wait); } // kto zrywa raz za razem, nie trzyma reszty bez konca
@@ -102,7 +101,7 @@ export function act(room, id, m, now) {
     if (m.t === 'set' && room.stage === 'lobby') { HOST.set(room, m); return [state(room, now)]; }
     if (m.t === 'start' && room.stage === 'lobby') return start(room, now);
     if (m.t === 'next' && ['list', 'half'].includes(room.stage)) return turn(room, now);
-    if (m.t === 'again' && room.stage === 'done') { Object.assign(room, { stage: 'lobby', entries: [], order: [], index: 0, round: 0, due: null, live: null, tapes: {}, seed: createRng(room.seed).int(1, 2 ** 31) }); room.people = room.people.filter((q) => q.on); return [state(room, now)]; }
+    if (m.t === 'again' && room.stage === 'done') { Object.assign(room, { stage: 'lobby', entries: [], order: [], index: 0, round: 0, due: null, live: null, tapes: {}, seed: createRng(room.seed).int(1, 2 ** 31) }); room.people = room.people.filter((q) => q.on); room.seats = Math.max(room.seats, room.people.length); return [state(room, now)]; } // widzowie dostaja miejsca
   }
   if (m.t === 'cheer') { if (room.stage === 'lobby' || !CHEERS.includes(m.kind) || now - (p.cheered ?? -Infinity) < TIMES.cheer) return []; p.cheered = now; return [{ t: 'cheer', id, kind: m.kind, quiet: true }]; }
   if (m.t === 'ghost') { const g = room.tapes?.[m.of]; return g ? [{ t: 'ghost', to: id, of: m.of, round: g.round, tape: g.tape, quiet: true }] : []; } // zapis skoku, ktory juz sie odbyl, na ducha

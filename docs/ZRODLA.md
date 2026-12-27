@@ -102,7 +102,7 @@ Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/25217
 
 ## Spis zasobów w grze
 
-Listy trójkątów lżejszego skoczka (`skoczek/lod.bin`) liczy `tools/lod-skoczek.mjs` przez meshoptimizer (MIT), który jest w paczce Three.js. Wygląd jodełek na zeskoku powstał według oglądanych kadrów z transmisji z Zakopanego, Bischofshofen i Planicy; żaden kadr nie trafił do gry ani do repo.
+Listy trójkątów lżejszego skoczka (`tools/blender/wynik/lod.bin`) liczy `tools/lod-skoczek.mjs` przez meshoptimizer (MIT), który jest w paczce Three.js. Wygląd jodełek na zeskoku powstał według oglądanych kadrów z transmisji z Zakopanego, Bischofshofen i Planicy; żaden kadr nie trafił do gry ani do repo.
 
 Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem, który zrobił plik.
 

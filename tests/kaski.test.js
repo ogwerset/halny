@@ -33,7 +33,7 @@ test('widok z gory trafia w teksture: czubek u gory, czolo w srodku, tyl na brze
   let last = 2; for (let x = 0; x <= 1.8; x += 0.1) { const [, v] = zGory(x, 0.2); assert.ok(v < last); last = v; }
 });
 test('ramka i pasek w modelu biora barwe z pol, ktore rysuje gogle.js', () => {
-  const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url)), size = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + size)), bin = file.subarray(28 + size);
+  const file = readFileSync(new URL('../tools/blender/wynik/skoczek.glb', import.meta.url)), size = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + size)), bin = file.subarray(28 + size);
   const { primitives: [part] } = json.meshes[json.nodes.find((n) => n.name === 'goggles').mesh]; assert.equal(json.materials[part.material].name, 'helmet');
   const a = json.accessors[part.attributes.TEXCOORD_0], view = json.bufferViews[a.bufferView], step = view.byteStride ?? { 5123: 4, 5126: 8 }[a.componentType], hits = {};
   for (let i = 0; i < a.count; i++) {

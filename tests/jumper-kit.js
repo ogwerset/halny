@@ -5,7 +5,7 @@ import { createBody } from '../src/game/jumper/body.js';
 import { createRig } from '../src/game/jumper/rig.js';
 
 export function loadBody() {
-  const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url)), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
+  const file = readFileSync(new URL('../tools/blender/wynik/skoczek.glb', import.meta.url)), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
   const joints = new Set(json.skins.flatMap((s) => s.joints));
   const node = (i) => {
     const n = json.nodes[i], o = joints.has(i) ? new THREE.Bone() : new THREE.Object3D();

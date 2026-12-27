@@ -188,5 +188,5 @@ for o, tint in objects:
     v, f = common.arrays(o); seen = twarz.shade(v, f, open_ if o.name == 'bare' else whole, 28)
     seen = 1 - amount * (1 - np.clip(seen * 1.12, 0, 1))
     common.set_color(o, tint(v - UP) * seen[:, None] if callable(tint) else seen * (1 if tint is None else tint))
-out = os.path.abspath(arg('--out', os.path.join(ROOT, 'public', 'assets', 'skoczek', 'skoczek.glb')))
+out = os.path.abspath(arg('--out', os.path.join(ROOT, 'tools', 'blender', 'wynik', 'skoczek.glb')))
 common.export(out); normalne.fix(out); common.slim(out)

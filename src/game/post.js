@@ -1,10 +1,11 @@
 // Obrobka obrazu jak w transmisji: poswiata lamp, mgla podswietlona masztami, rozmycie ruchu tla, krzywa barw, ziarno.
-// Swiatlo lamp we mgle liczymy w polowie rozdzielczosci: to petla po wszystkich masztach w kazdym pikselu, a wynik i tak jest gladki.
+// Swiatlo lamp we mgle liczymy w polowie rozdzielczosci (na sredniej jakosci w cwiartce): to petla po wszystkich masztach w kazdym pikselu, a wynik i tak jest gladki.
 // Ustawienia daje swiat w scene.userData.post (night/light.js), a ich wartosci opis skoczni w looks.js.
 import * as THREE from 'three';
 
 const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
-const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 }, ultra: { samples: 4, blur: 26, haze: 1, ao: 1 } };
+const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 4 }, high: { samples: 4, blur: 14, haze: 2 }, ultra: { samples: 4, blur: 26, haze: 2, ao: 1 } }; // haze: ile razy mniejszy obraz swiatla lamp we mgle, 0: bez mgly
+const MOST = 0.24; // najdluzsza smuga jako czesc wysokosci obrazu. Stala liczba pikseli na duzym ekranie urywala ja w polowie drogi i bliskie rzeczy skakaly z klatki na klatke
 const DENSE = 1.5; // Retina: piksel ekranu jest o polowe mniejszy, wiec dwie probki i SMOOTH daja ten sam obraz co cztery, a pamieci na klatke idzie o 40% mniej. Liczy sie gestosc ekranu, a nie obrazu: inaczej automat, schodzac nizej, dokladalby probek
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
@@ -119,7 +120,7 @@ const FINAL = () => /* glsl */`
       // tlo rozmyte ruchem kamery i glebia ostrosci; skoczek zostaje ostry
       vec4 old = before * vec4(sky ? eye + ray * 900. : p, 1.);
       vec2 v = (uv0 - (old.xy / max(old.w, 1e-2) * .5 + .5)) * shutter;
-      float reach = length(v * size); v *= min(1., 90. / max(reach, 1e-3));
+      float reach = length(v * size); float most = max(90., size.y * ${MOST}); v *= min(1., most / max(reach, 1e-3)); reach = min(reach, most);
       float off = clamp(abs(1. - focus / len) * defocus, 0., 9.); // promien rozogniskowania w px
       if (reach > .7 || off > .6) {
         vec3 s = vec3(0.); float n = 0.; bool far = max(reach, off * 2.) > 7.;
@@ -141,7 +142,7 @@ const FINAL = () => /* glsl */`
     if (!sky) c = mix(c, fogColor + fogSun * pow(max(dot(ray, sunDir), 0.), 5.), thick);
     #if HAZE
       // cztery sasiednie piksele malego obrazu, wazone tym, czy leza rownie daleko
-      vec2 half_ = size * .5, g = uv0 * half_ - .5, f = fract(g), at0 = (floor(g) + .5) / half_; vec3 beam = vec3(0.); float total = 0.;
+      vec2 half_ = HAZE == 2 ? size * .5 : floor(size / float(HAZE)), g = uv0 * half_ - .5, f = fract(g), at0 = (floor(g) + .5) / half_; vec3 beam = vec3(0.); float total = 0.;
       for (int i = 0; i < 4; i++) {
         vec2 o = vec2(i % 2, i / 2); vec4 k = texture2D(beams, at0 + o / half_);
         float w = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) * (1e-3 + max(0., 1. - 6. * abs(k.a - len) / len)) + 1e-5; beam += k.rgb * w; total += w;
@@ -212,7 +213,7 @@ export function createPost(renderer) {
     main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     plain = target(w, h, { type: THREE.UnsignedByteType });
     if (q.blur) behind = target(w >> 1, h >> 1);
-    if (q.haze) rays = target(w >> 1, h >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    if (q.haze) rays = target(Math.floor(w / q.haze), Math.floor(h / q.haze), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     if (q.ao) { const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; dim = target(w >> 1, h >> 1, near); dimmed = target(w >> 1, h >> 1, near); }
     for (let i = 0; i < LEVELS; i++) { w = Math.max(2, i ? w >> 1 : Math.round(w / FIRST)); h = Math.max(2, i ? h >> 1 : Math.round(h / FIRST)); downs.push(target(w, h)); if (i < LEVELS - 1) ups.push(target(w, h)); }
   }
@@ -261,7 +262,7 @@ export function createPost(renderer) {
         dark.uniforms.depth.value = main.depthTexture; dark.uniforms.toView.value.copy(camera.projectionMatrixInverse); dark.uniforms.px.value.set(1 / dim.width, 1 / dim.height); dark.uniforms.zoom.value = camera.projectionMatrix.elements[5] / 2;
         draw(dark, dim); even.uniforms.src.value = dim.texture; even.uniforms.px.value.set(1 / dim.width, 1 / dim.height); draw(even, dimmed); u.shade.value = dimmed.texture; camera.getWorldDirection(u.ahead.value);
       }
-      u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed;
+      u.exposure.value = look.exposure * (camera.userData.iris ?? 1); u.fog.value = look.fog; u.haze.value = look.haze; u.seed.value = seed; u.shutter.value = camera.userData.shutter ?? 0.5;
       // Ostrosc trzyma skoczek. Krazek rozproszenia jak w prawdziwym obiektywie: srednica zrenicy podzielona przez wysokosc kadru przy skoczku, wiec teleobiektyw rozogniskowuje tlo, a szeroki kat prawie wcale
       const { focus = 10, lens = 0 } = camera.userData; u.focus.value = focus; u.defocus.value = ((lens / 4) * size.y) / (Math.tan((camera.fov * Math.PI) / 360) * focus);
       draw(final, plain);

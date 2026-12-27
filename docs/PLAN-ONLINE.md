@@ -429,7 +429,7 @@ To nie jest porada prawna. Punkty 1-3 pokaż prawnikowi przed etapem 7.
 - **Dziś wiadomo tylko:** iPhone 17-30 FPS, przed ostatnimi poprawkami. Maca, Androida i słabego laptopa nikt nie mierzył.
 - **Zrób przed etapem 1:** Ustawienia, Zmierz płynność, na iPhonie i Macu. Jeśli telefon ma mniej niż 30 FPS, etap 4 idzie przed etapem 2.
 - **Po etapie 1** słaba płynność psuje przyjemność, ale nie zabiera już metrów.
-- **Waga:** do menu 12,3 MB, cel 8 MB. Kto wchodzi z linku, najpierw dostaje pokój, a skocznia dociąga się w tle.
+- **Waga:** do menu 5,9 MB od etapu 4 ([raport 46](raporty/46.md)), cel był 8 MB. Kto wchodzi z linku, najpierw dostaje pokój, a skocznia dociąga się w tle.
 
 ## 12. Etapy
 

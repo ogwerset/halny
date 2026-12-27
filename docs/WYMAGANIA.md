@@ -74,7 +74,7 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 37. **Wyniki** mają się dobrze wyświetlać.
 38. **Uczciwość:** poprawna logika, fair liczenie i fair pokazywanie rezultatów.
 39. **Duch rywala:** da się włączyć ducha zawodnika, z którym się rywalizuje. Zrobione w 1.6.0, [raport 44](raporty/44.md).
-40. **Samouczek** i wyjaśnienie funkcji na początku.
+40. **Samouczek** i wyjaśnienie funkcji na początku. Zrobione, [raport 49](raporty/49.md).
 41. **Prostota:** całość nie może być przekombinowana ani skomplikowana.
 42. **Infrastruktura i hosting** dobrze zaplanowane.
 43. **Przygotowanie pod rozbudowę:** reklamy na telefonie i w sieci, zakupy w grze, konta graczy.
@@ -117,5 +117,14 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 73. **Trzy nowe skocznie:** mamut o profilu Vikersund z długim i niskim lotem, śnieżna skocznia jak ta z lotu Kobayashiego na 291 m i mała, niska K50. Zrobione: Stormvidda, Frostafell i Mossbury, [raport 43](raporty/43.md). Nazwy do zatwierdzenia przez Adama.
 74. **Ładowanie** ma mówić, co się teraz dzieje, zmieniać napisy i nie stawać na 95-98%, żeby gracz nie pomyślał, że gra się zepsuła. Gotowe w 1.6.1, [raport 45](raporty/45.md).
 75. **Grafika na telefonie** ma chodzić płynniej. Pierwszy krok w 1.6.1, [raport 45](raporty/45.md), dalej po pomiarze na iPhonie.
+
+## W trakcie etapów 4 i 5, 27.12.2026
+
+76. **Migotanie** na niektórych kamerach, najbardziej z oczu skoczka, wygląda nierealistycznie. Zrobione, [raport 50](raporty/50.md).
+77. **Powered by Serowina** pod logo Halnego w trybie serowym. Zrobione, [raport 50](raporty/50.md).
+78. **Multiplayer:** sprawdzić, czy działa dobrze i wydajnie, i co usprawnić na wzór gier, które odniosły sukces online. [Raport 48](raporty/48.md).
+79. **Gałązki na liniach** z daleka są za duże i nierealistyczne. Zrobione, [raport 50](raporty/50.md).
+80. **Podgląd skoczni w menu** ma się ładować szybciej. Zrobione, [raport 50](raporty/50.md).
+81. **W pokoju wszyscy skaczą naraz,** a nie po kolei. Do zrobienia, prompt w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).

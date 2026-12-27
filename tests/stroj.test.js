@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const file = readFileSync(new URL('../public/assets/skoczek/skoczek.glb', import.meta.url)), size = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + size)), data = file.subarray(28 + size);
+const file = readFileSync(new URL('../tools/blender/wynik/skoczek.glb', import.meta.url)), size = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + size)), data = file.subarray(28 + size);
 const floats = (i) => { const a = json.accessors[i], v = json.bufferViews[a.bufferView], from = data.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0); return new Float32Array(data.buffer.slice(from, from + a.count * 12)); };
 const part = (name) => json.meshes.flatMap((m) => m.primitives).filter((p) => json.materials[p.material]?.name === name).map((p) => floats(p.attributes.POSITION));
 

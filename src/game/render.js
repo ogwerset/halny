@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { createPost } from './post.js';
 import { START, START_PHONE, STEPS, ratioFor } from './quality.js';
+import { setLite } from './world/night/lit.js';
 
 const LOOKS = 600; // po tylu klatkach nie czekamy dluzej na znak od karty
-const HURRY = 24; // ms na klatke, gdy na ekranie stoi pasek wczytywania
 const BATCH = 5, SPARE = 4; // ile rzeczy najwyzej i ile ms na klatke, gdy scena szykuje sie w tle: rzecz z nowym programem potrafi zajac cala klatke sama
 
 export function createRender(canvas, phone = false) {
@@ -41,7 +41,7 @@ export function createRender(canvas, phone = false) {
     renderer, post,
     get step() { return step; },
     /** Szczebel z quality.js. -> czy zmienil sie takze wyglad, a nie sama liczba pikseli */
-    setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); this.resize(innerWidth, innerHeight); return changed; },
+    setStep(n, part = 1) { squeeze = part; const { look } = STEPS[step = n], changed = post.name !== look; if (changed) post.setQuality(look); setLite(look === 'low' || look === 'medium'); this.resize(innerWidth, innerHeight); return changed; },
     /** Zmiana rozmiaru czysci plotno na czarno, wiec robimy ja tuz przed rysowaniem. Automat jakosci odzywa sie juz po klatce i gracz widzialby pusty ekran. */
     resize(w, h) { wanted = [w, h]; },
     /** Ile naprawde trwa ta klatka na karcie: czekamy, az ja skonczy. */
@@ -55,14 +55,14 @@ export function createRender(canvas, phone = false) {
     },
     /** Rysuje raz wszystko (albo sama czesc part), takze to za kadrem: tekstury i materialy trafiaja na karte teraz, a nie w srodku lotu. */
     warm(scene, camera, part = scene) { const small = target(); try { trial(scene, camera, small, drawn(part)); } finally { small.depthTexture.dispose(); small.dispose(); } hold(); },
-    /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe. krok.at mowi, ile za nami: { state, done, of, part }. hurry: gracz i tak patrzy na pasek, wiec kawalki moga byc wieksze */
+    /** To samo dla sceny, ktorej jeszcze nie widac, po trochu: programy skladaja sie rownolegle, a siatki i tekstury ida na karte po kilka na klatke. -> krok, prawda gdy gotowe. krok.at mowi, ile za nami: { state, done, of, part }. hurry: gracz czeka, wiec tyle ms wolno zajac w tej klatce */
     prepare(scene, camera) {
       let state = 'start', small = null, left = [], waits = [], total = 0, ripe = 0, fence = null, looks = 0, finished = false; const gl = renderer.getContext();
       /** Polecenia dla karty tylko staja w kolejce. Bez znacznika pasek mialby 100%, a karta jeszcze kilka sekund zaleglosci i pierwszy obraz by zamarzl. */
       const mark = () => { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); looks = 0; gl.flush(); };
       const behind = () => { if (!fence) return false; if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED && ++looks < LOOKS) return true; gl.deleteSync(fence); fence = null; return false; };
-      const step = (hurry = false) => {
-        const spare = hurry ? HURRY : SPARE;
+      const step = (hurry = 0) => {
+        const spare = hurry || SPARE;
         if (state === 'start') {
           state = 'compile'; small = target(); left = drawn(scene); total = left.length; return false;
         }
