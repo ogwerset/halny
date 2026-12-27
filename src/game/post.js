@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 const LEVELS = 4, FIRST = 4; // poswiata zaczyna od cwiartki obrazu
 const QUALITY = { low: { samples: 0, blur: 0, haze: 0 }, medium: { samples: 4, blur: 8, haze: 1 }, high: { samples: 4, blur: 14, haze: 1 }, ultra: { samples: 4, blur: 26, haze: 1, ao: 1 } };
+const DENSE = 1.5; // Retina: piksel ekranu jest o polowe mniejszy, wiec dwie probki i SMOOTH daja ten sam obraz co cztery, a pamieci na klatke idzie o 40% mniej. Liczy sie gestosc ekranu, a nie obrazu: inaczej automat, schodzac nizej, dokladalby probek
 const QUAD = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 /** Jeden piksel bez liczby (0/0 w ktoryms materiale) rozlalby sie przez poswiate na czarna plame. Sprawdzamy bity, bo karta upraszcza porownanie x != x. */
@@ -62,7 +63,7 @@ const BEAMS = (masts) => /* glsl */`
 const AO = /* glsl */`
   varying vec2 uv0; uniform sampler2D depth; uniform mat4 toView; uniform vec2 px; uniform float zoom;
   const float REACH = .85, DEEP = 90.;
-  vec3 at(vec2 uv){ vec4 p = toView * vec4(vec3(uv, texture2D(depth, uv).x) * 2. - 1., 1.); return p.xyz / p.w; }
+  vec3 at(vec2 uv){ vec3 n = vec3(uv, texture2D(depth, uv).x) * 2. - 1.; return vec3(toView[0][0] * n.x + toView[3][0], toView[1][1] * n.y + toView[3][1], -1.) / (toView[2][3] * n.z + toView[3][3]); } // odwrotnosc rzutu perspektywy ma same zera poza tymi polami, wiec to ten sam wynik bez mnozenia przez cala macierz
   void main(){
     vec3 p = at(uv0); float z = -p.z; if (z > DEEP) { gl_FragColor = vec4(1., 1., 1., z); return; }
     vec3 l = p - at(uv0 - vec2(px.x, 0.)), r = at(uv0 + vec2(px.x, 0.)) - p, d = p - at(uv0 - vec2(0., px.y)), u = at(uv0 + vec2(0., px.y)) - p;
@@ -204,9 +205,10 @@ export function createPost(renderer) {
   let name = 'high', main = null, behind = null, rays = null, dim = null, dimmed = null, light = null, plain = null, downs = [], ups = [], final = null, shown = null, q = QUALITY.high, fresh = true, seed = 0;
 
   function free() { main?.depthTexture?.dispose(); main?.dispose(); behind?.dispose(); rays?.dispose(); dim?.dispose(); dimmed?.dispose(); plain?.dispose(); for (const t of [...downs, ...ups]) t.dispose(); main = behind = rays = dim = dimmed = plain = null; downs = []; ups = []; }
+  const samples = () => (globalThis.devicePixelRatio >= DENSE ? Math.min(2, q.samples) : q.samples);
   function build(w, h) {
     free();
-    main = target(w, h, { depthBuffer: true, samples: q.samples });
+    main = target(w, h, { depthBuffer: true, samples: samples() });
     main.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     plain = target(w, h, { type: THREE.UnsignedByteType });
     if (q.blur) behind = target(w >> 1, h >> 1);
@@ -227,7 +229,7 @@ export function createPost(renderer) {
       seed = (seed + 7.13) % 97;
     },
     cut() { fresh = true; },
-    get level() { return q; },
+    get level() { return q; }, get samples() { return samples(); },
     /** Do pomiaru: obraz sceny przed obrobka. */
     get image() { return main; },
     /** Do pomiaru: nadpisuje pola poziomu jakosci, np. { blur: 0 }. */

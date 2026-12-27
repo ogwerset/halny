@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from '../src/game/quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from '../src/game/quality.js';
 
 /** Komputer, ktory na milion pikseli potrzebuje cost ms, a obraz oddaje w rytmie monitora. */
 function computer(cost, { hz = 60, step = START, cap = 0, frames = 6000, calm = () => true, choice = 'auto' } = {}) {
@@ -19,6 +19,14 @@ test('w locie ostrosc nie skacze, chyba ze jest naprawde zle', () => {
   assert.ok(computer(20, { calm: () => false, frames: 900 }).changes.length > 0, 'ponizej 33 klatek obniza od razu');
 });
 test('przegladarka trzymajaca 30 klatek nie zabiera jakosci', () => { const c = computer(2, { cap: 1000 / 30 }); assert.ok(c.step >= START - 1, `${c.step}: ${c.changes}`); });
+test('ekran 60 Hz nie myli automatu: karta o krok od plynnosci schodzi dalej, a nie wraca do ciezkiego obrazu', () => {
+  const stuck = []; for (let cost = 2; cost <= 30; cost += 0.5) for (const step of [8, 6, 5]) { const g = createGovernor({ step, bottom: 0, top: 8, apply() {} }), ms = (s) => Math.ceil((STEPS[s].mpx * cost + 1) / (1000 / 60)) * (1000 / 60); let slow = 0; for (let i = 0; i < 10000; i++) { g.frame(ms(g.step), true); if (i > 2000 && ms(g.step) > 17) slow++; } if (ms(0) < 17 && slow > 400) stuck.push(`${cost}: ${g.step}`); }
+  assert.deepEqual(stuck, []);
+});
+test('gdy oszczedzanie energii sie skonczy albo karta naprawde zwolni, automat znow pilnuje', () => {
+  const g = createGovernor({ apply() {} }); for (let i = 0; i < 4000; i++) g.frame(1000 / 30, true); assert.equal(g.step, START, 'przy 30 klatkach z przegladarki obraz zostaje');
+  for (let i = 0; i < 1200; i++) g.frame(1000 / 60, true); assert.ok(g.step > START, 'po podlaczeniu ladowarki siega wyzej'); const was = g.step; for (let i = 0; i < 200; i++) g.frame(50, true); assert.ok(g.step < was);
+});
 test('przerwa w grze to nie zaciecie', () => { const seen = [], g = createGovernor({ apply: (n) => seen.push(n) }); for (let i = 0; i < 400; i++) g.frame(i % 50 ? 16.7 : 900, true); assert.deepEqual(seen, []); });
 test('rozdzielczosc nie przekracza ekranu ani limitu pikseli', () => {
   assert.equal(ratioFor(4, 1920, 1080, 1), 1); assert.ok(ratioFor(3, 1512, 982, 2) < 1.2); assert.ok(ratioFor(5, 1512, 982, 2) > 1.4);
@@ -58,4 +66,9 @@ test('Ultra: w przegladarce tylko z wyboru, w aplikacji automat siega po nie sam
   assert.deepEqual(rangeOf('auto'), RANGE.auto); assert.equal(STEPS[RANGE.auto[1]].look, 'high'); assert.deepEqual(rangeOf('auto', true), [0, STEPS.length - 1]); assert.deepEqual(rangeOf('ultra', true), rangeOf('ultra')); assert.deepEqual(rangeOf('cos dawnego'), RANGE.auto);
   const app = (cost) => { const [bottom, top] = rangeOf('auto', true), g = createGovernor({ step: START, bottom, top, apply() {} }); for (let i = 0; i < 20000; i++) g.frame(Math.ceil((STEPS[g.step].mpx * cost + 1) / 16.67) * 16.67, true); return STEPS[g.step].look; };
   assert.equal(app(1.5), 'ultra'); assert.equal(app(7), 'high'); assert.ok(ratioFor(8, 1512, 982, 2) > 1.99, 'kazdy piksel Retiny');
+});
+test('menu, ktorego nikt nie dotyka, rysuje polowe klatek, czas gry nie ucieka, a ruch od razu budzi pelne tempo', () => {
+  const r = createRest(); let now = 0, drawn = 0, game = 0; const run = (s, still) => { drawn = game = 0; for (let i = 0; i < s * 60; i++) { now += 1000 / 60; const f = r.frame({ ms: 1000 / 60, dt: 1000 / 60 }, still, now); if (f) { drawn++; game += f.dt; } } };
+  r.touch(0); run(9, true); assert.equal(drawn, 540); run(2, true); run(10, true); assert.ok(drawn >= 299 && drawn <= 301, `${drawn}`); assert.ok(Math.abs(game - 10000) < 40);
+  r.touch(now); run(1, true); assert.equal(drawn, 60); run(30, false); assert.equal(drawn, 1800, 'w skoku nigdy');
 });

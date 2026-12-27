@@ -24,7 +24,7 @@ import { createJumper } from './jumper/index.js';
 import { createKadr, kadrAsked } from './kadr.js';
 import { createFitting } from './przymiarka.js';
 import { createPerf, measureSave, measuring } from './perf.js';
-import { RANGE, START, STEPS, createGovernor, createPace, rangeOf, ratioFor } from './quality.js';
+import { RANGE, START, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { createScenes } from './sceny.js';
 import { load, save as persist } from './store.js';
@@ -37,7 +37,7 @@ const view = createRender(canvas), ui = createUi(), audio = createAudio(), ear =
 const inApp = !!window.__APLIKACJA, touch = matchMedia('(pointer: coarse)').matches;
 /** Szczebel jakosci z quality.js: rozdzielczosc obrazu, a czasem takze wyglad. */
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
-const pace = createPace(); let governor = null, perf = null, ready = null;
+const pace = createPace(), rest = createRest(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
   const [bottom, most] = rangeOf(save.quality, inApp), ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio);
@@ -82,7 +82,9 @@ function tick(now) {
   requestAnimationFrame(tick);
   if (!files) return; if (!drawn) { drawn = true; return loading.built(1); } // pod ekranem wczytywania nie ma czego rysowac, a rysowanie zatrzymywaloby pasek
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
-  const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', beat = pace.frame(now, calm); if (!beat) return;
+  const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', step = pace.frame(now, calm); if (!step) return;
+  // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
+  const beat = rest.frame(step, !perf.on && !film.on && !near && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;
   flow.update(dt, now);
   const { mode, frame, hill, world, fx, excitement } = flow, rate = Math.abs(flow.rate); // cofana powtorka wygladza ruch tak samo, tylko od konca
@@ -113,13 +115,14 @@ function tick(now) {
   if (flow.swapped) soften();
   if (ready !== world) { ready = world; if (flow.warm) jumper.ready.then(() => { if (flow.world === world) view.warm(jumper.root.parent, camera, jumper.root); }); else Promise.all([jumper.ready, world.ready]).then(() => { if (flow.world === world) view.warm(world.scene, camera); }).then(loaded, loaded); }
   if (perf.on) perf.frame(delta, js);
-  else if (!flow.busy) governor?.frame(delta, calm);
+  else if (!flow.busy && !beat.rested) governor?.frame(delta, calm);
 }
 function resize() {
   view.resize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+for (const kind of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus']) addEventListener(kind, () => rest.touch(performance.now()), { passive: true, capture: true });
 for (const touch of ['pointerdown', 'keydown']) addEventListener(touch, () => audio.unlock()); // przegladarka wlacza dzwiek dopiero po ruchu gracza, takze klawiszem
 
 const asked = kadrAsked(), kadr = asked ? createKadr({ flow }) : null;

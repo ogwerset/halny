@@ -68,7 +68,8 @@ ODBIÓR: po każdej części raport w docs/raporty, zrzuty dla mnie i lista tego
 
 Każda część promptu z sekcji 1 ma na `main` jedno scalenie. Cofa je `git revert -m 1 <numer>`.
 
-- **A, Serowina i skoczek, 1.2.0:** NUMER_A, [raport 40](raporty/40.md)
+- **A, Serowina i skoczek, 1.2.0:** 3f4d3b6, [raport 40](raporty/40.md)
+- **B, wydajność, 1.3.0:** NUMER_B, [raport 41](raporty/41.md)
 
 ## Czeka na Adama
 

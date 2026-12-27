@@ -350,6 +350,8 @@ createRender(canvas) -> { renderer, setStep(n), follow(camera, cut), warm(scene,
 
 `ultra` dokłada: cienie kontaktowe z głębi obrazu (przebiegi `AO` i `EVEN` w `post.js`), dwa razy ostrzejszy cień skoczka, grudki śniegu z bliska, tekstury śniegu ostre pod płaskim kątem i dwa razy więcej próbek rozmycia.
 
+Na ekranach o gęstości od 1,5 obraz ma dwie próbki MSAA zamiast czterech (`DENSE` w `post.js`). `createRest` w `quality.js` po 10 s bez ruchu w menu, na planszy i w pauzie przepuszcza co drugą klatkę, a automat takich klatek nie ocenia.
+
 Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
 
 **Numer wersji.** `__WERSJA__` z `vite.config.js` to wersja z `package.json` i skrót commita. Pokazuje ją ekran startowy (`ui/start.js`). Przy wydaniu podbij też `MARKETING_VERSION` w projekcie Maca.

@@ -16,7 +16,7 @@ export function createRender(canvas) {
   const post = createPost(renderer);
   let step = START, squeeze = 1, wanted = null; // wanted: rozmiar okna, ktory czeka na najblizsze rysowanie
   // te same probki i glebia co w prawdziwym obrazie, bo karta sklada osobny program na kazdy rodzaj celu
-  const target = () => new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.level.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) });
+  const target = () => new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: post.samples, depthTexture: new THREE.DepthTexture(32, 32, THREE.FloatType) });
   const drawn = (scene) => { const list = []; scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) list.push(o); }); return list; };
   /** Rysuje do malego celu tylko te rzeczy z listy, za to na pewno: takze ukryte, za kadrem i puste gromady, ktore kiedys sie zapelnia. */
   function trial(scene, camera, small, only) {
