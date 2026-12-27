@@ -12,3 +12,4 @@
 @media (max-width:350px) { .tryb .nazwa { font-size:3.5em; } }
 @media (max-height:520px) { .tryby { gap:.8em; margin:1em 0 .6em; } .tryb .nazwa { font-size:3em; } .start .logo .halny { height:1.7em; } }
 @media (prefers-reduced-motion:reduce) { .start::before { animation:none; } .tryb .nazwa { transition:none; } }
+.start .wersja { position:absolute; right:var(--mp); bottom:var(--dol); font-size:.72rem; font-weight:600; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--cichy); opacity:.7; pointer-events:none; }
