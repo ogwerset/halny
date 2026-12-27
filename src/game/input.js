@@ -1,9 +1,10 @@
 // Klawiatura, mysz i dotyk daja surowy ruch (now) i akcje. Na ster zamienia go core/ride.js, ta sama droga idzie odtworzenie skoku z zapisu.
 // Mysz i gladzik jak w DSJ: klik rusza z belki, oba przyciski (albo klik) na progu to wybicie, ruch pochyla, lewy laduje telemarkiem, a oba, prawy albo dwuklik na dwie nogi.
-// Mysz to drazek: ruch przesuwa go od miejsca, w ktorym jest, a zatrzymany stoi. Palec na sniegu tez, a w locie wskazuje miejsce na pasku pozycji (spot, aside): ruch o centymetr to centymetr na pasku,
+// Mysz to drazek: ruch przesuwa go od miejsca, w ktorym jest, a zatrzymany stoi. Po ladowaniu palec i mysz lapia znacznik rownowagi (runout, odjazd.js). Palec wskazuje miejsce na pasku pozycji (spot, aside): ruch o centymetr to centymetr na pasku,
 // a dotkniecie samego paska stawia znacznik pod palcem. 'let' to puszczenie spacji, przycisku albo palca.
 import { clamp } from '../core/hill.js';
 import { ZOOM } from './cameras.js';
+import { steers } from './odjazd.js';
 const CHEER = { KeyT: 'trabka', KeyB: 'brawa', KeyO: 'ooo' }; // reakcje przy ogladaniu w pokoju
 
 const TAKES = 0.08; // tyle drazka wystarczy, zeby mysz przejela ster od klawiatury
@@ -11,10 +12,10 @@ const FLICK = 0.6; // tyle drazka w bok albo w pionie to juz polecenie
 const NEAR = 14; // px wokol paska, ktore licza sie jak pasek
 const TWICE = 280; // ms miedzy dwoma stuknieciami w jeden klawisz
 
-/** gauge(): w locie pasek pozycji na ekranie, { rad, side: px na radian i na pelne wychylenie w bok, x, y: px srodka, box: DOMRect, range: [przod, tyl] w rad }, poza lotem null. */
+/** gauge(): w locie i na odjezdzie pasek pozycji na ekranie, { rad, side: px na radian i na pelne wychylenie w bok, x, y: px srodka, box: DOMRect, range: [przod, tyl] w rad }, na belce i na rozbiegu null. */
 export function createInput(canvas, act, gauge = () => null) {
   const held = new Set();
-  let up = 0, device = 'key', y = 0, x = 0, stickY = 0, stickX = 0, pressed = false, finger = null, bar = null, spot = 0, aside = 0, active = () => false; // finger: ktory palec prowadzi, reszta tylko stuka w przyciski
+  let up = 0, device = 'key', y = 0, x = 0, stickY = 0, stickX = 0, pressed = false, finger = null, bar = null, spot = 0, aside = 0, direct = false, active = () => false; // finger: ktory palec prowadzi, reszta tylko stuka w przyciski
   let steered = false, clicked = 0, tapped = -Infinity, caught = false; // steered: gracz prowadzi strzalkami, clicked: kiedy byl ostatni lewy klik, tapped: kiedy palec dotknal ekranu, caught: kursor schowany na czas skoku
   let queue = null, stamp = 0; // queue: w uczciwych warunkach zdarzenie czeka na swoj krok skoku, stamp: kiedy przyszlo to, ktore wlasnie dziala
   /** Chwila zdarzenia wedlug przegladarki, a nie klatki, w ktorej gra je zauwazyla. Starsze przegladarki podaja date zamiast czasu od otwarcia strony. */
@@ -30,8 +31,8 @@ export function createInput(canvas, act, gauge = () => null) {
   function slid(dy, dx) { if (finger !== null) return; stickY = pull(stickY, dy); stickX = pull(stickX, dx); if (device === 'key' && !steered && active() && Math.max(Math.abs(stickY), Math.abs(stickX)) > TAKES) device = 'mouse'; }
   /** Palec w locie: od tej chwili prowadzi po pasku. Miejsce mierzymy tylko przy dotknieciu, ruch juz niczego nie mierzy. */
   function aim() {
-    bar = gauge(); if (!bar) return;
-    const { box } = bar; if (x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR) { spot = clamp((y - bar.y) / bar.rad, ...bar.range); aside = clamp((x - bar.x) / bar.side, -1.05, 1.05); }
+    bar = gauge(); direct = false; if (!bar) return; if (bar.snow) spot = aside = 0;
+    const { box } = bar; if (x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR) { direct = true; spot = clamp((y - bar.y) / bar.rad, ...bar.range); aside = clamp((x - bar.x) / bar.side, -1.05, 1.05); }
   }
   addEventListener('keydown', (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -106,11 +107,13 @@ export function createInput(canvas, act, gauge = () => null) {
     /** Przewijanie powtorki strzalkami: -1 wstecz, 1 w przod. */
     get winding() { return pair(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']); },
     /** Ster i mysz od zera: na progu, po figurze i po ladowaniu. */
-    center() { steered = pair(['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA'], []) + pair([], ['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD']) !== 0; stickY = stickX = spot = aside = 0; bar = finger === null ? null : gauge(); },
+    center() { steered = pair(['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA'], []) + pair([], ['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD']) !== 0; stickY = stickX = spot = aside = 0; direct = false; bar = finger === null ? null : gauge(); },
     /** Mocny ruch myszy albo palca w trakcie figury: tempo (gora i dol) albo gate (na boki), jak strzalka. */
     flick() { if (device === 'key' || Math.max(Math.abs(stickY), Math.abs(stickX)) < FLICK) return; const up = Math.abs(stickY) > Math.abs(stickX), way = up ? -Math.sign(stickY) : Math.sign(stickX); stickY = stickX = 0; act(up ? 'tempo' : 'gate', way); },
     /** Surowy ruch dla core/ride.js i dla zapisu skoku. */
     get now() { return { by: device, ky: pair(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']), kx: pair(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']), y: stickY, x: stickX, spot, aside, down: finger !== null }; },
+    /** To, czym gracz prowadzi znacznik po ladowaniu, dla odjazd.js. */
+    get runout() { return device === 'touch' ? { y: spot, x: aside, held: finger !== null && !!bar, direct } : { y: stickY, x: stickX, held: device === 'mouse' && steers(stickY, stickX), direct: false }; },
     /** Kiedy przyszlo zdarzenie, ktore wlasnie dziala (ms, zegar performance.now). */
     get stamp() { return stamp; },
     /** Uczciwe warunki: od teraz zdarzenia czekaja na swoj krok, az zawola je due(). */

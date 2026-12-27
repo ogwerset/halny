@@ -6,3 +6,5 @@
 .gauge .rail { border-radius:.55em; background:rgba(9,12,34,.55); box-shadow:0 0 0 .07em rgba(255,255,255,.28); } .gauge .dobre { opacity:.88; } .gauge .pin { left:-.28em; right:-.28em; height:.5em; margin-top:-.25em; border-radius:.25em; box-shadow:0 .08em .3em rgba(5,8,24,.55); }
 .gauge.pole .rail { border-radius:.7em; background:rgba(9,12,34,.42); } .gauge.pole .dobre { opacity:.55; } .gauge.pole .pin { left:50%; right:auto; width:1em; height:1em; margin:-.5em 0 0 -.5em; border-radius:50%; }
 .timing::before { border-radius:.55em; background:rgba(9,12,34,.55); box-shadow:0 0 0 .07em rgba(255,255,255,.28); } .timing .zone { background:#69dba0; opacity:.88; } .timing .now::before { border-radius:.25em; background:#fff; box-shadow:0 .08em .3em rgba(5,8,24,.55); }
+/* po ladowaniu ten sam pasek mowi o rownowadze: srodek jest zielony, a za nim skoczek ucieka sam. Podpisy stoja caly czas */
+.gauge.snieg .dobre { opacity:.95; } .gauge.snieg[data-state=danger] .rail { box-shadow:0 0 0 .13em #ff8d7b; } .gauge.snieg[data-state=warn] .rail { box-shadow:0 0 0 .1em #ffa898; }
