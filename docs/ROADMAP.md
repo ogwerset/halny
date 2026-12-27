@@ -33,7 +33,7 @@ Sprawdzone 26.12.2026 w kodzie i pomiarami w Node, na sztucznych graczach.
 **Trzeba rozwiązać:**
 
 - **Czekanie na belce to przewaga.** Zegar wiatru chodzi, gdy gracz siedzi. To samo wykonanie skoku przy starcie między 0 a 30 s daje na Kruczej Grani od 120,5 do 133 m i od 100,7 do 126,5 pkt, już po przeliczniku. Online wszyscy muszą dostać ten sam wiatr.
-- **Liczba klatek wpływa na wybicie.** Puszczenie klawisza trafia do gry dopiero w następnej klatce, przy 30 FPS do 33 ms później. Wybicie 33 ms za wcześnie zabiera na K122 11 m, tyle samo za późno nic. Ruch trzeba liczyć z godziny zdarzenia, a nie z klatki.
+- **Liczba klatek a wybicie:** rozwiązane, liczy się chwila naciśnięcia, a nie klatka ([raport 42](raporty/42.md)).
 - **Poniżej 10 FPS gra zwalnia,** więc na słabym sprzęcie jest więcej czasu na reakcję.
 - **Palec ma trudniej niż klawiatura:** nieruchomy daje upadek po około 1 s, a przy puszczonym klawiszu skoczek leci dalej przez całe 2 s pomiaru. Poprawia to etap 1. Myszy i dalszych różnic nikt nie porównał.
 - **Suwak asysty** zmienia fizykę. W rankingu musi być jeden, wspólny.

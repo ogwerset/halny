@@ -4,7 +4,7 @@ Etap 2 trybu online (pokój na żywo, rekordy wszystkich graczy), 13 poprawek i 
 
 ## 0. Włączenie rekordów, w tej kolejności
 
-Bazę można założyć już teraz, ale podłączyć lepiej po wydaniu nowej fizyki (część C promptu), bo ona zeruje rekordy.
+Nowa fizyka (numer 3) jest już wydana, więc bazę można zakładać i podłączać.
 
 1. **Baza rekordów, klika Adam:** Cloudflare, D1 SQL Database, Create Database, nazwa `halny-rekordy`, Data location: Specify jurisdiction, European Union. Obszaru nie da się potem zmienić, a z GitHuba baza sama nie powstanie, bo tamten token nie ma do niej prawa. Tak samo druga, testowa: `halny-rekordy-proba`.
 2. **Numer bazy** (`database_id`) wpisać do `wrangler.jsonc` i odkomentować linię `d1_databases`. Z pustym numerem całe wydanie padnie, a na stronie zostanie stara wersja. Dopiero wtedy działają też `tools/rekordy.mjs` i koniec `tools/dwoje.mjs`.
@@ -69,7 +69,8 @@ ODBIÓR: po każdej części raport w docs/raporty, zrzuty dla mnie i lista tego
 Każda część promptu z sekcji 1 ma na `main` jedno scalenie. Cofa je `git revert -m 1 <numer>`.
 
 - **A, Serowina i skoczek, 1.2.0:** 3f4d3b6, [raport 40](raporty/40.md)
-- **B, wydajność, 1.3.0:** NUMER_B, [raport 41](raporty/41.md)
+- **B, wydajność, 1.3.0:** 09b2a34, [raport 41](raporty/41.md)
+- **C, próg i podmuchy, 1.4.0:** NUMER_C, [raport 42](raporty/42.md)
 
 ## Czeka na Adama
 

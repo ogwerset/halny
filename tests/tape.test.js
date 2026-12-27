@@ -27,7 +27,7 @@ test('kazdy skok odtworzony z zapisu jest co do bitu ten sam', () => {
 });
 
 test('noty z zapisu sa takie same przy kazdym liczeniu, a w uczciwych warunkach sedziowie nie zaleza od gracza', () => {
-  const { tape } = human('krucza-gran', 5, { fair: true }), one = judgeTape(tape, again(tape)), two = judgeTape(tape, again(tape)); assert.deepEqual(one, two); assert.ok(one.total > 50);
+  const { tape } = human('krucza-gran', 7, { fair: true }), one = judgeTape(tape, again(tape)), two = judgeTape(tape, again(tape)); assert.deepEqual(one, two); assert.ok(one.total > 50);
 });
 
 test('oba przyciski myszy: drugi zaraz po pierwszym zmienia telemark na dwie nogi, spozniony juz nie', () => {

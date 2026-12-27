@@ -7,11 +7,15 @@ export const smooth = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 *
 /** Ile prostowania zdazyl zrobic skoczek po czasie t od rozpoczecia wybicia, 0..1. */
 export const extension = (t) => Math.sin((Math.PI / 2) * clamp(t / TUNING.pushIdeal, 0, 1)) ** 2;
 
+/** Ile z pelnego odbicia zostaje skoczkowi, ktory wisi juz nad stolem. left: jaka czesc predkosci w gore jeszcze ma; ujemna, gdy opada. */
+export const hung = (left) => left - TUNING.early * clamp(1 - left - (TUNING.spare * G) / TUNING.pushSpeed, 0, 1);
+
 /** Jakosc wybicia 0..1: ile z pelnego odbicia zostaje na progu. tau = ile sekund przed progiem zaczelo sie wybicie; null = brak. */
 export function takeoffQuality(tau) {
   if (tau === null || tau <= 0) return 0;
   // spoznione: na progu ruch jest niedokonczony. Za wczesne: skoczek juz wisi nad rozbiegiem i opada, zanim skonczy sie stol
-  return tau <= TUNING.pushIdeal ? extension(tau) : Math.max(0, 1 - ((tau - TUNING.pushIdeal) * G) / TUNING.pushSpeed) ** 1.2;
+  const off = tau - TUNING.pushIdeal;
+  return Math.max(0, off <= 0 ? Math.min(extension(tau), 1 - TUNING.late * (-off - TUNING.spare)) : hung(1 - (off * G) / TUNING.pushSpeed));
 }
 
 /** Obrot nadany na progu (rad/s): za wczesnie podrywa dzioby, spoznienie rzuca do przodu. */

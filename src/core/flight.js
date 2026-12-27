@@ -63,6 +63,7 @@ export function stepFlight(s) {
   drag += T.dragMove * Math.abs(s.lieV) * s.open + T.dragLay * s.press * clamp(-s.lieV - T.layRate, 0, 1) * (1 - smooth(s.airTime - 0.5)); // kazdy ruch ciala psuje oplyw, a gwaltowne kladzenie sie zaraz za progiem najbardziej
   if (s.side) lift *= Math.cos(PRO_TUNING.bank * s.side);
   if (hill.updraft) lift *= hill.updraft; // nad urwiskiem powietrze samo nosi
+  if (!s.wind.wild) lift *= 1 + T.low.lift * clamp(125 / hill.K, 0.6, 1.4) * clamp(along - Math.max(0, wind.mean), 0, T.low.most) * smooth((s.x / hill.n - T.low.from) / (T.low.full - T.low.from));
   if (s.soft) lift *= 1 + s.soft.sail * clamp(s.windUp / 25, 0, 1);
   let heavy = G;
   if (s.arcade) {

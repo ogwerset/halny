@@ -1,7 +1,7 @@
 // Rozbieg i wybicie. Wybic sie mozna w kazdej chwili, a co z tego wyjdzie, liczy ruch: troche za wczesnie skoczek wisi nad stolem i opada, zanim
 // skonczy sie prog; duzo za wczesnie wypada z torow, przewraca sie i zjezdza z progu; za pozno nogi prostuja sie juz bez oparcia i cala sila idzie w obrot na glowe.
 import { clamp, lerp } from './hill.js';
-import { extension, takeoffSpin } from './aero.js';
+import { extension, hung, takeoffQuality, takeoffSpin } from './aero.js';
 import { emit, fallFrom } from './events.js';
 import { slideFall } from './fall.js';
 import { ARCADE_TUNING, DT, G, MASS, PRO_TUNING, RAD, RHO, TUNING } from './tuning.js';
@@ -48,7 +48,7 @@ function leaveTable(s) {
   const T = TUNING, a = s.hill.inrunAt(0).angle;
   s.tau = s.pushT === null ? null : s.t - s.pushT;
   // predkosc prostopadla do stolu w chwili, gdy sie konczy: niedokonczone odbicie albo podskok, ktory juz opada
-  const lift = s.pushT === null ? 0 : s.flung ? s.hopV : T.pushSpeed * extension(s.tau);
+  const lift = s.pushT === null ? 0 : s.flung ? T.pushSpeed * hung(s.hopV / T.pushSpeed) : T.pushSpeed * takeoffQuality(s.tau);
   s.takeoff = clamp(lift / T.pushSpeed, 0, 1);
   if (s.pro) s.takeoff **= PRO_TUNING.sharp;
   const jump = (lift < 0 ? lift : T.pushSpeed * s.takeoff) * (s.arcade ? ARCADE_TUNING.push : 1) * (1 + T.aimLift * s.aim);

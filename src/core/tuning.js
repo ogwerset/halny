@@ -3,7 +3,7 @@
 export const RAD = Math.PI / 180;
 export const DT = 1 / 240;
 /** Numer fizyki. Kazda zmiana, po ktorej ten sam ruch daje inny skok, musi go podniesc: stare zapisy ruchow i rekordy online przestaja wtedy pasowac. Pilnuje tego tests/tape.test.js. */
-export const PHYSICS = 2;
+export const PHYSICS = 3;
 export const G = 9.81;
 export const RHO = 1.2;
 export const MASS = 64;
@@ -19,6 +19,7 @@ export const TUNING = {
   pushAfter: 0.4,      // s za progiem, przez ktore spoznione wybicie jeszcze cos robi: nie niesie, tylko obraca na glowe
   tooEarly: 0.3, trip: -1.6, // s przed dobrym momentem: od tylu skoczek traci rownowage i spada z progu; rad/s, z jaka leci przez dzioby
   aimLift: 0.1, aimSpin: 0.22, // ster w chwili wybicia: do tylu wyzej, do przodu szybciej na narty
+  late: 4.9, early: 0.35, spare: 0.008, // kara za prog, decyzja projektowa (docs/raporty/42.md). late: jaka czesc predkosci odbicia zabiera kazda s spoznienia: nogi pchaja z rowna sila, a stol konczy sie w pol ruchu. early: o tyle wiecej, niz wynika z samego opadania, traci ten, kto wybil sie za wczesnie. spare: s w obie strony, ktore nic nie kosztuja, bo sama klatka obrazu trwa 16 ms
   goodSpin: 0.28, earlySpin: 1.5, earlyMost: 0.6, lateSpin: 0.3, lateDive: 9, noSpin: -0.35, // rad/s: obrot z progu: dobre wybicie lekko na narty, za wczesnie na plecy, za pozno na glowe
   // powietrze: pomiary w tunelu (Schmolzer i Mueller), docs/ZRODLA.md. Kat natarcia w stopniach, wynik w m2
   liftPolar: [-0.439, 0.0607, -7.19e-4], dragPolar: [-0.032, 0.01232, 2.283e-4], liftScale: 1.09, dragScale: 0.84,
@@ -49,6 +50,8 @@ export const TUNING = {
   openTime: 0.75,      // s od progu do pelnego V
   // narty wisza na kostkach: podmuch i szybki ruch ciala podrywa najpierw je
   flapHz: 1.5, flapDamping: 0.3, flapGust: 1.4 * RAD, flapRise: 1 * RAD, flapMax: 7 * RAD, flapBody: 0.03,
+  // nad dolem zeskoku stok jest najbardziej stromy, a skoczek leci najnizej, wiec podmuch pod narty (ponad sredni wiatr tego skoku) niesie go tam mocniej: ulamek nosnosci na kazdy m/s, od jakiej czesci drogi do K narasta i gdzie jest pelny, i przy jakim wietrze przestaje rosnac
+  low: { lift: 0.035, from: 0.55, full: 0.85, most: 5 },
   // przed ziemia skoczek staje na nartach i wiesza sie na powietrzu: narty w gore, wiecej nosnosci i oporu
   flare: 7 * RAD, flareUp: 1.7, flareLift: 0.3, // rad, o ile rosnie wzorcowy kat, i sama sila, ktora podnosi narty
   // ladowanie: ile metrow rownowaznego upadku wytrzyma skoczek; na gigantach lezy gleboki puch
