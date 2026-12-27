@@ -68,7 +68,7 @@ src/game/
             plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
             pismo/  Archivo (OFL), licencja Alfa Slab One
-src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
+src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo, duch)  czuwanie.js (niegasnący ekran)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
 server/      index.js (adresy /api/)  pokoj.js (Durable Object pokoju)  sedzia.js (Durable Object gracza)  rekordy.js (baza D1)
 public/assets/<dział>/   pliki plus ZRODLA.json z pochodzeniem i licencją
 tools/                   narzędzia sprawdzania i skrypty Blendera, spis w tools/README.md
@@ -385,6 +385,9 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - **Rekord:** `POST /api/skok/ziarno` wydaje ziarno, `ruszyl` je zużywa i wydaje następne, `koniec` przyjmuje zapis. Ziarno stoi, dopóki gracz z niego nie ruszy, więc nie da się przebierać w wiatrach. Do tabeli wchodzi tylko skok ustany (`counts`), uczciwy i bez własnego wiatru (`ranked` w `tape.js`).
 - **Tabela:** `GET /api/rekordy/skocznia/sterowanie`. W bazie jest skrót klucza gracza, a nie klucz. Jeden gracz ma jeden wiersz na skocznię i sterowanie.
 - **Zgubiona odpowiedź:** `ruszyl` i `koniec` gra wysyła drugi raz po 0,7 s. Serwer poznaje powtórkę (to samo ziarno w ciągu 20 s, ten sam zapis) i oddaje tę samą odpowiedź, a czas liczy od pierwszego zgłoszenia.
+- **Zerwania** (etap 3): zasady i liczby są w `room.js` (`TIMES`, `CHANCES`), a klient (`polaczenie.js`) wie tylko, jak wrócić. `room.call` liczy zielone światła jednej kolejki. Przerwa dłuższa niż `TIMES.hush` daje wynikowi `gap: true`, a taki skok nie idzie do rekordów.
+- **Reakcje:** `cheer {kind}` z listy `CHEERS`, serwer pilnuje odstępu. Nowa reakcja to wpis w `CHEERS`, `teksty.js`, ikona w `ekrany.js` i dźwięk w `audio`.
+- **Duch:** `ghost {of}` oddaje zapis skoku, `src/game/duch.js` rysuje go z `fromTape` albo `fromPilot`. Nie dotyka skoku gracza. Zapisy leżą w Durable Object pod osobnymi kluczami `skok:<id>` i do widoku pokoju nie wchodzą.
 - **Bez bazy albo bez sieci** gra działa dalej, a rekord zostaje w przeglądarce. Bez bazy serwer oddaje `why: 'baza'`, a gra pisze, że tabela ruszy wkrótce.
 
 ## Uchwyt do testów

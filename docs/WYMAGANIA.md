@@ -73,7 +73,7 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 36. **Płynność** na różnych urządzeniach ma być w porządku.
 37. **Wyniki** mają się dobrze wyświetlać.
 38. **Uczciwość:** poprawna logika, fair liczenie i fair pokazywanie rezultatów.
-39. **Duch rywala:** da się włączyć ducha zawodnika, z którym się rywalizuje.
+39. **Duch rywala:** da się włączyć ducha zawodnika, z którym się rywalizuje. Gotowe na gałęzi, [raport 44](raporty/44.md).
 40. **Samouczek** i wyjaśnienie funkcji na początku.
 41. **Prostota:** całość nie może być przekombinowana ani skomplikowana.
 42. **Infrastruktura i hosting** dobrze zaplanowane.

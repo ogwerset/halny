@@ -53,3 +53,6 @@ Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy prac
 - **Mała skocznia i test „do 1 punktu”:** na K50 metr to 2,8 pkt, a odległość rośnie co pół metra, więc wynik testu zależy od zaokrągleń przeliczników.
 - **Cienka kałuża z siatki cieczy:** siatka musi być pochylona razem ze stokiem (`tilt` w `ciecz.js`), inaczej brzeg wychodzi w schodki.
 - **`npm run controls`** trwa ok. 4 minut. Puszczaj porcjami (`npm run controls -- keyboard windEditor`) i nie razem z testami w Node, bo przeglądarka nie zdąży i udaje błąd.
+- **Nowy WebSocket po trybie samolotowym** potrafi wisieć bez `open`, `error` i `close`. Każda próba połączenia musi mieć własny limit czasu, a po zdarzeniu `online` trzeba zacząć nową zamiast czekać na starą.
+- **Zerwania w testach** (`tests/siec.test.js`): wszyscy gracze żyją w jednym procesie i dzielą globalny `WebSocket`, więc przed każdym ruchem gracza trzeba podstawić jego sieć.
+- **Pierwszy start narzędzi z przeglądarką** po dłuższej przerwie potrafi przekroczyć 30 s, bo Vite dopiero szykuje pliki. Puść drugi raz, zanim zaczniesz szukać błędu.
