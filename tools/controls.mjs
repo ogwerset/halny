@@ -13,7 +13,8 @@ async function keyboard() {
   await press(g, 'Enter'); await g.tick(3);
   let s = await look(g); check('Enter w menu zaczyna trening', s.mode === 'play' && s.phase === 'gate');
   const gate = s.gate; await press(g, 'ArrowRight', 'ArrowRight', 'ArrowLeft'); s = await look(g); check('strzalka w prawo obniza belke, a w lewo podnosi', s.gate === gate - 1, `${gate} -> ${s.gate}`);
-  await press(g, 'ArrowLeft', 'Space'); await g.tick(40); s = await look(g); check('spacja rusza z belki', s.phase === 'inrun');
+  await g.tick(90); await press(g, 'ArrowLeft', 'Space'); let moving = 0; for (let i = 0; i < 90 && (await look(g)).phase === 'gate'; i++) { moving = await page.evaluate(() => { const f = __halny.flow.frame, j = __halny.jump; return Math.abs(f.u - j.hill.gateU(j.gate)); }); await g.tick(1); if (i === 5) check('z jadacej belki nie da sie ruszyc', (await look(g)).phase === 'gate' && moving > 0.05, `${moving.toFixed(2)} m do celu`); }
+  s = await look(g); check('spacja rusza z belki, gdy ta juz stoi', s.phase === 'inrun' && moving < 0.01, `${moving.toFixed(3)} m`);
   await press(g, 'Escape'); const a = (await look(g)); await g.tick(60); const b = await look(g); check('Esc pauzuje i czas stoi', a.sheet === 'Pauza' && a.t === b.t);
   await press(g, 'Escape'); await g.tick(30); s = await look(g); check('drugi Esc wraca do skoku', s.sheet === '' && s.t > b.t);
   await press(g, 'KeyC'); s = await look(g); check('C zmienia kamere', !!s.toast, s.toast);

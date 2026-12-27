@@ -49,7 +49,7 @@ const DIRECTOR = 'director', RED = { on: 'red', left: null }, GREEN = { on: 'gre
 export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch, quality: picture, scenes, loading, film }) {
   let hill = hillById(save.hill), world = null, fx = null, jump = null, ski = null, prev = null, frame = null;
   let mode = 'menu', paused = false, contest = null, replay = null, frames = [], lastResult = null, rival = null;
-  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false; // early: wcisniete przed zielonym, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
+  let seed = (Date.now() / 1000) | 0, fixedSeed = null, acc = 0, excitement = 0, wait = 0, held = 0, grip = false, early = false, queued = false; // early: wcisniete przed zielonym, queued: stukniete, gdy belka jeszcze jechala, wiec skoczek rusza, jak tylko stanie, grip: gracz trzyma przysiad od belki, wiec wybicie to puszczenie
   let fitting = false; // gracz wybiera barwy stroju: kamera menu stoi przy skoczku
   let warm = false, calm = 0, way = 1, swapped = false; // warm: karta ma juz te scene, calm: s spokoju w menu, way: w ktora strone gracz przeglada, swapped: skocznia wlasnie sie zmienila, a zdjecie jej nie zaslanialo
   let coast = null; // coast: gracz kliknal po noty, a na ekranie skok dojezdza do konca ta sama reka, ktora policzyla wynik (core/coast.js)
@@ -93,7 +93,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
   function stage(next, gate, { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; soon = null; grip = early = false; excitement = rest_ = 0; paused = false; rival = null;
+    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; soon = null; grip = early = queued = false; excitement = rest_ = 0; paused = false; rival = null;
     gateNow = gate; slide.stop(); world.setGate(gate); aim(null);
     jumper.setLook({ suit, suitArt, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name, title: siteOf(hill).boards.title }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
@@ -115,7 +115,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Skoczek rusza z belki: swiatlo wraca na czerwone. */
   function go(at = input.stamp) {
-    release(jump); load(jump); center(); grip = input.gripping; input.capture(); early = false; sure = true; contest?.started();
+    release(jump); load(jump); center(); grip = input.gripping; input.capture(); early = queued = false; sure = true; contest?.started();
     tape = lesson ? null : createTape(jump, { wind: source, hands: ride.state, by: input.device, fair: wants !== null });
     if (wants !== null) { fair = { from: at, n: 0 }; acc = 0; input.hold(true); }
     contest?.launched?.(tape); chase?.go();
@@ -212,7 +212,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       start.step(dt, wants !== null || windSteady(hill, jump.wind, jump.clock));
       // kto trzyma juz na zoltym, rusza z zielonym
       if (early && !input.holding) early = false;
-      if (early && start.go()) go(now);
+      if ((early || queued) && !slide.moving && start.go()) go(now);
       if (start.late) return timeout();
     }
     if (jump.trick) input.flick();
@@ -497,7 +497,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       const gate = trainGate[hill.id].gate = Math.max(1, Math.min(hill.gates, jump.gate - v)); // w lewo wyzej, w prawo nizej
       const from = jump.gate, kept = slide.now; startTraining(jump.wind, gate, jump.clock); return moveFrom(from, kept);
     }
-    if (main && phase === 'gate') { if (start.go()) go(); else early = true; }
+    if (main && phase === 'gate') { if (slide.moving) queued = true; else if (start.go()) go(); else early = true; } // z belki, ktora jeszcze jedzie, nikt nie rusza
     else if (main && phase === 'inrun') kick(); // kto tylko stuknal na belce, wybija sie wcisnieciem
     else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) kick();
     else if (phase !== 'flight') return;
