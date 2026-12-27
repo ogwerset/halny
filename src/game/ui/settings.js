@@ -24,7 +24,7 @@ const OPTIONS = {
   quality: ['Jakość obrazu', levels.map(([v, label]) => [v, label, MORE[v] ?? SHARP])],
   streams: ['Linie wiatru', [[true, 'Tak', 'Zielone wieją pod narty, czerwone w plecy'], [false, 'Nie', 'Wiatr pokazuje sama strzałka i rękawy']]],
   hints: ['Opisy w trakcie skoku', [[true, 'Tak', 'Krótkie napisy, co teraz zrobić'], [false, 'Nie', 'Bez napisów, paski zostają']]],
-  bars: ['Paski z zielonym polem', [[true, 'Tak', 'Wybicie, pozycja w locie, lądowanie i równowaga'], [false, 'Nie', 'Wszystko na wyczucie']]],
+  bars: ['Paski z zielonym polem', [[true, 'Tak', 'Wybicie, pozycja w locie, lądowanie i równowaga'], [false, 'Nie', 'Bez pasków: opisy mówią dokładnie, kiedy puścić i lądować']]],
   suitArt: pick('Wzór kombinezonu', STROJE), helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`),
 };
 const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Drugi kolor' };

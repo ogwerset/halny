@@ -21,6 +21,7 @@ const GREEN = 0.3; // na sniegu: do takiego wychylenia skoczek wraca do pionu sa
 const BUTTONS = 1.3; // s do ziemi, od ktorych widac przyciski ladowania. Na plaskich skoczniach 2 s wypada zaraz za progiem i wisialy przez caly lot
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const FIGURE_NOTE = 2.2; // s, tyle licznik figur stoi po ostatniej
+const REACT = 0.12; // s, o tyle wczesniej wchodzi napis, gdy nie ma paska
 const LOOSE = 0.45; // s lotu bez palca na ekranie, po ktorych gra prosi, zeby go polozyc
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
@@ -74,6 +75,8 @@ export function createHud(root) {
     if (f.phase === 'inrun') {
       if (f.pushed) return '';
       if (noteLeft > 0) return note;
+      // bez paska opis jest jedynym znakiem, wiec napis „Pusc” wchodzi tuz przed dobra chwila, z zapasem na reakcje, a „Laduj” razem z nia, bo to okno jest dlugie
+      if (!bars && edgeIn(f) > TAKEOFF.from + REACT) return edgeIn(f) < TAKEOFF.span ? 'Zaraz próg' : '';
       return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : by('Dotknij', 'Klik', 'Wciśnij')) : '';
     }
     if (f.phase === 'outrun') return f.safe ? (f.landedT > 0.4 ? skip() : '') : steady(f, touching);
@@ -82,6 +85,7 @@ export function createHud(root) {
     if (f.landing) return '';
     if (waits) return `${waits === 'parallel' ? 'Dwie nogi' : 'Telemark'} w zielonym polu`;
     if (noteLeft > 0) return note;
+    if (!bars && !pro && f.air > 0.8 && f.ttg < LANDING.span && f.ttg > LANDING.from) return 'Zaraz ziemia';
     if (f.ttg < LANDING.span && wild && f.windUp < -SLAM) return by('Docisk! Ląduj na dwie nogi', 'Docisk! Oba przyciski: dwie nogi', `Docisk! ${key('X')} na dwie nogi`);
     if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return by('Daleko! Ląduj na dwie nogi', 'Daleko! Oba przyciski: dwie nogi', `Daleko! ${key('X')} na dwie nogi`);
     if (f.ttg < LANDING.span && f.air > 0.8) return by(pro ? 'Ląduj' : 'Ląduj w zielonym polu', 'Lewy: telemark. Oba: dwie nogi', `${key('Spacja')} telemark ${key('X')} dwie nogi`);
@@ -102,6 +106,8 @@ export function createHud(root) {
     const late = call.what === 'late'; put($('button span', box), late ? T.jumpNow : T.start); put($('p', box), late ? T.lateLeft(call.left) : T.callHost(call.left));
   }
   return {
+    /** Przelaczniki zmienione w pauzie dzialaja od razu, takze w tym skoku. */
+    tune(next) { if (lesson || watching) return; ({ hints, bars } = next); shown = null; },
     init({ hints: showHints, bars: showBars = true, touch, act, wild: sick = false, training: alone = false, watching: rival = false, online: live = false, pro: hard = false, arcade: loose = false, hs: size = Infinity, line: low = 0, ghost = false, lesson: taught = null }) {
       root.hidden = false; root.className = `gra ${touch ? 'istouch' : ''} ${rival ? 'rywal' : ''} ${ghost || live ? 'pokoj' : ''}`; lesson = taught; hints = showHints || !!lesson; bars = showBars || !!lesson; onTouch = touch; wild = sick; training = alone; watching = rival; online = live; pro = hard && !rival; arcade = loose; hs = size; line = low; noteLeft = 0; figureLeft = Infinity; shown = null;
       root.innerHTML = `<div class="hint" id="h-hint" hidden></div>

@@ -130,8 +130,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const kick = () => { const late = fair ? 0 : Math.min(50, input.stamp - seen) / 1000; if (late < DT) move('push'); else soon ??= late; };
   /** Ladowanie. Kto kliknie za wczesnie, wyladuje na poczatku zielonego pola; w trudnym sterowaniu chwile trzeba wyczuc samemu. */
   const landing = (how) => { const left = groundIn(jump); if (jump.landing || jump.airTime < LAND.air && left > LAND.best || left > LAND.from) return; if (jump.pro || left <= LAND.best) { land = null; move('land', how); } else land = how; };
+  let barrier = null; // czemu ten skok nie idzie do tabeli; ustalone na belce, bo w pauzie mozna zmienic wiatr i fizyke na nastepny
   function train() {
-    leaveLesson(); contest = null; if (chase || wants === null) { chase = records.run(hill.id); wants = chase?.seed ?? null; } // ziarno od serwera to uczciwe warunki, bez polaczenia skok jest zwykly
+    leaveLesson(); contest = null; barrier = barred(save); if (chase || wants === null) { chase = records.run(hill.id); wants = chase?.seed ?? null; } // ziarno od serwera to uczciwe warunki, bez polaczenia skok jest zwykly
     const own = wants === null && save.wind.on; if (wants !== null) seed = wants;
     const wind = own ? createCustomWind(hill, save.wind, seed) : createWind(hill, seed); source = own ? { seed, custom: structuredClone(save.wind) } : { seed };
     const key = `${hill.id}:${wind.custom ? Math.round((wind.gateMean ?? wind.mean) * 4) : ''}`;
@@ -270,7 +271,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Skok z treningu idzie do tabeli wszystkich graczy, a gdy nie moze, gra mowi dlaczego. Odpowiedz serwera wpada w karte, ktora juz stoi. */
   function send(jump, taken, r) {
-    const now = chase, why = barred({ ...save, wind: { on: !!jump.wind.custom } }), tell = (text) => { if (jump !== newest) return; said = text; ui.worldNote(text); }; newest = jump; said = '';
+    const now = chase, why = barrier, tell = (text) => { if (jump !== newest) return; said = text; ui.worldNote(text); }; newest = jump; said = '';
     if (r.fall || r.void || !(r.distance > 0)) return; if (why) { said = T.world.local[why]; return; } if (!now || !taken) { said = T.world.local[records.soon ? 'baza' : 'siec']; return; } if (now.off) { said = T.world.local.pauza; return; }
     said = T.world.checking; now.end(taken, r.distance).then((a) => tell(!a ? T.world.local.siec : a.why ? T.world.no[a.why] ?? T.world.no.zle : a.better ? T.world.place(a.place) : T.world.best(num(a.distance), a.place)));
   }
@@ -358,7 +359,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Tlo wyboru trybu i menu: nikt nie skacze, a uczciwe warunki sie koncza. */
   function rest() { leaveLesson(); mode = 'menu'; mine = from = null; if (filming) { filming = null; film.drop(); } wants = fair = tape = chase = null; input.hold(false); paused = false; contest = field = null; ghost.set(null); jump = null; replay = rig.tape = null; rival = null; ui.hud.hide(); ui.tv.hide(); backdrop(); }
-  const settings = (back) => ui.settings(save, () => { store(); jumper.setLook(outfit()); }, back, picture, (on) => { fitting = on; }, ready(() => teach(1, menu, 'Do menu')));
+  const settings = (back, fit = (on) => { fitting = on; }) => ui.settings(save, () => { store(); jumper.setLook(outfit()); }, back, picture, fit, ready(() => teach(1, menu, 'Do menu')));
   /** Gra otwiera sie tutaj: jeden gracz albo multiplayer. */
   function opening() { rest(); ui.start({ one: menu, many: () => (invited ? invitation(invited) : lobbyDoor()), settings: ready(() => settings(opening)) }); }
 
@@ -389,13 +390,15 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Tabela wszystkich graczy: w menu i w poczekalni pokoju. */
   const openRecords = (back, control = save.control) => ui.records(save, { hill: hill.id, control }, { back, table: records.table, soon: () => records.soon, sign: () => { store(); return records.sign(); } });
-  /** since: chwila zatrzymania, was: wiatr sprzed pauzy; edytor wiatru wraca do tej samej pauzy. */
-  function pause(since = performance.now(), was = JSON.stringify(save.wind)) {
+  /** To, od czego zalezy skok: gdy zmieni sie w pauzie na belce, skok zaczyna sie od nowa. */
+  const terms = () => JSON.stringify([save.wind, save.physics, save.control, save.assist, ruinOf(save)]);
+  /** since: chwila zatrzymania, was: warunki sprzed pauzy; edytor wiatru i ustawienia wracaja do tej samej pauzy. */
+  function pause(since = performance.now(), was = terms()) {
     paused = true; if (fair) { chase.off = true; input.hold(false); } // skok na rekord wolno zatrzymac, ale wtedy zostaje tylko u gracza
-    const back = () => { const other = JSON.stringify(save.wind) !== was; if (other && !contest && !lesson && jump?.phase === 'gate') return train(); // jeszcze nie ruszyl, wiec kolejny skok to ten
+    const back = () => { const other = terms() !== was; ui.hud.tune({ hints: save.hints, bars: save.bars }); if (other && !contest && !lesson && jump?.phase === 'gate') return train(); // jeszcze nie ruszyl, wiec kolejny skok to ten
       paused = false; if (jump?.phase !== 'gate') input.capture(); if (fair) { fair.from += performance.now() - since; input.hold(true); } ui.clear(); };
     const costs = mode === 'play' && !!contest?.cup && jump.phase !== 'gate';
-    ui.pause(save, { resume: back, restart: lesson ? repeat : train, wind: () => ui.wind(save, hill, store, { back: () => pause(since, was), jump: train }), menu, change: store, again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup, !!lesson);
+    ui.pause(save, { resume: back, restart: lesson ? repeat : train, wind: () => ui.wind(save, hill, store, { back: () => pause(since, was), jump: train }), settings: () => settings(() => pause(since, was), () => {}), menu, change: store, again: () => contest.again(false), fresh: () => contest.again(true) }, !contest, costs, !!contest?.cup, !!lesson);
   }
   function startReplay() {
     if (coast && mine && !settled(jump)) { const done = framesOf(mine.tape); ({ jump, ski, frames } = done); acc = 0; } // skok na ekranie jeszcze jechal, a powtorka ma miec caly
