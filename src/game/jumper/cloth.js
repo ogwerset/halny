@@ -139,6 +139,12 @@ const SKIN = {
       float top = .0072 * (1. - pow(t, 2.4)) + .0011 * bell(s - .0058, .0034) - .0007 * bell(s, .0024), low = .0088 * pow(max(0., 1. - pow(t, 2.2)), .85), edge = h > 0. ? top - h : low + h, soft = max(.0005, fwidth(edge));
       return vec3(smoothstep(-soft, soft, edge + (noise3(p * 1100.) - .5) * .0007) * step(s, .0268) * smoothstep(.08, .088, p.x), h, t);
     }
+    /** Brwi (x) i ogolona glowa (y): brew to waski luk nad oczodolem, a wlosy koncza sie nierowno na czole, za uchem i na karku. */
+    vec2 brow(vec3 p){
+      float s = abs(p.z), t = clamp((s - .014) / .046, 0., 1.), arc = 1.7135 + .006 * sin(t * 2.4) - .005 * t * t, thick = mix(.0064, .003, t), rag = (noise3(p * vec3(500., 260., 500.)) - .5) * .0035;
+      float x = clamp((p.x + .1) / .2, 0., 1.), line = mix(1.655, 1.8, smoothstep(.12, 1., x)) + .006 * sin(p.z * 70.) + (noise3(p * 130.) - .5) * .012;
+      return vec2(smoothstep(thick, thick * .1, abs(p.y - arc + rag)) * smoothstep(.009, .017, s) * smoothstep(.062, .052, s) * smoothstep(.055, .07, p.x), smoothstep(-.014, .03, p.y - line));
+    }
     /** Ile zarostu rosnie w tym miejscu: szczeka, broda i nad gorna warga. */
     float beard(vec3 p, vec3 lip){
       float s = abs(p.z), jaw = smoothstep(1.646, 1.622, p.y + s * .1 - smoothstep(.034, .06, s) * .024) * smoothstep(1.54, 1.575, p.y), over = bell(p.y - 1.6345, .0062) * smoothstep(.032, .024, s) * (1. - .55 * bell(s, .0035));
@@ -155,6 +161,8 @@ const SKIN = {
       // zarost: z daleka chlodny cien, z bliska pojedyncze wloski rosnace w dol
       float near = seen(.0011), dots = smoothstep(.6, .78, noise3(vec3(rest.x, rest.y * .55, rest.z) * 1500.)), patchy = .55 + .9 * noise3(rest * 95.);
       c = mix(c, c * vec3(.60, .60, .64), clamp(hair * patchy * mix(.52, .2 + 1.1 * dots, near), 0., 1.));
+      vec2 fuzz = brow(rest); float strands = noise3(vec3(rest.x * 700. + rest.y * 500., rest.y * 260., rest.z * 1100.)); // brwi z wloskow i cien po maszynce na czaszce
+      c = mix(c, c * vec3(.42, .36, .33), fuzz.x * mix(.7, .3 + .9 * strands, near)); c = mix(c, c * vec3(.66, .67, .71), fuzz.y * mix(.42, .16 + .75 * dots, near) * (.75 + .5 * noise3(rest * 40.)));
       // usta: gorna warga ciemniejsza, zmarszczki pionowe, spierzchniete jasniejsze miejsca
       float line = noise3(vec3(rest.z * 950., rest.y * 130., 3.)), dry = smoothstep(.55, .8, noise3(rest * vec3(200., 420., 200.)));
       vec3 red = c * mix(vec3(.80, .52, .56), vec3(.68, .43, .47), smoothstep(-.001, .001, lip.y)) * (.84 + .26 * mix(.5, line, seen(.0014))); red = mix(red, c * vec3(.92, .70, .72), dry * .35);

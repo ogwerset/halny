@@ -236,6 +236,10 @@ Skrypty w `tools/blender/skoczek/`: `czlowiek.py` skan ciała, `cialo.py` dopaso
 
 Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `ski_base`, `bib` (plastron i naszywki), `black` (czarne wykończenia, golf, paski). Części do podmiany mają stałe nazwy: `suit`, `helmet`, `goggles`, `visor`, `buckle`, `eyes`, `label` (napis na pasku gogli), `ski_L_*`, `ski_R_*`. Kolor wierzchołków to zacienienie zagłębień. Nadruki, fakturę i barwy klubu nakłada `dress(model, { number, place, suit, trim, env })` z `jumper/graphics.js`, a `env` to `skyLight(renderer)` z `render.js`.
 
+**Głowa bez kasku.** Część `bare` w `skoczek.glb` to cała głowa ze skórą, uszami i oczami. `pack()` oddaje ją osobno (`bald`), a `heads()` w `jumper/index.js` pokazuje ją zamiast twarzy, gdy kask odleci. Podgląd: `tools/zblizenie.mjs --bez 1`.
+
+**Strój ustępuje udu.** `jumper/styk.js` liczy, gdzie udo wchodzi w tułów, a `cloth.js` odsuwa tam materiał na karcie (`outfit.press(body)` w każdej klatce, po ułożeniu ciała).
+
 **Lżejszy skoczek z daleka.** `lod.js` dokleja do każdej siatki dwie krótsze listy trójkątów na tych samych wierzchołkach: 83, 28 i 13 tys. Poziom wybiera wysokość skoczka na obrazie (`HIGH`: 640 i 280 px), cień bierze zawsze najlżejszy. Listy leżą w `skoczek/lod.bin`. Po każdej zmianie `skoczek.glb` uruchom `node tools/lod-skoczek.mjs`, pilnuje tego test. Kod, który czyta `geometry.index`, ma brać zakres `userData.levels[0]`.
 
 **Przysiad przy lądowaniu.** `bendLegs` w `core/landing.js` ugina nogi tym głębiej i dłużej, im mocniejsze uderzenie (`legsMax`, `legsGive`, `legsRise` w `tuning.js`), a `motion.js` dokłada plecy, głowę i ręce. Na dwie nogi w zwykłej fizyce `squatHold` pozwala ustać mocniejsze uderzenie w głębokim przysiadzie (`s.squat`, liczby `squat*` w `tuning.js`), a `scoring.js` odejmuje za niego noty.
@@ -255,8 +259,10 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 - **Co zrobi:** `zamiar(frame, hill)` daje `uscisk`, `piatka`, `oblewa`, `poslizg` albo `martwi` (po upadku). `zegar(frame)` to sekundy spotkania, `STOI` to chwila, gdy skoczek staje, a `stanie(frame)` zna to miejsce wcześniej.
 - **Ruch:** `ruch-maskotki.js` liczy każdy numer raz i podaje pozę na daną sekundę (`pozaMaskotki`). Liczby są w układzie skoczka: do przodu, w górę, w bok.
 - **Styk ze skoczkiem:** `SPOTKANIE` czytają `moods.js` (ręce skoczka) i `cloth.js` (ser na stroju), a maskotka i ser czytają z niego prawdziwe ciało skoczka.
-- **Ser:** `ciecz.js` liczy krople i ich powierzchnię. `gejzer.js` tryska po upadku z lotu (`tryska`), jego chwile dla dźwięku daje `burst`.
+- **Ser:** `ciecz.js` liczy krople i ich powierzchnię. `gejzer.js` tryska po upadku z lotu (`tryska`): bryzgi biorą się z `fall.hits`, czyli z zapisanych uderzeń ciała (`ragdoll.js`, chwila, miejsce, prędkość), a chwile i siły dla dźwięku daje `burst`.
 - **Kamera i nagranie:** `goscie()` i `slup()` rozszerzają kadr, a `ileDogrywa()`, `postoj()` i `dogrywka()` dopisują koniec sceny po zatrzymaniu.
+- **Smaczek:** `smaczek(f, co)` w `maskotka.js` daje na skok najwyżej jeden: gomółkę, mysz albo nic.
+- **Serowy interfejs:** `ui.smak(trening, skocznia)` włącza klasę `ser` na `<html>`, a cały wygląd jest w `ui/ser.css`. Barwy podglądu wiatru zmienia `wind-view.js`.
 - **Dźwięk:** `cheeseOf` w `audio/mix.js`. Podgląd: `tools/maskotka.mjs`.
 
 **Okolica.** `okolice.js` opisuje miejscowość, drogi i zabudowę każdej skoczni, `world/night/okolica.js` i `budynki.js` je stawiają. `taken(hill, x, z)` mówi drzewom, gdzie nie rosnąć, `shade.solid()` rzuca cień budynku. Kadry: `tools/miejsce.mjs`, koszt: `tools/miejsce-koszt.mjs`.

@@ -6,6 +6,11 @@ import { SEROWE, cheeseOf } from '../src/game/audio/mix.js';
 import { PO_UPADKU, REST, czeka, dogrywka, goscie, ileDogrywa, kolo, lezy, oblanie, postoj, slup, smaczek, stanie, tryska, uscisk, zamiar, zegar } from '../src/game/maskotka.js';
 import { CHLUST, DOTYK, ILE, KANALY as K, NUMERY, STOI, TRAFIA, policz, pozaMaskotki, punkt } from '../src/game/ruch-maskotki.js';
 import { createCiecz, createPowierzchnia, zWiadra } from '../src/game/world/night/ciecz.js';
+import { wybuch, wybuchy, wysoko } from '../src/game/world/night/gejzer.js';
+import { chooseGate } from '../src/core/pilot.js';
+import { step } from '../src/core/physics.js';
+import { createWind } from '../src/core/wind.js';
+import { playJump } from '../tools/players.mjs';
 
 const hill = hillById('hala-serowina'), jump = (o = {}) => ({ phase: 'outrun', distance: 140, landing: 'telemark', impact: 3.1, landedT: 8, speed: 0.1, x: 260, fall: null, t: 20, ...o });
 const crash = (o = {}) => jump({ phase: 'crash', fall: { cause: 'twist', z: 0 }, ...o }), names = Object.keys(NUMERY);
@@ -65,4 +70,12 @@ test('kazdy numer brzmi raz, cofniecie powtorki milczy, a gejzer slychac od pier
   let was = { what: null, t: 0, now: 0, fell: false }, heard = []; const go = (from, to, what, bursts = null) => { for (let t = from; t <= to; t += 1 / 60) { const [next, out] = cheeseOf(was, { what, t: bursts ? 0 : t }, bursts, t); was = next; heard.push(...out.map(([n]) => n)); } };
   go(0, 9, 'oblewa'); assert.equal(heard.filter((n) => n === 'chlust').length, 1); heard = []; cheeseOf(was, { what: 'oblewa', t: 1 }, null, 1)[1].forEach(([n]) => heard.push(n)); assert.equal(heard.length, 0);
   was = { what: null, t: 0, now: 9.98, fell: false }; go(10, 16, 'martwi', { spurts: [10, 11.05, 12.1], main: 13.5 }); assert.equal(heard.filter((n) => n === 'chlust').length, 3); assert.equal(heard.filter((n) => n === 'gejzer').length, 1); assert.deepEqual(SEROWE, ['chlust', 'gejzer']);
+});
+
+test('gejzery wynikaja z upadku: kazde mocniejsze uderzenie ciala o zeskok daje bryzg w swoim miejscu, a mocniejsze siega wyzej', () => {
+  const s = playJump(hill, createWind(hill, 5), { gate: chooseGate(hill, 0), land: 0 }); assert.ok(s.doll); while (!s.done) step(s, 0);
+  const { hits } = s.doll; assert.ok(hits.length >= 2, `${hits.length} uderzen`); for (const [i, h] of hits.entries()) { assert.ok(h.v > 2.5 && h.x > 0 && h.t >= (hits[i - 1]?.t ?? 0)); }
+  const f = { t: 30, fall: { t: hits[1].t, hits } }, seen = wybuchy(f); assert.ok(seen.length >= 1 && seen.every((h) => h.t <= f.fall.t + 1e-6), 'bryzg nie moze wyprzedzic uderzenia');
+  assert.equal(wybuchy({ t: 1, fall: { t: 0, hits: [{ t: 0.4, v: 9, go: 20 }] } }).length, 0); assert.equal(wybuchy({ t: 1, fall: null }).length, 0);
+  assert.ok(wysoko(3) < wysoko(6) && wysoko(6) < wysoko(9)); assert.ok(wybuch([{ v: 3 }]) < wybuch([{ v: 9 }, { v: 7 }]));
 });
