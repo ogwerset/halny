@@ -39,7 +39,7 @@ try {
     if (mine && by.mode === 'watch' && by.phase === 'flight') { if (!taken.has(`reakcja${other}`)) { await pages[other].evaluate(() => document.querySelector('.reakcje [data-cheer=trabka]').click?.() ?? 0); await pages[other].evaluate(() => window.__halny.flow.act('cheer', 'trabka')); await sleep(150); } await once('reakcja', other); }
     if (now !== was) { was = now; console.log(stamp(), now, '| komputer', a.mode, a.phase ?? '', '| telefon', b.mode, b.phase ?? ''); if (['list', 'half'].includes(a.stage)) { await sleep(500); await shot('komputer', a.stage); await shot('telefon', a.stage); if (pages.widz) await shot('widz', a.stage); } if (a.stage === 'verdict' && results++ < 2) { await sleep(3300); await shot('komputer', 'wynik'); await shot('telefon', 'wynik'); } if (a.stage === 'done') break; }
     if (o.widz && a.stage === 'air' && !taken.has('widz')) { taken.add('widz'); (async () => { const w = await open('widz', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, { name: 'Ola', country: 'POL' }, `&pokoj=${code}`); await sleep(700); await shot('widz', 'zaproszenie'); await click(w, '[data-do=enter]'); await sleep(2500); await shot('widz', 'wszedl'); })().catch((e) => errors.push(`widz: ${e.message}`)); } // spozniony: wchodzi w trakcie i oglada
-    if (pages.widz && b.phase === 'flight') await once('widz', 'widz');
+    if (pages.widz && !taken.has('widz-lotwidz')) { const w = await state(pages.widz).catch(() => null); if (w?.mode === 'watch' && w.phase === 'flight') await once('widz-lot', 'widz'); }
     if (a.stage === 'air' && gap.length === 8) { await shot('komputer', 'lot'); await shot('telefon', 'lot'); }
     if (errors.length > 5) break;
   }

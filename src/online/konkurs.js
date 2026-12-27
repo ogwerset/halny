@@ -144,7 +144,7 @@ export function createRoomShow({ save, store, ui, audio, flow, outfit, touch }) 
     board('half', { hill: comp.hill.name, state: T.half, title: e ? T.place(placeOf(comp, e)) : T.guestTitle, sub: say() }, rows, rows.length, host() ? [['next', T.second], quit] : [quit], { next: () => net.send({ t: 'next' }), menu: ask });
   }
   function podium() {
-    say = null; const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== me), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
+    say = null; const rows = rowsOf(), e = mine() ?? rows[0], guest = !mine(), place = placeOf(comp, e), other = rows.find((r) => r.id !== e.id), gap = num(Math.abs(e.total - (place === 1 ? other.total : rows[0].total)));
     const title = guest ? T.wonWho(e.name) : place === 1 ? T.won : T.place(place), sub = place === 1 ? (other.total === e.total ? T.tie : T.wonBy(gap)) : T.lostBy(gap), medal = (r) => ({ ...r, detail: `${r.jumps.map((j) => (j.void ? VOID[j.void] : num(j.distance))).join(' i ')} m`, score: num(r.total) }), low = rows.findIndex((r) => r.player);
     if (place === 1 && !guest) audio.play('chime');
     const full = () => board('results', { hill: comp.hill.name, state: T.results, title, sub }, rows, host() ? [['next', T.again], quit] : [quit], { next: () => net.send({ t: 'again' }), menu: leave });
