@@ -100,8 +100,8 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 56. **Własny wiatr** także w zawodach i w multiplayerze.
 57. **Zniszczenia** realistyczniejsze i brutalniejsze. Powtórka pamięta wiatr i to, czy były włączone.
 58. **Mysz i gładzik jak w DSJ:** oba przyciski to wybicie, ruch pochyla, oba albo dwuklik lądują na dwie nogi, lewy telemarkiem. Zastępuje wcześniejsze „mysz bez zmian”.
-59. **Próg:** wybicie za wcześnie albo za późno ma mocniej skracać skok, jak w prawdziwych zawodach. Do zrobienia w następnej rundzie.
-60. **Wiatr na dole:** podmuchy w końcówce lotu mają dawać więcej metrów. Do zrobienia w następnej rundzie.
+59. **Próg:** wybicie za wcześnie albo za późno ma mocniej skracać skok, jak w prawdziwych zawodach. Zrobione w 1.4.0, [raport 42](raporty/42.md).
+60. **Wiatr na dole:** podmuchy w końcówce lotu mają dawać więcej metrów. Zrobione w 1.4.0, [raport 42](raporty/42.md).
 61. **Hala Serowina:** osobna skocznia sponsora z gry, najazd zwykły, śniegowy.
 62. **Kask i kombinezon Serowiny** z fakturą sera, do wyboru w ustawieniach.
 63. **Przy skoczni** domki z sera, dmuchany ser i maskotka, która po niektórych skokach przytula skoczka, a po niektórych oblewa go płynnym serem.

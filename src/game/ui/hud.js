@@ -7,7 +7,7 @@ import { $, key, lay, num, put, shift } from './dom.js';
 import { figureName } from './figury.js';
 
 // jeden jezyk dla wybicia i ladowania: znacznik jedzie w prawo, a dobra chwila to zielone pole. Czasy w s przed progiem albo przed ziemia
-const good = Array.from({ length: 120 }, (_, i) => i / 100).filter((tau) => takeoffQuality(tau) >= 0.9);
+const good = Array.from({ length: 120 }, (_, i) => i / 100).filter((tau) => takeoffQuality(tau) >= 0.85);
 const TAKEOFF = { span: 1.2, from: good.at(-1), to: good[0] }, LANDING = { span: 1.5, from: 0.75, to: 0.42 };
 const SCALE = 45; // % wskaznika na pelne wychylenie na sniegu
 const AIR = 100, REST = -0.12; // % na radian w locie i o ile wyzej lezy wzorcowy kat: do przodu jest blizej do krawedzi niz do tylu

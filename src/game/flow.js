@@ -88,7 +88,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   /** Wspolny poczatek skoku gracza i rywala. number: numer startowy, w treningu bez konkursu zostaje stary; yellow: plastron lidera pucharu. */
   function stage(next, gate, { suit, suitArt, trim, helmet, helmetArt, goggles, skis, country, id }, number = BIB, yellow = false) {
     jump = next; ski = createSki(); prev = frame = frameOf(jump, ski);
-    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; grip = early = false; excitement = rest_ = 0; paused = false; rival = null;
+    frames = []; acc = 0; tape = fair = mine = coast = null; input.hold(false); replay = rig.tape = null; wait = 0; soon = null; grip = early = false; excitement = rest_ = 0; paused = false; rival = null;
     gateNow = gate; slide.stop(); world.setGate(gate); aim(null);
     jumper.setLook({ suit, suitArt, trim, helmet, helmetArt, goggles, skis, number, yellow, country, id, place: hill.name, title: siteOf(hill).boards.title }); jumper.setHill(hill); jumper.snap(frame);
     ui.clear();
@@ -118,6 +118,9 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   const center = () => { input.center(); ride.center(); tape?.center(); };
   /** Ruch gracza, ktory zmienia skok: trafia do fizyki i do zapisu. */
   const move = (what, value) => { tape?.act(what, value); return doTo(jump, what, value); };
+  let seen = 0, soon = null; // seen: chwila ostatniej klatki, soon: za ile s ruszy wybicie, ktore przyszlo miedzy klatkami
+  /** Wybicie w kroku, w ktorym gracz naprawde nacisnal, a nie na poczatku klatki: przy 30 FPS to do 33 ms roznicy. Uczciwy skok ma na to wlasna kolejke. */
+  const kick = () => { const late = fair ? 0 : Math.min(50, input.stamp - seen) / 1000; if (late < DT) move('push'); else soon ??= late; };
   function train() {
     contest = null; if (chase || wants === null) { chase = records.run(hill.id); wants = chase?.seed ?? null; } // ziarno od serwera to uczciwe warunki, bez polaczenia skok jest zwykly
     const own = wants === null && save.wind.on; if (wants !== null) seed = wants;
@@ -141,6 +144,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
   }
   /** Jeden krok: z leanOf prowadzi komputer, bez niego gracz. */
   function advance(leanOf) {
+    if (soon !== null) { if (soon > DT / 2) soon -= DT; else { soon = null; if (jump.phase === 'inrun' || jump.phase === 'flight') move('push'); } }
     if (leanOf) step(jump, leanOf(DT)); else if (coast) step(jump, ...ride.read(jump, coast(jump), DT)); else { const now = fair ? coarse(input.now) : input.now; if (tape) tape.note(now); step(jump, ...ride.read(jump, now, DT)); }
     stepSki(ski, jump, DT);
   }
@@ -186,7 +190,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (fair) { catchUp(now); if (mode !== 'play') return; contest?.stream?.(tape); }
     else { simulate(dt); if (wants !== null) jump.clock = 0; } // w uczciwych warunkach wiatr rusza razem ze skoczkiem, wiec czekanie na belce niczego nie zmienia
     if (jump.phase !== 'gate') frames.push(frame);
-    settle(dt);
+    settle(dt); seen = now;
     if (wait > (jump.fall ? AFTER_FALL : AFTER_SAFE)) finish();
   }
   /** Skoczek juz stoi albo lezy, a na niektorych skoczniach dopiero teraz cos sie dzieje: czas migawki plynie dalej i trafia do powtorki. */
@@ -442,7 +446,7 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
     if (what === 'let') { // puszczenie to wybicie, kiedykolwiek przyjdzie: duzo za wczesnie to upadek z progu, za pozno pusty ruch za progiem
       if (!grip) return;
       grip = false;
-      if (phase !== 'inrun' || jump.t > TAP) move('push');
+      if (phase !== 'inrun' || jump.t > TAP) kick();
       return;
     }
     if (phase === 'flight' && jump.arcade) { // w trakcie figury kazdy kierunek doklada nastepna
@@ -459,8 +463,8 @@ export function createFlow({ canvas, save, store, ui, audio, rig, jumper, touch,
       const from = jump.gate, kept = slide.now; startTraining(jump.wind, gate, jump.clock); return moveFrom(from, kept);
     }
     if (main && phase === 'gate') { if (start.go()) go(); else early = true; }
-    else if (main && phase === 'inrun') move('push'); // kto tylko stuknal na belce, wybija sie wcisnieciem
-    else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) move('push');
+    else if (main && phase === 'inrun') kick(); // kto tylko stuknal na belce, wybija sie wcisnieciem
+    else if (main && phase === 'flight' && jump.pushT === null && jump.airTime < TUNING.pushAfter) kick();
     else if (phase !== 'flight') return;
     else if (main && jump.arcade && !jump.landing && timeToGround(jump) > BLOW) move('gust');
     else if (['main', 'telemark', 'parallel'].includes(what) && timeToGround(jump) < LAND_FROM) move('land', what === 'parallel' ? 'parallel' : 'telemark');
