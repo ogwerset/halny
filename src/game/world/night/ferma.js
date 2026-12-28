@@ -45,7 +45,7 @@ export function elewator(k, { x, y, floor }) {
   // maszynownia
   const base = y + 2.7, top = base + 6.4, B = 9; k.paint.ink(ZIELEN).box([B + 0.3, 0.55, B + 0.3], X + 0.3, base + 0.2, 0).ink('#e6eae8').box([B, top - base, B], X + 0.3, (base + top) / 2, 0).ink('#f7f9f8'); trapez(B, base + 0.5, top, X + 0.3, B); k.paint.ink(BIEL);
   const wide = B - 0.7, tall = wide * wysokosc('pigsqueal'), face = B / 2 + 0.16; for (const s of [-1, 1]) k.paint.box([B - 0.2, 3, 0.1], X + 0.3, base + 3.9, s * (face - 0.05)); k.paint.box([0.1, 3, B - 0.2], X + 0.3 + face - 0.05, base + 3.9, 0);
-  for (const [yaw, dx, dz] of [[0, 0, face + 0.02], [Math.PI, 0, -face - 0.02], [Math.PI / 2, face + 0.02, 0]]) for (const [w, h, up, field] of [[wide, tall, 4.35, POLE.lico], [wide, wide * 0.0625, 2.95, POLE.podpis]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(yaw)); o.position.set(X + 0.3 + dx, base + up, dz); k.napisy.push([o, field]); }
+  for (const [yaw, dx, dz] of [[0, 0, face + 0.02], [Math.PI, 0, -face - 0.02], [Math.PI / 2, face + 0.02, 0]]) for (const [w, h, up, field] of [[wide, tall, 4.6, POLE.lico], [wide, wide * 0.15625, 2.95, POLE.podpis]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(yaw)); o.position.set(X + 0.3 + dx, base + up, dz); k.napisy.push([o, field]); }
   k.window.box([B + 0.24, 0.8, 5.4], X + 0.3, base + 1.5, 0).box([5.4, 0.8, B + 0.24], X + 0.3, base + 1.5, 0);
   k.paint.ink(ZIELEN).box([B + 0.7, 0.3, B + 0.7], X + 0.3, top + 0.1, 0).ink(SNOW).box([B + 0.5, 0.35, B + 0.5], X + 0.3, top + 0.4, 0);
   // podnosniki kubelkowe z glowicami i rury zsypowe do silosow

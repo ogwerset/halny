@@ -88,15 +88,15 @@ const OWN = {
   'hala-serowina': {
     lean: 0.2, back: 0.24, left: { off: 12, span: 38, rise: 6, grow: 0.17 }, right: { off: 14, span: 34, rise: 1.5, grow: 0.09 }, bumps: 1.2, valley: 6, bowl: 5, cliff: [0.24, 0.22, 0.19],
     mascot: true, ui: 'ser', run: { style: 'klin', wall: 'paint', tint: '#f0b02a', left: 0.66, skirt: 0.62, steel: '#9a2616', print: '#7a1f12' }, house: 'gomolka', judges: 'wieza', stands: [0, 13],
-    // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, slogan: napis na jednym polu
-    boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], slogan: 'CIĄGNIE SIĘ DALEKO' },
+    // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, hasla: pole i haslo z hasla.js, accents: druga barwa hasla zaleznie od tla
+    boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], hasla: { 6: 'daleko' }, accents: { '#ffd84a': '#c4161c', '#9a2616': '#ffffff', '#fff3d2': '#c4161c' } },
   },
   // ferma sponsora na rowninie: rozbieg na rzedzie blaszanych silosow, na gorze glowica elewatora, w dolinie chlewnie i wytwornia pasz
   'pig-squeal': {
     lean: 0.12, back: 0.05, left: { off: 16, span: 40, rise: 2, grow: 0.05 }, right: { off: 16, span: 40, rise: 1, grow: 0.03 }, bumps: 0.6, valley: 3, bowl: 3, cliff: [0.22, 0.2, 0.17],
     ui: 'pig', run: { style: 'silosy', wall: 'paint', tint: '#eef1ef', left: 0.66, skirt: 0.7, steel: '#00573a', print: '#00573a' }, house: 'elewator', judges: 'szklo', stands: [0, 11],
-    // barwa napisu null: znak w swoich kolorach; what: na jednym polu stoi podpis firmy; bar: tlo nazwy na belce
-    boards: { inks: [['#00573a', '#ffffff'], ['#ffffff', '#00573a']], planks: false, brands: ['pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal'], title: 'pigsqueal', tones: [['#ffffff', null], ['#00573a', '#ffffff'], ['#d9386a', '#ffffff']], slogan: 'PRZYROST, KTÓRY WIDAĆ', what: true, bar: '#00573a' },
+    // barwa napisu null: znak w swoich kolorach; bar: tlo nazwy na belce
+    boards: { inks: [['#00573a', '#ffffff'], ['#ffffff', '#00573a']], planks: false, brands: ['pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal'], title: 'pigsqueal', tones: [['#ffffff', null], ['#00573a', '#ffffff'], ['#d9386a', '#ffffff']], hasla: { 3: 'trzoda', 6: 'przyrost' }, accents: { '#ffffff': '#d9386a', '#00573a': '#ff9dba', '#d9386a': '#ffd9e4' }, bar: '#00573a' },
   },
   // norweski mamut w lesie: rozbieg lezy na zboczu na niskich stalowych ramach, wszystko z czarnego drewna
   stormvidda: {

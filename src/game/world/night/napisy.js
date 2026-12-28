@@ -1,17 +1,17 @@
 // Wielkie napisy sponsora, ktory ma wlasna skocznie: litery na stoku i na dachach, nadruki na scianach i okragly znak. Wszystkie leza na jednym obrazie.
 import * as THREE from 'three';
 import { MARKI } from '../../marki.js';
-import { brand, text } from '../../pismo.js';
+import { brand, haslo } from '../../pismo.js';
 import { canvasTexture, fuse } from './build.js';
 
 /** Barwy trzech wierszy z nazwa: [nadruk na scianie, lico liter, bok liter]; lico bez barwy jest w kolorach znaku. sign: do obrazu dochodzi okragly znak [lico, bok] i podpis firmy. */
 const BARWY = {
   serowina: { rows: [MARKI.serowina.back, undefined, '#5d1409'] },
-  pigsqueal: { rows: ['#ffffff', undefined, '#00301f'], sign: ['#d9386a', '#7c1838'], what: '#00573a' },
+  pigsqueal: { rows: ['#ffffff', undefined, '#00301f'], sign: ['#d9386a', '#7c1838'], what: '#00573a', wers: 'trzoda', accent: '#d9386a' },
 };
 /** Ktore pole obrazu bierze siatka: { nadruk, lico, bok, podpis, znak, znakBok } */
 export const POLE = { nadruk: 0, lico: 1, bok: 2, podpis: 3, znak: 4, znakBok: 5 };
-const W = 1024, ROW = 160, LINE = 64, SIGN = 480;
+const W = 1024, ROW = 160, LINE = 160, SIGN = 480;
 /** Wysokosc napisu z nazwa, gdy jego szerokosc to 1. */
 export const wysokosc = (id) => { const [, , w, h] = MARKI[id].box; return (h * 1.12) / (w * 1.03); };
 
@@ -32,12 +32,12 @@ export function znak(k, { x, y, z, yaw = 0, d }) {
 
 /** Wszystkie napisy sponsora jako jedna siatka. list: [[siatka z uv od 0 do 1, pole obrazu], ...]; material(parametry) daje material sceny. */
 export function napisy(list, id, material) {
-  const { rows, sign, what } = BARWY[id], names = ROW * rows.length, H = names + (sign ? LINE + SIGN : 0);
+  const { rows, sign, what, wers, accent } = BARWY[id], names = ROW * rows.length, H = names + (sign ? LINE + SIGN : 0);
   const fields = [...rows.map((ink, i) => [0, i * ROW, W, ROW, ink]), [0, names, W, LINE], [0, names + LINE, SIGN, SIGN], [SIGN, names + LINE, SIGN, SIGN]];
   for (const [o, at] of list) { const uv = o.geometry.attributes.uv, [x, y, w, h] = fields[at]; for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / W, 1 - (y + (0.98 - uv.getY(i) * 0.96) * h) / H); }
   const map = canvasTexture(W, H, (g) => {
     g.clearRect(0, 0, W, H); rows.forEach((ink, i) => brand(g, id, W / 2, (i + 0.5) * ROW, W * 0.97, ROW * 0.86, { ink, squeeze: 1 })); if (!sign) return;
-    text(g, MARKI[id].what, W / 2, names + LINE / 2, 50, what, { most: W * 0.97, track: 2 }); sign.forEach((ink, i) => brand(g, id, (i + 0.5) * SIGN, names + LINE + SIGN / 2, SIGN * 0.97, SIGN * 0.93, { ink, sign: true }));
+    haslo(g, wers, W / 2, names + LINE / 2, W * 0.97, LINE * 0.92, what, accent); sign.forEach((ink, i) => brand(g, id, (i + 0.5) * SIGN, names + LINE + SIGN / 2, SIGN * 0.97, SIGN * 0.93, { ink, sign: true }));
   }, { written: !!sign });
   const o = fuse(list.map(([m]) => m)); o.material = material({ map, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return o;
 }
