@@ -12,7 +12,7 @@ import { createCloth } from './cloth.js';
 
 const RED = '#c8102e', WHITE = '#f3f5f7', INK = '#14263f';
 /** Sponsor tytularny zawodow: jest na kazdym plastronie. */
-const TITLE = 'termavik', PRIVATE = ['helvard', 'nordrak', 'kvikla', 'bankvara', 'dachovar', 'enelvo', 'telvika', 'paczkora', 'kafetora', 'oknovar', 'wodalia', 'granvolt', 'lumirra', 'serowina'];
+const TITLE = 'termavik', PRIVATE = ['helvard', 'nordrak', 'kvikla', 'bankvara', 'dachovar', 'enelvo', 'telvika', 'paczkora', 'kafetora', 'oknovar', 'wodalia', 'granvolt', 'lumirra', 'serowina', 'pigsqueal', 'dzokerek', 'lakukaracza'];
 /** Trzej sponsorzy zawodnika: rekaw i czolo kasku, bok, udo. id: r0..r48 albo gracz. */
 export const sponsorsOf = (id = 'player') => { const at = id === 'player' ? 0 : 1 + Number(id.slice(1)); return [0, 1, 3].map((step) => PRIVATE[(at + step * (1 + (at % 2) * 4)) % PRIVATE.length]); };
 function canvas(w, h, draw) {
@@ -99,7 +99,7 @@ export function dress(model, { number = 47, place, title, suit, trim, env = null
       pairs[skis] ??= [mats.ski_base[0].map, mats.ski_top[0].map]; skis = model.id; pairs[skis] ??= [skiBaseTexture(model), skiTopTexture(model)];
       for (const m of mats.ski_base) m.map = pairs[skis][0]; for (const m of mats.ski_top) m.map = pairs[skis][1];
     }
-    const own = id === 'player', n = own ? -1 : Number(id.slice(1)), art = own ? kaskOf(look.helmetArt) : kaskRywala(n), goggles = own ? gogleOf(look.goggles) : gogleRywala(n); cloth.shell(art.finish); cloth.lens(goggles); worn = goggles; if (mats.visor) for (const m of mats.visor) { m.map = lenses[goggles.id] ??= lensTexture(goggles); m.blendColor.setScalar((goggles.clear ?? 0) * 0.72); }
+    const own = id === 'player', n = own ? -1 : Number(id.slice(1)), art = own ? kaskOf(look.helmetArt) : kaskRywala(n, sponsorsOf(id)[0]), goggles = own ? gogleOf(look.goggles) : gogleRywala(n); cloth.shell(art.finish); cloth.lens(goggles); worn = goggles; if (mats.visor) for (const m of mats.visor) { m.map = lenses[goggles.id] ??= lensTexture(goggles); m.blendColor.setScalar((goggles.clear ?? 0) * 0.72); }
     const top = look.helmet ?? (look.suit && look.trim && shellOf(look.suit, look.trim)), shell = `${top}|${look.trim}|${id}|${art.id}|${goggles.id}|${country}`; if (!look.suit || !look.trim || shell === helmet || !mats.helmet) return;
     helmet = shell; mats.helmet[0].map.dispose(); const [front, mark] = own ? [null, null] : sponsorsOf(id);
     const map = helmetTexture({ art, goggles, color: look.trim, top, country, front, mark });
