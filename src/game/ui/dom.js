@@ -17,8 +17,8 @@ export const termsSay = ({ air, force, ruin }) => `<span${force ? ` class="${win
 export const VOID = { late: 'bez startu', early: 'spalony', quit: 'przerwany', gone: 'nieobecny', bad: 'nieuznany', slow: 'nieuznany' };
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-/** Interfejs w barwach sponsora: tylko w treningu na jego skoczni. Barwy sa w ser.css i pig.css. */
-export const smak = (training, hill) => { const now = (training && siteOf(hill).ui) || null; for (const id of ['ser', 'pig']) document.documentElement.classList.toggle(id, id === now); };
+/** Interfejs w barwach sponsora: tylko w treningu na jego skoczni. Barwy sa w ser.css, pig.css i dzo.css. */
+export const smak = (training, hill) => { const now = (training && siteOf(hill).ui) || null; for (const id of ['ser', 'pig', 'dzo']) document.documentElement.classList.toggle(id, id === now); };
 export const num = (v, d = 1) => v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('.', ',').replace('-', '−');
 export const signed = (v) => { const s = num(v); return v > 0 && /[1-9]/.test(s) ? `+${s}` : s; };
 const ARROWS = { '←': 180, '→': 0, '↑': 270, '↓': 90 };
