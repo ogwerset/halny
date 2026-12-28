@@ -50,7 +50,7 @@ export const showMenu = (screen, save, hill, on) => {
     all('.zestawy button').forEach((b) => { b.dataset.dol = '.skocznie .sk'; });
     go.dataset.gora = goes() ? '[data-do=nowy]' : TAB; go.dataset.dol = list ? '.skocznie .sk' : '.sk[aria-pressed=true]';
   }
-  /** Dolny pasek: siedemnascie zdjec do wyboru albo uklad pucharu. */
+  /** Dolny pasek: osiemnascie zdjec do wyboru albo uklad pucharu. */
   function row(list, cup) {
     const nav = el('.skocznie'), was = document.activeElement?.closest?.('.skocznie') ? document.activeElement.dataset : null, back = was && { act: was.do, v: was.v }, slid = [...nav.querySelectorAll('.rzad')].map((x) => x.scrollLeft);
     const next = list ? board({ list, held, cup, photo, touch }) : HILLS.map((h) => `<button class="sk" data-do="sk" data-v="${h.id}" data-gora="[data-do=go]" aria-label="${h.name}, K ${h.K}"><span class="zdjecie" style="background-image:url(${photo(h.id)})"></span><i>K ${h.K}</i></button>`).join('');

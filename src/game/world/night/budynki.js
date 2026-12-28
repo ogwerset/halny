@@ -1,5 +1,6 @@
 // Bryly otoczenia skoczni: domy, bloki, koscioly, hale, wozy, slupy. Wszystko w jednej siatce i jednym materiale (okolica.js), okna liczy shader z komorek na scianie.
 import * as THREE from 'three';
+import { PLAC } from './plac.js';
 
 /** Uklady okien: [m miedzy oknami, m miedzy pietrami, szerokosc i wysokosc okna w komorce]. Kolejnosc jak STYLE w okolica.js. */
 const PANES = { brak: 0, dom: 1, blok: 2, hala: 3, biuro: 4, kosciol: 5, szyba: 6, cale: 7 };
@@ -183,6 +184,7 @@ function swinia(P, X, Y, Z, yaw, k, hex) {
 }
 
 export const BUILD = {
+  ...PLAC,
   dom: (P, o) => house(P, o), kosciol: (P, o, e) => church(P, o, e.night), hotel: (P, o, e) => hotel(P, o, e.night), blok: (P, o) => flats(P, o), hala: (P, o) => hall(P, o),
   stodola(P, { seed }) { const l = 18 + seed * 5, w = 10; P.walls(l + 0.3, w + 0.3, 1, '#8a857c').walls(l, w, 4.6, '#4b3a2c').roof(l, w, 4.6, 1.05, { eave: 1.3, gable: '#43342a', snow: 0.5, hip: 0.25 }); for (const s of [-1, 1]) P.box(1, -1, s * (w / 2 + 0.08), 3.8, 4.8, 0.14, '#33281e').box(1, 3.7, s * (w / 2 + 0.12), 4.2, 0.24, 0.2, '#6b5743'); P.rod([-l * 0.3, 0, w / 2 + 0.5], [-l * 0.3 + 1.2, 4.6, w / 2 + 0.2], 0.06, '#7d6a52').rod([-l * 0.3 + 0.7, 0, w / 2 + 0.5], [-l * 0.3 + 1.9, 4.6, w / 2 + 0.2], 0.06, '#7d6a52'); },
   /** Pub: dlugi kamienny dom pod lupkiem, ciemna witryna, szyld na slupie. */

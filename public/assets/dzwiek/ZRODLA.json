@@ -418,5 +418,38 @@
   ],
   "licencja": "CC0",
   "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "budowa.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "ibirdfilm",
+    "freesound": "https://freesound.org/s/128160/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/3-128160-A-44.wav"
+   },
+   {
+    "autor": "fastson",
+    "freesound": "https://freesound.org/s/243783/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/5-243783-A-44.wav"
+   },
+   {
+    "autor": "OpenGameArt, zbior CC0",
+    "nagranie": "metal clang sounds",
+    "plik": "https://www.npmjs.com/package/game-sound-effects (0.2.6)"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "cofanie.mp3",
+   "mlotek.mp3"
+  ],
+  "pochodzenie": "wlasne, policzone od zera",
+  "licencja": "wlasna",
+  "narzedzie": "tools/dzwiek_miejsca.py"
  }
 ]

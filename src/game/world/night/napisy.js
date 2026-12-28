@@ -8,6 +8,7 @@ import { canvasTexture, fuse } from './build.js';
 const BARWY = {
   serowina: { rows: [MARKI.serowina.back, undefined, '#5d1409'] },
   pigsqueal: { rows: ['#ffffff', undefined, '#00301f'], sign: ['#d9386a', '#7c1838'], what: '#00573a', wers: 'trzoda', accent: '#d9386a' },
+  dzokerek: { rows: ['#ffb800', undefined, '#d39800'], sign: ['#d3201f', '#8c1413'], what: '#141414', wers: 'poziom', accent: '#d3201f' },
 };
 /** Ktore pole obrazu bierze siatka: { nadruk, lico, bok, podpis, znak, znakBok } */
 export const POLE = { nadruk: 0, lico: 1, bok: 2, podpis: 3, znak: 4, znakBok: 5 };
@@ -24,9 +25,9 @@ export function litery(k, id, { x, y, z, yaw = 0, turn = 0, w }) {
 }
 
 /** Okragly znak firmy z blachy, srednica d, widoczny z obu stron. */
-export function znak(k, { x, y, z, yaw = 0, d }) {
+export function znak(k, { x, y, z, yaw = 0, d, plyta = '#f4f6f5' }) {
   const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
-  k.paint.ink('#f4f6f5').put(new THREE.Mesh(new THREE.CircleGeometry(d * 0.44, 32).applyMatrix4(m))); // bialy ogonek: przez wyciecie widac jasna plyte
+  k.paint.ink(plyta).put(new THREE.Mesh(new THREE.CircleGeometry(d * 0.44, 32).applyMatrix4(m))); // przez wyciecie w znaku widac plyte: bialy ogonek albo zolte karo
   for (let i = -2; i <= 2; i++) k.napisy.push([new THREE.Mesh(new THREE.PlaneGeometry(d, d).translate(0, 0, i * 0.07).applyMatrix4(m)), Math.abs(i) === 2 ? POLE.znak : POLE.znakBok]);
 }
 

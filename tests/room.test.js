@@ -98,7 +98,7 @@ test('wejscie do pokoju: kod, komplet, trwajacy konkurs, inna wersja gry i dlugi
   g.say('p1', { t: 'set', seats: 2 }); assert.equal(g.room.seats, 4, 'miejsc nie moze byc mniej niz ludzi');
   g.say('p2', { t: 'me', name: `  <b>${'Bardzo dlugie imie'.repeat(3)}`, country: 'zle', look: { suit: 'x'.repeat(500) } }); const p = g.room.people[1]; assert.ok(p.name.length <= 16 && !p.name.includes('<')); assert.equal(p.country, 'POL'); assert.ok(p.look.suit.length <= 12);
   for (const look of [undefined, null, 5, { suit: null, skis: {} }]) g.say('p2', { t: 'me', name: null, country: 3, look, by: 'x' }); assert.equal(g.room.people[1].look.skis, 'r1');
-  assert.equal(ROOM_HILLS.length, 16); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
+  assert.equal(ROOM_HILLS.length, 17); assert.ok(!ROOM_HILLS.includes(hillById('koniec-swiata')));
 });
 test('kto wchodzi po starcie, oglada: nie ma skoku ani punktow, nie psuje kolejki, a w nastepnym konkursie skacze', () => {
   const g = open(2, { seats: 2 }); g.say('p1', { t: 'start' }); while (g.room.stage !== 'gate') g.wait(1000);

@@ -11,7 +11,7 @@ SOURCES = {  # nazwa u nas: plik w zrodle. ESC-50 podaje licencje osobno dla kaz
     'tlum': 'opengameart/crowd-1', 'oklaski': 'opengameart/applause-1', 'mewa1': 'opengameart/seagull-1', 'mewa2': 'opengameart/seagull-3', 'mewa3': 'opengameart/seagull-5', 'gwizdek': 'opengameart/steam_whistle-1',
     'blacha1': 'opengameart/clang-1', 'blacha2': 'opengameart/clang-2', 'blacha3': 'opengameart/clang-3', 'dlonie1': 'opengameart/clap-1', 'dlonie2': 'opengameart/clap-2', 'dlonie3': 'opengameart/clap-3',
     'beben1': 'opengameart/drum-3', 'beben2': 'opengameart/drum-4', 'miasto': 'freesound/traffic-4', 'fajerwerk1': 'freesound/firework-1', 'fajerwerk2': 'freesound/firework-3', 'sowa': 'freesound/owl-3',
-    'swinie1': '1-208757-A-2', 'swinie2': '2-166644-A-2', 'chrum': '2-158746-B-2', 'kwik': '1-260640-A-2',
+    'swinie1': '1-208757-A-2', 'swinie2': '2-166644-A-2', 'chrum': '2-158746-B-2', 'kwik': '1-260640-A-2', 'silnik1': '3-128160-A-44', 'silnik2': '5-243783-A-44',
 }
 def fetch(out):
     out.mkdir(parents=True, exist_ok=True); get = lambda u: urllib.request.urlopen(u, timeout=60).read(); pack = tarfile.open(fileobj=io.BytesIO(get(GSE)))
@@ -70,6 +70,20 @@ def steel():
     n = sec(9); t = np.arange(n) / R; x = sum(g * np.sin(2 * np.pi * round(f * 9) / 9 * t + f) for f, g in ((50, 0.5), (100, 1), (150, 0.35), (200, 0.4), (300, 0.22), (400, 0.12))) * (1 + 0.1 * flow(n, 0.7)); x = 0.5 * unit(x) + 0.8 * noise(n, -5, 40, 2500) * (1 + 0.25 * flow(n, 1)); m = np.stack([x, x])
     for at, k in ((0.8, 1), (3.1, 2), (3.55, 3), (6.2, 1), (7.9, 2)): put(m, low(stretch(load(f'blacha{k}.wav'), rnd(0.55, 0.8)), rnd(500, 1100)), sec(at), rnd(5, 11), 0)
     return m[:1]
+def site():
+    """Plac budowy z daleka: ciezarowka na jalowym biegu, koparka, ktora co jakis czas dostaje gazu, i stal odkladana na stos."""
+    n = sec(5); a = grains(n, [high(load('silnik1.wav'), 40)], 7, (3, 4.4), (0.78, 0.96), deep=0.5); b = grains(n, [high(load('silnik2.wav'), 45)], 5, (1.8, 3), (0.62, 0.84), deep=1.4); m = a / a.std() + 0.7 * b / b.std() * (1 + 0.5 * flow(n, 0.5))
+    for at, k in ((1.3, 3), (3.4, 1), (3.75, 2)): put(m, 0.22 * unit(low(stretch(load(f'blacha{k}.wav'), rnd(0.75, 1.05)), rnd(900, 1900))), sec(at), rnd(2.2, 3.6), 0)
+    return m[:1]
+def reverse():
+    """Sygnal cofania: trzy takich samych pisniec z malego glosnika, odbitych od golych scian."""
+    n = sec(3.1); t = np.arange(n) / R; f = 1180; x = (np.sin(2 * np.pi * f * t) + 0.32 * np.sin(2 * np.pi * 3 * f * t) + 0.1 * np.sin(2 * np.pi * 5 * f * t)) * np.clip(np.minimum((t % 0.92) / 0.012, (0.46 - t % 0.92) / 0.012), 0, 1) * (t < 2.7)
+    x = low(band(x, 700, 4200), 3000); return ends(x + 0.35 * fftconvolve(x, d.echo())[:n], 0.004, 0.5)
+def hammer():
+    """Mlotek o rure rusztowania: kilka uderzen nierowno w czasie, kazde innej sily."""
+    n = sec(1.9); x = np.zeros(n); at = 0.02
+    for g in (0.7, 1, 0.9, 0.55): r = modes([k * rnd(0.985, 1.015) for k in (610, 1540, 2870, 4480, 6200)], 11, 0.2, 0.32); h = np.convolve(d.rng.standard_normal(sec(0.0018)), r)[:n - sec(at)]; i = sec(at); x[i:i + len(h)] += g * h / np.abs(h).max(); at += rnd(0.3, 0.42)
+    x = low(x, 6000); return ends(x + 0.3 * fftconvolve(x, d.echo())[:n], 0.0008, 0.6)
 def pair(names, n, long, gain=1.0, cut=60):
     """Tlo z dwoch nagran tego samego miejsca, bez slyszalnego szwu. Jeden kanal: szerokosc robi poglos w grze."""
     m = grains(n, [high(load(f'{k}.wav'), cut) for k in names], int(n / R / long * 5), (long, long * 1.3), (0.94, 1.06), deep=0.3); return m[:1] * gain
@@ -142,6 +156,9 @@ def make():
     yield 'sowa', lambda: call('sowa', 0.3, 2.4, 200, 4000, 0.4), -3, False, '56k'
     yield 'chrum', lambda: call('chrum', 1.95, 3.3, 130, 6500, 0.3), -3, False, '64k'
     yield 'kwik', lambda: call('kwik', 0.2, 2.02, 300, 8000, 0.35, 0.7), -3, False, '64k'
+    yield 'budowa', site, -22, True, '32k'
+    yield 'cofanie', reverse, -5, False, '32k'
+    yield 'mlotek', hammer, -3, False, '32k'
     yield 'lod', ice, -2, False, '64k'
     def fireworks():
         n = sec(4.2); m = np.zeros((2, n)); a, b = load('fajerwerk1.wav'), load('fajerwerk2.wav')

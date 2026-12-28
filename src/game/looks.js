@@ -134,6 +134,14 @@ const OWN = {
     fog: { color: [0.86, 0.78, 0.82], density: 0.0013, sun: [0.7, 0.4, 0.28] }, haze: 0, exposure: 0.5, veil: 0, led: 0.4, window: [0.95, 0.66, 0.36],
     lights: 0.35, peaks: { high: 70, rough: 0.1, trees: 4, light: [0.9, 0.84, 0.94] }, forest: { dense: 0.16, tone: 2.2 }, flakes: 20,
   },
+  // popoludnie po sniezycy nad budowa: stalowe chmury, pod nimi pas zlotego nieba i niskie slonce, na placu pala sie juz lampy
+  'budowa-dzokerek': {
+    masts: false, sun: { dir: [0.62, 0.25, 0.74], color: [7, 5, 3.1] },
+    sky: { zenith: [0.14, 0.2, 0.32], horizon: [0.68, 0.66, 0.68], cloud: [0.36, 0.41, 0.52], cover: 0.74, glow: [1.9, 0.98, 0.3], glowDir: [0.62, 0.2, 0.74], disk: 0.6 },
+    open: 1, ambient: [0.64, 0.72, 0.9], around: { sky: [0.26, 0.31, 0.42], low: [0.72, 0.66, 0.62], snow: [0.95, 0.94, 0.96] },
+    fog: { color: [0.47, 0.5, 0.58], density: 0.0012, sun: [0.62, 0.34, 0.12] }, haze: 0, exposure: 0.61, veil: 0, led: 0.5, window: [1.15, 0.8, 0.42],
+    lights: 0.6, peaks: { high: 130, rough: 0.2, trees: 6, light: [0.42, 0.42, 0.5] }, forest: { dense: 0.24, tone: 2 }, flakes: 60,
+  },
   // mrozny poranek w cieniu wielkiej sciany: slonce na szczytach i na zeskoku, dolina jeszcze niebieska
   'velika-senca': {
     masts: false, sun: { dir: [0.52, 0.42, 0.74], color: [5.2, 4.5, 3.6] },

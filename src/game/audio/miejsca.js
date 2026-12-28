@@ -72,6 +72,11 @@ const OWN = {
     echo: { tail: 0.8, back: [[0.14, 0.45], [0.29, 0.3], [0.57, 0.14]], wet: 0.26, bright: 0.5 }, run: { joint: 3.3, knock: 0.7, tone: 1.02, cut: 1.15 },
     beds: [{ name: 'chlewnia', vol: 0.12, rate: 0.96, cut: 1500, wind: 0 }, { name: 'wicher', vol: 0.04, rate: 0.9, cut: 1000, wind: 0.8 }], calls: [['chrum', 6, 16, 0.13, 0.86, 1.06], ['kwik', 18, 42, 0.11, 0.92, 1.1], ['pies', 26, 60, 0.07, 0.85, 0.95]], fans: { horns: 0.9, bells: 0.5, drum: 0.6, claps: 0.8, whistles: 0.8, pitch: 0.97, pulse: ['beben', 0.6], fire: true },
   },
+  // plac budowy: silniki i stal w oddali, co chwile ktos cofa, mlotek na rusztowaniu, twarde echo od golego betonu
+  'budowa-dzokerek': {
+    echo: { tail: 1, back: [[0.19, 0.55], [0.33, 0.38], [0.61, 0.2]], wet: 0.32, bright: 0.55 }, run: { joint: 2.9, knock: 1, tone: 0.98, cut: 1.05 },
+    beds: [{ name: 'budowa', vol: 0.2, rate: 1, cut: 1700, wind: 0 }, { name: 'wicher', vol: 0.05, rate: 0.95, cut: 1200, wind: 0.8 }], calls: [['cofanie', 12, 30, 0.07, 0.96, 1.04], ['mlotek', 7, 20, 0.12, 0.9, 1.1]], fans: { horns: 0.9, bells: 0.2, drum: 0.9, claps: 0.7, whistles: 1, pitch: 0.93, pulse: ['beben', 0.8], fire: true },
+  },
   // las nad jeziorem: dzwonki, "ziii", echo wraca od lasu cicho i pozno
   stormvidda: {
     echo: { tail: 1.4, back: [[0.44, 0.28], [0.9, 0.16]], wet: 0.28, bright: 0.1 }, run: { joint: 4.2, knock: 0.7, tone: 0.98, cut: 0.95 },

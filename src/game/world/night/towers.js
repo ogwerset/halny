@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { icefall, ring } from './glacier.js';
 import { gomolka, klin } from './ser.js';
+import { baraki, kontenery, rusztowanie } from './budowa.js';
 import { elewator, silosy } from './ferma.js';
 
 const DARK = '#1b1f24', SNOW = '#eef2f6', STEEL = '#5c6670';
@@ -20,7 +21,7 @@ function pylon(to, x, z, foot, top, wide, narrow, r) {
 
 /** Podpory rozbiegu. c: { hill, at, high(u): ile m od spodu pomostu do gruntu, floor(u), W: pol szerokosci ze scianka, max, steel } */
 export const RUNS = {
-  klin, silosy,
+  klin, silosy, rusztowanie,
   slupy(k, { at, high, floor, W, max, steel }) {
     k.paint.ink(steel);
     for (let u = 7; u < max; u += 11) {
@@ -168,7 +169,7 @@ function glazing(k, [lx, ly, lz], x, y, z, frame, step = 1.1) {
 
 /** Domek na gorze rozbiegu. (x, y): srodek podlogi, floor: grunt. */
 export const HOUSES = {
-  gomolka, elewator,
+  gomolka, elewator, kontenery,
   domek(k, { x, y, floor }) {
     k.concrete.box([6.4, y - 0.2 - floor, 6.2], x, (y - 0.2 + floor) / 2, 0); k.wood.box([6.8, 1.1, 7.2], x, y + 0.45, 0).box([6.8, 0.9, 7.2], x, y + 3.35, 0);
     glazing(k, [6.5, 1.9, 6.9], x, y + 1.95, 0, DARK); k.paint.ink(DARK).box([8.2, 0.18, 8.6], x + 0.3, y + 3.9, 0).ink(SNOW).box([8.1, 0.34, 8.5], x + 0.3, y + 4.16, 0);
@@ -266,6 +267,7 @@ export const HOUSES = {
 
 /** Wieza sedziowska. (x, y, z): grunt u jej stop, front: strona zwrocona do zeskoku. */
 export const JUDGES = {
+  baraki,
   wieza(k, { x, y, z }) {
     k.concrete.box([4.6, 9, 5], x, y + 3.5, z);
     for (let i = 0; i < 2; i++) { const f = y + 8 + i * 3; k.wood.box([10, 0.95, 6], x, f + 0.45, z).box([10, 0.4, 6], x, f + 2.8, z); glazing(k, [9.8, 1.7, 5.8], x, f + 1.75, z, DARK, 1); }
