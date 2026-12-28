@@ -55,6 +55,6 @@ test('telefon: po dobrym ladowaniu lezy ten, kto pusci palec albo wyjedzie nim z
 test('lot palcem: powietrze lekko chwieje, tuz przed ziemia juz nie, a mysz i klawisze ida bez zmian', () => {
   const hill = hillById('krucza-gran'), p = createPilot(hill, createWind(hill, 1), { gate: chooseGate(hill, 0), assist: 0.12 }), s = p.jump, r = createRunout(), spots = [];
   while (s.phase !== 'outrun' && !s.fall) { if (s.phase === 'flight') { const now = { ...IDLE, by: 'touch', down: true, spot: 0 }, out = r.read(s, now, { y: 0, x: 0, held: false }); spots.push([groundIn(s), out.spot / s.back]); } step(s, p.lean()); }
-  const most = Math.max(...spots.map((x) => Math.abs(x[1]))); assert.ok(most > 0.04 && most < 0.45, `${most}`);
+  const most = Math.max(...spots.map((x) => Math.abs(x[1]))); assert.ok(most > 0.01 && most < 0.1, `${most}`);
   const end = spots.filter((x) => x[0] < DRIFT.calm[0]); assert.ok(end.length > 20 && end.slice(9).every((x) => x[1] === end.at(-1)[1])); for (const by of ['key', 'mouse']) { const now = { ...IDLE, by }; assert.equal(createRunout().read({ phase: 'flight', airTime: 2 }, now, { y: 0, x: 0, held: false }), now); }
 });

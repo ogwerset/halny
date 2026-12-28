@@ -12,7 +12,7 @@ const FAR = 0.95, MOVED = 0.03; // najdalej da sie wskazac; tyle ruchu myszy to 
 // Na telefonie skoczek nie ucieka sam i sam nie wraca do srodka: stoi przy palcu, a nierownosci lekko nim chwieja i zawsze wraca pod palec. Lezy ten, kto pusci albo wyjedzie palcem za daleko. Komputer ma po staremu
 export const SWAY = { start: 0.4, ramp: 0.8, gust: 0.15, push: 5, throw: 2, pull: 12, calm: 3, quick: 0.04 }; // od kiedy i jak plynnie wchodzi (s), o ile najwyzej odchylaja go od palca nierownosci, jak pcha i rzuca, gdy nikt nie trzyma palca, jak mocno idzie za palcem, jak trzyma sie jego predkosci i z jakim wygladzeniem (s)
 // W locie tak samo, tylko slabiej: chwieje powietrze, w ulamkach drogi do krawedzi, a tuz przed ziemia sie uspokaja, bo wtedy patrzy sie na przyciski
-export const DRIFT = { start: 0.8, ramp: 0.7, gust: 0.14, giant: 0.5, calm: [0.7, 1.1] };
+export const DRIFT = { start: 0.8, ramp: 0.7, gust: 0.05, giant: 0.5, calm: [0.7, 1.1] };
 const HOLD = 8; // co tyle krokow przesuwa sie miejsce palca w zapisie lotu
 const EVERY = 4, STEP = 0.05;  // drazek zmienia sie co 4 kroki (60 razy na sekunde) i co 1/20, zeby zapis skoku nie puchl
 
