@@ -67,6 +67,11 @@ const OWN = {
     echo: { tail: 1.2, back: [[0.31, 0.35], [0.66, 0.2]], wet: 0.28, bright: 0.2 }, run: { joint: 3.5, knock: 0.6, tone: 0.97, cut: 1.1 },
     beds: [{ name: 'wicher', vol: 0.05, rate: 0.9, cut: 1100, wind: 0.8 }], calls: [['dzwonek', 1.6, 5, 0.1, 0.5, 0.72], ['pies', 13, 32, 0.12, 0.8, 0.9], ['dzwon', 30, 60, 0.1, 0.9, 0.95]], fans: { horns: 0.7, bells: 1.4, drum: 0.7, claps: 0.7, whistles: 0.7, pitch: 0.98, pulse: ['beben', 0.7], fire: true },
   },
+  // ferma w dolinie: chlewnie slychac z daleka, co jakis czas chrumkniecie, a rzadziej prawdziwy pig squeal; blaszane silosy odbijaja glos jasno i krotko
+  'pig-squeal': {
+    echo: { tail: 0.8, back: [[0.14, 0.45], [0.29, 0.3], [0.57, 0.14]], wet: 0.26, bright: 0.5 }, run: { joint: 3.3, knock: 0.7, tone: 1.02, cut: 1.15 },
+    beds: [{ name: 'chlewnia', vol: 0.12, rate: 0.96, cut: 1500, wind: 0 }, { name: 'wicher', vol: 0.04, rate: 0.9, cut: 1000, wind: 0.8 }], calls: [['chrum', 6, 16, 0.13, 0.86, 1.06], ['kwik', 18, 42, 0.11, 0.92, 1.1], ['pies', 26, 60, 0.07, 0.85, 0.95]], fans: { horns: 0.9, bells: 0.5, drum: 0.6, claps: 0.8, whistles: 0.8, pitch: 0.97, pulse: ['beben', 0.6], fire: true },
+  },
   // las nad jeziorem: dzwonki, "ziii", echo wraca od lasu cicho i pozno
   stormvidda: {
     echo: { tail: 1.4, back: [[0.44, 0.28], [0.9, 0.16]], wet: 0.28, bright: 0.1 }, run: { joint: 4.2, knock: 0.7, tone: 0.98, cut: 0.95 },

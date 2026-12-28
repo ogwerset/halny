@@ -371,5 +371,52 @@
   "pochodzenie": "wlasne, policzone od zera",
   "licencja": "wlasna",
   "narzedzie": "tools/dzwiek_ser.py"
+ },
+ {
+  "pliki": [
+   "chlewnia.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "felix.blume",
+    "freesound": "https://freesound.org/s/208757/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/1-208757-A-2.wav"
+   },
+   {
+    "autor": "felix.blume",
+    "freesound": "https://freesound.org/s/166644/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/2-166644-A-2.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "chrum.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "felix.blume",
+    "freesound": "https://freesound.org/s/158746/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/2-158746-B-2.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
+ },
+ {
+  "pliki": [
+   "kwik.mp3"
+  ],
+  "pochodzenie": [
+   {
+    "autor": "TheAcidRomance",
+    "freesound": "https://freesound.org/s/260640/",
+    "plik": "https://github.com/karolpiczak/ESC-50/blob/master/audio/1-260640-A-2.wav"
+   }
+  ],
+  "licencja": "CC0",
+  "narzedzie": "tools/dzwiek_miejsca.py"
  }
 ]

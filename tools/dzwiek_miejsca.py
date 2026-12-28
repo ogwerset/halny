@@ -11,6 +11,7 @@ SOURCES = {  # nazwa u nas: plik w zrodle. ESC-50 podaje licencje osobno dla kaz
     'tlum': 'opengameart/crowd-1', 'oklaski': 'opengameart/applause-1', 'mewa1': 'opengameart/seagull-1', 'mewa2': 'opengameart/seagull-3', 'mewa3': 'opengameart/seagull-5', 'gwizdek': 'opengameart/steam_whistle-1',
     'blacha1': 'opengameart/clang-1', 'blacha2': 'opengameart/clang-2', 'blacha3': 'opengameart/clang-3', 'dlonie1': 'opengameart/clap-1', 'dlonie2': 'opengameart/clap-2', 'dlonie3': 'opengameart/clap-3',
     'beben1': 'opengameart/drum-3', 'beben2': 'opengameart/drum-4', 'miasto': 'freesound/traffic-4', 'fajerwerk1': 'freesound/firework-1', 'fajerwerk2': 'freesound/firework-3', 'sowa': 'freesound/owl-3',
+    'swinie1': '1-208757-A-2', 'swinie2': '2-166644-A-2', 'chrum': '2-158746-B-2', 'kwik': '1-260640-A-2',
 }
 def fetch(out):
     out.mkdir(parents=True, exist_ok=True); get = lambda u: urllib.request.urlopen(u, timeout=60).read(); pack = tarfile.open(fileobj=io.BytesIO(get(GSE)))
@@ -129,6 +130,7 @@ def make():
     yield 'miasto', lambda: pair(('miasto',), sec(9), 4.5, cut=45), -22, True, '48k'
     yield 'smiglowiec', lambda: pair(('smiglowiec',), sec(5), 2.4, cut=40), -20, True, '56k'
     yield 'huta', steel, -22, True, '48k'
+    yield 'chlewnia', lambda: pair(('swinie1', 'swinie2'), sec(9), 2.4, cut=110), -22, True, '56k'
     # miejsca: pojedyncze glosy
     yield 'kruk', lambda: call('kruk', 0, 2.5, 350), -3, False, '64k'
     yield 'mewa', lambda: np.concatenate([call('mewa1', 0.2, 1.7, 700, tail=0.2), call('mewa3', 0, 0.9, 900, tail=0.4)]), -3, False, '64k'
@@ -138,6 +140,8 @@ def make():
     yield 'pociag', lambda: ends(low(high(load('pociag.wav'), 60), 4000), 1.4, 1.6), -3, False, '56k'
     yield 'grzmot', lambda: ends(low(high(load('grzmot.wav'), 28), 420), 0.8, 1.6), -2, False, '48k'
     yield 'sowa', lambda: call('sowa', 0.3, 2.4, 200, 4000, 0.4), -3, False, '56k'
+    yield 'chrum', lambda: call('chrum', 1.95, 3.3, 130, 6500, 0.3), -3, False, '64k'
+    yield 'kwik', lambda: call('kwik', 0.2, 2.02, 300, 8000, 0.35, 0.7), -3, False, '64k'
     yield 'lod', ice, -2, False, '64k'
     def fireworks():
         n = sec(4.2); m = np.zeros((2, n)); a, b = load('fajerwerk1.wav'), load('fajerwerk2.wav')
