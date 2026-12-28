@@ -45,7 +45,6 @@ def join(*ps):
 
 
 def cut(a, *b): return op(a, join(*b), pathops.PathOp.DIFFERENCE)
-def meet(a, b): return op(a, b, pathops.PathOp.INTERSECTION)
 
 
 def outline(p, wide, cap='ROUND_CAP', corner='ROUND_JOIN'):
@@ -60,10 +59,6 @@ def fat(p, by):
 def solid(p, least):
     """Bez okruchow: znikaja kawalki mniejsze niz least."""
     q = pathops.Path(); pen = q.getPen(); [raw(c, pen) for c in p.contours if abs(c.area) > least]; return q
-
-
-def line(d, wide, cap='ROUND_CAP'):
-    return outline(P(d), wide, cap)
 
 
 disc = lambda x, y, r, ry=None: P(f'M{pt(x - r, y)}A{r} {ry or r} 0 1 1 {pt(x + r, y)}A{r} {ry or r} 0 1 1 {pt(x - r, y)}Z')
@@ -121,21 +116,18 @@ def taper(points, wide, thin):
     return brush([(x, y, wide + (thin - wide) * i / (len(points) - 1)) for i, (x, y) in enumerate(points)])
 
 
+def tail(x, y, r, along, w0, w1, fade=.35, n=16):
+    """Petelka ogonka: kolo, ktore toczy sie w prawo o along i maleje. (x, y) to srodek na poczatku."""
+    return [(x + along * t + math.cos(math.pi / 2 - 2 * math.pi * t) * r * (1 - fade * t), y + math.sin(math.pi / 2 - 2 * math.pi * t) * r * (1 - fade * t), w0 + (w1 - w0) * t) for t in (i / n for i in range(n + 1))]
+
+
 def pig():
-    """Pig Squeal: swinia z kilku pociagniec pedzla, a grzbiet przechodzi w zakrecony ogonek. -> (zwierze, linia brzucha). Ok. 330 na 215."""
-    back = brush([(-20, 30, 2), (-6, 56, 6), (18, 62, 9), (36, 44, 10), (28, 20, 10), (7, 20, 10), (2, 43, 10), (24, 63, 11), (58, 62, 13), (104, 41, 19), (160, 31, 23), (212, 38, 19), (244, 54, 9), (258, 66, 1)])
-    face = brush([(257, 77, 1), (277, 85, 8), (300, 95, 15), (320, 106, 17), (316, 121, 15), (292, 130, 12), (267, 144, 13), (253, 166, 16), (247, 192, 13), (243, 222, 2)])
-    ear = smooth([(244, 48), (258, 22), (294, 2)], [(294, 2), (297, 34), (275, 62)], [(275, 62), (257, 62), (244, 48)]); ham = brush([(50, 80, 1), (42, 106, 14), (52, 138, 24), (72, 166, 20), (76, 192, 12), (70, 222, 2)])
-    return join(back, face, ear, ham), brush([(92, 160, 1), (132, 181, 13), (182, 185, 15), (234, 166, 1)])
+    """Pig Squeal: zakrecony ogonek w pelnym kole. Promien 100."""
+    return cut(disc(0, 0, 100), brush([(-66, 18, 5), (-58, 32, 14), (-40, 38, 19), (-22, 38, 21), *tail(-8, 6, 32, 28, 21, 17), (42, 25, 14), (58, 14, 9), (68, -4, 3)]))
 
 
-def slab(x0, y0, x1, y1, lean):
-    return P(f'M{pt(x0 + lean, y0)}H{x1 + lean:.2f}L{pt(x1 - lean, y1)}H{x0 - lean:.2f}Z')
-
-
-def hat():
-    """Dzokerek: sygnet na maszyne. Czarna, scieta tabliczka, w niej czapka blazna z plaskich blach, trzy kliny jak zeby lyzki. Ok. 190 na 170."""
-    half = P('M0 -66L15 -20L25 -6L43 -34L66 -24L80 16L59 1L49 36H0Z'); cap = join(half, move(half, k=-1, ky=1), P('M-49 45H49V60H-49Z')); return cut(slab(-92, -88, 92, 82, 14), move(cap, slant=9))
+def karo(x, y, r):
+    return P(f'M{pt(x, y - r * 1.32)}L{pt(x + r, y)}L{pt(x, y + r * 1.32)}L{pt(x - r, y)}Z')
 
 
 def roach():
@@ -157,12 +149,13 @@ def make(folder):
     def out(name, ink, sign, icon, colors, what):
         x0, y0, x1, y1 = join(ink, sign).bounds; i = icon.bounds
         return name, svg(ink), svg(sign), (x0, y0, x1, y1), colors, {'icon': {'box': [round(i[0], 1), round(i[1], 1), round(i[2] - i[0], 1), round(i[3] - i[1], 1)], 'path': svg(icon)}, 'what': what}
-    # hodowla: znak z kilku kresek i pochyly, czytelny napis na bialym, jak na worku paszy
-    w = join(*L('merriweather-sans/files/merriweather-sans-latin-800-italic.woff', 'Pig Squeal', track=-8)); x0, y0, x1, y1 = w.bounds; animal, belly = pig(); a, b, c, d = join(animal, belly).bounds; k = 172 / (d - b)
-    place = lambda p: move(p, x0 - 26 - c * k, 120 - d * k, k); yield out('pigsqueal', join(w, place(belly)), place(animal), join(animal, belly), ('#ffffff', '#00573a', '#e0416d'), 'ROZWIĄZANIA DLA HODOWLI TRZODY CHLEWNEJ')
-    # maszyny: kanciasty napis wyciety w scietej tabliczce, jedna farba na zoltej blasze
-    w = join(*L('russo-one/files/russo-one-latin-400-normal.woff', 'DŻOKEREK', track=-12, slant=10, wide=1.14)); x0, y0, x1, y1 = w.bounds
-    yield out('dzokerek', cut(slab(x0 - 22, y0 - 17, x1 + 20, 118, 13), w), pathops.Path(), hat(), ('#ffb800', '#141414', '#141414'), 'SPRZĘT BUDOWLANY')
+    # hodowla: ogonek w kole i napis malymi literami
+    w = join(*L('open-sans/files/open-sans-latin-800-normal.woff', 'pig squeal', track=-20)); x0 = w.bounds[0]
+    yield out('pigsqueal', w, move(pig(), x0 - 28 - 73, 57, .73), pig(), ('#ffffff', '#00573a', '#d9386a'), 'ROZWIĄZANIA DLA HODOWLI TRZODY CHLEWNEJ')
+    # maszyny: ciezki napis z podkresleniem, nad Z klin zamiast kropki, a srodek O to karo z karty dzokera
+    w = L('archivo-black/files/archivo-black-latin-400-normal.woff', 'DZOKEREK', cap=120, track=-40); a, b, c, d = w[2].bounds; x, y = (a + c) / 2, (b + d) / 2; w[2] = cut(join(w[2], disc(x, y, 34)), karo(x, y, 26))
+    wedge = lambda x, y: P(f'M{pt(x - 30, y - 41)}H{x + 30:.2f}L{pt(x, y)}Z'); x0, _, x1, _ = join(*w).bounds; z = w[1].bounds; ring = move(w[2], -x, -y); black, red = join(*w, box(x0, 132, x1 - x0, 13)), wedge((z[0] + z[2]) / 2, -9)
+    yield out('dzokerek', black, red, ring, ('#ffb800', '#141414', '#d3201f'), 'SPRZĘT BUDOWLANY')
     # napoje: pismo jak z etykiety z lat 50., ostatnia litera wraca pod spodem, a cien jest z drugiej farby
     word = join(*L('oleo-script/files/oleo-script-latin-700-normal.woff', 'Lakukaracza', cap=112, track=2)); a, b, c, d = word.bounds
     word = move(join(word, taper([(c - 14, 104), (c + 14, 104), (c + 22, 124), (c - 20, 138), (c - 150, 137), (a + 230, 137), (a + 70, 152)], 14, 6)), turn=-6)
