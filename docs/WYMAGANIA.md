@@ -138,7 +138,20 @@ Zrobione w 1.8.1 i 1.9.0, [raport 52](raporty/52.md). Na telefonie do sprawdzeni
 86. **Gospodarz** rozpoczyna skok dla wszystkich.
 87. **Nowy puchar** ma ruszać z przycisku także na telefonie.
 88. **Wysoka jakość** na telefonie wyglądała fatalnie.
-89. **Lądowanie** było nieintuicyjne: przycisk nie wyskakiwał albo wyskakiwał za późno.
+89. **Lądowanie** było nieintuicyjne: przycisk nie wyskakiwał albo wyskakiwał za późno. Sprostowanie Adama po 1.9.0: samo lądowanie było ok, chodziło o balans do linii (punkt 91).
 90. **Belka w górę** przez długie przytrzymanie, bez zoomu strony i bez lupki iOS.
 
 Plan: [PLAN-ONLINE.md](PLAN-ONLINE.md). Mapa: [ROADMAP.md](ROADMAP.md).
+
+## Po graniu w 1.9.0, 27.12.2026
+
+Zrobione w 1.10.0 oprócz punktu 98, [raport 53](raporty/53.md).
+
+91. **Balans do linii** był dziwnie sterowany i nieintuicyjnie pokazany.
+92. **Przyciski lądowania** na telefonie mniejsze, z tym samym obszarem dotyku, i nie przez cały skok.
+93. **Grafika na telefonie:** cień i piksele wyglądały fatalnie.
+94. **Pauza:** wybór wiatru na kolejny skok i „Wróć do skoku” w linii z „Pauza”.
+95. **Telefon przed skokiem** był zbyt skomplikowany, podpowiedzi mieszały się z interfejsem.
+96. **Opisy i paski z zielonym polem** to osobne elementy, osobno do wyboru w ustawieniach.
+97. **Pauza:** wiatr i ustawienia lepiej przez ikony niż przez tekst (sugestia). Bez wskaźników wybicie i położenie się na narty mają dalej być zrozumiałe.
+98. **Wybicie** ma za mało eksplozywności dla dalszej dynamiki skoku, w DSJ jest inaczej. Osobna rozmowa o fizyce.

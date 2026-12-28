@@ -1,4 +1,4 @@
-# Stan na 27.12.2026, wersja 1.9.0
+# Stan na 27.12.2026, wersja 1.10.0
 
 Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i czeka na jego odsłuch. Etap 1 trybu online ([raport](raporty/34.md)) i nowe menu ([raport](raporty/35.md)) są na `main`. Poprawki po testach Adama (17 punktów) też. Etap 2, czyli pokój na żywo i nowe sterowanie myszą ([raport](raporty/37.md)), oraz Hala Serowina są na `main`. Rekordy wszystkich graczy działają od 1.7.1. Jak je włączyć, mówi [NASTEPNA-ROZMOWA](NASTEPNA-ROZMOWA.md).
 
@@ -20,7 +20,7 @@ Adam odebrał wygląd i fizykę 26.12.2026. Dźwięk jest zrobiony od nowa i cze
 - **Samouczek** (`src/core/lesson.js`, `src/game/ui/samouczek.js`): trzy skoki przy pierwszym wejściu, do pominięcia i do powtórzenia z ustawień. Na planszy wyniku dotknięte noty, wiatr i belka tłumaczą się jednym zdaniem. [Raport](raporty/49.md).
 - **Zapis skoku** (`src/core/tape.js`, `ride.js`): ruchy gracza, z których Node i przeglądarka liczą ten sam skok. **Uczciwe warunki** działają według zegara, nie klatek. Idą na nich pokój i trening na rekord.
 - **Moje skoki i film** (`src/game/skoki.js`, `film.js`, `podpisy.js`): zapisany skok to same ruchy i odtwarza się co do metra. Film nagrywa przeglądarka z powtórki, z podpisami w obrazie. Sprawdzony w Chromium.
-- **Sterowanie** (`src/core/hands.js`, `src/core/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. Mysz i gładzik jak w DSJ: oba przyciski wybijają, ruch pochyla bez trzymania. Palec wskazuje miejsce na pasku pozycji i znacznik przy nim stoi. [Raport](raporty/28.md), [palec](raporty/36.md).
+- **Sterowanie** (`src/core/hands.js`, `src/core/keys.js`, `src/core/pro.js`): przysiad na trzymanie, wybicie na puszczenie, w locie skoczka trzeba prowadzić, a puszczony po chwili leci na głowę. Proste albo trudne, klawiatura, mysz i dotyk. Mysz i gładzik jak w DSJ: oba przyciski wybijają, ruch pochyla bez trzymania. Palec wskazuje miejsce na pasku pozycji i znacznik przy nim stoi. Po lądowaniu palec i mysz tak samo prowadzą znacznik równowagi (`src/game/odjazd.js`), aż do linii upadku. Opisy i paski mają osobne przełączniki ([raport 53](raporty/53.md)). [Raport](raporty/28.md), [palec](raporty/36.md).
 - **Fizyka normalna albo arcade** (`src/core/arcade.js`): 26 figur łączonych w kombo z mnożnikiem i podmuch pod narty. Rywale też je robią. Rekordy osobno dla każdej pary ustawień.
 - **Zapis** rekordów, ustawień i zestawów wiatru w `localStorage`.
 - **Szesnaście skoczni na jednym silniku obrazu** (`src/game/world/night/`), wygląd każdej to opis w `src/game/looks.js`, a okolica w `src/game/okolice.js`: nocne maszty, słońce, zachód, zorza, morze chmur. Trzy kadry wzorcowe Kruczej Grani pod `?kadr=1..3`. [Raport](raporty/29.md).
