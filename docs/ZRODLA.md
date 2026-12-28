@@ -92,6 +92,7 @@ Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/25217
 | MakeHuman | CC0 | potwierdzone |
 | Poly Haven | CC0 | potwierdzone |
 | ambientCG | CC0 | potwierdzone |
+| Sketchfab | zależy od modelu, używamy trzech na CC BY 4.0 | licencja odczytana z plików modeli, stron nie dało się stąd otworzyć |
 | Mixamo | własna Adobe | nie używamy |
 | Freesound | różne | do sprawdzenia |
 
@@ -113,6 +114,7 @@ Otoczenie skoczni (domy, hale, kościoły, wyciągi, pojazdy, lampy, dym) powsta
 | `snieg` | Poly Haven: [snow_01](https://polyhaven.com/a/snow_01), [snow_02](https://polyhaven.com/a/snow_02), [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial). Ratrak, ślady nart i deptanie nartami w poprzek stoku własne, liczone w `tools/snieg.py` | CC0 i własna |
 | `skocznia` | Poly Haven: [concrete_wall_006](https://polyhaven.com/a/concrete_wall_006), [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02), [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey), [marble_cliff_04](https://polyhaven.com/a/marble_cliff_04) (skała na zboczach). Zamarznięty wodospad i tafla lodu własne, liczone w `tools/lod.py` | CC0 i własna |
 | `las` | Poly Haven: [fir_tree_01](https://polyhaven.com/a/fir_tree_01), [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | CC0 |
+| `budowa` | Koparka: [Excavator (CAT)](https://sketchfab.com/3d-models/excavator-cat-5f195244108c46e495a1e78040f02f7e), sarvesh12. Wywrotka i podwozie betoniarki: [Dump Truck](https://sketchfab.com/3d-models/dump-truck-781c616da8f44982a59cb3fc3fa67f98), ElectroNick. Ładowarka: [Bulldozer](https://sketchfab.com/3d-models/bulldozer-2137d93b5a804161bc65b44d583aa68e), RobbyHollister. Uproszczone i przemalowane przez `tools/maszyny.mjs`, bez logo producenta. Gąsienice i nadbudowa betoniarki własne. Podpis autorów jest w Ustawieniach, w zakładce Obraz | CC BY 4.0, trzeba podpisać |
 | `skoczek` | ciało, twarz i dłonie: [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio, autor Dan Ulrich. Kombinezon, mapy zagnieceń i sprzęt własne | CC0 i własna |
 | `dzwiek` | **ludzie:** ryk, wiwaty, gwar, oklaski i klaskanie z nagrań CC0 (freesound: AlaskaRobotics; OpenGameArt), przeciągłe „ooo” i jęk z [Ohhh ahhh](https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg) (starlite, pdsounds.org). **Otoczenie:** kruk, mewy, pies, dzwon, morze, śmigłowiec, wicher, grzmot, pociąg, miasto, sowa, świnie (felix.blume, TheAcidRomance), silniki na budowie (ibirdfilm, fastson), fajerwerki i oddech z freesound na CC0, wzięte ze zbioru [ESC-50](https://github.com/karolpiczak/ESC-50) (tylko klipy z grupy CC0) i z paczki npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects). **Policzone od zera:** narty, tory, śnieg, uderzenia, powietrze, trąbki, dzwonki, gwizdy, „ziii”, „uuu” i lód (`tools/dzwiek.py`, `tools/dzwiek_miejsca.py`). Autor i adres każdego nagrania są w `public/assets/dzwiek/ZRODLA.json` | CC0 i domena publiczna, reszta własna |
 | `src/game/ui/pismo` | [Archivo](https://www.npmjs.com/package/@fontsource-variable/archivo) 6.0.0, Omnibus-Type, cały interfejs i napisy w scenie | OFL 1.1 |

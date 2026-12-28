@@ -2,7 +2,7 @@
 
 Na `main` i na [halny.smakuwa.com](https://halny.smakuwa.com) jest **1.12.0**. Stan z 28.12.2026: [STAN.md](STAN.md).
 
-**Na gałęzi `ogserwer/optimistic-hawking-tqsq1m`, czeka na ok Adama:** Budowa Dżokerek na pomarańczowo, z bramą z koparek, lampami i pracującym placem ([raport 57](raporty/57.md)). Przy scaleniu podbić wersję.
+**Na gałęzi `ogserwer/optimistic-hawking-tqsq1m`, czeka na ok Adama:** Budowa Dżokerek na pomarańczowo, z bramą z koparek, lampami i pracującym placem, maszyny z prawdziwych modeli ([raport 57](raporty/57.md)). Przy scaleniu podbić wersję.
 
 **Ostatnie wydania:**
 

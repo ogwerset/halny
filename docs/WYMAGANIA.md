@@ -182,3 +182,4 @@ Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.m
 Zrobione na gałęzi, [raport 57](raporty/57.md).
 
 108. **Budowa Dżokerek:** szata graficzna pomarańczowa zamiast żółtej i „jeszcze jakieś fajne elementy”.
+109. **Maszyny na Budowie:** „wyglądają jak zabawkowe”, w ich miejsce modele na otwartej licencji.

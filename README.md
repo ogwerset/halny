@@ -127,7 +127,7 @@ Każda zmiana na `main` sama wydaje się na halny.smakuwa.com.
 
 ## Zasoby i licencje
 
-Wszystko jest własne albo na wolnej licencji (głównie CC0), a pełny spis jest w [docs/ZRODLA.md](docs/ZRODLA.md). Nazwy skoczni, zawodników i sponsorów są zmyślone.
+Wszystko jest własne albo na wolnej licencji (głównie CC0), a pełny spis jest w [docs/ZRODLA.md](docs/ZRODLA.md). Maszyny na Budowie Dżokerek to przerobione modele z Sketchfaba na [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [Excavator (CAT)](https://sketchfab.com/3d-models/excavator-cat-5f195244108c46e495a1e78040f02f7e), sarvesh12, [Dump Truck](https://sketchfab.com/3d-models/dump-truck-781c616da8f44982a59cb3fc3fa67f98), ElectroNick, i [Bulldozer](https://sketchfab.com/3d-models/bulldozer-2137d93b5a804161bc65b44d583aa68e), RobbyHollister. Nazwy skoczni, zawodników i sponsorów są zmyślone.
 
 ## Dokumentacja
 
