@@ -11,7 +11,7 @@ import { NOISE } from './snow.js';
 import { createGlacier } from './glacier.js';
 import { createSemaphore } from './semaphore.js';
 import { HOUSES, RUNS } from './towers.js';
-import { napisy } from './ser.js';
+import { napisy } from './napisy.js';
 import { siteOf } from '../../sites.js';
 
 const HALF = 1.62, LED = { z: -1.8, up: 1.32 }; // listwa po lewej: z boku widac ja za skoczkiem, a nie na nim
@@ -120,7 +120,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
   }
 
   const floor = (u) => ground.groundHeight(hill, hill.inrunAt(u).x, 0), high = (u) => hill.inrunAt(u).y - 0.7 - floor(u);
-  RUNS[run.style](k, { hill, at, high, floor, W: W + T, max, steel: run.steel, extrude, line, raw: snow });
+  RUNS[run.style](k, { hill, at, high, floor, W: W + T, max, steel: run.steel, extrude, line, raw: snow, under: (x, z) => ground.groundHeight(hill, x, z) });
   if (k.snieg.length) object.add(fuse(k.snieg));
   // czolo progu i domek
   const t = hill.tableHeight, crown = hill.inrunAt(max), bx = crown.x - 4.4; (run.wall === 'paint' ? k.paint.ink(run.tint) : wall).box([1.2, t + 1.4, 2 * (W + T)], -0.62, -t / 2 - 0.75, 0);
@@ -129,7 +129,7 @@ export function createNightInrun({ hill, anchors, ground, masts, assets, look })
     tint(); wall.put(o); k.paint.ink('#eef2f6').box([0.2, 0.09, 2 * (W + T)], -0.09, -0.022, 0).ink('#15181c').box([0.05, 0.05, 2 * (W + T) + 0.02], -0.005, -0.11, 0);
   }
   HOUSES[site.house](k, { x: bx, y: crown.y, floor: ground.groundHeight(hill, bx, 0) - 2 });
-  if (k.napisy.length) object.add(napisy(k.napisy, (params) => lit(new THREE.MeshStandardMaterial(params), masts)));
+  if (k.napisy.length) object.add(napisy(k.napisy, site.boards.title, (params) => lit(new THREE.MeshStandardMaterial(params), masts)));
 
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.1).multiplyScalar(Math.max(0.09, look.led)), toneMapped: false });
   for (const [set, material] of [[k.concrete, concrete], [k.wood, wood], [k.paint, paint], ...(k.ice.empty ? [] : [[k.ice, createGlacier({ assets, masts, jobs, glow: glowAt('.75') })]]), [k.window, createGlass(look, 1.4)], [lamps, lamp]]) if (!set.empty) object.add(set.mesh(material));

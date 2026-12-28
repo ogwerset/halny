@@ -14,7 +14,7 @@ import { JUDGES } from './towers.js';
 import { MARKI } from '../../marki.js';
 import { brand, logo, text } from '../../pismo.js';
 import { metreSpan, metreStep, signScale } from './snow.js';
-import { litery, napisy } from './ser.js';
+import { litery, napisy } from './napisy.js';
 import { okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 
@@ -24,13 +24,13 @@ const FIELDS = [0, 0, 1, 1, 'halny', 2, 4, null];
 
 /** Nadruk band w barwach sponsorow skoczni, a na malej skoczni miedzy nimi zwykle deski. */
 const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory obrazu, pod nim material na scianie trybun
-const print = (place, { inks, planks, brands, tones, slogan }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
+const print = (place, { inks, planks, brands, tones, slogan, what: about }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
   const h = ROW, n = FIELDS.length, q = w / n;
   FIELDS.forEach((what, i) => {
     const id = brands[what], x = i * q + q / 2, [back, ink] = id ? tones?.[i % tones.length] ?? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else if (slogan && what === 4) text(g, slogan, x, h * 0.5, 60, ink, { most: q * 0.92, track: 1 }); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
+    else if (slogan && what === 4) text(g, slogan, x, h * 0.5, 60, ink ?? inks[0][1], { most: q * 0.92, track: 1 }); else if (about && i === 3) text(g, MARKI[id].what, x, h * 0.5, 44, ink ?? inks[0][1], { most: q * 0.94, track: 0 }); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
     g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 2; k++) g.fillRect(i * q + (k * q) / 2, 0, 1.5, h); // tablica ma 3 m
   });
   // brud i sol od dolu
@@ -143,8 +143,8 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   for (const [set, material] of [[k.wood, wood], [k.window, () => createGlass(look, 1.1)], [clad, tin]]) if (!set.empty) object.add(set.mesh(material.call ? material() : material)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
 
   // --- wielkie litery sponsora na stoku i na dachach ---
-  for (const s of okolicaOf(hill).signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, { ...s, y: y + s.up, turn }); }
-  if (k.napisy.length) object.add(napisy(k.napisy, (params) => lit(new THREE.MeshStandardMaterial(params), masts, front)));
+  for (const s of okolicaOf(hill).signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, site.boards.title, { ...s, y: y + s.up, turn }); }
+  if (k.napisy.length) object.add(napisy(k.napisy, site.boards.title, (params) => lit(new THREE.MeshStandardMaterial(params), masts, front)));
 
   // --- rekawy wiatrowe: kazdy z czterech czlonow, wiec przy slabym wietrze zwisa, a przy mocnym sztywnieje ---
   const socks = [], sock = new THREE.Object3D(), cloth = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, vertexColors: true }), cones = [];
