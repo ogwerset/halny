@@ -17,15 +17,18 @@ Jeszcze wcześniej 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy ob
 Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): mocniejsze wybicie, poprawki po moim graniu w 1.11.1, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): mocniejsze wybicie i masa skoczka w locie, poprawki po moim graniu w 1.11.1, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
 W raporcie napisz, co założyłeś i co mam sprawdzić.
 
 Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md, 53.md i 55.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
-A. WYBICIE
-Wybicie ma za mało eksplozywności dla dalszej dynamiki skoku. W DSJ czuć je mocniej. Najpierw zmierz, jak wybicie wpływa dziś na wysokość, prędkość i odległość, na małej, dużej i mamuciej skoczni, i porównaj z danymi z prawdziwych skoków. Pokaż mi dwie albo trzy propozycje z liczbami i napisz, co się stanie z rekordami w bazie. Ja wybieram, potem wdrażasz. To zgoda na zmianę fizyki wybicia i nowy numer PHYSICS, a nie na resztę fizyki.
+A. WYBICIE I MASA W LOCIE (jeden nowy numer PHYSICS na obie zmiany)
+A1. Wybicie.
+Wybicie ma za mało eksplozywności dla dalszej dynamiki skoku. W DSJ czuć je mocniej. Najpierw zmierz, jak wybicie wpływa dziś na wysokość, prędkość i odległość, na małej, dużej i mamuciej skoczni, i porównaj z danymi z prawdziwych skoków. Pokaż mi dwie albo trzy propozycje z liczbami i napisz, co się stanie z rekordami w bazie. Ja wybieram, potem wdrażasz. To zgoda na zmianę fizyki wybicia i nowy numer PHYSICS, a nie na resztę fizyki poza A2.
 Co czuję przy wybiciu (moc, wysokość, dźwięk, ruch skoczka):
+A2. Masa w locie. W powietrzu znacznik nie ma bezwładności, która pozwala się pobawić korygowaniem, ale premiuje stabilne trzymanie. W DSJ działa to świetnie. Skoczek ma się rozpędzać, lekko przelecieć za palec i dać się skontrować, tak samo do przodu i do tyłu. Nie może sam uciekać ani bujać się bez końca przy nieruchomym palcu. Spokojna ręka ma lecieć najdalej. Najpierw przeczytaj w raporcie 55, co już nie zadziałało. To zgoda na zmianę sterowania w locie. Przed wdrożeniem pokaż mi dwie albo trzy wersje do zagrania.
+Czy mysz i klawisze też mają to dostać (tak/nie):
 
 B. MOJE UWAGI PO GRANIU
 Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
