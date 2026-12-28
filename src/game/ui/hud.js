@@ -5,6 +5,7 @@ import { trickList } from '../../core/arcade.js';
 import { ZOOM } from '../cameras.js';
 import { $, esc, key, lay, num, put, shift } from './dom.js';
 import { figureName } from './figury.js';
+import { createGround } from './ziemia.js';
 import { NAMES as LESSON, lessonHint } from './samouczek.js';
 import { CHEER_ICONS } from '../../online/ekrany.js';
 import { T } from '../../online/teksty.js';
@@ -18,9 +19,9 @@ const BEST = [0.45, 0.15]; // najlepsze pole: ulamek drogi do przedniej i do tyl
 const SLAM = 8; // m/s wiatru z gory, od ktorego telemark przestaje trzymac
 const FAR = 0.96; // od tylu HS zeskok jest juz plaski i telemark puszcza
 const GREEN = 0.3; // na sniegu: do takiego wychylenia skoczek wraca do pionu sam, dalej juz ucieka
-const BUTTONS = 1.3; // s do ziemi, od ktorych widac przyciski ladowania. Na plaskich skoczniach 2 s wypada zaraz za progiem i wisialy przez caly lot
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const FIGURE_NOTE = 2.2; // s, tyle licznik figur stoi po ostatniej
+const SPAN = 0.95; // s, najkrotszy pasek ladowania na telefonie: znacznik ma dojechac do zielonego, a nie w nim stanac
 const REACT = 0.12; // s, o tyle wczesniej wchodzi napis, gdy nie ma paska
 const LOOSE = 0.45; // s lotu bez palca na ekranie, po ktorych gra prosi, zeby go polozyc
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
@@ -46,7 +47,7 @@ const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
 const LATE = 50, HOLD = [380, 110], ENDS = ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']; // ms do pierwszego powtorzenia i miedzy kolejnymi
 export function createHud(root) {
-  let lesson = null, known = false, grip = true, hints = true, bars = true, onTouch = false, byMouse = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, line = 0, unfolded = false, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0, waits = null, calls = null; // waits: ladowanie, ktore czeka na zielone pole, picked: numer kamery z tej klatki
+  let lesson = null, known = false, grip = true, hints = true, bars = true, onTouch = false, byMouse = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, line = 0, unfolded = false, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, soon = false, ground = createGround(), picked = 0, waits = null, calls = null; // waits: ladowanie, ktore czeka na zielone pole, picked: numer kamery z tej klatki
   const by = (touch, mouse, keys) => (onTouch ? touch : byMouse ? mouse : keys); // ta sama rada dla palca, myszy i klawiatury
   const tap = (what) => `${what} ${by('', '', key('Spacja'))} ${pro ? 'na progu' : 'w zielonym polu'}`;
   const save = (f) => (f.balance < 0 ? by('Palec w dół: do pionu', 'Mysz w dół: do pionu', `${key('↓')} do pionu`) : by('Palec w górę: na narty', 'Mysz w górę: na narty', `${key('↑')} na narty`));
@@ -80,15 +81,15 @@ export function createHud(root) {
       return edgeIn(f) < TAKEOFF.span + 0.6 ? tap(grip ? 'Puść' : by('Dotknij', 'Klik', 'Wciśnij')) : '';
     }
     if (f.phase === 'outrun') return f.safe ? (f.landedT > 0.4 ? skip() : '') : steady(f, touching);
-    if (touching === false && !waits && f.air > LOOSE && !f.landing && !f.trick && f.ttg > LANDING.span) return 'Połóż palec i prowadź';
-    if (!arcade && !f.landing && f.ttg > LANDING.span && Math.abs(f.balance) > WARN) return save(f);
+    if (touching === false && !waits && f.air > LOOSE && !f.landing && !f.trick && !soon) return 'Połóż palec i prowadź';
+    if (!arcade && !f.landing && !soon && Math.abs(f.balance) > WARN) return save(f);
     if (f.landing) return '';
     if (waits) return `${waits === 'parallel' ? 'Dwie nogi' : 'Telemark'} w zielonym polu`;
     if (noteLeft > 0) return note;
-    if (!bars && !pro && f.air > 0.8 && f.ttg < LANDING.span && f.ttg > LANDING.from) return 'Zaraz ziemia';
-    if (f.ttg < LANDING.span && wild && f.windUp < -SLAM) return by('Docisk! Ląduj na dwie nogi', 'Docisk! Oba przyciski: dwie nogi', `Docisk! ${key('X')} na dwie nogi`);
-    if (f.ttg < LANDING.span && f.air > 0.8 && f.distance > hs * FAR) return by('Daleko! Ląduj na dwie nogi', 'Daleko! Oba przyciski: dwie nogi', `Daleko! ${key('X')} na dwie nogi`);
-    if (f.ttg < LANDING.span && f.air > 0.8) return by(pro ? 'Ląduj' : 'Ląduj w zielonym polu', 'Lewy: telemark. Oba: dwie nogi', `${key('Spacja')} telemark ${key('X')} dwie nogi`);
+    if (!bars && !pro && soon && f.ttg > LANDING.from) return onTouch ? '' : 'Zaraz ziemia'; // na telefonie to samo mowia przyciski, ktore wlasnie wchodza
+    if (soon && wild && f.windUp < -SLAM) return by('Docisk! Ląduj na dwie nogi', 'Docisk! Oba przyciski: dwie nogi', `Docisk! ${key('X')} na dwie nogi`);
+    if (soon && f.distance > hs * FAR) return by('Daleko! Ląduj na dwie nogi', 'Daleko! Oba przyciski: dwie nogi', `Daleko! ${key('X')} na dwie nogi`);
+    if (soon) return by(pro ? 'Ląduj' : 'Ląduj w zielonym polu', 'Lewy: telemark. Oba: dwie nogi', `${key('Spacja')} telemark ${key('X')} dwie nogi`);
     if (arcade && !f.trick && f.gusts >= 1 && f.boost === 0 && f.ttg > 1 && f.ttg < 3) return by('Dotknij: podmuch', 'Klik: podmuch', `${key('Spacja')} podmuch`);
     if (arcade && !f.trick && f.tricks === 0 && f.ttg > 2) return onTouch ? '' : `Trzymaj ${key('↓')} salto ${key('Q')}${key('E')} helikopter ${key('F')} poza`;
     if (arcade && f.trick && f.tricks < 2 && !f.landing) return onTouch ? 'Machnij palcem: łączysz figury' : `${key('←')}${key('→')}${key('↑')}${key('↓')} łączy figury ${key('Spacja')} chwyt`;
@@ -159,14 +160,16 @@ export function createHud(root) {
     update(dt, f, { paused, grip: holding = true, mouse = false, light = null, touching = null, waiting = null, call = null, sure = false, shot = 0, name = '', zoom = 1, gate: stand = 0, gates = 0, ghost = '' }) {
       if (root.hidden) return;
       noteLeft -= dt; known = sure; waits = waiting; calls = call; calling(f.phase === 'gate' || watching ? call : null); grip = holding; byMouse = mouse && !holding; if (figureLeft < Infinity && (figureLeft -= dt) < 0) { figureLeft = Infinity; const box = $('#h-kombo'); if (box) box.hidden = true; }
+      // na telefonie pasek, opis i przyciski ladowania wchodza razem, na kazdej skoczni tyle samo przed ziemia
+      const close = ground.update(f, LAND.air); soon = onTouch ? close.near : f.ttg < LANDING.span && f.air > LAND.air;
       say(paused ? '' : hint(f, light, touching));
       picked = shot; if (!watching && !lesson && f.phase === 'gate') { put($('.kamera', root), name); put($('.skala', root), `Zoom ${num(zoom)}×`); if (ghost && $('.duchem', root)) put($('.duchem', root), ghost); if (training) { put($('.belki', root), `Belka ${stand}`); for (const b of root.querySelectorAll('[data-gate]')) b.disabled = stand === (b.dataset.gate > 0 ? 1 : gates); } } root.classList.toggle('jedzie', f.phase !== 'gate'); // kamere i zoom wybiera sie na belce, potem wybierak zjezdza
-      const flight = f.phase === 'flight'; if (flight) unfolded = false; root.classList.toggle('lot', flight && !watching); near = flight && !(lesson?.number < 3) && (near || (f.ttg < BUTTONS && f.air > LAND.air)); root.classList.toggle('wysoko', !near); root.classList.toggle('laduj', near && !pro && !f.landing && f.ttg <= LANDING.from); for (const b of root.querySelectorAll('.lad')) b.setAttribute('aria-pressed', (f.landing ?? waiting) === (b.dataset.t === 'main' ? 'telemark' : b.dataset.t)); // przycisk mowi, co gra zapamietala
-      const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !(lesson?.number < 3) && !f.landing && !f.trick && f.air > 0.8 ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, timing = $('#h-timing');
+      const flight = f.phase === 'flight'; if (flight) unfolded = false; root.classList.toggle('lot', flight && !watching); near = soon && flight && !(lesson?.number < 3); root.classList.toggle('wysoko', !near); root.classList.toggle('laduj', near && !pro && !f.landing && f.ttg <= LANDING.from); for (const b of root.querySelectorAll('.lad')) b.setAttribute('aria-pressed', (f.landing ?? waiting) === (b.dataset.t === 'main' ? 'telemark' : b.dataset.t)); // przycisk mowi, co gra zapamietala
+      const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !(lesson?.number < 3) && !f.landing && !f.trick && soon ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, span = bar === LANDING && onTouch ? Math.max(SPAN, close.from) : bar?.span, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu
-      timing.hidden = watching || pro || !bars || !bar || !!f.fall || left > bar.span;
+      timing.hidden = watching || pro || !bars || !bar || !!f.fall || left > span;
       if (!timing.hidden) {
-        const at = (t) => (1 - t / bar.span) * 100, zone = $('.zone', timing);
+        const at = (t) => (1 - t / span) * 100, zone = $('.zone', timing);
         shift($('.now', timing), at(Math.max(0, left)), 0); lay(zone, 'left', at(bar.from)); lay(zone, 'width', at(bar.to) - at(bar.from));
       }
       const gusts = $('#h-gusts');
