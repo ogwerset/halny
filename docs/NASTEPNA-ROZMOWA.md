@@ -1,11 +1,10 @@
 # Od czego zacząć następnym razem
 
-Na `main` i na [halny.smakuwa.com](https://halny.smakuwa.com) jest **1.12.0**. Stan z 28.12.2026: [STAN.md](STAN.md).
-
-**Na gałęzi `ogserwer/optimistic-hawking-tqsq1m`, czeka na ok Adama:** Budowa Dżokerek na pomarańczowo, z bramą z koparek, lampami i pracującym placem, maszyny z prawdziwych modeli ([raport 57](raporty/57.md)). Przy scaleniu podbić wersję.
+Na `main` i na [halny.smakuwa.com](https://halny.smakuwa.com) jest **1.13.0**. Stan z 28.12.2026: [STAN.md](STAN.md).
 
 **Ostatnie wydania:**
 
+- **1.13.0:** Budowa Dżokerek na pomarańczowo, brama z koparek, lampy, pracujący plac i maszyny z prawdziwych modeli ([raport 57](raporty/57.md))
 - **1.12.0:** Budowa Dżokerek z własnym interfejsem, silosy Pig Squeal ze znakiem od przodu, powtórka mieści się na telefonie ([raport 56](raporty/56.md))
 - **1.11.1:** lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md))
 - **1.11.0:** Pig Squeal Arena, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md))

@@ -1,6 +1,6 @@
 # Wymagania właściciela projektu
 
-Zebrane z rozmów od 22.12.2026, stan na 28.12.2026 (wersja 1.12.0). Punkty 1-35 są zrobione i odebrane jako wersja 1.0. Multiplayer z punktu 17 też już działa, reszta tego punktu czeka.
+Zebrane z rozmów od 22.12.2026, stan na 28.12.2026 (wersja 1.13.0). Punkty 1-35 są zrobione i odebrane jako wersja 1.0. Multiplayer z punktu 17 też już działa, reszta tego punktu czeka.
 
 **Otwarte:** 36 (płynność na prawdziwym sprzęcie), 42-43 (konta, zakupy, reklamy), 75 (pomiar na iPhonie), 98 i 107 (wybicie i masa w locie), 105 (balans w locie).
 
@@ -179,7 +179,7 @@ Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.m
 
 ## Update Dżokerka, 28.12.2026
 
-Zrobione na gałęzi, [raport 57](raporty/57.md).
+Zrobione w 1.13.0, [raport 57](raporty/57.md).
 
 108. **Budowa Dżokerek:** szata graficzna pomarańczowa zamiast żółtej i „jeszcze jakieś fajne elementy”.
 109. **Maszyny na Budowie:** „wyglądają jak zabawkowe”, w ich miejsce modele na otwartej licencji.

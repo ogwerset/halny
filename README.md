@@ -4,7 +4,7 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 
 ![Lot w konkursie na Wielkim Orliku: wiatr, odległość potrzebna do prowadzenia i decyzja jury o belce](docs/zrzuty/konkurs.jpg)
 
-**Wersja 1.12.0, dla jednego gracza i w pokoju na żywo dla 2-8 osób.** Zagraj: [halny.smakuwa.com](https://halny.smakuwa.com). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Wersja 1.13.0, dla jednego gracza i w pokoju na żywo dla 2-8 osób.** Zagraj: [halny.smakuwa.com](https://halny.smakuwa.com). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Co jest w grze
 

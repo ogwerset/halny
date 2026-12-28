@@ -1,4 +1,4 @@
-# Stan na 28.12.2026, wersja 1.12.0
+# Stan na 28.12.2026, wersja 1.13.0
 
 Gra stoi na [halny.smakuwa.com](https://halny.smakuwa.com) i jest tą samą wersją co `main`. Fizyka ma numer 3 (`PHYSICS` w `src/core/tuning.js`).
 

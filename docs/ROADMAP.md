@@ -1,6 +1,6 @@
 # Mapa Halnego
 
-Stan na 28.12.2026, wersja 1.12.0. Co działa i czego brakuje: [STAN.md](STAN.md). Droga do 1.0: [archiwum](archiwum/mapa-do-1.0.md).
+Stan na 28.12.2026, wersja 1.13.0. Co działa i czego brakuje: [STAN.md](STAN.md). Droga do 1.0: [archiwum](archiwum/mapa-do-1.0.md).
 
 ## Co dalej, po kolei
 
@@ -9,7 +9,7 @@ Plan trybu online jest przyjęty: **[PLAN-ONLINE.md](PLAN-ONLINE.md)**. Prompt n
 **Najbliżej:**
 
 1. **Mocniejsze wybicie i masa w locie.** Jedna zmiana fizyki z nowym numerem `PHYSICS`. Wersję wybiera Adam.
-2. **Poprawki po graniu Adama** w 1.12.0.
+2. **Poprawki po graniu Adama** w 1.13.0.
 3. **Wieczór z kilku skoczni:** trzy albo pięć konkursów w jednym pokoju z klasyfikacją łączną.
 
 **Potem etapy z planu:**
