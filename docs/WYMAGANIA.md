@@ -155,3 +155,12 @@ Zrobione w 1.10.0 oprócz punktu 98, [raport 53](raporty/53.md).
 96. **Opisy i paski z zielonym polem** to osobne elementy, osobno do wyboru w ustawieniach.
 97. **Pauza:** wiatr i ustawienia lepiej przez ikony niż przez tekst (sugestia). Bez wskaźników wybicie i położenie się na narty mają dalej być zrozumiałe.
 98. **Wybicie** ma za mało eksplozywności dla dalszej dynamiki skoku, w DSJ jest inaczej. Osobna rozmowa o fizyce.
+
+## Sponsorzy, 28.12.2026
+
+Zrobione w 1.11.0 oprócz punktu 100, [raport 54](raporty/54.md).
+
+99. **Trzej nowi sponsorzy** z nazwami od Adama: Pig Squeal, Dżokerek, Lakukaracza. Żart w nazwie, logo jak u prawdziwej firmy z branży. Pig Squeal ma zakręcony ogonek, własną skocznię i interfejs, bez maskotki.
+100. **Druga skocznia sponsora.** Czeka na wybór Adama: Dżokerek albo Lakukaracza.
+101. **Więcej kasków** w barwach sponsorów i **gogle** bardziej jak prawdziwe.
+102. **Hasła na bandach** mają wyglądać reklamowo, a HALNY na tabliczce ma być większy niż dopisek ze sponsorem.

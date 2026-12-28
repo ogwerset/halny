@@ -1,5 +1,7 @@
 # Od czego zacząć następnym razem
 
+Na gałęzi `ogserwer/affectionate-rubin-h6brca` czeka 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na `main` wchodzi po ok Adama. Druga skocznia sponsora czeka na jego wybór.
+
 Na `main` jest 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
 
 ## 0. Rekordy, stan
