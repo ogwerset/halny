@@ -55,7 +55,7 @@ def letters(folder, font, text, cap=100, track=0, slant=0, wide=1, kern={}):
     """Litery osobno, kazda jako ksztalt: wielka ma wysokosc cap, linia pisma na y = cap. Znaki z kreska biora sie z pliku latin-ext."""
     files = [TTFont(f) for f in (folder / font, folder / font.replace('-latin-', '-latin-ext-')) if f.exists()]; up = files[0]['head'].unitsPerEm; b = BoundsPen(files[0].getGlyphSet()); files[0].getGlyphSet()[files[0].getBestCmap()[ord('H')]].draw(b); k = cap / b.bounds[3]; x, out = 0, []
     for i, c in enumerate(text):
-        f = next(f for f in files if ord(c) in f.getBestCmap()); g = f.getGlyphSet(); n = f.getBestCmap()[ord(c)]; q = pathops.Path(); g[n].draw(TransformPen(q.getPen(), (k * wide, 0, k * math.tan(math.radians(slant)), -k, x, cap))); q.simplify(); out.append(q)
+        f = next(f for f in files if ord(c) in f.getBestCmap()); g = f.getGlyphSet(); n = f.getBestCmap()[ord(c)]; q = pathops.Path(); g[n].draw(TransformPen(q.getPen(glyphSet=g), (k * wide, 0, k * math.tan(math.radians(slant)), -k, x, cap))); q.simplify(); out.append(q)
         x += (f['hmtx'][n][0] + (track + kern.get(text[i:i + 2], 0)) * up / 1000) * k * wide
     return out
 
@@ -89,23 +89,34 @@ def taper(points, wide, thin, n=24):
     return join(*out)
 
 
+def brush(points, n=20):
+    """Pociagniecie pedzla przez punkty (x, y, grubosc)."""
+    way = []
+    for i in range(len(points) - 1):
+        a, b, c, e = points[max(0, i - 1)], points[i], points[i + 1], points[min(len(points) - 1, i + 2)]
+        for k in range(n):
+            t = k / n; way.append([.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - e[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + e[q]) * t ** 3) for q in range(3)])
+    way.append(points[-1]); left, right = [], []
+    for i, (x, y, w) in enumerate(way):
+        p, q = way[max(0, i - 1)], way[min(len(way) - 1, i + 1)]; l = math.hypot(q[0] - p[0], q[1] - p[1]) or 1; u, v = (q[1] - p[1]) / l * w / 2, (q[0] - p[0]) / l * w / 2; left.append((x - u, y + v)); right.append((x + u, y - v))
+    return join(*(P(f'M{pt(*left[i])}L{pt(*left[i + 1])}L{pt(*right[i + 1])}L{pt(*right[i])}Z') for i in range(len(way) - 1)), *(disc(x, y, max(.3, w / 2)) for x, y, w in way))
+
+
 def pig():
-    """Swinia hodowlana z profilu, wedlug proporcji dlugiej bialej rasy: grzbiet, szynka, podgardle, racice i zakrecony ogonek. Ok. 415 na 250."""
-    near = smooth([(50, 64), (74, 45), (110, 32), (160, 25), (215, 24), (264, 28), (300, 35), (330, 42), (348, 55), (361, 74), (374, 90), (392, 100), (408, 102)], [(408, 102), (415, 105), (418, 116), (416, 128), (409, 133)], [(409, 133), (396, 135), (380, 141), (362, 150), (340, 158), (322, 164), (311, 174), (306, 190), (302, 206), (300, 218), (299, 230), (303, 240)], [(303, 240), (309, 252)],
-        [(309, 252), (283, 252)], [(283, 252), (283, 240), (280, 226), (278, 210), (272, 194), (262, 181)], [(262, 181), (236, 186), (200, 188), (164, 185), (138, 176)], [(138, 176), (130, 188), (117, 200), (107, 212), (103, 224), (103, 234), (106, 241)], [(106, 241), (112, 252)], [(112, 252), (86, 252)], [(86, 252), (87, 241), (84, 228), (77, 217), (69, 209), (65, 196), (58, 176), (48, 150), (40, 120), (39, 90), (50, 64)])
-    far = join(smooth([(262, 178), (258, 200), (257, 222), (259, 238)], [(259, 238), (264, 247)], [(264, 247), (241, 247)], [(241, 247), (242, 232), (238, 210), (228, 182)]), smooth([(168, 178), (160, 196), (149, 211), (145, 224), (147, 238)], [(147, 238), (152, 247)], [(152, 247), (129, 247)], [(129, 247), (129, 234), (124, 221), (119, 208), (134, 176)]))
-    ear = smooth([(318, 39), (322, 24), (337, 10), (356, 2)], [(356, 2), (361, 20), (357, 40), (344, 56), (330, 54), (318, 39)])
-    cuts = [taper(p, a, b) for p, a, b in (([(112, 62), (131, 88), (139, 118), (134, 148)], 1.4, 5), ([(292, 80), (280, 104), (279, 132), (288, 158)], 1.4, 5), ([(318, 122), (329, 138), (344, 146)], 1.2, 4), ([(409, 119), (396, 121), (384, 127)], 4, 1.2))]
-    tail = taper([(52, 72), (36, 66), (22, 52), (20, 34), (32, 24), (44, 32), (42, 48), (26, 56), (8, 48), (0, 32)], 11, 4.5)
-    loop = taper([(20, 34), (32, 24), (44, 32), (42, 48), (26, 56)], 13, 13)
-    body = cut(near, fat(ear, 5.5), disc(362, 90, 4.2), *cuts); return join(body, cut(far, fat(near, 5)), ear, tail)
+    """Pig Squeal: swinia z kilku pociagniec pedzla, a grzbiet przechodzi w zakrecony ogonek. -> (zwierze, linia brzucha). Ok. 330 na 215."""
+    back = brush([(-20, 30, 2), (-6, 56, 6), (18, 62, 9), (36, 44, 10), (28, 20, 10), (7, 20, 10), (2, 43, 10), (24, 63, 11), (58, 62, 13), (104, 41, 19), (160, 31, 23), (212, 38, 19), (244, 54, 9), (258, 66, 1)])
+    face = brush([(257, 77, 1), (277, 85, 8), (300, 95, 15), (320, 106, 17), (316, 121, 15), (292, 130, 12), (267, 144, 13), (253, 166, 16), (247, 192, 13), (243, 222, 2)])
+    ear = smooth([(244, 48), (258, 22), (294, 2)], [(294, 2), (297, 34), (275, 62)], [(275, 62), (257, 62), (244, 48)]); ham = brush([(50, 80, 1), (42, 106, 14), (52, 138, 24), (72, 166, 20), (76, 192, 12), (70, 222, 2)])
+    return join(back, face, ear, ham), brush([(92, 160, 1), (132, 181, 13), (182, 185, 15), (234, 166, 1)])
+
+
+def slab(x0, y0, x1, y1, lean):
+    return P(f'M{pt(x0 + lean, y0)}H{x1 + lean:.2f}L{pt(x1 - lean, y1)}H{x0 - lean:.2f}Z')
 
 
 def hat():
-    """Dzokerek: czapka blazna z trzech klinow i dzwonkow, w jednej barwie, jak wytloczona na masce maszyny. Ok. 250 na 190."""
-    left = [(-60, 58), (-67, 36), (-80, 24), (-95, 25), (-108, 42)], [(-108, 42), (-115, 12), (-104, -17), (-78, -31), (-50, -22), (-30, 6)], [(-30, 6), (-25, -28), (-14, -58), (0, -86)]; flip = lambda run: [(-x, y) for x, y in run[::-1]]
-    cap = smooth(*left, *(flip(r) for r in left[::-1]), [(60, 58), (30, 64), (0, 66), (-30, 64), (-60, 58)]); band = smooth([(-61, 68), (-30, 74), (0, 76), (30, 74), (61, 68)], [(61, 68), (61, 88)], [(61, 88), (30, 94), (0, 96), (-30, 94), (-61, 88)], [(-61, 88), (-61, 68)])
-    return join(cut(cap, *(taper([(s * 30, 0), (s * 27, 26), (s * 22, 70)], 4, 7) for s in (-1, 1))), band, *(disc(x, y, 13) for x, y in ((-109, 60), (109, 60), (0, -102))))
+    """Dzokerek: sygnet na maszyne. Czarna, scieta tabliczka, w niej czapka blazna z plaskich blach, trzy kliny jak zeby lyzki. Ok. 190 na 170."""
+    half = P('M0 -66L15 -20L25 -6L43 -34L66 -24L80 16L59 1L49 36H0Z'); cap = join(half, move(half, k=-1, ky=1), P('M-49 45H49V60H-49Z')); return cut(slab(-92, -88, 92, 82, 14), move(cap, slant=9))
 
 
 def roach():
@@ -127,12 +138,12 @@ def make(folder):
     def out(name, ink, sign, icon, colors, what):
         x0, y0, x1, y1 = join(ink, sign).bounds; i = icon.bounds
         return name, svg(ink), svg(sign), (x0, y0, x1, y1), colors, {'icon': {'box': [round(i[0], 1), round(i[1], 1), round(i[2] - i[0], 1), round(i[3] - i[1], 1)], 'path': svg(icon)}, 'what': what}
-    # hodowla: zwierze jak na tablicy przed ferma i spokojny, gesty napis
-    w = join(*L('poppins/files/poppins-latin-700-normal.woff', 'Pig Squeal', track=-22)); x0, y0, x1, y1 = w.bounds; animal = pig(); a, b, c, d = animal.bounds; k = 158 / (d - b)
-    animal = move(animal, x0 - 30 - c * k, 118 - d * k, k); yield out('pigsqueal', w, animal, pig(), ('#12382b', '#ffffff', '#f3a6b0'), 'ROZWIĄZANIA DLA HODOWLI TRZODY CHLEWNEJ')
-    # maszyny: szeroki, ciezki i ciasny napis, jedna farba na zoltej blasze
-    w = join(*L('archivo-black/files/archivo-black-latin-400-normal.woff', 'DŻOKEREK', track=-34, wide=1.22)); x0, y0, x1, y1 = w.bounds; sign = hat(); a, b, c, d = sign.bounds; k = 150 / (d - b)
-    yield out('dzokerek', w, move(sign, x0 - 34 - c * k, 104 - d * k, k), hat(), ('#ffb000', '#14161a', '#14161a'), 'SPRZĘT BUDOWLANY')
+    # hodowla: znak z kilku kresek i pochyly, czytelny napis na bialym, jak na worku paszy
+    w = join(*L('merriweather-sans/files/merriweather-sans-latin-800-italic.woff', 'Pig Squeal', track=-8)); x0, y0, x1, y1 = w.bounds; animal, belly = pig(); a, b, c, d = join(animal, belly).bounds; k = 172 / (d - b)
+    place = lambda p: move(p, x0 - 26 - c * k, 120 - d * k, k); yield out('pigsqueal', join(w, place(belly)), place(animal), join(animal, belly), ('#ffffff', '#00573a', '#e0416d'), 'ROZWIĄZANIA DLA HODOWLI TRZODY CHLEWNEJ')
+    # maszyny: kanciasty napis wyciety w scietej tabliczce, jedna farba na zoltej blasze
+    w = join(*L('russo-one/files/russo-one-latin-400-normal.woff', 'DŻOKEREK', track=-12, slant=10, wide=1.14)); x0, y0, x1, y1 = w.bounds
+    yield out('dzokerek', cut(slab(x0 - 22, y0 - 17, x1 + 20, 118, 13), w), pathops.Path(), hat(), ('#ffb800', '#141414', '#141414'), 'SPRZĘT BUDOWLANY')
     # napoje: pismo jak z etykiety z lat 50., ostatnia litera wraca pod spodem, a cien jest z drugiej farby
     word = join(*L('oleo-script/files/oleo-script-latin-700-normal.woff', 'Lakukaracza', cap=112, track=2)); a, b, c, d = word.bounds
     word = move(join(word, taper([(c - 14, 104), (c + 14, 104), (c + 22, 124), (c - 20, 138), (c - 150, 137), (a + 230, 137), (a + 70, 152)], 14, 6)), turn=-6)

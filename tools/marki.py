@@ -93,7 +93,8 @@ def make():
 marks = {}
 for name, path, extra, (l, t, r, d), (back, ink, accent), *more in make():
     marks[name] = {'box': [round(l, 1), round(t, 1), round(r - l, 1), round(d - t, 1)], 'back': back, 'ink': ink, 'path': path}
-    if extra: marks[name] |= {'accent': accent, 'sign': extra}
+    if accent: marks[name] |= {'accent': accent}
+    if extra: marks[name] |= {'sign': extra}
     if more: marks[name] |= more[0]
 lines = ',\n'.join(f"  {k}: {json.dumps(v)}" for k, v in marks.items())
 Path('src/game/marki.js').write_text(f"""// Zmysleni sponsorzy. Plik robi tools/marki.py: litery z krojow OFL zamienione na sciezki, sygnety wlasne. back, ink, accent: barwy firmowe, icon: sam znak, bez napisu, what: czym firma sie zajmuje.
