@@ -167,7 +167,7 @@ Zrobione w 1.11.0 oprócz punktu 100, [raport 54](raporty/54.md).
 
 ## Po graniu w 1.10.0 na telefonie, 28.12.2026
 
-Zrobione w 1.11.1, [raport 55](raporty/55.md).
+Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.md).
 
 103. **Lądowanie na telefonie:** jeden cienki pasek z dwóch części, Telemark po lewej, Dwie nogi po prawej, z ikonkami i podpisami w środku. Szary, w dobrej chwili zielony, potem znowu szary, stany wyraźnie różne. Leży w poprzek pod paskiem balansu i robi z nim ramkę, nie wchodzi na skoczka; pole dotyku jest dużo większe niż rysunek.
 104. **Podpowiedzi na telefonie** w małych pigułkach, menu lądowania ma nie wchodzić za wcześnie. W ustawieniach: „Podpowiedzi tekstowe” i „Wskazówki wybicia i lądowania”.

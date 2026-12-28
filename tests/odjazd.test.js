@@ -7,7 +7,7 @@ import { chooseGate, createPilot } from '../src/core/pilot.js';
 import { groundIn, prepareLanding, step } from '../src/core/physics.js';
 import { DT } from '../src/core/tuning.js';
 import { createRide, IDLE } from '../src/core/ride.js';
-import { createRunout, DRIFT } from '../src/game/odjazd.js';
+import { createRunout } from '../src/game/odjazd.js';
 
 /** Skok z ladowaniem w ostatniej chwili (late: s do ziemi). hand(s): { y, held } palca na sniegu albo null: nikt nie prowadzi. */
 function outrun(seed, hand, { late = 0.36, by = 'touch', each = null, id = 'krucza-gran' } = {}) {
@@ -52,9 +52,6 @@ test('telefon: po dobrym ladowaniu lezy ten, kto pusci palec albo wyjedzie nim z
   const none = good(() => null); assert.ok(none >= 3 && none <= 12, `${none}`); assert.equal(good(() => slide(1)), 30);
   assert.equal(good(() => slide(1), 'mouse'), 0); assert.equal(good(() => null, 'mouse'), 0);
 });
-test('lot palcem: powietrze lekko chwieje, tuz przed ziemia juz nie, a mysz i klawisze ida bez zmian', () => {
-  const hill = hillById('krucza-gran'), p = createPilot(hill, createWind(hill, 1), { gate: chooseGate(hill, 0), assist: 0.12 }), s = p.jump, r = createRunout(), spots = [];
-  while (s.phase !== 'outrun' && !s.fall) { if (s.phase === 'flight') { const now = { ...IDLE, by: 'touch', down: true, spot: 0 }, out = r.read(s, now, { y: 0, x: 0, held: false }); spots.push([groundIn(s), out.spot / s.back]); } step(s, p.lean()); }
-  const most = Math.max(...spots.map((x) => Math.abs(x[1]))); assert.ok(most > 0.01 && most < 0.1, `${most}`);
-  const end = spots.filter((x) => x[0] < DRIFT.calm[0]); assert.ok(end.length > 20 && end.slice(9).every((x) => x[1] === end.at(-1)[1])); for (const by of ['key', 'mouse']) { const now = { ...IDLE, by }; assert.equal(createRunout().read({ phase: 'flight', airTime: 2 }, now, { y: 0, x: 0, held: false }), now); }
+test('w locie nikt nie rusza znacznikiem oprocz palca, myszy i klawiszy', () => {
+  for (const by of ['touch', 'key', 'mouse']) { const now = { ...IDLE, by, down: true, spot: 0.1 }; assert.equal(createRunout().read({ phase: 'flight', airTime: 2 }, now, { y: 0.1, x: 0, held: true }), now); }
 });
