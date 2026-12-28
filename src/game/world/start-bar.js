@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEAT, seatAt } from '../../core/seat.js';
 import { text } from '../pismo.js';
+import { siteOf } from '../sites.js';
 import { batch, canvasTexture } from './night/build.js';
 
 const CELL = [96, 56], COLS = 10, NAME = 72;
@@ -47,7 +48,7 @@ export function createStartBar({ hill, half, left, right, material }) {
       const x = (k % COLS) * CELL[0], y = Math.floor(k / COLS) * CELL[1], fifth = (k + 1) % 5 === 0;
       g.fillStyle = fifth ? '#1d2b46' : '#f3f5f6'; g.fillRect(x, y, ...CELL); text(g, String(k + 1), x + CELL[0] / 2, y + CELL[1] / 2, 50, fifth ? '#ffffff' : '#16181c');
     }
-    const y = H - NAME; g.fillStyle = '#1d2b46'; g.fillRect(0, y, W, NAME); text(g, hill.name.toUpperCase(), W / 2, y + NAME / 2, 54, '#ffffff', { track: 2 });
+    const y = H - NAME; g.fillStyle = siteOf(hill).boards.bar ?? '#1d2b46'; g.fillRect(0, y, W, NAME); text(g, hill.name.toUpperCase(), W / 2, y + NAME / 2, 54, '#ffffff', { track: 2 });
   }, { written: true });
   const signs = material({ map: print(), roughness: 0.6 }), metal = material({ vertexColors: true, roughness: 0.42, metalness: 0.45 });
   // nazwa skoczni na przodzie belki, od strony zeskoku
