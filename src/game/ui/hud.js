@@ -44,7 +44,7 @@ function picker({ touch, training, ghost, open }) {
 const CHEER_KEYS = { trabka: 'T', brawa: 'B', ooo: 'O' };
 const edgeIn = (f) => f.u / Math.max(f.speed, 1); // sekundy do progu
 
-const HOLD = [380, 110], ENDS = ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']; // ms do pierwszego powtorzenia i miedzy kolejnymi
+const LATE = 50, HOLD = [380, 110], ENDS = ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']; // ms do pierwszego powtorzenia i miedzy kolejnymi
 export function createHud(root) {
   let lesson = null, known = false, grip = true, hints = true, bars = true, onTouch = false, byMouse = false, wild = false, training = false, watching = false, online = false, pro = false, arcade = false, hs = Infinity, line = 0, unfolded = false, note = '', noteLeft = 0, figureLeft = Infinity, shown = null, near = false, picked = 0, waits = null, calls = null; // waits: ladowanie, ktore czeka na zielone pole, picked: numer kamery z tej klatki
   const by = (touch, mouse, keys) => (onTouch ? touch : byMouse ? mouse : keys); // ta sama rada dla palca, myszy i klawiatury
@@ -119,7 +119,10 @@ export function createHud(root) {
       const press = (b, run) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); run(e); }); b.addEventListener('mousedown', (e) => e.preventDefault()); }; // bez zaznaczenia, bo spacja ma ruszac z belki, a nie klikac
       const holdOn = (b, now, run) => { // przytrzymany przycisk powtarza sie jak klawisz, az palec sie podniesie albo nie ma juz dokad. now(): ten przycisk teraz, bo nowa belka rysuje je od nowa
         let left = 0; const stop = () => { clearTimeout(left); for (const n of ENDS) { removeEventListener(n, stop, true); b.removeEventListener(n, stop); } }; for (const n of ENDS) { addEventListener(n, stop, true); b.addEventListener(n, stop); } // Safari konczy dotyk na przycisku, ktorego juz nie ma w dokumencie
-        left = setTimeout(function again() { const it = now(); if (!it || it.disabled || root.hidden) return stop(); run(); left = setTimeout(again, HOLD[1]); }, HOLD[0]);
+        let due = 0, gave = false; const wait = (ms) => { due = performance.now() + ms; left = setTimeout(again, ms); };
+        // gdy strona sie przyciela, podniesienie palca czeka jeszcze w kolejce: raz dajemy mu dojsc, zamiast przesuwac belke drugi raz
+        function again() { const it = now(); if (!it || it.disabled || root.hidden) return stop(); if (!gave && performance.now() - due > LATE) { gave = true; return wait(LATE); } gave = false; run(); wait(HOLD[1]); }
+        wait(HOLD[0]);
       };
       const skip = root.querySelector('[data-skip]'); if (skip) press(skip, lesson.skip);
       { const more = $('[data-wiecej]', root); if (more) press(more, () => { const box = $('.wiecej', root); box.hidden = !box.hidden; unfolded = !box.hidden; more.setAttribute('aria-expanded', !box.hidden); }); }
