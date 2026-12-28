@@ -9,6 +9,7 @@ const BASE = {
   /** crag: wysokosc zeber i zlebow na zboczach (m) */
   /** raw: skocznia usypana ze sniegu (waly zamiast band, bez schodow, telebimu i podestu), lumps: wysokosc zasp w dolinie w m */
   raw: false, lumps: 16,
+  /** net: barwa siatki nad banda, lampy: lampy ostrzegawcze na bandach (world/night/lampy.js) */
   /** ui: barwy sponsora w interfejsie treningu, klasa na <html>: 'ser', 'pig' albo 'dzo' (ui/ser.css, ui/pig.css, ui/dzo.css) */
   ui: null,
   /** water: poziom wody wzgledem dna doliny, valley: poziom terenu za wybiegiem, cliff: barwa odslonietej sciany */
@@ -101,8 +102,8 @@ const OWN = {
   // plac budowy sponsora: caly rozbieg na rusztowaniu, na gorze kontenery i dzwig ze znakiem, w dolinie rosnie osiedle
   'budowa-dzokerek': {
     lean: 0.19, back: 0.1, left: { off: 14, span: 34, rise: 3, grow: 0.07 }, right: { off: 12, span: 30, rise: 2, grow: 0.05 }, bumps: 0.7, valley: 5, bowl: 6, cliff: [0.24, 0.2, 0.16],
-    ui: 'dzo', run: { style: 'rusztowanie', wall: 'paint', tint: '#ffb800', left: 0.66, skirt: 0.7, steel: '#1a1b1d', print: '#141414' }, house: 'kontenery', judges: 'baraki', stands: [10, 13],
-    boards: { inks: [['#ffb800', '#141414'], ['#141414', '#ffb800']], planks: false, brands: ['dzokerek', 'dzokerek', 'dzokerek', 'dzokerek', 'dzokerek'], title: 'dzokerek', tones: [['#ffb800', null], ['#141414', '#ffb800'], ['#eceeed', null]], hasla: { 3: 'poziom', 6: 'glebiej' }, accents: { '#ffb800': '#d3201f', '#141414': '#ffb800', '#eceeed': '#d3201f' }, bar: '#141414' },
+    ui: 'dzo', lampy: true, net: '#d9480a', run: { style: 'rusztowanie', wall: 'paint', tint: '#ff6a00', left: 0.66, skirt: 0.7, steel: '#1a1b1d', print: '#141414' }, house: 'kontenery', judges: 'baraki', stands: [10, 13],
+    boards: { inks: [['#ff6a00', '#141414'], ['#141414', '#ff6a00']], planks: false, brands: ['dzokerek', 'dzokerek', 'dzokerek', 'dzokerek', 'dzokerek'], title: 'dzokerek', tones: [['#ff6a00', null], ['#141414', '#ff6a00', '#ffffff'], ['#eceeed', null, '#d3201f']], hasla: { 3: 'poziom', 6: 'glebiej' }, accents: { '#ff6a00': '#ffffff', '#141414': '#ffffff', '#eceeed': '#ff6a00' }, bar: '#141414' },
   },
   // norweski mamut w lesie: rozbieg lezy na zboczu na niskich stalowych ramach, wszystko z czarnego drewna
   stormvidda: {

@@ -15,6 +15,8 @@ import { MARKI } from '../../marki.js';
 import { brand, haslo, logo, text } from '../../pismo.js';
 import { metreSpan, metreStep, signScale } from './snow.js';
 import { litery, napisy } from './napisy.js';
+import { baner, pacholki } from './budowa.js';
+import { createLampy } from './lampy.js';
 import { okolicaOf } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 
@@ -27,17 +29,17 @@ const ROW = 80, DRAPE = 160, BOARD = ROW / (ROW + DRAPE); // px: pas band u gory
 /** Pole i bandy: tlo, barwa (null: znak stoi w swoich kolorach) i haslo. Haslo ma barwe zawsze, a akcent wedlug tla. */
 export function polaBandy({ inks, brands, tones, hasla = {}, accents = {} }) {
   return FIELDS.map((what, i) => {
-    const id = brands[what], [back, ink] = id ? tones?.[i % tones.length] ?? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], words = hasla[i] ?? null;
-    return { id, back, ink: words ? ink ?? MARKI[id].ink : ink, words, accent: words ? accents[back] ?? ink ?? MARKI[id].ink : null };
+    const id = brands[what], [back, ink, mark] = id ? tones?.[i % tones.length] ?? [MARKI[id].back, null] : what === 'halny' ? ['#f3f5f7', '#c8102e'] : inks[0], words = hasla[i] ?? null;
+    return { id, back, mark, ink: words ? ink ?? MARKI[id].ink : ink, words, accent: words ? accents[back] ?? ink ?? MARKI[id].ink : null };
   });
 }
 const print = (place, { planks, ...boards }) => canvasTexture(4096, ROW + DRAPE, (g, w) => {
   const h = ROW, n = FIELDS.length, q = w / n;
-  polaBandy(boards).forEach(({ id, back, ink, words, accent }, i) => {
+  polaBandy(boards).forEach(({ id, back, ink, mark, words, accent }, i) => {
     const what = FIELDS[i], x = i * q + q / 2, bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else if (words) haslo(g, words, x, h * 0.41, q * 0.92, h * 0.72, ink, accent); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
+    else if (words) haslo(g, words, x, h * 0.41, q * 0.92, h * 0.72, ink, accent); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined, accent: mark }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
     g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 2; k++) g.fillRect(i * q + (k * q) / 2, 0, 1.5, h); // tablica ma 3 m
   });
   // brud i sol od dolu
@@ -66,7 +68,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   const wood = lit(scanned(assets, 'deski', 2, jobs, { color: 0xb8a48e, bare: true }), masts, front), concrete = lit(scanned(assets, 'beton', 3, jobs, { color: 0xa8a6a2 }), masts, front), tin = lit(scanned(assets, 'blacha', 2.4, jobs, { color: 0x343a40, metalness: 0.4, roughness: 0.5 }), masts);
 
   // --- bandy ---
-  const sheet = site.raw ? drift() : print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0x1b2026, alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
+  const sheet = site.raw ? drift() : print(hill.name.toUpperCase(), site.boards), board = lit(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.55, side: THREE.DoubleSide }), masts, { ...front, torn: true }), net = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, color: site.net ?? '#1b2026', alphaMap: canvasTexture(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#ccc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace }) });
   net.onBeforeCompile = (g) => { g.uniforms.uFront = FRONT; g.uniforms.uBreach = BREACH; g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;'); g.fragmentShader = g.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform vec4 uFront;\n${GONE}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (${inFront('vAt')} || gone(vAt)) discard;`); };
   const k = { concrete: batch(), wood: batch(), paint: batch(STEEL), ice: null, window: batch(null, true), napisy: [] }, poles = k.paint, boards = [], nets = [];
   const long = (m, by) => { const { uv } = m.geometry.attributes; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / by); return m; };
@@ -150,8 +152,11 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   for (const [set, material] of [[k.wood, wood], [k.window, () => createGlass(look, 1.1)], [clad, tin]]) if (!set.empty) object.add(set.mesh(material.call ? material() : material)); if (!k.concrete.empty) object.add(k.concrete.mesh(concrete));
 
   // --- wielkie litery sponsora na stoku i na dachach ---
-  for (const s of okolicaOf(hill).signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, site.boards.title, { ...s, y: y + s.up, turn }); }
+  const around = okolicaOf(hill); for (const b of around.banners) baner(k, { ...b, on }); if (around.cones.length) pacholki(k, around.cones.map(([x, z]) => [x, on(x, z), z]));
+  for (const s of around.signs) { const y = on(s.x, s.z), turn = s.slope ? Math.atan2(on(s.x + 6, s.z) - on(s.x - 6, s.z), 12) : 0; litery(k, site.boards.title, { ...s, y: y + s.up, turn }); }
   if (k.napisy.length) object.add(napisy(k.napisy, site.boards.title, (params) => lit(new THREE.MeshStandardMaterial(params), masts, front)));
+
+  const lampy = site.lampy ? createLampy({ hill, ground, masts, poles, up: HEIGHT }) : null; if (lampy) object.add(lampy.object);
 
   // --- rekawy wiatrowe: kazdy z czterech czlonow, wiec przy slabym wietrze zwisa, a przy mocnym sztywnieje ---
   const socks = [], sock = new THREE.Object3D(), cloth = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, vertexColors: true }), cones = [];
@@ -170,7 +175,7 @@ export function createNightArena({ hill, anchors, ground, masts, assets, look })
   return {
     object, ready: Promise.all(jobs),
     update(dt, { time, frame, windAt }) {
-      ruin.update(dt, { frame });
+      ruin.update(dt, { frame }); lampy?.update(time, frame);
       socks.forEach(([x, y, z], i) => {
         // wiatr w tym miejscu, nie u skoczka; material dogania go z opoznieniem
         const [along, up] = windAt ? windAt(x, 4) : [frame.wind, frame.windUp ?? 0], f = flow[i], k = 1 - Math.exp(-dt * 2.2); f.a += (along - f.a) * k; f.b += (up - f.b) * k;

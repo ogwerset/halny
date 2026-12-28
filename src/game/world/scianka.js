@@ -15,9 +15,9 @@ function print(g, w, h, hill, brands, [back, ink], { title = TITLE, tones }) {
   logo(g, w * 0.115, top * 0.52, w * 0.15, ink); text(g, `HS ${hill.HS}`, w * 0.89, top * 0.52, top * 0.46, ink, { track: 2 });
   // co drugi rzad przesuniety o pol pola, jak na prawdziwych sciankach: za skoczkiem nigdy nie stoi pusta kolumna. Sponsor tytularny jest w co drugim polu
   for (let r = 0; r < rows; r++) for (let c = -1; c < cols; c++) {
-    const x = (c + (r % 2 ? 1 : 0.5)) * cw, y = top + (r + 0.5) * ch, k = r * cols + c + 1, id = (c + r) % 2 ? brands[(k >> 1) % brands.length] : title, m = MARKI[id], [field, one] = tones?.[(c + 1 + r) % tones.length] ?? [m.back];
+    const x = (c + (r % 2 ? 1 : 0.5)) * cw, y = top + (r + 0.5) * ch, k = r * cols + c + 1, id = (c + r) % 2 ? brands[(k >> 1) % brands.length] : title, m = MARKI[id], [field, one, mark] = tones?.[(c + 1 + r) % tones.length] ?? [m.back];
     if (x < cw * 0.4 || x > w - cw * 0.4) continue;
-    g.fillStyle = field; g.fillRect(x - cw * 0.44, y - ch * 0.35, cw * 0.88, ch * 0.7); brand(g, id, x, y, cw * 0.74, ch * 0.4, { ink: one && one !== m.ink ? one : undefined });
+    g.fillStyle = field; g.fillRect(x - cw * 0.44, y - ch * 0.35, cw * 0.88, ch * 0.7); brand(g, id, x, y, cw * 0.74, ch * 0.4, { ink: one && one !== m.ink ? one : undefined, accent: mark });
   }
 }
 

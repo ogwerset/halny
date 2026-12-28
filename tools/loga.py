@@ -155,7 +155,7 @@ def make(folder):
     # maszyny: ciezki napis z podkresleniem, nad Z klin zamiast kropki, a srodek O to karo z karty dzokera
     w = L('archivo-black/files/archivo-black-latin-400-normal.woff', 'DZOKEREK', cap=120, track=-40); a, b, c, d = w[2].bounds; x, y = (a + c) / 2, (b + d) / 2; w[2] = cut(join(w[2], disc(x, y, 34)), karo(x, y, 26))
     wedge = lambda x, y: P(f'M{pt(x - 30, y - 41)}H{x + 30:.2f}L{pt(x, y)}Z'); x0, _, x1, _ = join(*w).bounds; z = w[1].bounds; ring = move(w[2], -x, -y); black, red = join(*w, box(x0, 132, x1 - x0, 13)), wedge((z[0] + z[2]) / 2, -9)
-    yield out('dzokerek', black, red, ring, ('#ffb800', '#141414', '#d3201f'), 'SPRZĘT BUDOWLANY')
+    yield out('dzokerek', black, red, ring, ('#ff6a00', '#141414', '#ffffff'), 'SPRZĘT BUDOWLANY') # klin bialy na pomaranczowym; na bieli i sniegu czerwony, podaje go miejsce, ktore rysuje
     # napoje: pismo jak z etykiety z lat 50., ostatnia litera wraca pod spodem, a cien jest z drugiej farby
     word = join(*L('oleo-script/files/oleo-script-latin-700-normal.woff', 'Lakukaracza', cap=112, track=2)); a, b, c, d = word.bounds
     word = move(join(word, taper([(c - 14, 104), (c + 14, 104), (c + 22, 124), (c - 20, 138), (c - 150, 137), (a + 230, 137), (a + 70, 152)], 14, 6)), turn=-6)

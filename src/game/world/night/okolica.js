@@ -4,7 +4,7 @@ import { createRng } from '../../../core/rng.js';
 import { flatten, okolicaOf, SOLID } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
-import { BUILD, farHouse, pile, STYLES } from './budynki.js';
+import { BUILD, farHouse, pile, RUCH, STYLES } from './budynki.js';
 import { later } from './build.js';
 
 const SIDE = 215, PX = 2, MOST = 4096; // plan: m w bok od osi, piksele na metr
@@ -176,6 +176,8 @@ export function* createNightSurroundings(ctx) {
   if (look.lights > 0 && glows.length) { const n = glows.length / 7, at = [], tint = []; for (let i = 0; i < n; i++) { at.push(...glows.slice(i * 7, i * 7 + 3)); tint.push(...glows.slice(i * 7 + 3, i * 7 + 7)); } points([['position', at, 3], ['tint', tint, 4]], { ...GLOW, uniforms: { uHigh: high }, blending: THREE.AdditiveBlending, toneMapped: false }); }
   if (cables.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cables, 3)); object.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(...light.map((v) => v * 0.35)), transparent: true, opacity: 0.8 }))); }
   const rides = lifts.map((r) => { const q = pile(); CHAIRS[r.l.kind](q); const m = new THREE.InstancedMesh(q.geometry(), material, r.l.chairs); m.frustumCulled = false; object.add(m); return { ...r, m }; });
+  // maszyny na budowie: kazda ruchoma czesc to jedna siatka, powtorzona przy kazdej maszynie tego rodzaju
+  const works = Object.entries(RUCH).flatMap(([kind, parts]) => { const own = o.items.filter((i) => i.kind === kind); return own.length ? parts.map(({ build: shape, pose }) => { const q = pile(); shape(q); const m = new THREE.InstancedMesh(q.geometry(), material, own.length); m.frustumCulled = false; object.add(m); return { m, pose, own: own.map((i) => [i, new THREE.Matrix4().makeRotationY(i.yaw).setPosition(i.x, grass(i.x, i.z), i.z)]) }; }) : []; });
   const time = { value: 0 }, wind = new THREE.Vector2(1.2, 0.4), blow = new THREE.Vector2(); let smoke = null;
   if (smokes.length) {
     const at = [], puff = []; for (const [x, y, z, big, a] of smokes) { const n = big > 0.5 ? 26 : 9, k = rng.next(); for (let i = 0; i < n; i++) { at.push(x, y, z); puff.push((i / n + k) % 1, big, a, 0); } }
@@ -183,12 +185,13 @@ export function* createNightSurroundings(ctx) {
   }
   const m4 = new THREE.Matrix4(), turn = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
   const ride = () => { for (const { l, long, place, m } of rides) { const v = l.kind === 'wagon' ? 6 : 2.5; for (let i = 0; i < l.chairs; i++) { const [x, y, z, yaw] = place((i / l.chairs + (time.value * v) / (2 * long)) % 1); m.setMatrixAt(i, m4.compose(at.set(x, y, z), turn.setFromAxisAngle(UP, yaw), one)); } m.instanceMatrix.needsUpdate = true; } };
+  const part = new THREE.Matrix4(), bend = new THREE.Euler(0, 0, 0, 'YZX'); const work = () => { for (const { m, pose, own } of works) { own.forEach(([i, base], n) => { const [x, y, z, a, b, c] = pose(i, time.value); m.setMatrixAt(n, part.makeRotationFromEuler(bend.set(c, a, b)).setPosition(x, y, z).premultiply(base)); }); m.instanceMatrix.needsUpdate = true; } };
   let low = false; const setQuality = (q) => { low = q === 'low'; homes.geometry.setDrawRange(0, ((low ? main : P.count) / 4) * 6); for (const { m } of rides) m.visible = !low; if (smoke) smoke.visible = !low; };
-  setQuality(quality); ride();
+  setQuality(quality); ride(); work();
   return {
     object, ready: Promise.all(jobs), setQuality,
     update(dt, { time: t, windAt }) {
-      time.value = t % 3600; if (low) return; if (rides.length) ride();
+      time.value = t % 3600; if (low) return; if (rides.length) ride(); if (works.length) work();
       if (smoke) { const [along = 0, , aside = 0] = windAt?.(hill.flatX, 20) ?? []; wind.lerp(blow.set(0.9 - along * 0.9, 0.35 + aside * 0.9), 1 - Math.exp(-0.4 * dt)); }
     },
     dispose() { disposeTree(object); plan.dispose(); },

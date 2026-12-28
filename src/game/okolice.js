@@ -10,7 +10,7 @@ const LEFT = -1, RIGHT = 1, HALF = Math.PI / 2;
  * road: { pts, w, kind, lamps: co ile m latarnia (0: bez), warm: 0 biale, 1 sodowe }
  */
 function place(h) {
-  const F = h.flatX, E = h.endX, out = { zones: [], roads: [], yards: [], items: [], lifts: [], wires: [], clear: [], far: [], signs: [], blown: [] }, rng = createRng(h.K * 733 + 11);
+  const F = h.flatX, E = h.endX, out = { zones: [], roads: [], yards: [], items: [], lifts: [], wires: [], clear: [], far: [], signs: [], blown: [], banners: [], cones: [] }, rng = createRng(h.K * 733 + 11);
   const api = {
     F, E, N: h.n, rng, out,
     zone(x0, x1, z0, z1, up = 2, tilt = 0.04, soft = 20) { out.zones.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, l: Math.abs(x1 - x0) / 2, w: Math.abs(z1 - z0) / 2, up, tilt, soft }); return api; },
@@ -20,6 +20,10 @@ function place(h) {
     lift(from, to, more = {}) { out.lifts.push({ from, to, gap: 38, chairs: 26, kind: 'krzeslo', ...more }); return api; },
     /** Wielkie litery sponsora. w: szerokosc napisu, up: ile m nad gruntem, slope: pochylone razem ze stokiem */
     sign(x, z, w, more = {}) { out.signs.push({ x, z, w, yaw: 0, up: 0, slope: false, ...more }); return api; },
+    /** Baner w poprzek wybiegu miedzy dwiema gigantycznymi koparkami, ktore stoja off m od osi (world/night/budowa.js). */
+    gate(x, off) { for (const s of [-1, 1]) api.put('gigant', x, s * off, s * HALF, { seed: 0 }); out.banners.push({ x, off }); return api; },
+    /** Pacholki co step m po obu stronach osi. */
+    cones(x0, x1, z, step = 3.5) { for (let x = x0; x <= x1; x += step) for (const s of [-1, 1]) out.cones.push([x, s * z]); return api; },
     /** Dmuchana reklama na linach; rysuje ja world/night/maskotka.js. */
     blow(x, z, yaw = 0) { out.blown.push({ x, z, yaw }); return api; },
     clear(x0, x1, z0, z1) { out.clear.push([x0, x1, z0, z1]); return api; },
@@ -200,13 +204,14 @@ const PLACES = {
   'budowa-dzokerek'(p) {
     const { F, E, N } = p, mid = (F + E) / 2;
     p.zone(F - 6, E + 20, -128, -30, 2, 0.02, 24).zone(F, E + 14, 44, 112, 2, 0.02, 24).zone(E + 26, E + 214, -140, -30, 2, 0.02, 30).zone(E + 26, E + 214, 30, 132, 2, 0.02, 30);
-    p.put('zelbet', mid + 4, -84, 0, { l: 46, w: 17, floors: 7, done: 2, seed: 0.3, high: 25 }).put('zuraw', mid - 30, -100, -0.35, { high: 44, reach: 42 }).put('zelbet', mid + 62, -98, 0, { l: 30, w: 16, floors: 4, done: 1, seed: 0.6, high: 15 }).sign(mid + 4, -75.2, 38, { up: 24.6 });
+    p.put('zelbet', mid + 4, -84, 0, { l: 46, w: 17, floors: 7, done: 2, seed: 0.3, high: 25 }).put('zuraw', mid - 30, -100, -0.35, { high: 44 }).put('zelbet', mid + 62, -98, 0, { l: 30, w: 16, floors: 4, done: 1, seed: 0.6, high: 15 }).sign(mid + 4, -75.2, 38, { up: 24.6 });
     p.put('parkan', mid - 2, -40, 0, { long: 92 }).put('koparka', mid - 32, -54, 0.35, { seed: 0.2 }).put('halda', mid - 20, -56, 0, { r: 6.5 }).put('halda', mid - 42, -62, 0, { r: 5, hex: '#6f6a64' }).put('betoniarka', mid + 6, -54, Math.PI + 0.06).put('wywrotka', mid + 22, -52, 0.04, { seed: 0.2 }).put('ladowarka', mid - 8, -60, 2.6).put('palety', mid + 36, -58, 0.03, { many: 7, seed: 0.3 }).put('sklad', mid + 56, -56, 0.05);
     p.put('baraki', mid + 56, -70, 0, { many: 4, floors: 2, seed: 0.4 }).put('toaleta', mid + 72, -62, 0, { many: 4 }).yard(mid + 14, -57, 74, 14, { kind: 'plac', lamps: 3 });
     p.clear(-134, -2, -44, 40).clear(-80, 40, 12, 78); p.sign(N * 0.6, -48, 44, { up: 1.2, slope: true }).clear(N * 0.6 - 54, N * 0.6 + 42, -68, -12);
     p.put('wezel', E + 62, -70, 0).put('betoniarka', E + 74, -60, 0.04).put('betoniarka', E + 52, -52, Math.PI).put('koparka', E + 104, -52, 2.7, { seed: 0.8 }).put('halda', E + 112, -58, 0, { r: 7 }).put('halda', E + 124, -52, 0, { r: 5, hex: '#b39a72' });
-    p.put('zelbet', E + 154, -74, 0, { l: 40, w: 16, floors: 9, done: 5, seed: 0.1, high: 31 }).put('zuraw', E + 126, -92, -0.5, { high: 52, reach: 44, trolley: 0.4 }).put('zelbet', E + 116, -122, 0, { l: 34, w: 16, floors: 5, done: 0, seed: 0.8, high: 18, plan: false }).put('zuraw', E + 176, -114, 2.7, { high: 40, reach: 38, trolley: 0.75 }).put('blok', E + 58, -122, 0, { floors: 5, seed: 0.2 });
+    p.put('zelbet', E + 154, -74, 0, { l: 40, w: 16, floors: 9, done: 5, seed: 0.1, high: 31 }).put('zuraw', E + 126, -92, -0.5, { high: 52 }).put('zelbet', E + 116, -122, 0, { l: 34, w: 16, floors: 5, done: 0, seed: 0.8, high: 18, plan: false }).put('zuraw', E + 176, -114, 2.7, { high: 40 }).put('blok', E + 58, -122, 0, { floors: 5, seed: 0.2 });
     p.put('blok', E + 62, 62, 0, { floors: 5, seed: 0.55 }).put('blok', E + 118, 62, 0, { floors: 5, seed: 0.05 }).put('blok', E + 176, 64, HALF, { floors: 10, seed: 0.3 }).put('blok', E + 66, 104, 0, { floors: 4, seed: 0.8 }).put('zelbet', E + 124, 104, 0, { l: 38, w: 15, floors: 6, done: 4, seed: 0.45, high: 21 }).put('parkan', E + 112, 90, 0, { long: 58 });
+    p.gate(E + 20, 30).cones(E + 3, E + 28, 6.5);
     p.road([[E + 40, -144], [E + 34, 0], [E + 40, 136]], { lamps: 30 }).road([[E + 38, -44], [E + 210, -44]], { lamps: 30 }).road([[E + 38, 82], [E + 210, 82]], { lamps: 30 }).line('auto', E + 48, E + 160, 74, 3.1, HALF, 0.6).put('wywrotka', E + 90, -42.4, Math.PI, { seed: 0.7 });
     p.yard(mid + 6, 76, 84, 26, { kind: 'parking', lamps: 3 }).line('auto', F + 16, E - 14, 68, 3.1, HALF, 0.75).line('autokar', F + 22, F + 70, 84, 4.4, HALF, 0.9).put('tv', F + 84, 94, 0).put('tv', F + 99, 94, 0);
     p.out.wires.push({ pts: [[E + 250, -230], [E + 60, -190], [F - 40, -178], [-190, -170]], high: 32, kind: 'slup' }); p.city(700, 40, 190, 280, 5, { style: 'osiedle', lamps: 220, houses: 110 }); stairs(p);
@@ -265,7 +270,7 @@ export function flatten(zones, floor, x, z, y) {
 }
 
 /** Bryly, ktorym warto policzyc cien na sniegu: [dlugosc, szerokosc, wysokosc]. */
-export const SOLID = { zelbet: [34, 16, 20], wezel: [28, 7, 20], baraki: [25, 3, 5.5], betoniarka: [9, 2.5, 3.6], wywrotka: [8, 2.4, 3], koparka: [5, 2.8, 3], ladowarka: [6, 2.6, 3], halda: [8, 8, 2.4], palety: [11, 3, 1.8], sklad: [12, 4, 2.4], toaleta: [5, 1.2, 2.2], zuraw: [2, 2, 40], chlewnia: [72, 15, 7], paszowoz: [11, 2.5, 3.6], wytwornia: [50, 20, 27], silos: [11, 11, 20], biogaz: [24, 24, 11], serownia: [58, 20, 10], krag: [9, 9, 5], stragan: [6, 4, 3.6], bacowka: [11, 9, 8], serdom: [10, 8, 6], dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7], pub: [19, 9, 8], budkatel: [1, 1, 2.6], namiot: [5, 4, 2.6], dab: [1.6, 1.6, 12] };
+export const SOLID = { gigant: [16, 9, 8], zelbet: [34, 16, 20], wezel: [28, 7, 20], baraki: [25, 3, 5.5], betoniarka: [9, 2.5, 3.6], wywrotka: [8, 2.4, 3], koparka: [5, 2.8, 3], ladowarka: [6, 2.6, 3], halda: [8, 8, 2.4], palety: [11, 3, 1.8], sklad: [12, 4, 2.4], toaleta: [5, 1.2, 2.2], zuraw: [2, 2, 40], chlewnia: [72, 15, 7], paszowoz: [11, 2.5, 3.6], wytwornia: [50, 20, 27], silos: [11, 11, 20], biogaz: [24, 24, 11], serownia: [58, 20, 10], krag: [9, 9, 5], stragan: [6, 4, 3.6], bacowka: [11, 9, 8], serdom: [10, 8, 6], dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7], pub: [19, 9, 8], budkatel: [1, 1, 2.6], namiot: [5, 4, 2.6], dab: [1.6, 1.6, 12] };
 /** Ile m od srodka zajmuje rzecz, na tyle nie rosna przy niej drzewa. */
 const ROOM = { zelbet: 30, wezel: 34, baraki: 18, betoniarka: 7, wywrotka: 7, koparka: 9, ladowarka: 6, halda: 9, palety: 8, sklad: 11, toaleta: 6, zuraw: 7, parkan: 6, chlewnia: 38, paszowoz: 7, wytwornia: 30, silos: 8, biogaz: 15, wybieg: 18, serownia: 36, krag: 8, stragan: 5, bacowka: 11, serdom: 10, owca: 3, hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15, pub: 16, budkatel: 3, namiot: 5, dab: 7 };
 const near = (x, z, pts, wide) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide) return true; } return false; };
