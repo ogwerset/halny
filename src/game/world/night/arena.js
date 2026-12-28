@@ -37,7 +37,7 @@ const print = (place, { planks, ...boards }) => canvasTexture(4096, ROW + DRAPE,
     const what = FIELDS[i], x = i * q + q / 2, bare = planks && i % 2;
     g.fillStyle = bare ? '#8a6c4b' : back; g.fillRect(i * q, 0, q, h);
     if (bare) for (let k = 0; k < 4; k++) { g.fillStyle = ['#94754f', '#7f6243', '#8d6d49', '#775a3c'][k]; g.fillRect(i * q, k * 20, q, 18); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(i * q, k * 20 + 18, q, 2); }
-    else if (words) haslo(g, words, x, h * 0.48, q * 0.92, h * 0.82, ink, accent); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
+    else if (words) haslo(g, words, x, h * 0.41, q * 0.92, h * 0.72, ink, accent); else if (id) brand(g, id, x, h * 0.49, q * 0.86, 56, { ink: ink && ink !== MARKI[id].ink ? ink : undefined }); else if (what) logo(g, x, h * 0.49, 290, ink); else text(g, place, x, h * 0.5, 66, ink, { most: q * 0.9, track: 2 });
     g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 2; k++) g.fillRect(i * q + (k * q) / 2, 0, 1.5, h); // tablica ma 3 m
   });
   // brud i sol od dolu
