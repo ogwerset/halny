@@ -40,6 +40,7 @@ Pełne opcje każdego są w pierwszych liniach pliku. Wyniki lądują w `out/`, 
 ## Jak gra wygląda
 
 - **`npm run shots`** (`shots.mjs`): kadry gry w sztucznym czasie
+- **`readme.mjs`:** zrzuty do README w jakości Ultra, prosto do `docs/zrzuty/` (`--co menu,pokoj` tylko wybrane). Puść od nowa po zmianie wyglądu; `pokoj` potrzebuje najpierw `npm run build`
 - **`ekrany.mjs`:** wszystkie ekrany interfejsu, komputer i telefon
 - **`kamery.mjs`:** wszystkie kamery przez jeden skok i co zasłania skoczka
 - **`miejsce.mjs`:** okolica skoczni z kamer gracza

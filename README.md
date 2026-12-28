@@ -2,7 +2,7 @@
 
 Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, skocznie, zawodnicy, grafika i dźwięk. Three.js i Vite, bez kont. Pokoje na żywo i rekordy wszystkich graczy obsługuje mały serwer na Cloudflare.
 
-![Halny w grze: linia prowadzenia na Wielkim Orliku, lądowanie na Przepaści, lot i odjazd na Kruczej Grani](docs/raporty/32-w-grze.jpg)
+![Lot w konkursie na Wielkim Orliku: wiatr, odległość potrzebna do prowadzenia i decyzja jury o belce](docs/zrzuty/konkurs.jpg)
 
 **Wersja 1.12.0, dla jednego gracza i w pokoju na żywo dla 2-8 osób.** Zagraj: [halny.smakuwa.com](https://halny.smakuwa.com). Co działa, a czego brakuje: [docs/STAN.md](docs/STAN.md), co dalej: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -33,6 +33,27 @@ Gra o skokach narciarskich w przeglądarce, zrobiona od zera: własna fizyka, sk
 | Yukimine | 115 | 128 | Przepaść | 320 | 370 |
 | Krucza Grań | 122 | 137 | Lodospad | 560 | 640 |
 | Monte Ceniza | 130 | 147 | Koniec Świata | 1000 | 1120 |
+
+## Zrzuty z gry
+
+| | |
+|---|---|
+| ![Menu z Kruczą Granią nocą](docs/zrzuty/menu.jpg) | ![Budowa Dżokerek: skocznia sponsora przebiera całe menu](docs/zrzuty/sponsor.jpg) |
+| Menu i 18 skoczni | Skocznia sponsora |
+| ![Lot nad Końcem Świata, 61 m nad zeskokiem](docs/zrzuty/gigant.jpg) | ![Telemark na Wielkim Orliku i pasek równowagi](docs/zrzuty/ladowanie.jpg) |
+| Koniec Świata, K1000 | Telemark i równowaga |
+| ![Wynik skoku w konkursie: noty sędziów, wiatr i belka](docs/zrzuty/konkurs-wynik.jpg) | ![Tabela konkursu po pierwszej serii](docs/zrzuty/tabela.jpg) |
+| Noty po skoku | Konkurs po 1. serii |
+| ![Pokój na żywo z sześcioma graczami](docs/zrzuty/pokoj.jpg) | ![Wspólny lot: rywale jako niebieskie duchy z podpisami](docs/zrzuty/pokoj-lot.jpg) |
+| Pokój na żywo | Wszyscy skaczą naraz |
+
+![Edytor wiatru: strzałki wzdłuż zeskoku i próbny skok](docs/zrzuty/wiatr.jpg)
+
+<p>
+  <img src="docs/zrzuty/telefon-menu.jpg" width="32%" alt="Telefon: menu">
+  <img src="docs/zrzuty/telefon-lot.jpg" width="32%" alt="Telefon: lot i pasek pozycji">
+  <img src="docs/zrzuty/telefon-ladowanie.jpg" width="32%" alt="Telefon: pasek z przyciskami Telemark i Dwie nogi tuż przed ziemią">
+</p>
 
 ## Uruchomienie
 
