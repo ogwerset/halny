@@ -1,6 +1,5 @@
 // Interfejs gry w trakcie skoku: podpowiedzi, pasek wybicia, wskaznik rownowagi, przyciski dotykowe.
 // Predkosc, wiatr i odleglosc pokazuja zegary (tv.js).
-import { clamp } from '../../core/hill.js';
 import { ARCADE_TUNING, LAND, TUNING, takeoffQuality } from '../../core/physics.js';
 import { trickList } from '../../core/arcade.js';
 import { ZOOM } from '../cameras.js';
@@ -23,7 +22,6 @@ const GREEN = 0.3; // na sniegu: do takiego wychylenia skoczek wraca do pionu sa
 const WARN = 0.72, DANGER = 0.9; // czesc zapasu do granicy, od ktorej wskaznik ostrzega
 const FIGURE_NOTE = 2.2; // s, tyle licznik figur stoi po ostatniej
 const REACT = 0.12; // s, o tyle wczesniej wchodzi napis, gdy nie ma paska
-const FADE = 0.2; // s, tak szybko przyciski na telefonie szarzeja po dobrej chwili
 const LOOSE = 0.45; // s lotu bez palca na ekranie, po ktorych gra prosi, zeby go polozyc
 const NAMES = 1.8; // s lotu, po ktorych znikaja podpisy przy wskazniku
 const TAKEOFF_NOTE = 1.6; // s po progu, tyle wisi ocena wybicia
@@ -117,7 +115,7 @@ export function createHud(root) {
         <div class="gauge ${pro ? 'pole' : ''}" id="h-gauge" hidden><div class="rail"><b class="dobre"></b><i class="kres"></i><i class="kres"></i></div><div class="bieg"><i class="pin"></i></div><span>przód</span><span>tył</span></div>
         ${arcade && !watching ? `<div class="podmuchy" id="h-gusts" hidden>${'<i></i>'.repeat(ARCADE_TUNING.gusts)}<b>Podmuch</b></div>` : ''}${arcade ? '<div class="kombo" id="h-kombo" hidden></div>' : ''}
         ${ghost || online ? `<div class="wspolnie" hidden><b></b><button data-launch>${touch ? '' : key('Spacja')}<span></span></button><p></p></div>` : ''}
-        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate"><span>Beczka</span></button>'}<button data-t="heli"><span>Helikopter</span></button><button data-t="pose"><span>Poza</span></button></div>` : ''}<div class="lady"><button class="lad" data-t="main"><span><i></i>${SKIS.telemark}Telemark</span></button><button class="lad" data-t="parallel"><span><i></i>${SKIS.parallel}Dwie nogi</span></button></div></div>${lesson ? `<div class="ujecie lekcja"><p><b>${lesson.number} z 3: ${LESSON[lesson.number - 1]}</b><button data-skip>pomiń ›</button></p></div>` : ''}${watching || lesson ? '' : picker({ touch, training, ghost, open: unfolded })}${rival && live ? `<div class="reakcje">${Object.entries(CHEER_KEYS).map(([kind, k]) => `<button data-cheer="${kind}" aria-label="${T.cheers[kind]}" title="${T.cheers[kind]}">${CHEER_ICONS[kind]}${touch ? '' : key(k)}</button>`).join('')}</div>` : ''}`;
+        <div class="touch">${arcade ? `<div class="figury">${pro ? '' : '<button data-t="gate"><span>Beczka</span></button>'}<button data-t="heli"><span>Helikopter</span></button><button data-t="pose"><span>Poza</span></button></div>` : ''}<div class="lady"><button class="lad" data-t="main"><span>${SKIS.telemark}Telemark</span></button><button class="lad" data-t="parallel"><span>${SKIS.parallel}Dwie nogi</span></button></div></div>${lesson ? `<div class="ujecie lekcja"><p><b>${lesson.number} z 3: ${LESSON[lesson.number - 1]}</b><button data-skip>pomiń ›</button></p></div>` : ''}${watching || lesson ? '' : picker({ touch, training, ghost, open: unfolded })}${rival && live ? `<div class="reakcje">${Object.entries(CHEER_KEYS).map(([kind, k]) => `<button data-cheer="${kind}" aria-label="${T.cheers[kind]}" title="${T.cheers[kind]}">${CHEER_ICONS[kind]}${touch ? '' : key(k)}</button>`).join('')}</div>` : ''}`;
       const press = (b, run) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); run(e); }); b.addEventListener('mousedown', (e) => e.preventDefault()); }; // bez zaznaczenia, bo spacja ma ruszac z belki, a nie klikac
       const holdOn = (b, now, run) => { // przytrzymany przycisk powtarza sie jak klawisz, az palec sie podniesie albo nie ma juz dokad. now(): ten przycisk teraz, bo nowa belka rysuje je od nowa
         let left = 0; const stop = () => { clearTimeout(left); for (const n of ENDS) { removeEventListener(n, stop, true); b.removeEventListener(n, stop); } }; for (const n of ENDS) { addEventListener(n, stop, true); b.addEventListener(n, stop); } // Safari konczy dotyk na przycisku, ktorego juz nie ma w dokumencie
@@ -165,10 +163,8 @@ export function createHud(root) {
       const close = ground.update(f, LAND.air); soon = onTouch ? close.near : f.ttg < LANDING.span && f.air > LAND.air;
       say(paused ? '' : hint(f, light, touching));
       picked = shot; if (!watching && !lesson && f.phase === 'gate') { put($('.kamera', root), name); put($('.skala', root), `Zoom ${num(zoom)}×`); if (ghost && $('.duchem', root)) put($('.duchem', root), ghost); if (training) { put($('.belki', root), `Belka ${stand}`); for (const b of root.querySelectorAll('[data-gate]')) b.disabled = stand === (b.dataset.gate > 0 ? 1 : gates); } } root.classList.toggle('jedzie', f.phase !== 'gate'); // kamere i zoom wybiera sie na belce, potem wybierak zjezdza
-      const flight = f.phase === 'flight'; if (flight) unfolded = false; root.classList.toggle('lot', flight && !watching); near = soon && flight && !(lesson?.number < 3); root.classList.toggle('wysoko', !near); root.classList.toggle('laduj', near && !pro && !f.landing && f.ttg <= LANDING.from && f.ttg >= LANDING.to);
-      // telefon nie ma paska ladowania: przyciski wchodza szare, w dobrej chwili sa zielone, a po niej znowu szare
-      if (onTouch && near) { const { from, to } = LANDING, t = f.ttg, look = (!bars || pro ? 0 : t > from ? 0.4 * clamp(1 - (t - from) / Math.max(close.from - from, 1e-3), 0, 1) ** 2 : t >= to ? 1 : clamp(1 - (to - t) / FADE, 0, 1) ** 2).toFixed(2); for (const i of root.querySelectorAll('.lad i')) if (i.style.opacity !== look) i.style.opacity = look; }
-      for (const b of root.querySelectorAll('.lad')) b.setAttribute('aria-pressed', (f.landing ?? waiting) === (b.dataset.t === 'main' ? 'telemark' : b.dataset.t)); // przycisk mowi, co gra zapamietala
+      const flight = f.phase === 'flight'; if (flight) unfolded = false; root.classList.toggle('lot', flight && !watching); near = soon && flight && !(lesson?.number < 3); root.classList.toggle('wysoko', !near); const told = near && !pro && bars && !f.landing; root.classList.toggle('laduj', told && f.ttg <= LANDING.from && f.ttg >= LANDING.to); root.classList.toggle('pozno', told && f.ttg < LANDING.to); // telefon nie ma paska ladowania: chwile pokazuja same przyciski
+      for (const b of root.querySelectorAll('.lad')) { const mine = (f.landing ?? waiting) === (b.dataset.t === 'main' ? 'telemark' : b.dataset.t); b.setAttribute('aria-pressed', mine); b.classList.toggle('czeka', mine && !f.landing); } // przycisk mowi, co gra zapamietala
       const bar = f.phase === 'inrun' && !f.pushed ? TAKEOFF : flight && !(lesson?.number < 3) && !f.landing && !f.trick && soon && !onTouch ? LANDING : null, left = bar === TAKEOFF ? edgeIn(f) : f.ttg, span = bar?.span, timing = $('#h-timing');
       // w trudnym sterowaniu chwile trzeba wyczuc samemu
       timing.hidden = watching || pro || !bars || !bar || !!f.fall || left > span;

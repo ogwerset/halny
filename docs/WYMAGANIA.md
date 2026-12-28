@@ -155,6 +155,6 @@ Zrobione w 1.10.0 oprócz punktu 98, [raport 53](raporty/53.md).
 96. **Opisy i paski z zielonym polem** to osobne elementy, osobno do wyboru w ustawieniach.
 97. **Pauza:** wiatr i ustawienia lepiej przez ikony niż przez tekst (sugestia). Bez wskaźników wybicie i położenie się na narty mają dalej być zrozumiałe.
 98. **Wybicie** ma za mało eksplozywności dla dalszej dynamiki skoku, w DSJ jest inaczej. Osobna rozmowa o fizyce.
-99. **Lądowanie na telefonie:** bez paska. Same przyciski, Telemark po lewej, Dwie nogi po prawej, z ikonkami. Wchodzą szare, w dobrej chwili są zielone, potem znowu szare. Leżą w poprzek pod paskiem pozycji i robią z nim ramkę, po lewej i pod skoczkiem; rysują się mniejsze, pole dotyku jest większe.
+99. **Lądowanie na telefonie:** jeden cienki pasek z dwóch części, Telemark po lewej, Dwie nogi po prawej, z ikonkami i podpisami w środku. Szary, w dobrej chwili zielony, potem znowu szary, stany wyraźnie różne. Leży w poprzek pod paskiem balansu i robi z nim ramkę, nie wchodzi na skoczka; pole dotyku jest dużo większe niż rysunek.
 100. **Podpowiedzi na telefonie** w małych pigułkach, menu lądowania ma nie wchodzić za wcześnie. W ustawieniach: „Podpowiedzi tekstowe” i „Wskazówki wybicia i lądowania”.
 101. **Balans na telefonie, po lądowaniu i w locie:** był za łatwy, znacznik sam wracał do zielonego i nie dało się upaść. Nie może też sam mocno uciekać: ma być intuicyjnie.
