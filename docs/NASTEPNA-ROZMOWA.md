@@ -1,8 +1,8 @@
 # Od czego zacząć następnym razem
 
-Na gałęzi `ogserwer/affectionate-rubin-h6brca` czeka 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na `main` wchodzi po ok Adama. Druga skocznia sponsora czeka na jego wybór.
+Na `main` jest 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na gałęzi `ogserwer/affectionate-rubin-h6brca` powstaje druga skocznia sponsora: plac budowy Dżokerka.
 
-Na `main` jest 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
+Wcześniej weszło 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
 
 ## 0. Rekordy, stan
 
@@ -70,6 +70,7 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Nowy puchar z przycisku na telefonie, 1.8.1:** d9cf45c, bez scalenia
 - **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
 - **Równowaga po lądowaniu, obraz na telefonie, opisy i paski, pauza, 1.10.0:** od 3edc916, każda część to osobny commit, [raport 53](raporty/53.md)
+- **Sponsorzy, Pig Squeal Arena, kaski i gogle, 1.11.0:** od 50b9bbd, każda część to osobny commit, [raport 54](raporty/54.md)
 
 ## Czeka na Adama
 
