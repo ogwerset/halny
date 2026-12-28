@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.11.1: lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md)). Do sprawdzenia przez Adama: czy balans na telefonie jest dość trudny i czy znacznik dobrze idzie za palcem. Na gałęzi `ogserwer/affectionate-rubin-h6brca` czeka na zgodę Adama 1.12.0: Budowa Dżokerek z własnym interfejsem, silosy Pig Squeal ze znakiem od przodu i powtórka, która mieści się na telefonie ([raport 56](raporty/56.md)).
+Na `main` jest 1.12.0: Budowa Dżokerek z własnym interfejsem, silosy Pig Squeal ze znakiem od przodu i powtórka, która mieści się na telefonie ([raport 56](raporty/56.md)). Wcześniej 1.11.1: lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md)). Do sprawdzenia przez Adama: czy balans na telefonie jest dość trudny i czy znacznik dobrze idzie za palcem.
 
 Wcześniej weszło 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na gałęzi `ogserwer/affectionate-rubin-h6brca` powstaje druga skocznia sponsora: plac budowy Dżokerka.
 
@@ -73,7 +73,7 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
 - **Równowaga po lądowaniu, obraz na telefonie, opisy i paski, pauza, 1.10.0:** od 3edc916, każda część to osobny commit, [raport 53](raporty/53.md)
 - **Sponsorzy, Pig Squeal Arena, kaski i gogle, 1.11.0:** od 50b9bbd, każda część to osobny commit, [raport 54](raporty/54.md)
-- **Budowa Dżokerek, 1.12.0:** na gałęzi, [raport 56](raporty/56.md)
+- **Budowa Dżokerek, 1.12.0:** od 4c880a6, każda część to osobny commit, [raport 56](raporty/56.md)
 
 ## Czeka na Adama
 
