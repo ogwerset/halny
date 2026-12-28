@@ -38,7 +38,7 @@ export const showMenu = (screen, save, hill, on) => {
     const h = HILLS[at], [, , start, about] = TABS.find(([id]) => id === tab), best = save.best[recordKey(h.id, save.wind.on, modeOf(save))], cup = goes() ? running(save.cup) : null, list = cup ? cup.hills.map((x) => x.id) : picks() ? save.cupHills : null;
     const size = (x) => `<b>K ${x.K}</b><b>HS ${x.HS}</b>`; smak(tab === 'train', h);
     all('[data-do=tryb]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === tab)); el('main').classList.toggle('puchar', tab === 'cup');
-    el('#m-hill').textContent = cup ? (cup.next ? `Konkurs ${cup.round + 1} z ${cup.hills.length}` : 'Podium') : list ? howMany(list) : h.name;
+    el('#m-hill').textContent = cup ? (cup.next ? `Konkurs ${cup.round + 1} z ${cup.hills.length}` : 'Podium') : list ? howMany(list) : h.name; el('#m-hill').classList.toggle('dluga', el('#m-hill').textContent.length > 14); // na waskim telefonie dluga nazwa jest mniejsza, zeby sie zmiescila
     el('#m-size').innerHTML = cup ? (cup.next ? `<span>${cup.next.name}</span>${size(cup.next)}` : '<span>Wszystkie konkursy za Tobą</span>') : `${size(h)}<span class="gdzie">${h.place}</span><span>${best ? `${save.wind.on ? 'Rekord z własnym wiatrem' : 'Twój rekord'} <b>${num(best)} m</b>` : 'Jeszcze bez rekordu'}</span>`;
     el('.zestawy').hidden = !picks(); el('.dane').hidden = picks(); el('[data-do=records]').hidden = !!cup; all('[data-do=zestaw]').forEach((b) => b.setAttribute('aria-pressed', setOf(save.cupHills) === b.dataset.v));
     const go = el('[data-do=go]'), ready = !picks() || enough(save.cupHills); el('[data-do=nowy]').hidden = !goes();
@@ -50,7 +50,7 @@ export const showMenu = (screen, save, hill, on) => {
     all('.zestawy button').forEach((b) => { b.dataset.dol = '.skocznie .sk'; });
     go.dataset.gora = goes() ? '[data-do=nowy]' : TAB; go.dataset.dol = list ? '.skocznie .sk' : '.sk[aria-pressed=true]';
   }
-  /** Dolny pasek: szesnascie zdjec do wyboru albo uklad pucharu. */
+  /** Dolny pasek: siedemnascie zdjec do wyboru albo uklad pucharu. */
   function row(list, cup) {
     const nav = el('.skocznie'), was = document.activeElement?.closest?.('.skocznie') ? document.activeElement.dataset : null, back = was && { act: was.do, v: was.v }, slid = [...nav.querySelectorAll('.rzad')].map((x) => x.scrollLeft);
     const next = list ? board({ list, held, cup, photo, touch }) : HILLS.map((h) => `<button class="sk" data-do="sk" data-v="${h.id}" data-gora="[data-do=go]" aria-label="${h.name}, K ${h.K}"><span class="zdjecie" style="background-image:url(${photo(h.id)})"></span><i>K ${h.K}</i></button>`).join('');
