@@ -158,10 +158,18 @@ Zrobione w 1.10.0 oprócz punktu 98, [raport 53](raporty/53.md).
 
 ## Sponsorzy, 28.12.2026
 
-Zrobione w 1.11.0, [raport 54](raporty/54.md), a punkty 100 i 103 w 1.12.0, [raport 56](raporty/56.md).
+Zrobione w 1.11.0, [raport 54](raporty/54.md), a punkty 100 i 106 w 1.12.0, [raport 56](raporty/56.md).
 
 99. **Trzej nowi sponsorzy** z nazwami od Adama: Pig Squeal, Dżokerek, Lakukaracza. Żart w nazwie, logo jak u prawdziwej firmy z branży. Pig Squeal ma zakręcony ogonek, własną skocznię i interfejs, bez maskotki.
 100. **Druga skocznia sponsora:** Dżokerek jako plac budowy, bez maskotki, z własną skórką interfejsu na poziomie Serowiny, bez przebudowy menu.
 101. **Więcej kasków** w barwach sponsorów i **gogle** bardziej jak prawdziwe.
 102. **Hasła na bandach** mają wyglądać reklamowo, a HALNY na tabliczce ma być większy niż dopisek ze sponsorem.
-103. **Silosy Pig Squeal** nie mogą być puste od przodu.
+106. **Silosy Pig Squeal** nie mogą być puste od przodu.
+
+## Po graniu w 1.10.0 na telefonie, 28.12.2026
+
+Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.md).
+
+103. **Lądowanie na telefonie:** jeden cienki pasek z dwóch części, Telemark po lewej, Dwie nogi po prawej, z ikonkami i podpisami w środku. Szary, w dobrej chwili zielony, potem znowu szary, stany wyraźnie różne. Leży w poprzek pod paskiem balansu i robi z nim ramkę, nie wchodzi na skoczka; pole dotyku jest dużo większe niż rysunek.
+104. **Podpowiedzi na telefonie** w małych pigułkach, menu lądowania ma nie wchodzić za wcześnie. W ustawieniach: „Podpowiedzi tekstowe” i „Wskazówki wybicia i lądowania”.
+105. **Balans na telefonie, po lądowaniu i w locie:** był za łatwy, znacznik sam wracał do zielonego i nie dało się upaść. Nie może też sam mocno uciekać: ma być intuicyjnie.

@@ -11,7 +11,7 @@
 .pig :is(.tvbar .dol, .wiatr .pod, .predkosc .pod, .noty, .czolowka li.teraz) { color:#fff; text-shadow:none; } .pig .lider { background:var(--roz); color:#fff; text-shadow:none; }
 .pig button:where(:not(.plakat *, .hint *, .ujecie *, .touch *)):is(:focus,:active):not([aria-pressed=true]) { color:#fff; } .pig .film { box-shadow:var(--kreska); background:var(--granat); } .pig .film button::before { background:rgba(0,87,58,.12) !important; } .pig .film button:is(:hover,:focus)::before { background:var(--roz) !important; }
 .pig :is(.hint, .podmuchy, .ujecie) { color:#fff; text-shadow:none; } .pig .ujecie button { color:#ffd3e0; } .pig .podmuchy i.pelny { background:#ff7ba2; } .pig .kombo h3 { color:#fff; } .pig .kombo li.teraz { background:rgba(0,87,58,.12); }
-.pig .touch button { color:var(--zielen); } .pig .touch button > span { background:var(--granat); color:var(--zielen); box-shadow:0 0 0 .1em var(--zielen); text-shadow:none; } .pig .touch button:active > span { background:var(--roz); color:#fff; }
+.pig .touch button { color:var(--zielen); } .pig .touch button:not(.lad) > span { background:var(--granat); color:var(--zielen); box-shadow:0 0 0 .1em var(--zielen); text-shadow:none; } .pig .touch button:not(.lad):active > span { background:var(--roz); color:#fff; }
 .pig .numer:not(.lider) { position:relative; padding:.02em .34em .02em .74em; background:linear-gradient(180deg,#ffd93b,#f3bd10); color:#2b2300; border-radius:.5em .16em .16em .5em; } .pig .numer:not(.lider)::before { content:''; position:absolute; left:.24em; top:50%; width:.28em; height:.28em; margin-top:-.14em; border-radius:50%; background:#fff; box-shadow:0 0 0 .05em #a87f00; }
 
 /* sponsor logo gry: w menu pod napisem HALNY, na zegarach obok niego */

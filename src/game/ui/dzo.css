@@ -12,7 +12,7 @@
 .dzo :is(.tvbar .dol, .wiatr .pod, .predkosc .pod, .noty, .czolowka li.teraz) { color:#fff; text-shadow:none; } .dzo .lider { background:var(--stop); color:#fff; text-shadow:none; }
 .dzo button:where(:not(.plakat *, .hint *, .ujecie *, .touch *)):is(:focus,:active):not([aria-pressed=true]) { color:#fff; } .dzo .film { box-shadow:var(--kreska); background:var(--granat); } .dzo .film button::before { background:rgba(22,23,24,.14) !important; } .dzo .film button:is(:hover,:focus)::before { background:var(--stop) !important; }
 .dzo :is(.hint, .podmuchy, .ujecie) { color:#fff; text-shadow:none; } .dzo .ujecie button { color:#ffd257; } .dzo .podmuchy i.pelny { background:var(--maszyna); } .dzo .kombo h3 { color:#fff; } .dzo .kombo li.teraz { background:rgba(22,23,24,.14); }
-.dzo .touch button { color:var(--smar); } .dzo .touch button > span { background:var(--granat); color:var(--smar); box-shadow:0 0 0 .1em var(--smar); text-shadow:none; } .dzo .touch button:active > span { background:var(--stop); color:#fff; }
+.dzo .touch button { color:var(--smar); } .dzo .touch button:not(.lad) > span { background:var(--granat); color:var(--smar); box-shadow:0 0 0 .1em var(--smar); text-shadow:none; } .dzo .touch button:not(.lad):active > span { background:var(--stop); color:#fff; }
 .dzo .numer:not(.lider) { padding:.02em .34em .02em .82em; background:var(--pasy) 0 0/.5em 100% no-repeat,#161718; color:var(--maszyna); border-radius:.14em; }
 
 /* sponsor logo gry */
