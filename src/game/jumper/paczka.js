@@ -74,7 +74,8 @@ export function unwrap(b) {
   return { glb, lods: read(small.buffer) };
 }
 /** Rozciska plik. Safari sprzed wiosny 2023 nie ma DecompressionStream, wtedy dociaga sie maly program z paczki Three.js. */
-export async function unpackJumper(buffer) {
-  if (typeof DecompressionStream === 'undefined') { const { inflateSync } = await import('three/examples/jsm/libs/fflate.module.js'); return unwrap(inflateSync(new Uint8Array(buffer))); }
-  return unwrap(new Uint8Array(await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()));
+export async function inflate(buffer) {
+  if (typeof DecompressionStream === 'undefined') { const { inflateSync } = await import('three/examples/jsm/libs/fflate.module.js'); return inflateSync(new Uint8Array(buffer)); }
+  return new Uint8Array(await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 }
+export const unpackJumper = async (buffer) => unwrap(await inflate(buffer));

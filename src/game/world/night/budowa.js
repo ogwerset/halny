@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from './build.js';
 import { POLE, wysokosc, znak } from './napisy.js';
-import { HAK } from './plac.js';
+import { HAK } from './koparka.js';
 
 export const POMARANCZ = '#ff6a00', CZARNY = '#1a1b1d', CZERWONY = '#d3201f';
 const RURA = '#a9b0b5', DESKA = '#a88a5c', SNOW = '#eef2f6', BETON = '#a7a6a1', BIEL = '#eceeed';
@@ -135,7 +135,7 @@ export function baraki(k, { x, y, z }) {
   k.paint.ink(RURA).tube([x + 4.6, y + 11.9, z + 2], [x + 6.6, y + 11.9, z + 2], 0.04, 5);
 }
 
-/** Baner, ktory trzymaja nad koncem wybiegu dwie gigantyczne koparki (gigant w plac.js): nazwa i "trzyma poziom" z obu stron. on(x, z): grunt, off: ile m od osi stoi kazda koparka. */
+/** Baner, ktory trzymaja nad koncem wybiegu dwie gigantyczne koparki (gigant w maszyny.js): nazwa i "trzyma poziom" z obu stron. on(x, z): grunt, off: ile m od osi stoi kazda koparka. */
 export function baner(k, { x, off, on, w = 19 }) {
   const name = w * 0.9, h = name * wysokosc('dzokerek'), words = w * 0.92, tall = h + words * 0.15625 + 1.5, z = off - HAK[0], hooks = [-1, 1].map((s) => [s * z, on(x, s * off) + HAK[1]]), top = Math.min(...hooks.map((p) => p[1])) - 1.5, mid = top - tall / 2;
   k.paint.ink(POMARANCZ).box([0.12, tall, w], x, mid, 0).ink(CZARNY).box([0.26, 0.32, w + 0.5], x, top, 0).box([0.2, 0.2, w + 0.2], x, top - tall, 0); for (const s of [-1, 1]) k.paint.box([0.2, tall, 0.2], x, mid, (s * w) / 2);

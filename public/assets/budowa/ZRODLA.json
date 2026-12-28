@@ -1,0 +1,39 @@
+[
+  {
+    "pliki": ["maszyny.bin", "maszyny.webp"],
+    "czesc": "koparka, takze dwie gigantyczne przy banerze",
+    "tytul": "Excavator (CAT)",
+    "autor": "sarvesh12 (https://sketchfab.com/sarvesh903)",
+    "pochodzenie": "https://sketchfab.com/3d-models/excavator-cat-5f195244108c46e495a1e78040f02f7e",
+    "licencja": "CC BY 4.0",
+    "zmiany": "uproszczona siatka, inne barwy, logo producenta zastapione napisem Dzokerek",
+    "narzedzie": "tools/maszyny.mjs"
+  },
+  {
+    "pliki": ["maszyny.bin", "maszyny.webp"],
+    "czesc": "wywrotka i podwozie betoniarki",
+    "tytul": "Dump Truck",
+    "autor": "ElectroNick (https://sketchfab.com/ElectroNick)",
+    "pochodzenie": "https://sketchfab.com/3d-models/dump-truck-781c616da8f44982a59cb3fc3fa67f98",
+    "licencja": "CC BY 4.0",
+    "zmiany": "uproszczona siatka, inne barwy i napisy, w betoniarce bez skrzyni",
+    "narzedzie": "tools/maszyny.mjs"
+  },
+  {
+    "pliki": ["maszyny.bin", "maszyny.webp"],
+    "czesc": "ladowarka",
+    "tytul": "Bulldozer",
+    "autor": "RobbyHollister (https://sketchfab.com/RobbyHollister)",
+    "pochodzenie": "https://sketchfab.com/3d-models/bulldozer-2137d93b5a804161bc65b44d583aa68e",
+    "licencja": "CC BY 4.0",
+    "zmiany": "uproszczona siatka, inne barwy i znak",
+    "narzedzie": "tools/maszyny.mjs"
+  },
+  {
+    "pliki": ["maszyny.bin", "maszyny.webp"],
+    "czesc": "gruszka i nadbudowa betoniarki",
+    "pochodzenie": "wlasne, policzone od zera",
+    "licencja": "wlasna",
+    "narzedzie": "tools/maszyny.mjs"
+  }
+]

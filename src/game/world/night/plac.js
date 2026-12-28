@@ -1,4 +1,4 @@
-// Rzeczy z placu budowy w dolinie Budowy Dzokerek: surowe bloki, dzwigi, koparki, betoniarki, wezel betoniarski, baraki, haldy i palety. P: sterta bryl z budynki.js.
+// Rzeczy z placu budowy w dolinie Budowy Dzokerek: surowe bloki, dzwigi, wezel betoniarski, baraki, haldy i palety. Pojazdy sa w maszyny.js. P: sterta bryl z budynki.js.
 import { zuraw } from './budowa.js';
 
 const POMARANCZ = '#ff6a00', CZARNY = '#1a1b1d', CZERWONY = '#d3201f', BETON = '#a9a7a1', CIEN = '#6f6e6b', RDZA = '#7d5a48', STAL = '#8f979c', DARK = '#23272b', SNOW = '#e9eef4', CEGLA = '#a05a42', BIEL = '#eceeed';
@@ -11,25 +11,8 @@ function karo(P, x, y, z, r, dark = false) {
   for (let i = 0; i < n; i++) P.quad(at((i / n) * 6.2832), at(((i + 1) / n) * 6.2832), [x, y, z], [x, y, z], field);
   const d = z + f * 0.05; P.quad([x - f * r * 0.4, y, d], [x, y - r * 0.53, d], [x + f * r * 0.4, y, d], [x, y + r * 0.53, d], mark);
 }
-/** Bryla obrocona w plaszczyznie xy: czlon ramienia od a do b, grubosc h, szerokosc w, na boku z. */
-function czlon(P, a, b, h0, h1, z, w, hex) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, p = (q, h, s, e) => [q[0] + nx * h * s, q[1] + ny * h * s, z + (e * w) / 2];
-  for (const e of [-1, 1]) { const c = [p(a, h0 / 2, -1, e), p(b, h1 / 2, -1, e), p(b, h1 / 2, 1, e), p(a, h0 / 2, 1, e)]; P.quad(...(e > 0 ? c : c.reverse()), hex); }
-  for (const s of [-1, 1]) { const c = [p(a, h0 / 2, s, 1), p(b, h1 / 2, s, 1), p(b, h1 / 2, s, -1), p(a, h0 / 2, s, -1)]; P.quad(...(s > 0 ? c : c.reverse()), hex); }
-}
-const kolo = (P, x, z, r, w = 0.5) => { const n = 12, at = (i, e) => [x + Math.cos((i / n) * 6.2832) * r, r + Math.sin((i / n) * 6.2832) * r, z + (e * w) / 2]; for (let i = 0; i < n; i++) { P.quad(at(i, 1), at(i, -1), at(i + 1, -1), at(i + 1, 1), '#17191b'); for (const e of [-1, 1]) P.quad(at(i, e), at(i + 1, e), [x, r, z + (e * w) / 2], [x, r, z + (e * w) / 2], i % 2 ? '#1c1e20' : '#202326'); } for (const e of [-1, 1]) P.box(x, r * 0.62, z + e * (w / 2 + 0.01), r * 0.76, r * 0.76, 0.02, '#c9ccd0'); };
-const gasienica = (P, x, z, l) => { P.box(x, 0.02, z, l, 0.92, 0.62, '#1d2022', { tx: 0.86, tz: 1 }); P.box(x, 0.3, z, l * 0.8, 0.34, 0.66, '#3a4046'); };
-
 /** Dzwig w dolinie z tych samych czesci co ten przy skoczni. part: 'maszt' albo 'ramie' */
 const dzwig = (P, { high = 40, part }) => { let hex = POMARANCZ; return zuraw({ ink: (v) => { hex = v; }, rod: (a, b, r) => P.rod(a, b, r * 1.35, hex), box: ([x, y, z], [sx, sy, sz]) => P.box(x, y - sy / 2, z, sx, sy, sz, hex) }, { x: 0, z: 0, foot: -0.4, top: high, reach: 42, back: 13, trolley: 0.6, drop: 10, wide: 1.9, step: 3.2, part }); };
-/** Bryla z obrysu [[x, y], ...] (wypuklego, przeciwnie do zegara), szerokosc w na boku z. */
-function plaster(P, pts, z, w, hex, rim = hex) {
-  for (const e of [-1, 1]) for (let i = 1; i < pts.length - 1; i++) { const c = [pts[0], pts[i], pts[i + 1]].map(([x, y]) => [x, y, z + (e * w) / 2]); if (e < 0) c.reverse(); P.quad(c[0], c[1], c[2], c[2], hex); }
-  pts.forEach(([x, y], i) => { const [X, Y] = pts[(i + 1) % pts.length]; P.quad([x, y, z + w / 2], [x, y, z - w / 2], [X, Y, z - w / 2], [X, Y, z + w / 2], rim); });
-}
-/** Lyzka gigantycznej koparki: miejsce, w ktorym wisi na niej lancuch banera: [m przed srodkiem maszyny, m nad ziemia]. Czyta to brama w budowa.js. */
-export const HAK = [21.7, 17.1];
-
 export const PLAC = {
   /** Blok w stanie surowym: slupy i stropy, trzon windy, zbrojenie na dachu, dolne pietra juz zamurowane, bariery przy krawedziach. */
   zelbet(P, { l = 34, w = 16, floors = 6, done = 2, seed = 0, plan = true }, { night }) {
@@ -49,21 +32,6 @@ export const PLAC = {
   },
   /** Maszt dzwigu; ramie obraca sie osobno, w RUCH. */
   zuraw(P, { high = 40 }) { dzwig(P, { high, part: 'maszt' }); },
-  /** Podwozie koparki; kabina i ramie pracuja osobno, w RUCH. */
-  koparka(P) { for (const s of [-1, 1]) gasienica(P, 0, s * 1.2, 4.6); P.turn(0, 0, [[0.85, 1], [1.2, 1]], 12, DARK); },
-  /** Ladowarka na kolach z lyzka przy ziemi. */
-  ladowarka(P) {
-    for (const x of [-1.6, 1.7]) for (const s of [-1, 1]) kolo(P, x, s * 1.15, 0.8, 0.6); P.box(-1.5, 0.95, 0, 2.6, 1.3, 1.8, POMARANCZ, { top: SNOW, tx: 0.94 }).box(0.2, 1, 0, 1.3, 2.3, 1.5, DARK, { top: POMARANCZ, tx: 0.88 }).box(1.5, 0.8, 0, 1.6, 0.7, 1.1, POMARANCZ).box(-2.8, 0.9, 0, 0.3, 1, 1.8, CZARNY);
-    for (const s of [-0.7, 0.7]) czlon(P, [1.1, 1.8], [3.5, 0.7], 0.34, 0.26, s, 0.2, POMARANCZ); P.quad([3.5, 0.15, 1.4], [3.5, 0.15, -1.4], [3.4, 1.3, -1.4], [3.4, 1.3, 1.4], DARK).quad([4.7, 0.12, 1.4], [4.7, 0.12, -1.4], [3.5, 0.15, -1.4], [3.5, 0.15, 1.4], DARK); for (const s of [-1.4, 1.4]) P.quad([3.5, 0.15, s], [4.7, 0.12, s], [3.4, 1.3, s], [3.4, 1.3, s], CZARNY);
-  },
-  /** Betoniarka: ciezarowka; gruszka kreci sie osobno, w RUCH. */
-  betoniarka(P) {
-    for (const x of [-3.1, 1.5, 2.9]) for (const s of [-1, 1]) kolo(P, x, s * 0.98, 0.52, 0.44); P.box(0.3, 0.75, 0, 8.2, 0.3, 1, DARK).box(-3.4, 0.6, 0, 1.9, 2.3, 2.4, POMARANCZ, { top: SNOW, tx: 0.92, dx: 0.06 }).box(-4.12, 1.65, 0, 0.5, 0.85, 2.2, DARK, { tx: 0.5 }).box(-3.4, 0.6, 0, 1.94, 0.5, 2.44, CZARNY);
-    P.box(3.6, 1.2, 0, 0.5, 2.1, 0.7, STAL).rod([3.8, 1.9, 0], [4.9, 0.9, 0], 0.16, STAL).box(-1.9, 0.9, 0, 0.7, 1.5, 1.6, CZARNY);
-  },
-  wywrotka(P, { seed = 0 }) {
-    for (const x of [-2.9, 1.5, 2.9]) for (const s of [-1, 1]) kolo(P, x, s * 0.98, 0.54, 0.46); P.box(0.3, 0.8, 0, 7.8, 0.3, 1, DARK).box(-3.2, 0.6, 0, 1.9, 2.4, 2.4, POMARANCZ, { top: SNOW, tx: 0.92, dx: 0.06 }).box(-3.92, 1.7, 0, 0.5, 0.85, 2.2, DARK, { tx: 0.5 }).box(-3.2, 0.6, 0, 1.94, 0.5, 2.44, CZARNY).box(0.95, 1.15, 0, 5.4, 1.5, 2.3, CZARNY, { top: seed < 0.5 ? '#8a7a68' : SNOW, tx: 1.06, tz: 1.08 }).box(-1.75, 2.6, 0, 0.8, 0.14, 2.4, CZARNY); for (let x = -1.2; x < 3.6; x += 1.1) for (const s of [-1, 1]) P.box(x, 1.2, s * 1.2, 0.12, 1.4, 0.08, '#2c2e31'); for (const s of [-1, 1]) karo(P, 2.2, 1.95, s * 1.27, 0.45);
-  },
   /** Wezel betoniarski: silosy na cement na nogach, mieszalnia na slupach, tasmociag i zasieki z kruszywem. */
   wezel(P, o, { night }) {
     for (let i = 0; i < 4; i++) { const x = -10 + i * 4.3; P.turn(x, 0, [[5.4, 0.35], [8, 1.75], [21, 1.75], [21.7, 1.2], [21.9, 0.2]], 16, BIEL, { inks: ['#c9cdd0', i % 2 ? POMARANCZ : BIEL, '#c9cdd0', SNOW] }).turn(x, 0, [[13.2, 1.79], [15.4, 1.79]], 16, i % 2 ? CZARNY : POMARANCZ); for (const a of [0.785, 2.356, 3.927, 5.498]) P.rod([x + Math.cos(a) * 1.7, -1, Math.sin(a) * 1.7], [x + Math.cos(a) * 1.7, 8.4, Math.sin(a) * 1.7], 0.15, STAL); P.box(x, 21.8, 0, 1, 1.3, 1, STAL); }
@@ -72,7 +40,13 @@ export const PLAC = {
     P.quad([12.9, 11.4, 0.9], [34, 1.4, 0.9], [34, 1.4, -0.9], [12.9, 11.4, -0.9], '#3a4046'); for (const s of [-0.9, 0.9]) P.quad([12.9, 10.4, s], [34, 0.4, s], [34, 1.7, s], [12.9, 11.7, s], POMARANCZ); for (const [x, y] of [[19, 7.8], [26, 4.4]]) for (const s of [-1.4, 1.4]) P.rod([x, -1, s], [x, y, s * 0.6], 0.13, STAL);
     for (let i = 0; i < 4; i++) { P.box(23 + i * 6, -1, -6.4, 0.5, 4.2, 8, BETON, { top: SNOW }); if (i < 3) P.box(26 + i * 6, -0.4, -7.4, 5.4, 3, 5.6, ['#8d8579', '#b39a72', '#74706b'][i], { tx: 0.25, top: SNOW }); } P.box(32, -1, -10.4, 18.5, 4.4, 0.5, BETON, { top: SNOW }); if (night) P.glow(0.9).box(10.5, 4.86, 0, 3, 0.12, 1, '#ffe2b0').glow(0);
   },
-  halda(P, { r = 5, hex = '#8a7a68' }) { P.turn(0, 0, [[-1.5, r * 1.12], [r * 0.16, r * 0.86], [r * 0.34, r * 0.52], [r * 0.5, 0.15]], 13, hex, { inks: [hex, hex, SNOW] }); },
+/** Sypka halda: stok pod katem naturalnego zsypu, nierowny, rozlany u dolu, ze sniegiem na wierzchu i w zaglebieniach. */
+  halda(P, { r = 5, hex = '#8a7a68', x = 0 }) {
+    const n = 44, m = 12, wave = (a, k) => Math.sin(a * 3 + x) * 0.5 + Math.sin(a * 7 + x * 1.7 + k * 3) * 0.3 + Math.sin(a * 11 + k * 5 + x * 0.6) * 0.16;
+    const at = (i, k) => { const a = ((i % n) / n) * 6.2832, f = k / m, w = wave(a, f), R = r * 1.2 * (1 - f) ** 0.92 * (1 + 0.1 * w), y = r * 0.6 * f ** 1.12 * (1 + 0.09 * w * (1 - f)) - (k ? 0 : 0.8); return [Math.cos(a) * R, y, Math.sin(a) * R]; };
+    const base = [1, 3, 5].map((c) => parseInt(hex.slice(c, c + 2), 16)), white = [226, 232, 238], hue = (i, k) => { const a = ((i % n) / n) * 6.2832, f = k / m, v = 0.5 + 0.5 * Math.sin(a * 13 + k * 0.7 + x) * Math.sin(k * 0.9 - a * 5), t = Math.min(1, Math.max(0, (f + 0.2 * wave(a, f) + 0.16 * (v - 0.5) - 0.52) / 0.2)); return `#${base.map((c, q) => Math.round(c * (0.74 + 0.2 * v) * (1 - t) + white[q] * t).toString(16).padStart(2, '0')).join('')}`; };
+    for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) P.quad(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), [hue(i, k), hue(i, k + 1), hue(i + 1, k + 1), hue(i + 1, k)]);
+  },
   /** Palety: pustaki, cegly i plyty pod folia, w rzedzie. */
   palety(P, { many = 5, seed = 0 }) { for (let i = 0; i < many; i++) for (let j = 0; j < 2; j++) { const v = Math.abs(Math.sin((i * 3.7 + j * 9.1 + seed * 31) * 12.9)), h = v < 0.3 ? 0.8 : 1.35; P.box(i * 1.7 - many * 0.85, 0, j * 1.6, 1.24, 0.14, 1.04, '#8a6d48').box(i * 1.7 - many * 0.85, 0.14, j * 1.6, 1.2, h, 1, [CEGLA, '#b9b6ae', '#d9d4c8', CEGLA][Math.floor(v * 4) % 4], { top: SNOW }); if (v > 0.55) P.box(i * 1.7 - many * 0.85, 0.14 + h, j * 1.6, 1.2, h, 1, '#b9b6ae', { top: SNOW }); } },
   /** Prefabrykaty: plyty w kozlach, rury i zbrojenie w wiazkach. */
@@ -85,33 +59,11 @@ export const PLAC = {
   toaleta(P, { many = 3 }) { for (let i = 0; i < many; i++) P.box(i * 1.35, 0, 0, 1.15, 2.2, 1.15, i % 2 ? '#d8dcdd' : POMARANCZ, { top: SNOW }).box(i * 1.35, 0.1, 0.59, 0.8, 1.85, 0.03, '#4a5157'); },
   /** Pelny plot z blachy: pomaranczowe pola, co kilka czarne ze znakiem. */
   parkan(P, { long = 40 }) { const n = Math.round(long / 2.4), w = long / n; for (let i = 0; i < n; i++) { const x = -long / 2 + (i + 0.5) * w, mark = i % 6 === 3; P.box(x, -0.8, 0, w, 3, 0.07, mark ? CZARNY : i % 2 ? '#f06000' : POMARANCZ); P.box(x - w / 2, -0.8, 0, 0.12, 3.15, 0.14, STAL); if (mark) for (const s of [-1, 1]) karo(P, x, 1.05, s * 0.06, 0.78); } },
-  /** Koparka gornicza, wysoka jak osmiopietrowy blok: dwie takie stoja za wybiegiem i trzymaja baner. */
-  gigant(P, o, { night }) {
-    for (const s of [-1, 1]) { const z = s * 3.4; P.box(0, -0.6, z, 9.4, 1.7, 1.9, '#1d2022', { tx: 1.14, tz: 1 }).box(0, 1.1, z, 10.7, 1.15, 1.9, '#1d2022', { tx: 0.88, tz: 1 }).box(0, 0.55, z, 8.4, 1.1, 1.98, '#3a4046'); for (let x = -5; x <= 5; x += 0.72) P.box(x, 2.2, z, 0.42, 0.14, 2.02, '#2a2e31'); for (let x = -3.6; x <= 3.7; x += 1.2) P.box(x, 0.3, z + s * 0.98, 0.7, 0.7, 0.1, '#6d757b'); }
-    P.turn(0, 0, [[1.9, 2.3], [2.95, 2.3]], 18, DARK);
-    P.box(-1.7, 2.9, 0, 9.4, 0.8, 6.9, CZARNY).box(-1.7, 3.7, 0, 9.3, 3, 6.7, POMARANCZ, { top: '#d9dfe4', tx: 0.985 }).box(-7.2, 2.7, 0, 1.9, 4.1, 6.9, CZARNY, { top: SNOW, tx: 0.86, tz: 0.96 }).box(-3.4, 6.7, -0.6, 4.6, 0.9, 4.4, CZARNY, { top: SNOW });
-    for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) P.box(-5.2 + i * 0.42, 4.2, s * 3.36, 0.2, 1.9, 0.06, DARK); karo(P, -0.6, 5.2, s * 3.42, 1.15, true); P.rod([-6.2, 7.7, s * 3.2], [1, 7.7, s * 3.2], 0.05, BIEL).rod([-6.2, 7.2, s * 3.2], [1, 7.2, s * 3.2], 0.04, BIEL); for (let x = -6.2; x <= 1.1; x += 1.8) P.rod([x, 6.7, s * 3.2], [x, 7.7, s * 3.2], 0.05, BIEL); }
-    for (const z of [-1.6, 0.4]) P.turn(-5, z, [[7.4, 0.28], [9.2, 0.28]], 8, '#4a5157', { cap: DARK });
-    // kabina na slupie po prawej, wyzej niz maszynownia, z szyba na trzy strony
-    P.box(3.4, 3.2, 2.5, 2.7, 1.4, 2, CZARNY).box(3.4, 4.6, 2.5, 2.7, 0.9, 2.1, POMARANCZ).box(3.45, 5.5, 2.5, 2.7, 1.9, 2.06, '#20262c', { tx: 0.94 }).box(3.4, 7.4, 2.5, 3, 0.3, 2.3, POMARANCZ, { top: SNOW }); for (const [a, b] of [[2.1, 1.5], [2.1, 3.5], [4.74, 1.5], [4.74, 3.5]]) P.box(a, 5.5, b, 0.12, 1.9, 0.12, POMARANCZ);
-    // wysiegnik lamany, ramie i silowniki
-    const A = [2.4, 5.2], B = [8, 15.4], C = [15.6, 21.4], D = [22, 19.3]; czlon(P, A, B, 1.7, 2.3, 0, 1.6, POMARANCZ); czlon(P, B, C, 2.3, 1.5, 0, 1.6, POMARANCZ); czlon(P, [14, 22.5], D, 1.8, 1, 0, 1.15, POMARANCZ); for (const [x, y, r] of [[...B, 0.75], [...C, 0.7], [...D, 0.5]]) plaster(P, Array.from({ length: 12 }, (_, i) => [x + Math.cos(i * 0.5236) * r, y + Math.sin(i * 0.5236) * r]), 0, 1.76, CZARNY);
-    for (const s of [-1.15, 1.15]) { czlon(P, [4.2, 4.4], [7.6, 10.6], 0.62, 0.62, s, 0.62, CZARNY); czlon(P, [7.6, 10.6], [8.9, 13.2], 0.36, 0.36, s, 0.36, '#c9ced2'); } czlon(P, [8.6, 18.2], [11.8, 21.6], 0.6, 0.6, 0, 0.6, CZARNY); czlon(P, [11.8, 21.6], [14, 22.6], 0.34, 0.34, 0, 0.34, '#c9ced2'); czlon(P, [15.4, 23.2], [19, 22.2], 0.5, 0.5, 0, 0.5, CZARNY); czlon(P, [19, 22.2], [22.4, 20.4], 0.3, 0.3, 0, 0.3, '#c9ced2');
-    // lyzka zwrocona zebami do siebie, na niej lancuch banera
-    plaster(P, [[20.6, 18.9], [20.2, 17.8], HAK, [23.6, 17.5], [23.9, 18.7], [22.6, 19.9]], 0, 3, CZARNY, '#33373b'); for (let i = 0; i < 5; i++) P.box(24.1, 18.3, -1.2 + i * 0.6, 0.6, 0.26, 0.24, '#c9ced2');
-    P.glow(1).box(3.4, 7.7, 2.5, 0.34, 0.34, 0.34, '#ff7a10').box(-7.2, 6.9, 0, 0.34, 0.34, 0.34, '#ff7a10'); if (night) P.box(4.4, 7.42, 1.7, 0.16, 0.26, 0.5, '#ffe8c0').box(4.4, 7.42, 3.3, 0.16, 0.26, 0.5, '#ffe8c0'); P.glow(0);
-  },
 };
 
-const plynnie = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-/** Koparka: pobiera z haldy, obraca sie, wysypuje i wraca. -> [obrot kabiny, uniesienie ramienia] */
-export function kopie(t, seed = 0) {
-  const p = (t / 15 + seed) % 1, turn = plynnie((p - 0.3) / 0.18) - plynnie((p - 0.68) / 0.2), dip = plynnie(p / 0.12) - plynnie((p - 0.14) / 0.14), drop = plynnie((p - 0.5) / 0.07) - plynnie((p - 0.6) / 0.08);
-  return [1.25 * turn, 0.16 - 0.45 * dip - 0.12 * drop];
-}
 /** Dzwig obraca ramie o ok. 30 stopni w kazda strone i staje na koncach, zeby cos podniesc. -> rad */
 export const obrot = (t, seed = 0) => { const s = Math.sin((t / 95 + seed) * 6.2832); return 0.52 * s * (1.5 - 0.5 * s * s); };
-const RAMIE = [1.2, 1.9, -0.35], WYSOKO = 40;
+const WYSOKO = 40;
 /**
  * Ruchome czesci maszyn, po jednej siatce na czesc. build: bryla wokol wlasnej osi, pose(opis z okolice.js, czas): [x, y, z, obrot wokol y, z i x] wzgledem maszyny.
  */
@@ -119,22 +71,5 @@ export const RUCH = {
   zuraw: [{
     build(P) { const c = dzwig(P, { high: WYSOKO, part: 'ramie' }); P.glow(1).box(0, WYSOKO + c.peak, 0, 0.35, 0.35, 0.35, '#ff2a18').box(42, WYSOKO + c.y + 0.9, 0, 0.3, 0.3, 0.3, '#ff2a18').glow(0); },
     pose: ({ high = 40, x }, t) => [0, high - WYSOKO, 0, obrot(t, x * 0.137), 0, 0],
-  }],
-  koparka: [{
-    build(P) { P.box(-0.5, 1.15, 0, 3.7, 1.25, 2.7, POMARANCZ, { top: SNOW }).box(-2.05, 1.15, 0, 0.9, 1.5, 2.72, CZARNY, { top: SNOW }).box(0.75, 1.2, 0.85, 1.6, 1.95, 1, DARK, { top: POMARANCZ, tx: 0.86, tz: 0.94 }); karo(P, -0.6, 1.8, 1.37, 0.42, true); karo(P, -0.6, 1.8, -1.37, 0.42, true); P.glow(1).box(0.4, 3.15, 0.85, 0.2, 0.2, 0.2, '#ff7a10').glow(0); },
-    pose: ({ seed }, t) => [0, 0, 0, kopie(t, seed)[0], 0, 0],
-  }, {
-    build(P) {
-      const b = [2.4, 3.3], c = [5.2, 1.3], z = 0; P.lift(RAMIE[1]); czlon(P, [0, 0], b, 0.75, 0.6, z, 0.5, POMARANCZ); czlon(P, b, c, 0.62, 0.36, z, 0.42, POMARANCZ); P.rod([0.5, -0.2, z], [1.5, 1.45, z], 0.1, STAL).rod([1.2, 2.05, z], [b[0] + 0.35, b[1] + 0.35, z], 0.09, STAL);
-      P.quad([c[0] + 0.3, c[1], 0.65], [c[0] + 0.3, c[1], -0.65], [c[0] - 0.9, c[1] - 1.2, -0.65], [c[0] - 0.9, c[1] - 1.2, 0.65], DARK).quad([c[0] - 0.9, c[1] - 1.2, 0.65], [c[0] - 0.9, c[1] - 1.2, -0.65], [c[0] - 1.3, c[1] - 0.2, -0.65], [c[0] - 1.3, c[1] - 0.2, 0.65], DARK); for (const s of [0.65, -0.65]) P.quad([c[0] + 0.3, c[1], s], [c[0] - 0.9, c[1] - 1.2, s], [c[0] - 1.3, c[1] - 0.2, s], [c[0] - 0.3, c[1] + 0.1, s], CZARNY);
-    },
-    pose: ({ seed }, t) => { const [a, up] = kopie(t, seed), c = Math.cos(a), s = Math.sin(a); return [RAMIE[0] * c + RAMIE[2] * s, RAMIE[1], RAMIE[2] * c - RAMIE[0] * s, a, up, 0]; },
-  }],
-  betoniarka: [{
-    build(P) {
-      const R = [[-2.6, 0.55], [-2.1, 1.05], [-0.3, 1.28], [1.1, 1.1], [2.6, 0.55]], n = 12, at = ([a, r], i) => [a, Math.sin((i / n) * 6.2832) * r, Math.cos((i / n) * 6.2832) * r]; P.lift(2.6);
-      for (let q = 1; q < R.length; q++) for (let i = 0; i < n; i++) P.quad(at(R[q - 1], i), at(R[q], i), at(R[q], i + 1), at(R[q - 1], i + 1), (i + q) % 4 === 0 ? CZARNY : q === 1 || q === 4 ? '#e8e9e6' : POMARANCZ); P.quad(at(R[4], 0), at(R[4], 3), at(R[4], 6), at(R[4], 9), DARK);
-    },
-    pose: ({ x }, t) => [0.5, 2.58, 0, 0, 0.168, t * 0.9 + x],
   }],
 };

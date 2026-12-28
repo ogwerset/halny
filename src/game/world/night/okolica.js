@@ -5,6 +5,7 @@ import { flatten, okolicaOf, SOLID } from '../../okolice.js';
 import { siteOf } from '../../sites.js';
 import { disposeTree } from '../kit.js';
 import { BUILD, farHouse, pile, RUCH, STYLES } from './budynki.js';
+import { createMaszyny, MASZYNY } from './maszyny.js';
 import { later } from './build.js';
 
 const SIDE = 215, PX = 2, MOST = 4096; // plan: m w bok od osi, piksele na metr
@@ -61,26 +62,58 @@ export const PLAN = /* glsl */`uniform sampler2D tPlan; uniform vec4 uPlan; unif
   vec3 paved(vec3 c, float r, float grain){ c = mix(c, c * vec3(.80, .83, .87), smoothstep(.12, .42, r)); return mix(c, vec3(.075, .08, .088), smoothstep(.62, .86, r + grain * .5) * .86); }\n`;
 
 const VERTEX = /* glsl */`
-  attribute vec3 color; attribute vec4 wall; attribute float tall, glow_; varying vec3 vAt, vN, vTint, vPane; varying vec2 vCell; varying float vGlow, vHigh, vKey; varying vec2 vMany;
+  varying vec3 vAt, vN, vTint, vPane; varying vec2 vCell; varying float vGlow, vHigh, vKey; varying vec2 vMany;
+  #ifdef MASZYNA
+  attribute float part; uniform float uReach; varying vec2 vMap;
+  #ifdef PRZEGUBY
+  uniform vec4 uBone[PRZEGUBY]; uniform vec2 uTurn;
+  #endif
+  #else
+  attribute vec3 color; attribute vec4 wall; attribute float tall, glow_;
+  #endif
   const vec3 PANE[${STYLES.length}] = vec3[${STYLES.length}](${STYLES.map((s) => `vec3(${s.map((v) => v.toFixed(3)).join(',')})`).join(',')});
   void main(){
     vec4 at = vec4(position, 1.); vec3 n = normal;
+    #ifdef MASZYNA
+      at.xyz *= uReach;
+      #ifdef PRZEGUBY
+        vec4 b = uBone[int(part + .5)]; at.xy = vec2(b.x * at.x - b.y * at.y, b.y * at.x + b.x * at.y) + b.zw; n.xy = vec2(b.x * n.x - b.y * n.y, b.y * n.x + b.x * n.y);
+        if (part > .5) { at.xz = vec2(uTurn.x * at.x + uTurn.y * at.z, uTurn.x * at.z - uTurn.y * at.x); n.xz = vec2(uTurn.x * n.x + uTurn.y * n.z, uTurn.x * n.z - uTurn.y * n.x); }
+      #endif
+      vMap = vec2(uv.x, 1. - uv.y); vHigh = at.y;
+    #endif
     #ifdef USE_INSTANCING
       at = instanceMatrix * at; n = mat3(instanceMatrix) * n;
     #endif
+    #ifdef MASZYNA
+      at = modelMatrix * at; vAt = at.xyz; vN = mat3(modelMatrix) * n; vTint = vec3(1.); vPane = vec3(0.); vCell = vMany = vec2(0.); vGlow = vKey = 0.; gl_Position = projectionMatrix * viewMatrix * at; return;
+    #else
     int s = int(mod(wall.w + .5, 16.)); vPane = PANE[s]; vCell = wall.xy; vMany = vec2(max(1., floor(wall.z / 64.)), floor((wall.w + .5) / 16.)); vKey = floor(fract(wall.z) * 640. + .5); vHigh = tall * 32.;
-    vAt = at.xyz; vN = n; vTint = color * color; vGlow = glow_; gl_Position = projectionMatrix * modelViewMatrix * at; }`;
+    vAt = at.xyz; vN = n; vTint = color * color; vGlow = glow_; gl_Position = projectionMatrix * modelViewMatrix * at;
+    #endif
+  }`;
 const FRAGMENT = /* glsl */`
   varying vec3 vAt, vN, vTint, vPane; varying vec2 vCell, vMany; varying float vGlow, vHigh, vKey; uniform sampler2D tField; uniform vec3 uSun, uSunColor, uLight, uSky, uPane; uniform vec4 uStage; ${PLAN}
+  #ifdef MASZYNA
+  uniform sampler2D tMap; varying vec2 vMap;
+  #endif
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){
     vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 eye = normalize(cameraPosition - vAt), c = vTint;
     float up = step(.35, abs(N.y)), grain = texture2D(tField, up > .5 ? vAt.xz / 11. : vec2(vAt.x + vAt.z, vAt.y * 2.2) / 7.).r - .62;
+    #ifdef MASZYNA
+      // lakier z modelu, a na plaskich gornych blachach zostal snieg
+      c = texture2D(tMap, vMap).rgb; float snowy = smoothstep(.80, .97, N.y) * smoothstep(-.10, .05, grain + .02) * smoothstep(.9, 1.5, vHigh); c = mix(c, vec3(.78, .83, .90), snowy * .85);
+    #else
     c *= 1. + mix(1.1, .28, up) * grain;
+    #endif
     vec3 pools = lampLight(plan(vAt.xz)) * exp(-max(vHigh, 0.) / 7.);
     vec3 light = uSunColor * max(dot(N, uSun), 0.) + uLight * 3.1416 * (.62 + .38 * N.y + .16 * dot(N, vec3(-uSun.z, 0., uSun.x))) * mix(.62, 1., smoothstep(-.5, 3.5, vHigh));
     light += uStage.w * vec3(.92, .97, 1.) * exp(-length(max(abs(vAt.xz - uStage.xy) - vec2(uStage.z, 0.), 0.)) / 75.) * (.6 + .4 * N.y); // blask stadionu na najblizszych domach
     vec3 lit = c * (light * .3183 + pools * (.85 - .35 * N.y));
+    #ifdef MASZYNA
+      { vec3 h = normalize(uSun + eye); float edge = pow(1. - max(dot(N, eye), 0.), 4.); lit += (1. - snowy) * (uSunColor * pow(max(dot(N, h), 0.), 42.) * .16 + uSky * (.025 + .22 * edge)); }
+    #endif
     if (vPane.x > 0.) {
       vec2 id = floor(vCell), f = fract(vCell), w = max(fwidth(vCell), vec2(1e-4)), d = vPane.xy * .5 - abs(f - vec2(.5, vPane.z)), far = smoothstep(vec2(.35), vec2(1.1), w);
       vec2 m = mix(clamp(d / w + .5, 0., 1.), vPane.xy, far), edge = clamp((d - vec2(.035, .03)) / w + .5, 0., 1.), rows = step(vec2(0.), vCell) * step(vCell, vMany); float on = m.x * m.y * rows.x * rows.y, blur = max(far.x, far.y);
@@ -127,9 +160,9 @@ export function* createNightSurroundings(ctx) {
   let since = performance.now();
   const grass = (x, z) => ground.groundHeight(hill, x, z), { water, valley } = siteOf(hill), far = (x, z) => flatten(o.far, floor + valley, x, z, floor + valley);
   const spark = (x, y, z, size, warm, power) => glows.push(x, y, z, ...WARM.map((v, i) => (v * warm + COLD[i] * (1 - warm)) * power * look.lights), size);
-  const build = (i) => {
+  const machines = []; const build = (i) => {
     const c = Math.cos(i.yaw), s = Math.sin(i.yaw), shore = i.kind === 'rorbu' || i.kind === 'pomost', y = shore ? Math.max(floor + (water ?? -9) + 0.6, grass(i.x, i.z)) : grass(i.x, i.z), under = (dx, dz) => grass(i.x + dx * c + dz * s, i.z + dz * c - dx * s) - y;
-    P.at(i.x, y, i.z, i.yaw); BUILD[i.kind](P, i, { night, under });
+    P.at(i.x, y, i.z, i.yaw); if (MASZYNY.has(i.kind)) machines.push({ ...i, y }); else BUILD[i.kind](P, i, { night, under });
     const size = SOLID[i.kind]; if (size) shade.solid(i.x, i.z, i.yaw, i.l ?? size[0], i.w ?? size[1], i.high ?? (i.floors ? i.floors * 3 : size[2]));
     return y;
   };
@@ -168,7 +201,8 @@ export function* createNightSurroundings(ctx) {
 
   const field = later(assets.loadTexture('snieg/pole.webp', { srgb: false, repeat: 1 }), [158, 158, 158], jobs), light = look.peaks.light.map((v, i) => Math.max(v * 1.1, look.ambient[i] * 0.42)), V = (list) => ({ value: new THREE.Vector3(...list) });
   const uniforms = { tField: field, ...plan.uniforms, uSun: { value: masts.sun ?? V(look.sun.dir).value.normalize() }, uSunColor: V(look.sun.color), uLight: V(light), uSky: V(look.sky.horizon), uStage: { value: new THREE.Vector4((hill.flatX + hill.endX) / 2, 0, (hill.endX - hill.flatX) / 2, look.masts ? 0.55 : 0) }, uPane: V([night ? 0.5 : 0.16, 0.12 + 2.4 * look.lights, 1.6 * Math.max(0.25, look.lights)]) }; // jaka czesc okien sie swieci, jak mocno, iluminacja
-  const material = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT }), homes = new THREE.Mesh(P.geometry(), material); object.add(homes);
+  const shader = { uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT }, maszyny = createMaszyny({ items: machines, assets, shader, jobs }); object.add(maszyny.object);
+  const material = new THREE.ShaderMaterial({ ...shader, side: THREE.DoubleSide }), homes = new THREE.Mesh(P.geometry(), material); object.add(homes);
   const size = new THREE.Vector2(), high = { value: 720 }, points = (attributes, options) => {
     const g = new THREE.BufferGeometry(); for (const [name, list, n] of attributes) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
     const p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...options })); p.frustumCulled = false; p.onBeforeRender = (renderer) => { const t = renderer.getRenderTarget(); high.value = t ? t.height : renderer.getDrawingBufferSize(size).y; }; object.add(p); return p;
@@ -176,7 +210,7 @@ export function* createNightSurroundings(ctx) {
   if (look.lights > 0 && glows.length) { const n = glows.length / 7, at = [], tint = []; for (let i = 0; i < n; i++) { at.push(...glows.slice(i * 7, i * 7 + 3)); tint.push(...glows.slice(i * 7 + 3, i * 7 + 7)); } points([['position', at, 3], ['tint', tint, 4]], { ...GLOW, uniforms: { uHigh: high }, blending: THREE.AdditiveBlending, toneMapped: false }); }
   if (cables.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cables, 3)); object.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(...light.map((v) => v * 0.35)), transparent: true, opacity: 0.8 }))); }
   const rides = lifts.map((r) => { const q = pile(); CHAIRS[r.l.kind](q); const m = new THREE.InstancedMesh(q.geometry(), material, r.l.chairs); m.frustumCulled = false; object.add(m); return { ...r, m }; });
-  // maszyny na budowie: kazda ruchoma czesc to jedna siatka, powtorzona przy kazdej maszynie tego rodzaju
+  // dzwigi na budowie: kazda ruchoma czesc to jedna siatka, powtorzona przy kazdej maszynie tego rodzaju
   const works = Object.entries(RUCH).flatMap(([kind, parts]) => { const own = o.items.filter((i) => i.kind === kind); return own.length ? parts.map(({ build: shape, pose }) => { const q = pile(); shape(q); const m = new THREE.InstancedMesh(q.geometry(), material, own.length); m.frustumCulled = false; object.add(m); return { m, pose, own: own.map((i) => [i, new THREE.Matrix4().makeRotationY(i.yaw).setPosition(i.x, grass(i.x, i.z), i.z)]) }; }) : []; });
   const time = { value: 0 }, wind = new THREE.Vector2(1.2, 0.4), blow = new THREE.Vector2(); let smoke = null;
   if (smokes.length) {
@@ -186,12 +220,12 @@ export function* createNightSurroundings(ctx) {
   const m4 = new THREE.Matrix4(), turn = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
   const ride = () => { for (const { l, long, place, m } of rides) { const v = l.kind === 'wagon' ? 6 : 2.5; for (let i = 0; i < l.chairs; i++) { const [x, y, z, yaw] = place((i / l.chairs + (time.value * v) / (2 * long)) % 1); m.setMatrixAt(i, m4.compose(at.set(x, y, z), turn.setFromAxisAngle(UP, yaw), one)); } m.instanceMatrix.needsUpdate = true; } };
   const part = new THREE.Matrix4(), bend = new THREE.Euler(0, 0, 0, 'YZX'); const work = () => { for (const { m, pose, own } of works) { own.forEach(([i, base], n) => { const [x, y, z, a, b, c] = pose(i, time.value); m.setMatrixAt(n, part.makeRotationFromEuler(bend.set(c, a, b)).setPosition(x, y, z).premultiply(base)); }); m.instanceMatrix.needsUpdate = true; } };
-  let low = false; const setQuality = (q) => { low = q === 'low'; homes.geometry.setDrawRange(0, ((low ? main : P.count) / 4) * 6); for (const { m } of rides) m.visible = !low; if (smoke) smoke.visible = !low; };
+  let low = false; const setQuality = (q) => { low = q === 'low'; homes.geometry.setDrawRange(0, ((low ? main : P.count) / 4) * 6); for (const { m } of rides) m.visible = !low; if (smoke) smoke.visible = !low; maszyny.setQuality(q); };
   setQuality(quality); ride(); work();
   return {
     object, ready: Promise.all(jobs), setQuality,
     update(dt, { time: t, windAt }) {
-      time.value = t % 3600; if (low) return; if (rides.length) ride(); if (works.length) work();
+      time.value = t % 3600; if (low) return; if (rides.length) ride(); if (works.length) work(); maszyny.update(time.value);
       if (smoke) { const [along = 0, , aside = 0] = windAt?.(hill.flatX, 20) ?? []; wind.lerp(blow.set(0.9 - along * 0.9, 0.35 + aside * 0.9), 1 - Math.exp(-0.4 * dt)); }
     },
     dispose() { disposeTree(object); plan.dispose(); },

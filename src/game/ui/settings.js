@@ -33,6 +33,9 @@ const HEAD = { helmet: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy 
 /** [id, nazwa, wiersze]. W zakladce skoczka kamera pokazuje stroj z bliska. */
 const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin', 'lesson']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'bars', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
 
+/** Licencja CC BY kaze podpisac autorow przy grze. Pelny spis: public/assets/budowa/ZRODLA.json. */
+const AUTORZY = '<p class="autorzy">Modele maszyn na Budowie Dżokerek, przerobione: sarvesh12, ElectroNick, RobbyHollister (Sketchfab, licencja CC BY 4.0)</p>';
+
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): widac skoczka zamiast skoczni, a 'glowa' i 'gogle': sam kask. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}, lesson = null) => {
   let tab = 'skok';
@@ -60,7 +63,7 @@ export const showSettings = (screen, save, change, back, picture, fitting = () =
   function open(id, first = false) {
     tab = id; const main = $('main', screen.root), [, , list] = TABS.find(([v]) => v === id), on = `[data-do=karta][data-v=${id}]`;
     main.querySelectorAll('[data-do=karta]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === id)); main.classList.toggle('przymiarka', id === 'skoczek'); main.classList.toggle('szeroka', id === 'klawisze');
-    const box = $('.lista', main); box.innerHTML = list.length ? list.map(draw).join('') : sheet(modeOf(save)); box.scrollTop = 0;
+    const box = $('.lista', main); box.innerHTML = list.length ? list.map(draw).join('') + (id === 'obraz' ? AUTORZY : '') : sheet(modeOf(save)); box.scrollTop = 0;
     // z pierwszego wiersza w gore idzie sie na wlaczona zakladke, a nie na te, ktora akurat lezy nad nim
     const lines = [...box.querySelectorAll('button,input')], top = lines[0]; if (top) top.dataset.gora = on;
     main.querySelectorAll('[data-do=karta]').forEach((b) => { b.dataset.dol = top ? `.lista ${top.id ? `#${top.id}` : `[data-do=${top.dataset.do}]`}` : '[data-do=back]'; }); $('[data-do=back]', main).dataset.gora = top ? '' : on;
