@@ -126,6 +126,14 @@ const OWN = {
     fog: { color: [0.05, 0.042, 0.05], density: 0.00055 }, open: 0.07,
     peaks: { high: 560, rough: 0.6, trees: 260, light: [0.036, 0.035, 0.046] }, flakes: 90, forest: { dense: 0.8 },
   },
+  // rozowy swit nad zamarznietymi polami: niskie slonce, szron, para nad ferma, w oknach jeszcze swiatlo
+  'pig-squeal': {
+    masts: false, sun: { dir: [0.5, 0.29, 0.82], color: [6.6, 4.75, 3.7] },
+    sky: { zenith: [0.2, 0.36, 0.68], horizon: [1.24, 0.94, 0.88], cloud: [1.6, 1.16, 1.08], cover: 0.34, glow: [1.3, 0.72, 0.5], glowDir: [0.5, 0.29, 0.82], disk: 1 },
+    open: 1, ambient: [0.94, 0.94, 1.08], around: { sky: [0.42, 0.48, 0.66], low: [1, 0.82, 0.76], snow: [1.06, 0.98, 0.99] },
+    fog: { color: [0.86, 0.78, 0.82], density: 0.0013, sun: [0.7, 0.4, 0.28] }, haze: 0, exposure: 0.5, veil: 0, led: 0.4, window: [0.95, 0.66, 0.36],
+    lights: 0.35, peaks: { high: 70, rough: 0.1, trees: 4, light: [0.9, 0.84, 0.94] }, forest: { dense: 0.16, tone: 2.2 }, flakes: 20,
+  },
   // mrozny poranek w cieniu wielkiej sciany: slonce na szczytach i na zeskoku, dolina jeszcze niebieska
   'velika-senca': {
     masts: false, sun: { dir: [0.52, 0.42, 0.74], color: [5.2, 4.5, 3.6] },

@@ -6,7 +6,8 @@ import { signed } from './dom.js';
 
 const ZWYKLE = { sky: [[20, 14, 120], [46, 88, 188]], storm: [[30, 14, 96], [84, 74, 170]], snow: ['#fff', '#dfe3ec'], ink: '#120c68', quiet: '#4d5590' }; // niebo z granatu w blekit, snieg jak biala tabliczka: kolory oprawy ze style.css
 const SEROWE = { sky: [[62, 20, 4], [150, 74, 12]], storm: [[60, 8, 6], [142, 40, 14]], snow: ['#ffd968', '#f0ac1c'], ink: '#3b1503', quiet: '#6a3608' }; // to samo dla ser.css
-const barwy = () => (document.documentElement.classList.contains('ser') ? SEROWE : ZWYKLE);
+const FERMOWE = { sky: [[0, 52, 36], [40, 122, 92]], storm: [[44, 20, 40], [120, 44, 78]], snow: ['#fff', '#e6eeea'], ink: '#00573a', quiet: '#46705f' }; // i dla pig.css
+const barwy = () => { const { classList } = document.documentElement; return classList.contains('ser') ? SEROWE : classList.contains('pig') ? FERMOWE : ZWYKLE; };
 const FOR = '#8df2ac', AGAINST = '#ff9c8c', STILL = '#e6edff', PICKED = '#f6e81c'; // pod narty i w gore, w plecy i w dol, bez wiatru, zaznaczenie
 const PATH_DELAY = 200; // ms od ostatniej zmiany do przeliczenia lotu
 const SEED = 7;

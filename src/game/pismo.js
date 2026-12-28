@@ -1,4 +1,5 @@
 // Pismo w scenie: ten sam kroj co w oprawie (ui/pismo.css) i logo gry ze sciezki. Kroj doczytuje sie po starcie, wiec kazdy nadruk rysuje sie jeszcze raz, gdy juz jest.
+import { HASLA } from './hasla.js';
 import { MARKI } from './marki.js';
 import { HALNY } from './ui/znak.js';
 
@@ -21,9 +22,14 @@ export function logo(g, x, y, w, color, squeeze = 1) {
   g.save(); g.translate(x - w / 2, y - (H * k * squeeze) / 2); g.scale(k, k * squeeze); g.translate(-x0, -y0); g.fillStyle = color; g.fill(path); g.restore();
 }
 const drawn = {};
-/** Logo sponsora na srodku (x, y), wpisane w pole w na h. ink: jeden kolor na calosc, gdy nadruk jest jednobarwny. */
-export function brand(g, id, x, y, w, h, { ink, squeeze = 1 } = {}) {
-  const m = MARKI[id], [x0, y0, W, H] = m.box, k = Math.min(w / W, h / H / squeeze); drawn[id] ??= [new Path2D(m.path), m.sign && new Path2D(m.sign)];
-  g.save(); g.translate(x, y); g.scale(k, k * squeeze); g.translate(-x0 - W / 2, -y0 - H / 2); g.fillStyle = ink ?? m.ink; g.fill(drawn[id][0], 'evenodd');
-  if (m.sign) { g.fillStyle = ink ?? m.accent; g.fill(drawn[id][1], 'evenodd'); } g.restore();
+/** Logo sponsora na srodku (x, y), wpisane w pole w na h. ink: jeden kolor na calosc, gdy nadruk jest jednobarwny. sign: sam sygnet, bez napisu. */
+export function brand(g, id, x, y, w, h, { ink, squeeze = 1, sign = false } = {}) {
+  const m = MARKI[id], [x0, y0, W, H] = sign ? m.icon.box : m.box, k = Math.min(w / W, h / H / squeeze); drawn[id] ??= [new Path2D(m.path), m.sign && new Path2D(m.sign), m.icon && new Path2D(m.icon.path)];
+  g.save(); g.translate(x, y); g.scale(k, k * squeeze); g.translate(-x0 - W / 2, -y0 - H / 2); if (!sign) { g.fillStyle = ink ?? m.ink; g.fill(drawn[id][0], 'evenodd'); }
+  if (sign || m.sign) { g.fillStyle = ink ?? m.accent; g.fill(drawn[id][sign ? 2 : 1], 'evenodd'); } g.restore();
+}
+/** Haslo reklamowe z hasla.js na srodku (x, y), wpisane w w na h. ink: glowna barwa, accent: druga. */
+export function haslo(g, id, x, y, w, h, ink, accent = ink) {
+  const { box: [x0, y0, W, H], paths } = HASLA[id], k = Math.min(w / W, h / H); drawn[`haslo-${id}`] ??= paths.map((p) => new Path2D(p));
+  g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x0 - W / 2, -y0 - H / 2); drawn[`haslo-${id}`].forEach((p, i) => { g.fillStyle = i ? accent : ink; g.fill(p); }); g.restore();
 }

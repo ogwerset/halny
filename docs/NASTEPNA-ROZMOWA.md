@@ -1,6 +1,10 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
+Na `main` jest 1.11.1: lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md)). Do sprawdzenia przez Adama: czy balans na telefonie jest dość trudny i czy znacznik dobrze idzie za palcem.
+
+Wcześniej weszło 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na gałęzi `ogserwer/affectionate-rubin-h6brca` powstaje druga skocznia sponsora: plac budowy Dżokerka.
+
+Jeszcze wcześniej 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
 
 ## 0. Rekordy, stan
 
@@ -13,11 +17,11 @@ Na `main` jest 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz 
 Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): mocniejsze wybicie, poprawki po moim graniu w 1.10.0, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): mocniejsze wybicie, poprawki po moim graniu w 1.11.1, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
 W raporcie napisz, co założyłeś i co mam sprawdzić.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md i 53.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md, 53.md i 55.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
 A. WYBICIE
 Wybicie ma za mało eksplozywności dla dalszej dynamiki skoku. W DSJ czuć je mocniej. Najpierw zmierz, jak wybicie wpływa dziś na wysokość, prędkość i odległość, na małej, dużej i mamuciej skoczni, i porównaj z danymi z prawdziwych skoków. Pokaż mi dwie albo trzy propozycje z liczbami i napisz, co się stanie z rekordami w bazie. Ja wybieram, potem wdrażasz. To zgoda na zmianę fizyki wybicia i nowy numer PHYSICS, a nie na resztę fizyki.
@@ -68,6 +72,7 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Nowy puchar z przycisku na telefonie, 1.8.1:** d9cf45c, bez scalenia
 - **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
 - **Równowaga po lądowaniu, obraz na telefonie, opisy i paski, pauza, 1.10.0:** od 3edc916, każda część to osobny commit, [raport 53](raporty/53.md)
+- **Sponsorzy, Pig Squeal Arena, kaski i gogle, 1.11.0:** od 50b9bbd, każda część to osobny commit, [raport 54](raporty/54.md)
 
 ## Czeka na Adama
 

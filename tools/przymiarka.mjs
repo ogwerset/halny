@@ -18,7 +18,7 @@ await game.page.evaluate((whole) => { const v = __halny.view, own = v.__real; v.
 for (const [i, m] of list.entries()) for (const view of views) {
   const [helmet, trim] = dyes[i % dyes.length];
   await game.page.evaluate(([look, view]) => { window.__near = view; __halny.jumper.setLook({ suit: look.suit, ...look }); }, [{ suit: stroje ? helmet : '#c9401b', helmet, trim, country: 'POL', [stroje ? 'suitArt' : kaski ? 'helmetArt' : 'goggles']: m.id }, view]);
-  await game.tick(2); const f = `out/przymiarka/${files.length}.png`; await game.shot(f); files.push([f, m.name]);
+  await game.tick(2); const f = `out/przymiarka/${process.pid}-${files.length}.png`; await game.shot(f); files.push([f, m.name]);
 }
 errors.push(...game.errors); await game.close();
 const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), cols = Math.max(views.length, Math.floor(6 / views.length) * views.length), p = await b.newPage({ viewport: { width: w * cols, height: w * Math.ceil(files.length / cols) } });

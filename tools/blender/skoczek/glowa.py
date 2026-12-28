@@ -83,12 +83,12 @@ def _shell(points, normals, thick):
     return np.concatenate([front, back]), np.concatenate([quads, quads[:, ::-1] + n * m, ring])
 
 
-def _band(phi, v, low, high, out):
-    """Punkty na gietej tasmie gogli: phi w stopniach od przodu, v od -1 do 1."""
+def _band(phi, v, low, high, out, arch=.007):
+    """Punkty na gietej tasmie gogli: phi w stopniach od przodu, v od -1 do 1. arch: o ile szyba wybrzusza sie w pionie."""
     a = np.radians(phi)
     flat = np.stack([np.cos(a) / 0.084, np.sin(a) / 0.1], -1)
     rad = 1 / np.linalg.norm(flat, axis=-1)
-    bulge = out + 0.007 * (1 - v ** 2)
+    bulge = out + arch * (1 - v ** 2)
     n = np.stack([np.cos(a), np.sin(a), 0.25 * v], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     z = EYES + 0.004 + np.where(v > 0, v * high, v * low)
@@ -96,10 +96,11 @@ def _band(phi, v, low, high, out):
     return p, n
 
 
-def _limits(phi):
+def _limits(phi, low=(.0455, .018, .021, 11), high=(.046, .015)):
+    """Dolny i gorny brzeg. low: wysokosc, ile traci z boku, wyciecie na nos i jego szerokosc, high: wysokosc, ile traci z boku."""
     side = np.clip((np.abs(phi) - 38) / 32, 0, 1) ** 2
-    nose = np.exp(-(phi / 11) ** 2)
-    return 0.0455 - 0.018 * side - 0.021 * nose, 0.046 - 0.015 * side
+    nose = np.exp(-(phi / low[3]) ** 2)
+    return low[0] - low[1] * side - low[2] * nose, high[0] - high[1] * side
 
 
 def labels(helmet):
@@ -119,7 +120,22 @@ def labels(helmet):
 
 # uv: miejsce otworu na twarz, w teksturze kasku nikt inny go nie uzywa. Napis na pasku, pasek w poprzek, ramka, akcent (klamry) i czern (gabka przy twarzy); rysuje je gogle.js
 LABEL, STRAP, FRAME, ACCENT, FOAM = (.42, .58, .06, .16), (.43, .57, .22), (.50, .31), (.445, .31), (.555, .31)          # ramka lezy miedzy klamra a gabka: na zlaczu z gabka barwy sie mieszaja, a czerwona klamra dawala tam kreske
-ROUND = 4.2          # rogi szyby: prostokat zaokraglony jak w prawdziwych goglach
+# Ksztalty gogli: te same punkty i trojkaty, tylko inaczej ulozone, wiec w pliku leza jako klucze ksztaltu, a gra wybiera jeden (gogle.js, pole shape).
+# round: rogi (4,2: prostokat zaokraglony), lens: jak daleko siega szyba [stopnie, ulamek wysokosci], lift: ile m stoi nad twarza, thick: grubosc, arch: wybrzuszenie w pionie,
+# ring: ramka od srodka na zewnatrz [stopnie, o ile dalej, wysokosc, o ile dalej], rows: jej przekroj [ulamek szerokosci, wysokosc], dwa ostatnie to gabka, arm: pol wysokosci ramienia przy szybie i przy pasku
+CLASSIC = dict(round=4.2, lens=(66.5, .85), lift=.0085, thick=.004, arch=.007, low=(.0455, .018, .021, 11), high=(.046, .015), ring=(63.5, 8.5, .80, .27),
+               rows=[(0, .0055), (.05, .0135), (.35, .0165), (.75, .0155), (.97, .0115), (1.0, .003), (1.0, -.002), (.97, -.02)], arm=(.036, .0265))
+SHAPES = {
+    # bez ramki: wielka kulista szyba wystaje przed cienka oprawe
+    'sfera': dict(round=3.3, lens=(71, .985), lift=.0135, thick=.0034, arch=.0125, low=(.047, .020, .0215, 13), high=(.0475, .017), ring=(66, 7, .92, .115),
+                  rows=[(0, .0075), (.35, .0092), (.7, .0092), (.92, .008), (1.0, .0052), (1.0, 0), (.95, -.004), (.88, -.02)], arm=(.026, .0238)),
+    # cylinder: szyba zgieta tylko w poziomie, prawie prostokatna, w cienkiej, ostrej ramce
+    'cylinder': dict(round=6.2, lens=(69.5, .925), lift=.0105, thick=.003, arch=.0012, low=(.0465, .012, .0225, 12), high=(.0475, .008), ring=(68, 5.5, .90, .13),
+                     rows=[(0, .0062), (.08, .0112), (.4, .0118), (.85, .0108), (1.0, .0075), (1.0, 0), (.96, -.004), (.9, -.02)], arm=(.031, .0245)),
+    # sportowe: mniejsza szyba gleboko w ramce ze scietym brzegiem, nizsze i szersze
+    'sport': dict(round=2.9, lens=(64.5, .80), lift=.0072, thick=.004, arch=.006, low=(.0425, .019, .018, 14), high=(.041, .014), ring=(61.5, 12, .755, .33),
+                  rows=[(0, .0045), (.07, .0142), (.24, .0152), (.62, .0105), (.96, .0088), (1.0, .002), (.97, -.003), (.92, -.02)], arm=(.0325, .0248)),
+}
 
 
 def _plate(helmet, q0, q1, half, off, thick, n=9):
@@ -130,21 +146,23 @@ def _plate(helmet, q0, q1, half, off, thick, n=9):
     return _shell(p + k * np.asarray(off)[..., None], k, thick)
 
 
-def goggles(helmet):
-    """-> szyba, ramka i pasek jako jedna siatka, uv na wierzcholek (pola LABEL..FOAM w teksturze kasku). helmet: BVHTree kasku, pasek lezy na skorupie"""
-    v, k = np.meshgrid(np.linspace(-.85, .85, 13), np.linspace(-1, 1, 33), indexing='ij')
-    phi = k * 66.5 * (1 - np.abs(v / .87) ** ROUND) ** (1 / ROUND); low, high = _limits(phi)
-    lens = _shell(*_band(phi, v, low, high, np.full_like(phi, .0085)), .004); lens = lens[0], lens[1][:, ::-1]
+def goggles(helmet, c=CLASSIC):
+    """-> szyba i jej uv, ramka i pasek jako jedna siatka, uv na wierzcholek (pola LABEL..FOAM w teksturze kasku). helmet: BVHTree kasku, pasek lezy na skorupie, c: ksztalt"""
+    ROUND, (wide, tall), limits = c['round'], c['lens'], lambda phi: _limits(phi, c['low'], c['high'])
+    v, k = np.meshgrid(np.linspace(-tall, tall, 13), np.linspace(-1, 1, 33), indexing='ij')
+    phi = k * wide * (1 - np.abs(v / (tall * .87 / .85)) ** ROUND) ** (1 / ROUND); low, high = limits(phi)
+    lens = _shell(*_band(phi, v, low, high, np.full_like(phi, c['lift']), c['arch']), c['thick']); lens = lens[0], lens[1][:, ::-1]
+    print_ = np.tile(np.stack([k, v / tall], -1).reshape(-1, 2) * .5 + .5, (2, 1))
     parts = []
     # ramka: jeden pierscien o zaokraglonym przekroju, od szyby na zewnatrz, dalej w tyl do gabki przy twarzy
-    t = np.linspace(0, 2 * np.pi, 80, endpoint=False); edge = lambda c: np.sign(c) * np.abs(c) ** (2 / ROUND)
-    rows = [(0, .0055), (.05, .0135), (.35, .0165), (.75, .0155), (.97, .0115), (1.0, .003), (1.0, -.002), (.97, -.02)]; ring = []
+    t = np.linspace(0, 2 * np.pi, 80, endpoint=False); edge = lambda x: np.sign(x) * np.abs(x) ** (2 / ROUND)
+    rows, (a0, a1, b0, b1), ring = c['rows'], c['ring'], []
     for out, lift in rows:
-        a, b = edge(np.cos(t)) * (63.5 + 8.5 * out), edge(np.sin(t)) * (.80 + .27 * out); lo, hi = _limits(a); ring.append(_band(a, b, lo, hi, np.full_like(a, lift))[0])
+        a, b = edge(np.cos(t)) * (a0 + a1 * out), edge(np.sin(t)) * (b0 + b1 * out); lo, hi = limits(a); ring.append(_band(a, b, lo, hi, np.full_like(a, lift), c['arch'])[0])
     n = len(t); at = np.arange(len(rows) * n).reshape(len(rows), n); nx = np.roll(at, -1, 1)
     parts.append((np.concatenate(ring), np.stack([at[:-1], at[1:], nx[1:], nx[:-1]], -1).reshape(-1, 4), np.repeat([FRAME] * 6 + [FOAM] * 2, n, 0)))
     # ramiona: ramka siega bokiem na skorupe i tam trzyma pasek
-    for a, b, h in ((49, 67, (.036, .0265)), (311, 293, (.036, .0265))):
+    for a, b, h in ((49, 67, c['arm']), (311, 293, c['arm'])):
         g = _plate(helmet, a, b, h, np.linspace(.0085, .0062, 9)[:, None] - .0025 * np.linspace(-1, 1, 5) ** 4, .006)
         parts.append((g[0], g[1] if b > a else g[1][:, ::-1], np.repeat([FRAME], len(g[0]), 0)))
     q, w = np.meshgrid(np.radians(np.linspace(58, 302, 61)), np.linspace(-.023, .023, 5), indexing='ij')
@@ -156,7 +174,7 @@ def goggles(helmet):
         g = _plate(helmet, a, b, (.0255, .0255), np.full((4, 5), .0058), .004, 4); parts.append((*g, np.repeat([at_], len(g[0]), 0)))
     vs, fs, uv, at = [], [], [], 0
     for a, b, c in parts: vs.append(a); fs.append(b + at); uv.append(c); at += len(a)
-    return lens, (np.concatenate(vs), np.concatenate(fs)), np.concatenate(uv)
+    return lens, print_, (np.concatenate(vs), np.concatenate(fs)), np.concatenate(uv)
 
 
 def buckle(skin):

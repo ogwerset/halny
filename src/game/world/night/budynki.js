@@ -165,6 +165,23 @@ const COACH = ['#e8e9ea', '#b8242a', '#24528c', '#e0a322', '#2f6b4a', '#dfe2e4']
 const LIFT = '#7d868d';
 
 /** Rodzaj rzeczy -> jak ja zbudowac. o: wpis z okolice.js, e: { night, ground(x, z): wysokosc gruntu, base } */
+/** Tarcza znaku Pig Squeal na scianie zwroconej wzdluz z: rozowe kolo z bialym ogonkiem. */
+function disc(P, x, y, z, r) {
+  const f = Math.sign(z), at = (a, q, up = 0) => [x + f * Math.cos(a) * q, y + Math.sin(a) * q, z + f * up], n = 20; for (let i = 0; i < n; i += 1) P.quad(at((i / n) * 6.2832, r), at(((i + 1) / n) * 6.2832, r), [x, y, z], [x, y, z], '#d9386a');
+  const line = [[-0.6, -0.3], [-0.3, -0.38], [0.02, -0.36], [0.22, -0.16], [0.2, 0.12], [0, 0.24], [-0.18, 0.1], [-0.12, -0.16], [0.14, -0.3], [0.46, -0.22], [0.66, 0.04]].map(([a, b]) => [x + f * a * r, y + b * r]);
+  for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i], len = Math.hypot(c - a, d - b), wide = r * (i === 1 || i > 9 ? 0.06 : 0.1), nx = -((d - b) / len) * wide, ny = ((c - a) / len) * wide, up = z + f * 0.04; P.quad([a - nx, b - ny, up], [c - nx, d - ny, up], [c + nx, d + ny, up], [a + nx, b + ny, up], '#ffffff'); }
+}
+/** Silos paszowy na nogach, z lejem u dolu. */
+function paszowy(P, x, z) { P.turn(x, z, [[1.4, 0.25], [3, 1.35], [7, 1.35], [8, 0.3]], 14, '#eef1ef', { inks: ['#dfe4e1', '#f2f4f3', SNOW] }).turn(x, z, [[4.4, 1.38], [5, 1.38]], 14, '#00573a'); for (const a of [0.785, 2.356, 3.927, 5.498]) P.rod([x + Math.cos(a) * 1.3, -1, z + Math.sin(a) * 1.3], [x + Math.cos(a) * 1.3, 3.2, z + Math.sin(a) * 1.3], 0.08, '#98a1a6'); }
+/** Swinia: beczkowaty tulow, ryj, klapniete uszy i zakrecony ogonek. */
+function swinia(P, X, Y, Z, yaw, k, hex) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (x, y, z) => [X + (x * c + z * s) * k, Y + y * k, Z + (z * c - x * s) * k], n = 14, body = [[-0.7, 0.51, 0.06], [-0.68, 0.51, 0.14], [-0.62, 0.52, 0.22], [-0.5, 0.535, 0.28], [-0.3, 0.54, 0.31], [-0.1, 0.53, 0.32], [0.1, 0.52, 0.31], [0.26, 0.535, 0.29], [0.4, 0.55, 0.26], [0.52, 0.56, 0.235], [0.62, 0.56, 0.2], [0.71, 0.53, 0.15], [0.8, 0.5, 0.11], [0.88, 0.48, 0.1]];
+  for (let j = 1; j < body.length; j++) for (let i = 0; i < n; i++) { const p = ([x, y, r], q) => at(x, y + Math.sin((q / n) * 6.2832) * r, Math.cos((q / n) * 6.2832) * r); P.quad(p(body[j - 1], i), p(body[j], i), p(body[j], i + 1), p(body[j - 1], i + 1), j === body.length - 1 ? '#c39a8d' : hex); }
+  { const r = 0.1, p = (q) => at(0.88, 0.48 + Math.sin(q) * r, Math.cos(q) * r); P.quad(p(0.78), p(2.36), p(3.93), p(5.5), '#b08578'); }
+  for (const e of [-1, 1]) P.quad(at(0.5, 0.74, e * 0.06), at(0.52, 0.72, e * 0.2), at(0.7, 0.62, e * 0.2), at(0.66, 0.68, e * 0.1), '#c79e92'); for (const [x, z] of [[-0.45, 0.16], [-0.45, -0.16], [0.36, 0.15], [0.36, -0.15]]) P.rod(at(x, 0.4, z), at(x + 0.02, -0.06, z), 0.065 * k, hex, 0.045 * k);
+  const tail = [[-0.68, 0.6, 0], [-0.76, 0.66, 0.03], [-0.8, 0.6, 0.06], [-0.76, 0.56, 0.02], [-0.8, 0.62, -0.03], [-0.88, 0.62, 0]]; for (let i = 1; i < tail.length; i++) P.rod(at(...tail[i - 1]), at(...tail[i]), 0.018 * k, '#c79e92');
+}
+
 export const BUILD = {
   dom: (P, o) => house(P, o), kosciol: (P, o, e) => church(P, o, e.night), hotel: (P, o, e) => hotel(P, o, e.night), blok: (P, o) => flats(P, o), hala: (P, o) => hall(P, o),
   stodola(P, { seed }) { const l = 18 + seed * 5, w = 10; P.walls(l + 0.3, w + 0.3, 1, '#8a857c').walls(l, w, 4.6, '#4b3a2c').roof(l, w, 4.6, 1.05, { eave: 1.3, gable: '#43342a', snow: 0.5, hip: 0.25 }); for (const s of [-1, 1]) P.box(1, -1, s * (w / 2 + 0.08), 3.8, 4.8, 0.14, '#33281e').box(1, 3.7, s * (w / 2 + 0.12), 4.2, 0.24, 0.2, '#6b5743'); P.rod([-l * 0.3, 0, w / 2 + 0.5], [-l * 0.3 + 1.2, 4.6, w / 2 + 0.2], 0.06, '#7d6a52').rod([-l * 0.3 + 0.7, 0, w / 2 + 0.5], [-l * 0.3 + 1.9, 4.6, w / 2 + 0.2], 0.06, '#7d6a52'); },
@@ -232,6 +249,41 @@ export const BUILD = {
     P.box(0, 0, 1.2, 4.6, 1.05, 0.7, '#8a6644', { top: '#e9dcc0' }).box(0, 0, -1.4, 4.8, 2.5, 0.12, '#7a5a3c'); for (const x of [-2.3, 2.3]) for (const z of [-1.4, 1.5]) P.box(x, -0.3, z, 0.12, 2.9, 0.12, '#5d4634');
     for (let i = 0; i < 8; i++) { const a = -2.6 + i * 0.65, hex = i % 2 ? '#f0b02a' : seed < 0.5 ? '#9a2616' : '#f3ead6'; P.quad([a, 2.35, 1.9], [a + 0.65, 2.35, 1.9], [a + 0.65, 2.95, -1.6], [a, 2.95, -1.6], hex).quad([a, 2.05, 1.92], [a + 0.65, 2.05, 1.92], [a + 0.65, 2.35, 1.9], [a, 2.35, 1.9], hex); }
     for (let i = 0; i < 5; i++) P.turn(-1.8 + i * 0.9, 1.2, [[1.05, 0.26], [1.32 + (i % 2) * 0.2, 0.26]], 10, i % 2 ? '#9a2616' : '#f0b02a', { cap: i % 2 ? '#9a2616' : '#f6c750' }); if (night) P.glow(0.9).box(0, 2.28, 1.5, 4.2, 0.08, 0.08, '#ffd99a').glow(0);
+  },
+  /** Chlewnia: dluga niska hala, okna w pasie, w kalenicy rzad kominow wentylacyjnych, przy szczycie dwa silosy na pasze. */
+  chlewnia(P, { l = 72, seed }) {
+    const w = 15, h = 3.1; P.walls(l + 0.2, w + 0.2, 0.7, '#8a8f8d').walls(l, w, h, '#eceeea', PANES.dom, seed, 1).roof(l, w, h, 0.34, { eave: 0.7, gable: '#e4e8e4', board: '#00573a', snow: 0.3 });
+    for (let x = -l / 2 + 5; x < l / 2 - 2; x += 7) P.turn(x, 0, [[h + 2.2, 0.55], [h + 4.4, 0.55], [h + 4.5, 0.75], [h + 4.8, 0.7]], 9, '#c9ced0', { cap: DARK });
+    for (const s of [-1, 1]) P.box(s * (l / 2 + 0.06), -0.2, 0, 0.12, 2.7, 3, '#00573a').box(s * (l / 2 + 0.06), -0.2, 4.6, 0.12, 2.2, 1, '#aeb6b9');
+    for (const x of [l / 2 - 3, l / 2 - 6.6]) paszowy(P, x, w / 2 + 2.6);
+  },
+  /** Wytwornia pasz: wysoka wieza mieszalni, przy niej hala, wiata zaladunkowa i galeria do silosow. */
+  wytwornia(P, { seed }, { night }) {
+    P.walls(34, 18, 8.4, '#e6eae8', PANES.hala, seed, 1).box(0, 8.2, 0, 34.4, 0.7, 18.4, '#00573a', { top: ROOFTOP }).walls(13, 13, 26, '#eef1ef', 0, 0, 1, -20, 0).box(-20, 25.4, 0, 13.6, 0.9, 13.6, '#00573a', { top: SNOW }).box(-20, 26.2, 0, 5, 3, 5, '#e6eae8', { top: SNOW });
+    for (let i = 0; i <= 13; i++) for (const s of [-1, 1]) P.box(-26.5 + i, 0, s * 6.55, 0.14, 25.4, 0.12, '#f8faf9').box(-20 + s * 6.55, 0, -6.5 + i, 0.12, 25.4, 0.14, '#f8faf9');
+    for (const s of [-1, 1]) { P.quad([-23.4, 13, s * 6.68], [-16.6, 13, s * 6.68], [-16.6, 19.8, s * 6.68], [-23.4, 19.8, s * 6.68], '#eef1ef'); disc(P, -20, 16.4, s * 6.72, 3.3); }
+    for (let y = 4; y < 24; y += 4.4) P.quad([-13.42, y, 1.4], [-13.42, y, -1.4], [-13.42, y + 2, -1.4], [-13.42, y + 2, 1.4], '#8d9aa0', [0, 0, 2, 1, seed + y * 0.03 + 128, PANES.cale + 16]);
+    for (const x of [-8, 0, 8]) P.box(x, -0.2, 9.08, 4.4, 5, 0.16, '#00573a'); P.box(0, 5.4, 11.4, 30, 0.35, 4.8, '#c9ced0', { top: SNOW }); for (const x of [-14, -5, 5, 14]) P.box(x, -1, 13.4, 0.3, 6.6, 0.3, IRON); if (night) P.glow(0.8).box(0, 5.25, 11.4, 28, 0.14, 0.2, '#ffe4bc').glow(0);
+    P.rod([-14, 25, 0], [36, 20.6, 0], 0.7, '#c3cacd').turn(-26, 7.4, [[-1, 0.7], [27, 0.7]], 8, '#c3cacd', { cap: SNOW });
+  },
+  silos(P, { r, high }) { const rings = Array.from({ length: Math.round(high / 1.6) + 1 }, (_, i) => [i * 1.6 - 1, r + (i % 2) * 0.07]), top = rings.at(-1)[0]; P.turn(0, 0, rings, 18, '#bcc4c8', { inks: rings.map((_, i) => ['#c3cacd', '#b3bbbf'][i % 2]) }).turn(0, 0, [[top, r + 0.2], [top + r * 0.5, 0.6], [top + r * 0.5 + 0.6, 0.6]], 18, SNOW, { cap: SNOW }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; P.rod([Math.cos(a) * (r + 0.12), -1, Math.sin(a) * (r + 0.12)], [Math.cos(a) * (r + 0.12), top, Math.sin(a) * (r + 0.12)], 0.1, '#98a1a6'); } },
+  /** Biogazownia: niski betonowy zbiornik pod zielona kopula z membrany. */
+  biogaz(P, { r }) { P.turn(0, 0, [[-2, r], [4.2, r], [4.4, r + 0.15], [4.7, r + 0.15]], 26, '#a9aeac', { inks: ['#b4b8b5', '#5c6670', '#5c6670'] }); const rings = Array.from({ length: 7 }, (_, i) => [4.7 + Math.sin((i / 6) * 1.5) * r * 0.5, Math.cos((i / 6) * 1.5) * r]); P.turn(0, 0, rings, 26, '#0c6a48', { inks: ['#0b6344', '#0c6a48', '#0d7050', '#2c8062', '#c9d8d2', SNOW] }).box(r + 1.4, -1, 0, 2.4, 3.6, 3, '#dfe2e4', { top: SNOW }).rod([r * 0.7, 4.6, r * 0.72], [r * 0.7, 0, r * 1.2], 0.14, '#d8b13a'); },
+  /** Paszowoz: ciagnik i dzielona cysterna na pasze z rura wyladunkowa na boku. */
+  paszowoz(P) {
+    P.box(0.9, 0.7, 0, 8.6, 0.35, 2.4, DARK).box(-4.6, 0.55, 0, 1.9, 2.5, 2.4, '#eef1ef', { top: SNOW, tx: 0.9, dx: 0.1 }).box(-5.35, 1.7, 0, 0.5, 0.9, 2.2, DARK, { tx: 0.4 }).box(-4.6, 0.55, 0, 1.94, 0.6, 2.44, '#00573a');
+    for (let i = 0; i < 4; i++) P.box(-2.2 + i * 2.06, 1.05, 0, 1.3, 0.75, 1.5, '#dfe4e1', { tx: 1.55, tz: 1.55 }).box(-2.2 + i * 2.06, 1.8, 0, 2.02, 1.5, 2.36, '#f4f6f5', { top: SNOW }); P.box(0.9, 1.86, 0, 8.3, 0.3, 2.4, '#00573a'); for (const s of [-1, 1]) disc(P, 3.98, 2.75, s * 1.2, 0.55); P.rod([-2.8, 3.5, 1.28], [4.8, 3.35, 1.28], 0.12, '#aeb6b9');
+    for (const x of [-4.7, 0.6, 2.4, 3.7]) P.box(x, 0, 0, 1, 0.9, 2.42, '#17191b');
+  },
+  /** Zimowy wybieg: sloma na rozdeptanym sniegu, blaszane budy z wygietej blachy, koryto, niski plot i swinie. */
+  wybieg(P, { l, w }, e) {
+    const y = (x, z) => e.under(x, z) + 0.06, rnd = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5) % 1;
+    for (let i = 0; i < 170; i++) { const near = i % 3, cx = near ? [-l * 0.32, 0, l * 0.32][i % 9 % 3 === 0 ? 0 : i % 9 < 5 ? 1 : 2] + (rnd(i, 1) - 0.5) * 8 : (rnd(i, 1) - 0.5) * (l - 4), cz = (rnd(i, 2) - 0.5) * (w - 4), a = rnd(i, 3) * 6.28, r = 0.35 + rnd(i, 4) * 0.7, at = (q, k) => { const x = Math.max(0.3 - l / 2, Math.min(l / 2 - 0.3, cx + Math.cos(a + q) * r * k)), z = cz - Math.sin(a + q) * r; return [x, y(x, z) + i * 0.0004, z]; }; P.quad(at(0, 1.4), at(1.4, 1), at(3, 1.5), at(4.6, 1), ['#d3c8b0', '#dbd1bc', '#cabda2', '#e2dac8', '#cfc2a8'][i % 5]); }
+    for (const x of [-l * 0.32, 0, l * 0.32]) { const g = e.under(x, -w * 0.22), n = 8, arc = (i, q) => [x + Math.cos((i / n) * Math.PI) * q, g - 0.1 + Math.sin((i / n) * Math.PI) * q * 0.86]; for (let i = 0; i < n; i++) { const [a, b] = arc(i, 1.6), [c, d] = arc(i + 1, 1.6); P.quad([a, b, 1.5 - w * 0.22], [a, b, -1.5 - w * 0.22], [c, d, -1.5 - w * 0.22], [c, d, 1.5 - w * 0.22], i > 1 && i < 6 ? SNOW : '#aeb7bb').quad([a, b, 1.46 - w * 0.22], [c, d, 1.46 - w * 0.22], [x, g, 1.46 - w * 0.22], [x, g, 1.46 - w * 0.22], '#1e1a17'); } }
+    P.box(l * 0.16, e.under(l * 0.16, w * 0.34), w * 0.34, 3.4, 0.35, 0.5, '#8d969b');
+    const post = (x, z) => P.box(x, e.under(x, z) - 0.3, z, 0.1, 1.35, 0.1, '#e6eae8'), rail = (x0, z0, x1, z1) => { for (const h of [0.4, 0.85]) P.rod([x0, e.under(x0, z0) + h, z0], [x1, e.under(x1, z1) + h, z1], 0.035, '#c9ced0'); };
+    for (let x = -l / 2; x < l / 2; x += l / 12) for (const z of [-w / 2, w / 2]) { post(x, z); rail(x, z, x + l / 12, z); } for (const x of [-l / 2, l / 2]) for (let z = -w / 2; z < w / 2; z += w / 4) { post(x, z); rail(x, z, x, z + w / 4); }
+    for (let i = 0; i < 9; i++) { const x = (rnd(i, 5) - 0.5) * (l - 5), z = w * (0.08 + 0.32 * rnd(i, 6)), a = rnd(i, 7) * 6.2832; swinia(P, x, y(x, z), z, a, 0.85 + 0.3 * rnd(i, 8), ['#e3cdc5', '#d9beb5', '#e9d8d0'][i % 3]); }
   },
   dostawczak(P) { P.box(0.6, 0.45, 0, 3.7, 2.1, 1.95, '#f0b02a', { top: SNOW }).box(0.6, 1, 0, 3.74, 0.5, 1.99, '#9a2616').box(-1.75, 0.45, 0, 1.2, 0.95, 1.9, '#f0b02a').box(-1.55, 1.4, 0, 0.9, 0.85, 1.8, DARK, { top: SNOW, tx: 0.7, dx: 0.12 }); for (const x of [-1.5, 1.5]) P.box(x, 0, 0, 0.66, 0.62, 2, '#17191b'); },
   ostrewka(P) { P.rod([0, 0, 0], [0, 3.1, 0], 0.07, '#6b5743').turn(0, 0, [[-0.2, 0.95], [0.9, 1.05], [2, 0.7], [2.7, 0.1]], 7, '#8d7a52', { inks: ['#7a6946', '#a99b78', SNOW] }); },

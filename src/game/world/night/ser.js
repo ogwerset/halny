@@ -1,9 +1,6 @@
-// Wszystko, co na Hali Serowina jest z sera: blok pod rozbiegiem z dziurami na wylot, domek jak gomolka w czerwonym wosku i napisy sponsora.
+// Wszystko, co na Hali Serowina jest z sera: blok pod rozbiegiem z dziurami na wylot, domek jak gomolka w czerwonym wosku.
 import * as THREE from 'three';
 import { createRng } from '../../../core/rng.js';
-import { MARKI } from '../../marki.js';
-import { brand } from '../../pismo.js';
-import { canvasTexture, fuse } from './build.js';
 
 export const WOSK = '#9a2616', SER = '#f0b02a', MIAZSZ = '#f6c750', GLAB = '#c17a18';
 
@@ -63,20 +60,4 @@ export function gomolka(k, { x, y, floor }) {
   // okienka w wosku i napis nad nimi, od strony kamer i od tylu
   for (let i = 0; i < 9; i++) { const a = CUT[1] + 0.42 + i * 0.52, [wx, wz] = way(a, R - 0.05); k.paint.ink('#f3e6c4').box([0.16, 1.32, 1.42], wx, Y + 1.5, wz, 0, -a); const [gx, gz] = way(a, R + 0.02); k.window.box([0.14, 1.08, 1.18], gx, Y + 1.5, gz, 0, -a); }
   for (const a of [CUT[1] + 0.95, -1.45]) k.napisy.push([put(new THREE.CylinderGeometry(R + 0.035, R + 0.035, 1.02, 30, 1, true, Math.PI / 2 - a - 0.72, 1.44).translate(0, 3.55, 0)), 0]);
-}
-
-/** Dachowy albo stojacy na stoku napis z liter: w: szerokosc, w kilku warstwach, zeby litery mialy grubosc. (x, y, z): srodek dolu, turn: pochylenie razem ze stokiem. */
-export function litery(k, { x, y, z, yaw = 0, turn = 0, w }) {
-  const h = w * TALL, layers = 5, m = new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(turn)).setPosition(x, y, z), spot = (a, b, c) => new THREE.Vector3(a, b, c).applyMatrix4(m).toArray();
-  for (let i = 0; i < layers; i++) k.napisy.push([new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, -i * 0.07).applyMatrix4(m)), i ? 2 : 1]);
-  k.paint.ink('#5c6670'); for (const [b, r] of [[0.02, 0.09], [h * 0.52, 0.05]]) k.paint.tube(spot(-w / 2, b * 1, -0.46), spot(w / 2, b, -0.46), r, 6);
-  for (let a = -w / 2 + 0.6; a <= w / 2; a += w / Math.round(w / 2.6)) { const foot = spot(a, 0, -0.46), back = spot(a, 0, -0.46 - h * 0.55); k.paint.tube([foot[0], foot[1] - 2.2, foot[2]], spot(a, h * 0.8, -0.46), 0.06, 6).tube([back[0], back[1] - 2.2, back[2]], spot(a, h * 0.7, -0.46), 0.045, 5); }
-}
-
-const INKS = [MARKI.serowina.back, WOSK, '#5d1409'], [, , BW, BH] = MARKI.serowina.box, TALL = (BH * 1.12) / (BW * 1.03); // barwy wierszy obrazu: zolty na wosku, czerwony, ciemny bok liter
-/** Wszystkie napisy sponsora jako jedna siatka. list: [[siatka z uv od 0 do 1, wiersz], ...]; material(parametry) daje material sceny. */
-export function napisy(list, material) {
-  const H1 = 160; for (const [o, row] of list) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, (INKS.length - 1 - row + 0.02 + uv.getY(i) * 0.96) / INKS.length); }
-  const map = canvasTexture(1024, H1 * INKS.length, (g, w) => { g.clearRect(0, 0, w, H1 * INKS.length); INKS.forEach((ink, i) => brand(g, 'serowina', w / 2, (i + 0.5) * H1, w * 0.97, H1 * 0.86, { ink: i === 1 ? undefined : ink, squeeze: 1 })); });
-  const o = fuse(list.map(([m]) => m)); o.material = material({ map, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return o;
 }

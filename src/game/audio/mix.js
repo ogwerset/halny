@@ -7,7 +7,7 @@ const ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (
 /** Petle i ich dlugosc w sekundach; pliki maja po obu stronach zakladke (tools/dzwiek.py). */
 export const LOOPS = { tor: 6, powietrze: 10, kombinezon: 5, szur: 5, las: 10, gwar: 13, ciag: 8, ziii: 7, ryk: 9, dzwonki: 9 };
 /** Tla skoczni z miejsca.js: wczytuja sie dopiero tam, gdzie graja. */
-export const BEDS = { wicher: 10, morze: 9, miasto: 9, smiglowiec: 5, huta: 9 };
+export const BEDS = { wicher: 10, morze: 9, miasto: 9, smiglowiec: 5, huta: 9, chlewnia: 9 };
 export const FILE = { las: 'powietrze' };
 export const SHOTS = ['wybicie', 'ladowanie1', 'ladowanie2', 'ladowanie3', 'cialo1', 'cialo2', 'cialo3', 'trzask', 'deski', 'start', 'stuk', 'oddech', 'wiwat', 'brawa', 'jek', 'hej', 'uuu', 'klask', 'beben', 'trabka', 'dzwonek', 'gwizd'];
 /** Jak blisko skoczka stoi mikrofon przy tej kamerze. */

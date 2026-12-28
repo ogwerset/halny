@@ -14,9 +14,9 @@
 .ser .touch button { color:var(--tusz); } .ser .touch button > span { background:var(--plaster); color:var(--tusz); box-shadow:0 0 0 .1em #8e0f14; text-shadow:none; } .ser .touch button:active > span { background:var(--wosk); color:var(--krem); }
 
 /* sponsor logo gry: w menu woskowa tabliczka pod napisem HALNY, na zegarach obok niego, bo pod nim jest juz pas */
-.moc { display:none; } .ser .moc { display:flex; align-items:center; gap:.4em; white-space:nowrap; font-weight:600; font-style:normal; letter-spacing:0; text-transform:none; line-height:1; } .ser .moc svg { height:1.24em; width:auto; fill:currentColor; }
+.moc { display:none; } .ser .moc-ser { display:flex; align-items:center; gap:.4em; white-space:nowrap; font-weight:600; font-style:normal; letter-spacing:0; text-transform:none; line-height:1; } .ser .moc svg { height:1.24em; width:auto; fill:currentColor; }
 .ser .logo { position:relative; } .ser .logo .moc { position:absolute; left:0; top:100%; padding:.42em .9em .46em var(--m); font-size:.82em; border-radius:0 0 .4em 0; background:var(--blekit); color:var(--krem); box-shadow:var(--kreska2); }
-.ser :is(.tvbar, .predkosc) .moc { margin-left:.7em; font-size:.44em; color:var(--wosk); }
+:is(.ser, .pig) .panel.plakat .szczyt { margin-bottom:1.1em; } .ser :is(.tvbar, .predkosc) .moc { margin-left:.7em; font-size:.44em; color:var(--wosk); }
 
 /* tabliczki: plaster smietankowego sera z woskowym brzegiem; spod pasow kapie */
 .ser .spon:not(.wlasny) { background:var(--dziury) .4em 0/9em auto,linear-gradient(180deg,#ffe594,#ffd257); box-shadow:inset 0 -.1em 0 rgba(150,80,4,.35); }

@@ -9,6 +9,8 @@ const BASE = {
   /** crag: wysokosc zeber i zlebow na zboczach (m) */
   /** raw: skocznia usypana ze sniegu (waly zamiast band, bez schodow, telebimu i podestu), lumps: wysokosc zasp w dolinie w m */
   raw: false, lumps: 16,
+  /** ui: barwy sponsora w interfejsie treningu, klasa na <html>: 'ser' albo 'pig' (ui/ser.css, ui/pig.css) */
+  ui: null,
   /** water: poziom wody wzgledem dna doliny, valley: poziom terenu za wybiegiem, cliff: barwa odslonietej sciany */
   water: null, valley: 14, crag: 0, cliff: [0.2, 0.19, 0.19], ice: 0,
   /** wall: z czego sa scianki, tint: ich barwa, print: barwa nazwy malowanej z boku (null: bez napisu), left/right: wysokosc scianek, skirt: jak nisko siega bok, steel: barwa konstrukcji */
@@ -24,7 +26,7 @@ const OWN = {
   // mala, stara skocznia w lesie: rozbieg z desek polozony na stoku, chata z bali, plot zamiast band
   'mglawy-zleb': {
     lean: 0.95, back: 0.22, run: { style: 'kozly', wall: 'wood', tint: '#b8a083', skirt: 0.55, steel: '#6d5a45', print: null }, house: 'chata', judges: 'chata', stands: [0, 5],
-    boards: { inks: [['#7a5c3e', '#f3ead9'], ['#e8e2d4', '#4a3421'], ['#2f5a3a', '#f0ead8'], ['#e8e2d4', '#8c2f22']], planks: true, brands: ['serowina', 'bankvara', 'kvikla', 'dachovar', 'wodalia'] },
+    boards: { inks: [['#7a5c3e', '#f3ead9'], ['#e8e2d4', '#4a3421'], ['#2f5a3a', '#f0ead8'], ['#e8e2d4', '#8c2f22']], planks: true, brands: ['serowina', 'bankvara', 'kvikla', 'dachovar', 'pigsqueal'] },
   },
   // czerwona wieza z kratownic nad zamarznieta zatoka: z lewej stok spada prosto do wody
   sorholm: {
@@ -38,19 +40,19 @@ const OWN = {
   'monte-ceniza': {
     lean: 0.95, back: 0.3, left: { off: 18, rise: -2, grow: -0.05, drop: 0.75, reach: 170 }, right: { rise: 9, grow: 0.42 }, crag: 6, cliff: [0.11, 0.075, 0.07],
     run: { style: 'mur', wall: 'concrete', tint: '#8d7a70', left: 0.7, skirt: 2.6, steel: '#3c3431', print: '#d9c3a8' }, house: 'bunkier', judges: 'bunkier', stands: [10, 10],
-    boards: { inks: [['#1d1716', '#e9a13b'], ['#c9501f', '#fff1e2'], ['#e9ddd0', '#5a1f14'], ['#5a1f14', '#f3dcc2']], planks: false, brands: ['bankvara', 'kafetora', 'termavik', 'granvolt', 'dachovar'] },
+    boards: { inks: [['#1d1716', '#e9a13b'], ['#c9501f', '#fff1e2'], ['#e9ddd0', '#5a1f14'], ['#5a1f14', '#f3dcc2']], planks: false, brands: ['bankvara', 'kafetora', 'lakukaracza', 'granvolt', 'dachovar'] },
   },
   // mamut w gorach: biale zebra i wielopietrowa glowica
   'wielki-orlik': {
     lean: 0.5, back: 0.5, left: { off: 6, span: 40, rise: 16, grow: 0.34 }, right: { rise: 6, grow: 0.24 }, crag: 9, cliff: [0.27, 0.27, 0.29],
     run: { style: 'zebra', wall: 'paint', tint: '#a3adb6', left: 0.7, skirt: 1.5, steel: '#aeb7bf', print: '#0b5aa6' }, house: 'korona', judges: 'szklo', stands: [18, 18],
-    boards: { inks: [['#f2c530', '#1d2530'], ['#ffffff', '#0b5aa6'], ['#0b5aa6', '#ffffff'], ['#ffffff', '#c8321f'], ['#c8321f', '#ffffff']], planks: false, brands: ['paczkora', 'nordrak', 'termavik', 'kvikla', 'telvika'] },
+    boards: { inks: [['#f2c530', '#1d2530'], ['#ffffff', '#0b5aa6'], ['#0b5aa6', '#ffffff'], ['#ffffff', '#c8321f'], ['#c8321f', '#ffffff']], planks: false, brands: ['paczkora', 'nordrak', 'termavik', 'kvikla', 'lakukaracza'] },
   },
   // urwisko: z lewej skalna sciana, z prawej przepasc, rozbieg wisi na linach z jednego pylonu
   przepasc: {
     lean: 0.24, back: 0.7, left: { off: 9, span: 26, rise: 58, grow: 0.7 }, right: { off: 20, rise: 0, grow: 0, drop: 0.85, reach: 130 }, bumps: 1.6, crag: 15, cliff: [0.29, 0.235, 0.2],
     run: { style: 'liny', wall: 'paint', tint: '#c9ced2', skirt: 0.95, steel: '#e2702a', print: '#d9621c' }, house: 'gondola', judges: 'polka', stands: [0, 10],
-    boards: { inks: [['#e2702a', '#ffffff'], ['#23272d', '#f2f4f6'], ['#f2f4f6', '#23272d'], ['#23272d', '#e2702a']], planks: false, brands: ['dachovar', 'granvolt', 'enelvo', 'oknovar', 'nordrak'] },
+    boards: { inks: [['#e2702a', '#ffffff'], ['#23272d', '#f2f4f6'], ['#f2f4f6', '#23272d'], ['#23272d', '#e2702a']], planks: false, brands: ['dachovar', 'granvolt', 'dzokerek', 'oknovar', 'nordrak'] },
   },
   // zleb zamarznietego wodospadu: lodowa sciana tuz za bandami, rozbieg wyciety w lodzie
   lodospad: {
@@ -62,19 +64,19 @@ const OWN = {
   'zajecza-gorka': {
     lean: 0.665, back: 0.2, under: 1.1, left: { off: 16, rise: 2, grow: 0.16 }, right: { off: 14, rise: 1.5, grow: 0.1 }, valley: 6, bowl: 5,
     run: { style: 'nasyp', wall: 'wood', tint: '#a88f70', left: 0.5, skirt: 0.8, steel: '#4d5a66', print: null }, house: 'budka', judges: 'chata', stands: [0, 4],
-    boards: { inks: [['#2f4a6b', '#f1f4f6'], ['#f1f4f6', '#2f4a6b'], ['#c4252b', '#fff4ec'], ['#f1f4f6', '#c4252b']], planks: true, brands: ['kvikla', 'serowina', 'paczkora', 'bankvara', 'oknovar'] },
+    boards: { inks: [['#2f4a6b', '#f1f4f6'], ['#f1f4f6', '#2f4a6b'], ['#c4252b', '#fff4ec'], ['#f1f4f6', '#c4252b']], planks: true, brands: ['kvikla', 'dzokerek', 'paczkora', 'bankvara', 'oknovar'] },
   },
   // dolina starej huty: rozbieg na ceglanym wiadukcie, wieza wyciagowa zamiast domku
   'hutniczy-garb': {
     lean: 0.28, back: 0.3, left: { off: 12, rise: 6, grow: 0.26 }, right: { off: 10, rise: 1, grow: 0.06 }, valley: 5, bowl: 6, cliff: [0.16, 0.14, 0.13],
     run: { style: 'luki', wall: 'concrete', tint: '#9c6a55', left: 0.66, skirt: 0.9, steel: '#3c4a4c', print: '#ecdcc8' }, house: 'baszta', judges: 'wieza', stands: [0, 9],
-    boards: { inks: [['#3a2a24', '#e9c9a0'], ['#ecdcc8', '#5b2b1c'], ['#8c3a22', '#fbeedd'], ['#ecdcc8', '#24343a']], planks: false, brands: ['granvolt', 'bankvara', 'dachovar', 'wodalia', 'kafetora'] },
+    boards: { inks: [['#3a2a24', '#e9c9a0'], ['#ecdcc8', '#5b2b1c'], ['#8c3a22', '#fbeedd'], ['#ecdcc8', '#24343a']], planks: false, brands: ['granvolt', 'dzokerek', 'dachovar', 'wodalia', 'kafetora'] },
   },
   // wzgorze nad miastem: biala wstega na dwoch rozwidlonych slupach i taras widokowy
   yukimine: {
     lean: 0.34, back: 0.42, left: { off: 10, span: 34, rise: 9, grow: 0.3 }, right: { off: 10, span: 34, rise: 5, grow: 0.2 }, valley: -26, bowl: 2, cliff: [0.17, 0.17, 0.18],
     run: { style: 'wstega', wall: 'paint', tint: '#dfe4e8', left: 0.66, skirt: 0.62, steel: '#e6eaed', print: '#c8281e' }, house: 'taras', judges: 'szklo', stands: [12, 6],
-    boards: { inks: [['#ffffff', '#c8281e'], ['#c8281e', '#ffffff'], ['#1d2530', '#ffffff'], ['#ffffff', '#1d2530']], planks: false, brands: ['telvika', 'lumirra', 'kvikla', 'nordrak', 'fluvik'] },
+    boards: { inks: [['#ffffff', '#c8281e'], ['#c8281e', '#ffffff'], ['#1d2530', '#ffffff'], ['#ffffff', '#1d2530']], planks: false, brands: ['telvika', 'lumirra', 'kvikla', 'lakukaracza', 'fluvik'] },
   },
   // dolina letnia i zimowa skoczni: klejone drewno, drewniana latarnia na szczycie
   'velika-senca': {
@@ -85,9 +87,16 @@ const OWN = {
   // hala sponsora: rozbieg na klinie sera z dziurami, na gorze gomolka w czerwonym wosku, a na bandach tylko jedna marka
   'hala-serowina': {
     lean: 0.2, back: 0.24, left: { off: 12, span: 38, rise: 6, grow: 0.17 }, right: { off: 14, span: 34, rise: 1.5, grow: 0.09 }, bumps: 1.2, valley: 6, bowl: 5, cliff: [0.24, 0.22, 0.19],
-    mascot: true, run: { style: 'klin', wall: 'paint', tint: '#f0b02a', left: 0.66, skirt: 0.62, steel: '#9a2616', print: '#7a1f12' }, house: 'gomolka', judges: 'wieza', stands: [0, 13],
-    // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, slogan: napis na jednym polu
-    boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], slogan: 'CIĄGNIE SIĘ DALEKO' },
+    mascot: true, ui: 'ser', run: { style: 'klin', wall: 'paint', tint: '#f0b02a', left: 0.66, skirt: 0.62, steel: '#9a2616', print: '#7a1f12' }, house: 'gomolka', judges: 'wieza', stands: [0, 13],
+    // title: sponsor tytularny zamiast zwyklego, tones: barwy pol na zmiane, hasla: pole i haslo z hasla.js, accents: druga barwa hasla zaleznie od tla
+    boards: { inks: [['#9a2616', '#ffd84a'], ['#ffd84a', '#7a1f12']], planks: false, brands: ['serowina', 'serowina', 'serowina', 'serowina', 'serowina'], title: 'serowina', tones: [['#ffd84a', '#7a1f12'], ['#9a2616', '#ffd84a'], ['#fff3d2', '#7a1f12']], hasla: { 6: 'daleko' }, accents: { '#ffd84a': '#c4161c', '#9a2616': '#ffffff', '#fff3d2': '#c4161c' } },
+  },
+  // ferma sponsora na rowninie: rozbieg na rzedzie blaszanych silosow, na gorze glowica elewatora, w dolinie chlewnie i wytwornia pasz
+  'pig-squeal': {
+    lean: 0.12, back: 0.05, left: { off: 16, span: 40, rise: 2, grow: 0.05 }, right: { off: 16, span: 40, rise: 1, grow: 0.03 }, bumps: 0.6, valley: 3, bowl: 3, cliff: [0.22, 0.2, 0.17],
+    ui: 'pig', run: { style: 'silosy', wall: 'paint', tint: '#eef1ef', left: 0.66, skirt: 0.7, steel: '#00573a', print: '#00573a' }, house: 'elewator', judges: 'szklo', stands: [0, 11],
+    // barwa napisu null: znak w swoich kolorach; bar: tlo nazwy na belce
+    boards: { inks: [['#00573a', '#ffffff'], ['#ffffff', '#00573a']], planks: false, brands: ['pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal', 'pigsqueal'], title: 'pigsqueal', tones: [['#ffffff', null], ['#00573a', '#ffffff'], ['#d9386a', '#ffffff']], hasla: { 3: 'trzoda', 6: 'przyrost' }, accents: { '#ffffff': '#d9386a', '#00573a': '#ff9dba', '#d9386a': '#ffd9e4' }, bar: '#00573a' },
   },
   // norweski mamut w lesie: rozbieg lezy na zboczu na niskich stalowych ramach, wszystko z czarnego drewna
   stormvidda: {
@@ -105,7 +114,7 @@ const OWN = {
   mossbury: {
     lean: 0.6, back: 0.12, under: 0.95, left: { off: 14, span: 34, rise: 1.5, grow: 0.1 }, right: { off: 12, span: 34, rise: 0.8, grow: 0.05 }, valley: 4, bowl: 2, bumps: 0.8, cliff: [0.24, 0.22, 0.17],
     run: { style: 'murek', wall: 'wood', tint: '#8f8a78', left: 0.5, skirt: 0.7, steel: '#3c5a46', print: null }, house: 'szopa', judges: 'pawilon', stands: [0, 3],
-    boards: { inks: [['#24483a', '#f2ead6'], ['#f2ead6', '#24483a'], ['#7a2430', '#f6ecd8'], ['#f2ead6', '#7a2430']], planks: true, brands: ['kafetora', 'paczkora', 'linjar', 'wodalia', 'kvikla'] },
+    boards: { inks: [['#24483a', '#f2ead6'], ['#f2ead6', '#24483a'], ['#7a2430', '#f6ecd8'], ['#f2ead6', '#7a2430']], planks: true, brands: ['kafetora', 'paczkora', 'linjar', 'wodalia', 'pigsqueal'] },
   },
   // grzbiet ponad chmurami: samotna wieza z zebrami, po obu stronach nie ma nic
   'koniec-swiata': {

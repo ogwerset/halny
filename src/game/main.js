@@ -12,6 +12,7 @@ import './ui/plakat.css';
 import './ui/wind-editor.css';
 import '../online/pokoj.css';
 import './ui/ser.css';
+import './ui/pig.css';
 import { HILLS, hillById } from '../core/hills.js';
 import * as assets from './assets.js';
 import { createAudio } from './audio/index.js';

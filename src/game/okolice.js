@@ -182,6 +182,20 @@ const PLACES = {
     p.yard(mid + 6, 74, 78, 26, { kind: 'parking', lamps: 3 }).line('auto', F + 14, E - 10, 66, 3.1, HALF, 0.75).line('autokar', F + 20, F + 66, 82, 4.4, HALF, 0.9).put('tv', F + 78, 90, 0).put('tv', F + 93, 90, 0);
     p.lift([F - 14, 38], [-60, 38], { gap: 38, chairs: 28 }).city(760, 20, 180, 280, 8, { lamps: 160, houses: 130 }); stairs(p);
   },
+  // ferma: trzy chlewnie z silosami paszowymi, wytwornia pasz z nazwa na dachu, biogazownia, wybieg dla swin i paszowozy na placu
+  'pig-squeal'(p) {
+    const { F, E, N } = p, mid = (F + E) / 2;
+    p.zone(F + 4, E + 14, -124, -34, 2, 0.02, 22).zone(F, E + 14, 44, 108, 2, 0.02, 24).zone(E + 26, E + 210, -140, -30, 2, 0.02, 30).zone(E + 26, E + 210, 30, 130, 2, 0.02, 30);
+    p.put('chlewnia', mid + 6, -68, 0, { l: 72, seed: 0.2 }).put('chlewnia', mid + 6, -92, 0, { l: 72, seed: 0.5 }).put('chlewnia', mid + 6, -116, 0, { l: 72, seed: 0.8 }).sign(mid + 4, -59.4, 40, { up: 3.5 });
+    p.yard(mid + 8, -51, 84, 12, { kind: 'plac', lamps: 3 }).put('paszowoz', mid - 12, -52.5, 0.02, { seed: 0.3 }).put('paszowoz', mid + 12, -49.5, Math.PI + 0.03, { seed: 0.6 }).put('kontener', mid + 36, -54, 0.03);
+    p.clear(-108, -2, -30, 40).clear(-70, 36, 14, 74).put('wybieg', F + 26, -37.5, 0, { l: 34, w: 10 }).clear(F + 6, F + 46, -46, -30);
+    p.sign(N * 0.62, -47, 40, { up: 1.2, slope: true }).clear(N * 0.62 - 50, N * 0.62 + 38, -66, -12);
+    p.put('wytwornia', E + 74, -64, 0, { seed: 0.4 }); for (let i = 0; i < 4; i++) p.put('silos', E + 116 + i * 12.5, -62, 0, { r: 5.6, high: 17 }); p.put('biogaz', E + 66, -112, 0, { r: 12 }).put('biogaz', E + 98, -114, 0, { r: 12 }).put('biogaz', E + 128, -108, 0, { r: 8 }).put('chlewnia', E + 176, -104, HALF, { l: 58, seed: 0.35 });
+    p.road([[F - 2, -45], [E + 34, -45]], { lamps: 30 }).road([[E + 40, -144], [E + 34, 0], [E + 40, 134]], { lamps: 30 }).road([[E + 36, -84], [E + 206, -84]], { lamps: 30 }).line('auto', E + 48, E + 66, -45, 3.1, HALF, 0.8).put('paszowoz', E + 104, -47, 0.04, { seed: 0.8 });
+    p.yard(mid + 6, 74, 78, 26, { kind: 'parking', lamps: 3 }).line('auto', F + 14, E - 10, 66, 3.1, HALF, 0.75).line('autokar', F + 20, F + 66, 82, 4.4, HALF, 0.9).put('tv', F + 78, 92, 0).put('tv', F + 93, 92, 0);
+    p.village(E + 48, E + 200, [58, 96], { style: 'osiedle', gap: 25, miss: 0.25 }).put('stodola', E + 126, 38, 0.06, { seed: 0.4 }).put('kosciol', E + 170, 78, Math.PI, { style: 'nowy' });
+    p.out.wires.push({ pts: [[E + 250, -210], [E + 60, -170], [F - 40, -160], [-180, -150]], high: 30, kind: 'slup' }); p.city(700, 60, 170, 260, 4, { style: 'osiedle', lamps: 130, houses: 80 }); stairs(p);
+  },
   // norweskie centrum lotow: mniejsza skocznia obok, drewniane domy, parkingi w lesie, biegowki nad jezioro
   stormvidda(p) {
     const { F, E } = p;
@@ -236,9 +250,9 @@ export function flatten(zones, floor, x, z, y) {
 }
 
 /** Bryly, ktorym warto policzyc cien na sniegu: [dlugosc, szerokosc, wysokosc]. */
-export const SOLID = { serownia: [58, 20, 10], krag: [9, 9, 5], stragan: [6, 4, 3.6], bacowka: [11, 9, 8], serdom: [10, 8, 6], dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7], pub: [19, 9, 8], budkatel: [1, 1, 2.6], namiot: [5, 4, 2.6], dab: [1.6, 1.6, 12] };
+export const SOLID = { chlewnia: [72, 15, 7], paszowoz: [11, 2.5, 3.6], wytwornia: [50, 20, 27], silos: [11, 11, 20], biogaz: [24, 24, 11], serownia: [58, 20, 10], krag: [9, 9, 5], stragan: [6, 4, 3.6], bacowka: [11, 9, 8], serdom: [10, 8, 6], dom: [13, 10, 8], hotel: [48, 17, 20], blok: [46, 11, 13], hala: [58, 30, 14], kosciol: [27, 12, 14], stodola: [20, 11, 9], szopa: [7, 5, 4], familok: [32, 10, 10], muzeum: [46, 16, 8], szkola: [60, 16, 8], tv: [12, 2.6, 3.8], autokar: [12, 2.5, 3.3], auto: [4.3, 1.8, 1.4], kontener: [7, 2.6, 2.7], stacja: [18, 12, 8], komin: [4, 4, 40], zbiornik: [19, 19, 14], piec: [16, 16, 30], kopula: [16, 16, 14], szklana: [14, 14, 7], wagon: [12, 2.8, 3.5], rorbu: [11, 7, 7], kozolec: [18, 2, 7], galeria: [90, 9, 7], pub: [19, 9, 8], budkatel: [1, 1, 2.6], namiot: [5, 4, 2.6], dab: [1.6, 1.6, 12] };
 /** Ile m od srodka zajmuje rzecz, na tyle nie rosna przy niej drzewa. */
-const ROOM = { serownia: 36, krag: 8, stragan: 5, bacowka: 11, serdom: 10, owca: 3, hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15, pub: 16, budkatel: 3, namiot: 5, dab: 7 };
+const ROOM = { chlewnia: 38, paszowoz: 7, wytwornia: 30, silos: 8, biogaz: 15, wybieg: 18, serownia: 36, krag: 8, stragan: 5, bacowka: 11, serdom: 10, owca: 3, hotel: 30, blok: 26, hala: 34, kosciol: 20, szkola: 28, muzeum: 34, familok: 18, wiezowiec: 18, stodola: 13, dom: 11, kopula: 14, szklana: 12, skocznia: 0, galeria: 40, zbiornik: 14, piec: 22, komin: 8, auto: 3, plot: 2, lawina: 7, stacja: 15, pub: 16, budkatel: 3, namiot: 5, dab: 7 };
 const near = (x, z, pts, wide) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide) return true; } return false; };
 /** Czy w tym miejscu cos stoi, wiec drzewo nie moze tu rosnac. */
 export function taken(hill, x, z) {

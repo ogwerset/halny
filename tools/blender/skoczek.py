@@ -138,8 +138,12 @@ round_, high = glowa.paint(v[f].reshape(-1, 3)); round_ = round_.reshape(-1, 3)
 round_ = np.where((np.ptp(round_, axis=1) > .5)[:, None] & (round_ < .5), round_ + 1, round_)      # szew z tylu
 common.set_uv(shell, np.where(np.repeat(inner, 3)[:, None], .01, np.stack([round_.reshape(-1), high], -1)), per_corner=True)
 finish(shell, 'head')
-lens, frame, uv = glowa.goggles(solid)
-rigid('visor', lens, 'visor', 'head'); o = common.obj('goggles', *frame, mats['helmet']); common.set_uv(o, uv); finish(o, 'head')       # ramka i pasek w teksturze kasku: barwe dobiera model gogli, a rysuja sie razem ze skorupa
+lens, print_, frame, uv = glowa.goggles(solid)
+visor = common.obj('visor', *lens, mats['visor']); common.set_uv(visor, print_); finish(visor, 'head'); o = common.obj('goggles', *frame, mats['helmet']); common.set_uv(o, uv); finish(o, 'head')       # ramka i pasek w teksturze kasku: barwe dobiera model gogli, a rysuja sie razem ze skorupa
+for part in (visor, o): part.shape_key_add(name='podstawa')
+for name, form in glowa.SHAPES.items():      # inne ksztalty gogli: gra przeklada na nie punkty tych samych siatek (pack.js)
+    other = glowa.goggles(solid, form)
+    for part, (v, _) in ((visor, other[0]), (o, other[2])): part.shape_key_add(name=f'gogle_{name}', from_mix=False).data.foreach_set('co', (warp(v) + UP).ravel())
 tag, uv = glowa.labels(solid); o = common.obj('label', *tag, mats['helmet']); common.set_uv(o, uv, per_corner=True); finish(o, 'head')
 jaw = twarz.tree(body, twarz.tri(quads)); clip = common.obj('buckle', *glowa.buckle(jaw), mats['helmet']); common.set_uv(clip, np.tile(glowa.ACCENT, (len(common.arrays(clip)[0]), 1))); finish(clip, 'head')
 rigid('chinstrap', glowa.chinstrap(jaw), 'black', skin_weights(('neck', 'head', 'chest')))      # idzie za skora, gdy glowa sie obraca
