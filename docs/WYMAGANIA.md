@@ -158,7 +158,7 @@ Zrobione w 1.10.0 oprócz punktu 98, [raport 53](raporty/53.md).
 
 ## Sponsorzy, 28.12.2026
 
-Zrobione w 1.11.0, [raport 54](raporty/54.md), a punkty 100 i 103 w 1.12.0, [raport 55](raporty/55.md).
+Zrobione w 1.11.0, [raport 54](raporty/54.md), a punkty 100 i 103 w 1.12.0, [raport 56](raporty/56.md).
 
 99. **Trzej nowi sponsorzy** z nazwami od Adama: Pig Squeal, Dżokerek, Lakukaracza. Żart w nazwie, logo jak u prawdziwej firmy z branży. Pig Squeal ma zakręcony ogonek, własną skocznię i interfejs, bez maskotki.
 100. **Druga skocznia sponsora:** Dżokerek jako plac budowy, bez maskotki, z własną skórką interfejsu na poziomie Serowiny, bez przebudowy menu.
