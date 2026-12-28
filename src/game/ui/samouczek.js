@@ -10,7 +10,7 @@ export function lessonHint(number, f, { by, known, grip, touching, zone }) {
   if (f.phase === 'gate') return known ? by('Trzymaj palec, puść na końcu progu', 'Kliknij i kliknij znowu na końcu progu', `Trzymaj ${SPACE} puść na końcu progu`) : `Trzymaj ${SPACE} puść na końcu progu. Mysz: klik i klik`;
   if (f.fall) return f.fall.t > 0.4 ? by('Dotknij: dalej', 'Klik: dalej', `${SPACE} dalej`) : '';
   if (f.phase === 'inrun') return f.pushed || !zone ? '' : grip ? by('Puść w zielonym polu', 'Puść w zielonym polu', `Puść ${SPACE} w zielonym polu`) : by('Dotknij w zielonym polu', 'Klik w zielonym polu', `Wciśnij ${SPACE} w zielonym polu`);
-  if (f.phase === 'outrun') return f.landedT > 0.4 && (number < 3 || f.safe || Math.abs(f.balance) < 0.3) ? by('Dotknij: dalej', 'Klik: dalej', `${SPACE} dalej`) : f.landedT > 0.4 ? by('Palcem trzymaj równowagę', 'Myszą trzymaj równowagę', `${key('↑')}${key('↓')} trzymaj równowagę`) : '';
+  if (f.phase === 'outrun') return f.landedT > 0.4 ? by('Dotknij: dalej', 'Klik: dalej', `${SPACE} dalej`) : ''; // w trzeciej lekcji do linii upadku o rownowadze mowi hud.js
   if (number === 1) return 'Dalej prowadzi komputer';
   if (f.landing) return number === 2 ? 'Ląduje komputer' : '';
   if (number === 3 && f.ttg < 1.5 && f.air > 0.8) return by('Ląduj w zielonym polu', 'Klik w zielonym polu: telemark', `${SPACE} w zielonym polu: telemark`);

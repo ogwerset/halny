@@ -215,7 +215,7 @@ export function createBody(rig) {
     },
     // wywrotka: cialo dostaje gotowe polozenia stawow z fizyki
     /** Zgiecie kolana z trzech punktow i kostki z obrotu buta, dla fald ubrania. */
-    bent(side, hip, knee, ankle) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; l.angles.ankle = clamp(pole.negate().angleTo(a.set(1, 0, 0).applyQuaternion(turns[`foot_${side}`])) * DEG, 0, 120); },
+    bent(side, hip, knee, ankle, boot) { const l = legs[side === 'L' ? 0 : 1]; l.at.hip.copy(hip); l.at.knee.copy(knee); l.at.ankle.copy(ankle); l.angles.knee = a.subVectors(hip, knee).angleTo(pole.subVectors(ankle, knee)) * DEG; l.angles.ankle = clamp(pole.negate().angleTo(a.set(1, 0, 0).applyQuaternion(boot)) * DEG, 0, 120); },
     skiPlace(side, q, under) { const l = legs[side === 'L' ? 0 : 1]; l.q.ski.copy(q); l.under.copy(under); return V().copy(l.ski).applyQuaternion(q).add(under); },
     show(next, spots, bend) {
       grasp.L = grasp.R = 0; spread = 0.7; Object.assign(turns, next); girdle(q); Object.assign(places, spots); hips.copy(spots.hips); places.hips = hips; com.copy(hips);

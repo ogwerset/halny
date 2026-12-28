@@ -11,7 +11,7 @@
 .ser :is(.tvbar .dol, .wiatr .pod, .predkosc .pod, .noty, .czolowka li.teraz) { color:var(--krem); text-shadow:0 .05em .08em rgba(60,4,4,.7); } .ser .numer { color:var(--wosk); } .ser .lider { background:var(--wosk); color:var(--krem); text-shadow:none; }
 .ser button:where(:not(.plakat *, .hint *, .ujecie *, .touch *)):is(:focus,:active):not([aria-pressed=true]) { color:var(--krem); text-shadow:none; } .ser .film { box-shadow:var(--kreska); background:var(--plaster); } .ser .film button::before { background:rgba(120,56,4,.2) !important; } .ser .film button:is(:hover,:focus)::before { background:var(--wosk) !important; }
 .ser :is(.hint, .podmuchy, .ujecie) { color:var(--krem); text-shadow:none; } .ser .ujecie button { color:#ffdf8a; } .ser .podmuchy i.pelny { background:#ffcf45; } .ser .plus { color:#ffcf45; } .ser .kombo h3 { color:var(--krem); } .ser .kombo li.teraz { background:rgba(120,56,4,.2); }
-.ser .touch button { background:var(--plaster); color:var(--tusz); box-shadow:0 0 0 .1em #8e0f14; text-shadow:none; } .ser .touch button:active { background:var(--wosk); color:var(--krem); }
+.ser .touch button { color:var(--tusz); } .ser .touch button > span { background:var(--plaster); color:var(--tusz); box-shadow:0 0 0 .1em #8e0f14; text-shadow:none; } .ser .touch button:active > span { background:var(--wosk); color:var(--krem); }
 
 /* sponsor logo gry: w menu woskowa tabliczka pod napisem HALNY, na zegarach obok niego, bo pod nim jest juz pas */
 .moc { display:none; } .ser .moc-ser { display:flex; align-items:center; gap:.4em; white-space:nowrap; font-weight:600; font-style:normal; letter-spacing:0; text-transform:none; line-height:1; } .ser .moc svg { height:1.24em; width:auto; fill:currentColor; }

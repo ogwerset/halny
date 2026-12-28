@@ -1,6 +1,6 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.9.0: start gospodarza, „Gotowe”, „Skacz teraz”, mniej tłoku, nowe lądowanie i poprawki na telefonie ([raport 52](raporty/52.md)).
+Na `main` jest 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
 
 ## 0. Rekordy, stan
 
@@ -13,40 +13,38 @@ Na `main` jest 1.9.0: start gospodarza, „Gotowe”, „Skacz teraz”, mniej t
 Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): poprawki po moim graniu w 1.9.0, potem wieczór z kilku skoczni. Rób po kolei od A do C. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): mocniejsze wybicie, poprawki po moim graniu w 1.10.0, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
-Decyduj sam i nie czekaj na moje granie, a w raporcie napisz, co założyłeś i co mam sprawdzić.
+W raporcie napisz, co założyłeś i co mam sprawdzić.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/51.md i 52.md, docs/INTERFEJSY.md (Online), docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md i 53.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
-A. MOJE UWAGI PO GRANIU
+A. WYBICIE
+Wybicie ma za mało eksplozywności dla dalszej dynamiki skoku. W DSJ czuć je mocniej. Najpierw zmierz, jak wybicie wpływa dziś na wysokość, prędkość i odległość, na małej, dużej i mamuciej skoczni, i porównaj z danymi z prawdziwych skoków. Pokaż mi dwie albo trzy propozycje z liczbami i napisz, co się stanie z rekordami w bazie. Ja wybieram, potem wdrażasz. To zgoda na zmianę fizyki wybicia i nowy numer PHYSICS, a nie na resztę fizyki.
+Co czuję przy wybiciu (moc, wysokość, dźwięk, ruch skoczka):
+
+B. MOJE UWAGI PO GRANIU
 Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
-- Start gospodarza i 3 s odliczania:
-- „Gotowe” (czy jasne, czy za szybko leci dalej):
-- „Skacz teraz” (czy 15 s wystarcza):
-- Lądowanie na małej i dużej skoczni:
-- Rywale obok mnie (czy duch jeszcze miga, czy punkty z nazwiskami są czytelne):
-- Oglądanie reszty po moim lądowaniu:
-- Rewanż (18 s to za długo, za krótko, w sam raz):
-- Telefon (płynność w pokoju, Wysoka jakość, długie przytrzymanie belki, lupka iOS):
+- Równowaga po lądowaniu, palcem i myszą:
+- Obraz na iPhonie, z oszczędzaniem baterii i bez:
+- Opisy i paski, razem i osobno:
+- Skok bez pasków:
+- Belka na telefonie (ikona kamery):
+- Pauza (wiatr, ikony):
+- Pokój: „Start”, „Gotowe”, duchy, rewanż:
 - Rekordy (Mac i iPhone widzą się nawzajem):
-- Migotanie z oczu skoczka i zza pleców:
-- Samouczek:
-- Kara za próg i podmuchy na dole:
-- Stormvidda, Frostafell, Mossbury:
 - Dźwięk:
-- Pomiar Mac i iPhone (Ustawienia, Obraz, Zmierz płynność):
 - Inne:
 
-B. WIECZÓR Z KILKU SKOCZNI
+C. WIECZÓR Z KILKU SKOCZNI
 Gospodarz wybiera w warunkach pokoju: jeden konkurs, trzy albo pięć. Po każdym konkursie jest klasyfikacja łączna z punktami Pucharu Świata, a po ostatnim podium całego wieczoru. Rewanż prowadzi do następnej skoczni. Kto dołączy w trakcie, skacze od następnego konkursu. Działa naraz i po kolei. Puchar dla jednego gracza już liczy taką klasyfikację, więc użyj tej samej logiki i plansz.
 
-C. KONTA, tylko gdy uzupełniłem oba pola
+D. KONTA, tylko gdy uzupełniłem oba pola
 Administrator danych (ja prywatnie albo firma, nazwa):
 Zgoda na plan Cloudflare za 5 USD miesięcznie (tak/nie):
 Zrób etap 6 z docs/PLAN-ONLINE.md, sekcja 12.
 
-NIE RUSZAJ: fizyki i sterowania, chyba że wpisałem uwagę wyżej. Zmiana fizyki to nowy numer PHYSICS, a rekordy ze starej wersji zostają w bazie: najpierw napisz mi, co się z nimi stanie. Nie ruszaj też kont i tras smakuwy.
+NIE RUSZAJ: fizyki i sterowania poza częścią A i uwagami wyżej. Zmiana fizyki to nowy numer PHYSICS, a rekordy ze starej wersji zostają w bazie: najpierw napisz mi, co się z nimi stanie. Nie ruszaj też kont i tras smakuwy.
 
 ZGODY: wszystko na gałąź, każda część w osobnym commicie, na main po moim ok. Przy wydaniu podbij wersję w package.json i package-lock.json oraz MARKETING_VERSION w projekcie Maca. Pokój otwarty w chwili wydania ma dokończyć konkurs. Gdy po wydaniu coś się zepsuje na żywej stronie, cofnij to commitem odwracającym.
 
@@ -69,11 +67,12 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Wszyscy naraz i rewanż, 1.8.0:** 2bb7546 do e85db37, bez scalenia
 - **Nowy puchar z przycisku na telefonie, 1.8.1:** d9cf45c, bez scalenia
 - **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
+- **Równowaga po lądowaniu, obraz na telefonie, opisy i paski, pauza, 1.10.0:** od 3edc916, każda część to osobny commit, [raport 53](raporty/53.md)
 
 ## Czeka na Adama
 
 - **Do sprawdzenia przy graniu,** od najważniejszego:
-  1. Lądowanie w treningu na telefonie: Zajęcza Górka i Krucza Grań. Czy przycisk wyskakuje w porę i czy zielone pole jest jasne.
+  1. Telefon, trening na Kruczej Grani: równowaga po lądowaniu i obraz, raz z oszczędzaniem baterii, raz bez. Potem jeden skok bez pasków.
   2. Pokój w dwie osoby, naraz: „Start”, „Gotowe” i czy duch przestał migać. Raz niech ktoś przegapi start.
   3. Telefon: Wysoka jakość, długie przytrzymanie belki, podwójne stuknięcie bez lupki.
   4. Skok na Macu i na iPhonie w zwykłych ustawieniach: czy oba są w tabeli.

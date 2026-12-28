@@ -11,7 +11,7 @@ import { createPreview } from './podglad.js';
 import { NAPIS } from './znak.js';
 
 const TABS = [['train', 'Trening', 'Skacz', 'Sam na skoczni, ile chcesz'], ['comp', 'Konkurs', 'Zacznij konkurs', `${FIELD} zawodników, 2 serie`], ['cup', 'Puchar', 'Zacznij puchar', 'Od 2 do 16 konkursów']];
-const ICON = { jumps: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v11H3zM8.4 7.4v5.2l4.4-2.6z"/></svg>', wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
+export const ICON = { jumps: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v11H3zM8.4 7.4v5.2l4.4-2.6z"/></svg>', wind: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h9.5a2.6 2.6 0 1 0-2.4-3.6M2 11h13.6a2.4 2.4 0 1 1-2.2 3.4M2 15h6.4"/></svg>', settings: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="2"/><circle cx="7" cy="14.5" r="2"/></svg>' };
 const TAB = '.zakladki [aria-pressed=true]'; // wybrana zakladka
 const SETTLE = 120; // ms bez kolejnej strzalki, zanim zaczniemy budowac nowa skocznie. Powstaje w tle, wiec wystarczy odsiac przytrzymana strzalke
 const photo = (id) => new URL(`./skocznie/${id}.jpg`, import.meta.url).href; // robi je tools/miniatury.mjs

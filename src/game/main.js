@@ -26,7 +26,7 @@ import { createKadr, kadrAsked } from './kadr.js';
 import { createFitting } from './przymiarka.js';
 import { createPerf, measureSave, measuring } from './perf.js';
 import { calmTouch } from './ui/palce.js';
-import { RANGE, START, START_PHONE, STEPS, createGovernor, createPace, createRest, rangeOf, ratioFor } from './quality.js';
+import { RANGE, START, START_PHONE, STEPS, createGovernor, createPace, createProbe, createRest, rangeOf, ratioFor } from './quality.js';
 import { createRender } from './render.js';
 import { createScenes } from './sceny.js';
 import { load, save as persist } from './store.js';
@@ -42,12 +42,12 @@ const view = createRender(canvas, phone), ui = createUi(), audio = createAudio()
 function setStep(n, squeeze) { if (view.setStep(n, squeeze)) { flow.setQuality(STEPS[n].look); ready = null; } }
 /** Pelne tekstury lasu i kibicow: telefon na Niskiej i Sredniej zostaje przy dwa razy mniejszych, bo na jego ekranie roznicy nie widac, a pobiera o 4,6 MB mniej. */
 const fine = () => !phone || ['high', 'ultra'].includes(STEPS[view.step].look);
-const pace = createPace(), rest = createRest(); let governor = null, perf = null, ready = null;
+const pace = createPace(), rest = createRest(), probe = createProbe(); let governor = null, perf = null, ready = null;
 /** Automat zaczyna tam, gdzie skonczyl ostatnio, i zostaje w granicach wyboru gracza. */
 function chooseQuality() {
   const [bottom, most] = rangeOf(save.quality, inApp), ratio = (i) => ratioFor(i, innerWidth, innerHeight, devicePixelRatio, 1, phone);
   let top = most; while (top > bottom && STEPS[top - 1].look === STEPS[top].look && ratio(top - 1) >= ratio(top) - 0.01) top--; // wyzej na tym ekranie nic sie juz nie zmienia
-  governor = createGovernor({ step: save.step ?? (inApp ? RANGE.ultra[0] : phone ? START_PHONE : START), bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
+  governor = createGovernor({ probe: true, step: phone ? Math.max(save.step ?? 0, START_PHONE) : save.step ?? (inApp ? RANGE.ultra[0] : START), bottom, top, apply: (n, squeeze) => { setStep(n, squeeze); if (save.step !== n) { save.step = n; persist(save); } } });
   setStep(governor.step);
 }
 /** Pomiar gra na wlasnych ustawieniach i niczego nie zapisuje. */
@@ -88,7 +88,9 @@ function tick(now) {
   requestAnimationFrame(tick);
   if (!files) return; if (heat !== true) { heat ??= view.prepare(flow.world.scene, camera); const over = heat(24); loading.warmed(heat.at); if (over) { heat = true; flow.heated(); } return; } // pod ekranem wczytywania nie ma czego rysowac. Karta dostaje wszystko po trochu, bo naraz zatrzymalaby strone na kilka sekund
   // w menu, na belce i na wyniku nikt nie zauwazy zmiany ostrosci, w locie tak
-  const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate', step = pace.frame(now, calm); if (!step) return;
+  const calm = flow.mode !== 'play' && flow.mode !== 'watch' && flow.mode !== 'replay' || flow.frame?.phase === 'gate';
+  if (governor?.asks && calm && !flow.racing && !perf.on && !film.on) { const ms = probe.frame(now); if (ms === null) return; governor.told(ms); } // 0,4 s stojacego obrazu raz na dlugo
+  const step = pace.frame(now, calm); if (!step) return;
   // przymiarka skoczka i pomiar chodza zawsze w pelnym tempie
   const beat = rest.frame(step, !perf.on && !film.on && !near && !flow.awaiting && !flow.awaited && (flow.mode === 'menu' || flow.mode === 'table' || flow.rate === 0), now); if (!beat) return;
   const delta = beat.ms, dt = Math.min(0.1, beat.dt / 1000), began = performance.now(); time += dt;

@@ -23,14 +23,15 @@ const OPTIONS = {
   physics: PHYSICS, control: CONTROL, rivals: RIVALS, ruin: RUINS,
   quality: ['Jakość obrazu', levels.map(([v, label]) => [v, label, MORE[v] ?? SHARP])],
   streams: ['Linie wiatru', [[true, 'Tak', 'Zielone wieją pod narty, czerwone w plecy'], [false, 'Nie', 'Wiatr pokazuje sama strzałka i rękawy']]],
-  hints: ['Wskazówki', [[true, 'Tak', 'Podpowiedzi klawiszy i pasek wybicia'], [false, 'Nie', 'Sam skok i zegary']]],
+  hints: ['Opisy w trakcie skoku', [[true, 'Tak', 'Krótkie napisy, co teraz zrobić'], [false, 'Nie', 'Bez napisów, paski zostają']]],
+  bars: ['Paski z zielonym polem', [[true, 'Tak', 'Wybicie, pozycja w locie, lądowanie i równowaga'], [false, 'Nie', 'Bez pasków: opisy mówią dokładnie, kiedy puścić i lądować']]],
   suitArt: pick('Wzór kombinezonu', STROJE), helmetArt: pick('Wzór kasku', KASKI), goggles: pick('Gogle', GOGLE), skis: pick('Narty', NARTY, (m) => `${maker(m.brand)} ${m.name}`),
 };
 const COLORS = { suit: 'Kombinezon', helmet: 'Kask', trim: 'Drugi kolor' };
 const FLAGS = Object.entries(FLAGI).map(([code, [name]]) => [code, name, flaga(code)]);
 const HEAD = { helmet: 'glowa', helmetArt: 'glowa', goggles: 'gogle' }; // przy tych wierszach kamera podchodzi do kasku
 /** [id, nazwa, wiersze]. W zakladce skoczka kamera pokazuje stroj z bliska. */
-const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin', 'lesson']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
+const TABS = [['skok', 'Skok', ['physics', 'control', 'assist', 'rivals', 'ruin', 'lesson']], ['skoczek', 'Skoczek', ['name', 'country', 'suit', 'trim', 'suitArt', 'helmet', 'helmetArt', 'goggles', 'skis']], ['obraz', 'Obraz', ['quality', 'streams', 'hints', 'bars', 'measure']], ['klawisze', touch ? 'Gesty' : 'Klawisze', []]];
 
 /** picture: { changed(), measure() }: zmiana jakosci obrazu i pomiar plynnosci. fitting(on): widac skoczka zamiast skoczni, a 'glowa' i 'gogle': sam kask. */
 export const showSettings = (screen, save, change, back, picture, fitting = () => {}, lesson = null) => {

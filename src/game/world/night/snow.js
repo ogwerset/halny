@@ -124,7 +124,8 @@ const COLOR = /* glsl */`
   float steepness = smoothstep(.86, .56, vWorldN.y);
   if (steepness > 0. && out_ > 1.) {
     // sciana rzucona z boku: skala ze skanu, z bliska kafel 12 m, z daleka ten sam cztery razy wiekszy, a plamy z pola chowaja powtorzenia; na kazdej polce lezy snieg
-    vec2 q = vec2(vWorld.x + vWorld.z * .3, vWorld.y); float into = sign(vWorldN.z + 1e-4);
+    // stok, ktory opada wzdluz skoczni, a nie w bok, dostaje wzor z drugiej strony: tym samym rzutem skala rozciagala sie na nim w smugi
+    bool along_ = abs(vWorldN.x) > abs(vWorldN.z); vec2 q = along_ ? vec2(vWorld.z + vWorld.x * .3, vWorld.y) : vec2(vWorld.x + vWorld.z * .3, vWorld.y); float into = sign((along_ ? vWorldN.x : vWorldN.z) + 1e-4);
     float huge = texture2D(tField, q / vec2(130., 90.)).r - .62, layer = texture2D(tField, q / vec2(64., 13.)).r - .62, patch_ = texture2D(tField, q.yx / 37.).r - .62;
     vec3 near_ = texture2D(tCliff, q / 12.4 + vec2(0., .13 * huge)).rgb, wide_ = texture2D(tCliff, q / 51. + .37).rgb;
     vec2 cut = (near_.xy - .5) * vec2(-2.5, 2.5) + (wide_.xy - .5) * vec2(-2.2, 2.2); float bare = smoothstep(.32, .62, steepness + 1.5 * huge + 1.1 * layer) * smoothstep(1., 4., out_), rough_ = .9;
@@ -136,7 +137,7 @@ const COLOR = /* glsl */`
       vec3 blue = mix(vec3(.05, .15, .22), vec3(.50, .69, .77), smoothstep(.2, .7, body)); blue = mix(blue, vec3(.87, .92, .96), smoothstep(.5, .82, .5 * a.b + .35 * b.b + 1.2 * layer + .1) * .92);
       wall = mix(wall, blue, ice); cut = mix(cut, (a.xy - .5) * 3. + (b.xy - .5) * 1.8, ice); rough_ = mix(.9, mix(.2, .75, smoothstep(.45, .8, body)), ice); bare = max(bare, ice * smoothstep(.25, .55, steepness) * smoothstep(1., 4., out_));
     }
-    cut.y *= into; gRough = mix(gRough, rough_, bare);
+    cut.y *= into; if (along_) cut = cut.yx; gRough = mix(gRough, rough_, bare);
     snowColor = mix(snowColor, wall, bare); gSlope = mix(gSlope, cut, bare);
   }
   // znaki wedlug przepisow FIS (ICR 417.3): czerwony barwnik na HS po 5 m od brzegu, a wzdluz band pasy: niebieski do K, czerwony od K do HS, zielony przed linia upadku

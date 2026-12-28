@@ -29,7 +29,7 @@ export function createTumble() {
         const ski = part(`ski_${s}`), under = at(`ski${s}`), tied = !f.fall.free[k < 0 ? 0 : 1];
         turns[`upperarm_${s}`] = part(`upperarm_${s}`); turns[`forearm_${s}`] = turns[`hand_${s}`] = part(`forearm_${s}`);
         turns[`thigh_${s}`] = part(`thigh_${s}`); turns[`shin_${s}`] = part(`shin_${s}`); turns[`foot_${s}`] = part(`foot_${s}`); turns[`toe_${s}`] = tied ? ski : turns[`foot_${s}`]; turns[`ski_${s}_3`] = ski;
-        places[`ski_${s}_3`] = body.skiPlace(s, ski, under); body.bent(s, at(`hip${s}`), at(`knee${s}`), at(`ankle${s}`));
+        places[`ski_${s}_3`] = body.skiPlace(s, ski, under); body.bent(s, at(`hip${s}`), at(`knee${s}`), at(`ankle${s}`), turns[`foot_${s}`]);
       }
       const k = from ? smooth(f.fall.t / BLEND) : 1;
       if (k < 1) { // reka potrafi w tym czasie obrocic sie o ponad pol obrotu: mieszanie idzie wtedy dalej ta sama strona, bo najkrotsza droga przeskakiwala na druga i dlon teleportowala sie o metr
