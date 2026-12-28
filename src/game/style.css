@@ -56,7 +56,7 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 .dalej { position:absolute; left:var(--m); bottom:calc(var(--dolpasa) + var(--pas) + .5em); display:flex; gap:.2em; } .dalej button { padding-left:1.35em; padding-right:1.35em; } .dalej .zrobione { opacity:.75; }
 
 /* powtorka */
-.powtorka { position:absolute; left:0; right:0; bottom:0; display:grid; gap:.5em; padding:1.35em var(--mp) max(1.1em, env(safe-area-inset-bottom)) var(--m); background:var(--granat); box-shadow:var(--kreska); user-select:none; -webkit-user-select:none; touch-action:none; }
+.powtorka { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.5em; padding:1.35em var(--mp) max(1.1em, env(safe-area-inset-bottom)) var(--m); background:var(--granat); box-shadow:var(--kreska); user-select:none; -webkit-user-select:none; touch-action:none; }
 .powtorka { transition:opacity .16s; } .powtorka.cicho { opacity:0; transition:opacity .5s; } .powtorka.cicho:focus-within { opacity:1; }
 .powtorka .os { position:relative; height:1.9em; cursor:pointer; touch-action:none; } .powtorka .os::before, .powtorka .gotowe { content:''; position:absolute; left:0; top:.78em; height:.34em; background:rgba(255,255,255,.34); } .powtorka .os::before { right:0; } .powtorka .gotowe { background:#fff; }
 .powtorka .glowka { position:absolute; top:.2em; width:.55em; height:1.5em; margin-left:-.27em; background:var(--zolty); box-shadow:0 0 0 .12em var(--ink); } .powtorka .chwila { position:absolute; top:.45em; width:.16em; height:1em; margin-left:-.08em; background:#fff; } .powtorka .chwila span { position:absolute; bottom:1.2em; left:50%; transform:translateX(-50%); font-style:normal; font-size:.92em; line-height:1; white-space:nowrap; }
@@ -74,13 +74,13 @@ button kbd { box-shadow:none; margin:0; padding:0; min-width:0; } .keys { font-s
 /* telefon w poziomie: mniej powietrza, zeby wszystko zmiescilo sie w 360-430 px wysokosci */
 @media (max-height:520px) {
   .gra { --gora:max(2.4vh, env(safe-area-inset-top)); --dol:max(2.4vh, env(safe-area-inset-bottom)); font-size:13.5px; }
-  .powtorka .pulpit { gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
+  .powtorka .pulpit { flex-wrap:wrap; gap:.6em .7em; } .powtorka button { padding:.5em .56em; } .powtorka .graj { padding-left:.8em; padding-right:.8em; } .powtorka .odczyt { gap:.6em; } .powtorka .odczyt span { min-width:3.9em; } .powtorka .lupa button { width:2em; }
 }
 @media (max-width:620px) and (orientation:portrait) {
   .gra { --dol:max(2.2vh, env(safe-area-inset-bottom)); }
   #toast { top:calc(var(--gora) + 12.6em); width:max-content; max-width:calc(100vw - 2em); white-space:normal; text-align:center; text-wrap:balance; } #screen:has(.skrot) ~ #toast { top:50vh; }
   .card { width:calc(100vw - var(--z) * 7.75 - 1em); bottom:calc(var(--dolpasa) + var(--pas) + 3.7em); } .card.skrot { width:auto; max-width:calc(100vw - var(--z) * 7.75 - 1em); } .card.skrot dl { display:block; } .card dl > div, .card.skrot dl > div { display:grid; grid-template-columns:1fr; gap:0; padding:.16em 0; } .card dt { font-size:.88em; line-height:1.15; } .dalej { left:0; right:0; gap:.16em; bottom:calc(var(--dolpasa) + var(--pas) + .3em); } .dalej button { flex:1; padding:.62em .4em .68em 1em; text-align:center; }
-  .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .war { position:static; justify-content:space-between; padding:0 0 .7em; line-height:1.4; background:none; box-shadow:none; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
+  .powtorka .reszta button { padding-inline:.3em; } .powtorka .pulpit { flex-wrap:wrap; justify-content:space-between; } .powtorka .pulpit > div { width:100%; } .powtorka .pulpit > div button { flex:1; display:flex; justify-content:center; } .powtorka .tasma button { padding:.8em 0; } .powtorka .lupa { flex:1; } .powtorka .war { position:static; justify-content:space-between; padding:0 0 .7em; line-height:1.4; background:none; box-shadow:none; } .powtorka .odczyt { order:-1; margin:0; width:100%; justify-content:space-between; } .powtorka .tempa button { min-width:0; padding:.6em 0; }
 }
 @media (pointer:coarse) { .powtorka .keys, .powtorka.stoi .keys, .klawiatura { display:none; } .dotyk { display:block; } .powtorka .lupa { display:flex; gap:.2em; } .powtorka .lupa button { width:2.4em; text-align:center; } }
 @media (prefers-reduced-motion:reduce) { #toast { transition:none; } .card { animation:none; } }
