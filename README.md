@@ -140,5 +140,5 @@ Wszystko jest własne albo na wolnej licencji (głównie CC0), a pełny spis jes
 - [docs/INTERFEJSY.md](docs/INTERFEJSY.md): umowy między modułami
 - [docs/PULAPKI.md](docs/PULAPKI.md): czego nie odkrywać drugi raz
 - [docs/ZRODLA.md](docs/ZRODLA.md): zasoby, licencje i źródła liczb
-- [docs/raporty/](docs/raporty/): raport z każdego etapu, ostatni to [56](docs/raporty/56.md)
+- [docs/raporty/](docs/raporty/): raport z każdego etapu, ostatni to [57](docs/raporty/57.md)
 - [docs/archiwum/](docs/archiwum/): dawna mapa i zadania z drogi do 1.0

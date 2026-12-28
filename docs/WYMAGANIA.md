@@ -176,3 +176,9 @@ Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.m
 104. **Podpowiedzi na telefonie** w małych pigułkach, menu lądowania ma nie wchodzić za wcześnie. W ustawieniach: „Podpowiedzi tekstowe” i „Wskazówki wybicia i lądowania”.
 105. **Balans na telefonie, po lądowaniu i w locie:** był za łatwy, znacznik sam wracał do zielonego i nie dało się upaść. Nie może też sam mocno uciekać: ma być intuicyjnie.
 107. **Masa w locie:** znacznik ma mieć bezwładność, która „pozwala się pobawić korygowaniem, ale premiuje stabilne trzymanie”, jak w DSJ. Czeka na rozmowę o fizyce, razem z punktem 98.
+
+## Update Dżokerka, 28.12.2026
+
+Zrobione na gałęzi, [raport 57](raporty/57.md).
+
+108. **Budowa Dżokerek:** szata graficzna pomarańczowa zamiast żółtej i „jeszcze jakieś fajne elementy”.
