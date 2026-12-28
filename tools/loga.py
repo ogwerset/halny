@@ -9,8 +9,16 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
-num = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
+num = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.')
 pt = lambda x, y: f'{x:.2f} {y:.2f}'
+
+
+def raw(p, pen):
+    """Kazda krzywa osobno. Zwykle draw() skleja sasiednie krzywe i gubi punkty miedzy nimi, przez co luki robia sie kanciaste."""
+    names = {pathops.PathVerb.MOVE: 'moveTo', pathops.PathVerb.LINE: 'lineTo', pathops.PathVerb.QUAD: 'qCurveTo', pathops.PathVerb.CUBIC: 'curveTo'}
+    for verb, pts in p:
+        if verb == pathops.PathVerb.CLOSE: pen.closePath()
+        else: getattr(pen, names[verb])(*pts)
 
 
 def P(d):
@@ -20,31 +28,42 @@ def P(d):
 def move(p, x=0, y=0, k=1, turn=0, slant=0, about=(0, 0), ky=None):
     """Przesuniecie, skala, obrot w stopniach (zgodnie z zegarem) i pochylenie, wokol punktu about."""
     t = Transform().translate(about[0] + x, about[1] + y).rotate(math.radians(turn)).transform((1, 0, -math.tan(math.radians(slant)), 1, 0, 0)).scale(k, ky or k).translate(-about[0], -about[1])
-    q = pathops.Path(); p.draw(TransformPen(q.getPen(), t)); return q
+    q = pathops.Path(); raw(p, TransformPen(q.getPen(), t)); return q
+
+
+BIG = 64  # Skia liczy z dokladnoscia do cwierci jednostki, wiec dzialania ida na ksztalcie 64 razy wiekszym, inaczej luki robia sie kanciaste
+
+
+def op(a, b, how):
+    q = pathops.op(move(a, k=BIG), move(b, k=BIG), how); q.convertConicsToQuads(); return move(q, k=1 / BIG)
 
 
 def join(*ps):
     q = pathops.Path()
-    for p in ps: q = pathops.op(q, p, pathops.PathOp.UNION)
-    q.convertConicsToQuads(); return q
+    for p in ps: q = op(q, p, pathops.PathOp.UNION)
+    return q
 
 
-def cut(a, *b): q = pathops.op(a, join(*b), pathops.PathOp.DIFFERENCE); q.convertConicsToQuads(); return q
-def meet(a, b): q = pathops.op(a, b, pathops.PathOp.INTERSECTION); q.convertConicsToQuads(); return q
+def cut(a, *b): return op(a, join(*b), pathops.PathOp.DIFFERENCE)
+def meet(a, b): return op(a, b, pathops.PathOp.INTERSECTION)
+
+
+def outline(p, wide, cap='ROUND_CAP', corner='ROUND_JOIN'):
+    q = move(p, k=BIG); q.stroke(wide * BIG, getattr(pathops.LineCap, cap), getattr(pathops.LineJoin, corner), 4); q.convertConicsToQuads(); return join(move(q, k=1 / BIG))
 
 
 def fat(p, by):
     """Ksztalt pogrubiony o by z kazdej strony."""
-    q = pathops.Path(p); q.stroke(2 * by, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4); q.convertConicsToQuads(); return join(p, q)
+    return join(p, outline(p, 2 * by))
 
 
 def solid(p, least):
     """Bez okruchow: znikaja kawalki mniejsze niz least."""
-    q = pathops.Path(); pen = q.getPen(); [c.draw(pen) for c in p.contours if abs(c.area) > least]; return q
+    q = pathops.Path(); pen = q.getPen(); [raw(c, pen) for c in p.contours if abs(c.area) > least]; return q
 
 
 def line(d, wide, cap='ROUND_CAP'):
-    q = P(d); q.stroke(wide, getattr(pathops.LineCap, cap), pathops.LineJoin.ROUND_JOIN, 4); q.convertConicsToQuads(); return join(q)
+    return outline(P(d), wide, cap)
 
 
 disc = lambda x, y, r, ry=None: P(f'M{pt(x - r, y)}A{r} {ry or r} 0 1 1 {pt(x + r, y)}A{r} {ry or r} 0 1 1 {pt(x - r, y)}Z')
@@ -61,7 +80,7 @@ def letters(folder, font, text, cap=100, track=0, slant=0, wide=1, kern={}):
 
 
 def svg(p):
-    pen = SVGPathPen(None, ntos=num); p.draw(pen); return pen.getCommands()
+    pen = SVGPathPen(None, ntos=num); raw(p, pen); return pen.getCommands()
 
 
 def smooth(*runs):
@@ -75,31 +94,31 @@ def smooth(*runs):
     return P(d + 'Z')
 
 
-def taper(points, wide, thin, n=24):
-    """Kreska przez punkty, ktora zweza sie od wide do thin: ogon, wasy, odnoza."""
-    way = []
-    for i in range(len(points) - 1):
-        a, b, c, e = points[max(0, i - 1)], points[i], points[i + 1], points[min(len(points) - 1, i + 2)]
-        for k in range(n):
-            t = k / n; way.append(tuple(.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - e[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + e[q]) * t ** 3) for q in (0, 1)))
-    way.append(points[-1]); m = len(way) - 1; out = [disc(*way[0], wide / 2), disc(*way[-1], thin / 2)]
-    for i in range(m):
-        (x0, y0), (x1, y1) = way[i], way[i + 1]; r = (wide + (thin - wide) * i / m) / 2; l = math.hypot(x1 - x0, y1 - y0) or 1; u, v = -(y1 - y0) / l * r, (x1 - x0) / l * r
-        out += [P(f'M{pt(x0 + u, y0 + v)}L{pt(x1 + u, y1 + v)}L{pt(x1 - u, y1 - v)}L{pt(x0 - u, y0 - v)}Z'), disc(x1, y1, r)]
-    return join(*out)
-
-
-def brush(points, n=20):
-    """Pociagniecie pedzla przez punkty (x, y, grubosc)."""
+def brush(points, n=12):
+    """Pociagniecie pedzla przez punkty (x, y, grubosc): jeden gladki obrys po obu stronach drogi, konce zaokraglone."""
     way = []
     for i in range(len(points) - 1):
         a, b, c, e = points[max(0, i - 1)], points[i], points[i + 1], points[min(len(points) - 1, i + 2)]
         for k in range(n):
             t = k / n; way.append([.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - e[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + e[q]) * t ** 3) for q in range(3)])
-    way.append(points[-1]); left, right = [], []
+    way.append(points[-1]); far = [0]
+    for a, b in zip(way, way[1:]): far.append(far[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    many = max(6, round(far[-1] / 5)); even, k = [], 0  # rowno co ok. 5 jednostek, potem os wygladzona, zeby nigdzie nie bylo zalamania
+    for i in range(many + 1):
+        d = far[-1] * i / many
+        while k < len(far) - 2 and far[k + 1] < d: k += 1
+        t = (d - far[k]) / ((far[k + 1] - far[k]) or 1); even.append([way[k][q] + (way[k + 1][q] - way[k][q]) * t for q in range(3)])
+    for _ in range(3): even = [even[0], *([(even[i - 1][q] + 2 * even[i][q] + even[i + 1][q]) / 4 for q in range(3)] for i in range(1, many)), even[-1]]
+    way = even; left, right, last = [], [], len(way) - 1
     for i, (x, y, w) in enumerate(way):
-        p, q = way[max(0, i - 1)], way[min(len(way) - 1, i + 1)]; l = math.hypot(q[0] - p[0], q[1] - p[1]) or 1; u, v = (q[1] - p[1]) / l * w / 2, (q[0] - p[0]) / l * w / 2; left.append((x - u, y + v)); right.append((x + u, y - v))
-    return join(*(P(f'M{pt(*left[i])}L{pt(*left[i + 1])}L{pt(*right[i + 1])}L{pt(*right[i])}Z') for i in range(len(way) - 1)), *(disc(x, y, max(.3, w / 2)) for x, y, w in way))
+        p, q = way[max(0, i - 1)], way[min(last, i + 1)]; l = math.hypot(q[0] - p[0], q[1] - p[1]) or 1; u, v = (q[1] - p[1]) / l * w / 2, (q[0] - p[0]) / l * w / 2; left.append((x - u, y + v)); right.append((x + u, y - v))
+        if i in (0, last): d = -1 if i == 0 else 1; tip = (x + d * v, y + d * u); (first := tip) if i == 0 else (end := tip)
+    out = smooth([*left, end, *right[::-1], first, left[0]]); return join(out)
+
+
+def taper(points, wide, thin):
+    """Kreska, ktora zweza sie rowno od wide do thin."""
+    return brush([(x, y, wide + (thin - wide) * i / (len(points) - 1)) for i, (x, y) in enumerate(points)])
 
 
 def pig():
