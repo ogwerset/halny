@@ -41,3 +41,8 @@ test('reka, ktora w chwili upadku obraca sie o ponad pol obrotu, idzie dalej ta 
     const q = rig.bones.get('forearm_L').bone.getWorldQuaternion(new THREE.Quaternion()), turn = prev ? prev.angleTo(q) : 0; prev = q; assert.ok(turn < 1.2, `przedramie obraca sie o ${(turn * 57.3).toFixed(0)}° w klatce ${i}`);
   }
 });
+
+test('cialo rywala, ktory juz lezy, da sie narysowac od razu, bez wczesniejszej pozy', () => {
+  const { body } = loadBody(), hill = hillById('krucza-gran'), s = playJump(hill, createWind(hill, 1), { gate: 10, hold: -1 }), f = frameOf(s, createSki()), root = new THREE.Group();
+  assert.ok(f.fall); createTumble().place(root, body, f); for (const l of body.legs) assert.ok(Number.isFinite(l.angles.ankle) && Number.isFinite(l.angles.knee), `${l.angles.ankle} ${l.angles.knee}`);
+});
