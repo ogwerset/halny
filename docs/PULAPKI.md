@@ -1,6 +1,6 @@
 # Czego nie odkrywać drugi raz
 
-Rzeczy sprawdzone przy budowie wersji 1.0, dla Claude. Czytać dopiero przy pracy nad daną częścią.
+Rzeczy sprawdzone przy budowie gry, dla Claude. Czytać dopiero przy pracy nad daną częścią.
 
 - **Dźwięk bez uszu:** `node tools/sluch.mjs --hill id --konkurs 1` nagrywa skok do WAV, a `--menu 1` dokłada powrót do menu. Patrz na spektrogram nad medianą pasma, bo średnie widmo nie pokazuje rytmu klaskania ani trąbek.
 - **Nagrania CC0, które da się stąd pobrać:** ESC-50 z GitHuba i paczka npm `game-sound-effects`, bierze je `tools/dzwiek_miejsca.py pobierz`. `Ohhh_ahhh.ogg` z Commons nie wchodzi (za dużo zapytań), więc `ciag.mp3` i `jek.mp3` zostaw, jak są.

@@ -104,7 +104,7 @@ Przeczytane w oryginale: [regulamin ICR 2024](https://assets.fis-ski.com/f/25217
 
 Listy trójkątów lżejszego skoczka (`tools/blender/wynik/lod.bin`) liczy `tools/lod-skoczek.mjs` przez meshoptimizer (MIT), który jest w paczce Three.js. Wygląd jodełek na zeskoku powstał według oglądanych kadrów z transmisji z Zakopanego, Bischofshofen i Planicy; żaden kadr nie trafił do gry ani do repo.
 
-Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem, który zrobił plik.
+Każdy katalog w `public/assets/` ma własny `ZRODLA.json` z linkiem i skryptem, który zrobił plik. Wyjątek to `podglady`: zdjęcia skoczni zrobione z samej gry przez `tools/podglady.mjs`.
 
 Otoczenie skoczni (domy, hale, kościoły, wyciągi, pojazdy, lampy, dym) powstaje w całości w kodzie: `src/game/okolice.js`, `world/night/okolica.js`, `world/night/budynki.js`. Nie ma w nim żadnych modeli ani nowych plików, tylko istniejąca faktura `snieg/pole.webp`. Kształt zeskoków czterech nowych skoczni liczony jest według [normy FIS dla budowy skoczni](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf).
 

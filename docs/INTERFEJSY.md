@@ -52,12 +52,20 @@ src/game/
   pismo.js        napisy w scenie: ten sam krój co w zegarach, rysowane jeszcze raz po wczytaniu
   cameras.js input.js store.js style.css
   skoki.js film.js podpisy.js   zapisane skoki, nagranie powtórki, napisy w obrazie filmu
+  odjazd.js       równowaga po lądowaniu z palca i myszy, przed zapisem ruchów
+  zjazd.js        jazda belki i skoczka po szynach przy zmianie belki
+  duch.js plakietki.js   duch i rywale lecący obok, ich podpisy
+  wyniki.js       co plansze i zegary piszą o skokach, wspólne dla konkursu i pokoju
+  przymiarka.js   kamera przy skoczku w ustawieniach
+  kaski.js gogle.js kombinezony.js narty.js kolory.js   strój do wyboru, jako dane
+  hasla.js        hasła na bandy jako ścieżki (plik robi tools/hasla.py)
+  wczytywanie.js  postęp i napisy ekranu ładowania
   jumper/   index.js  motion.js  poses.js  body.js  folds.js  tumble.js  rig.js  graphics.js  pack.js  lod.js
             cloth.js (wygląd i ruch materiału)  moods.js (belka, reakcje i czekanie na notę)
-  world/    index.js  kit.js  ground.js  anchors.js  start-bar.js
+  world/    index.js  kit.js  ground.js  anchors.js  start-bar.js  scianka.js (ścianka sponsorów za belką)  streams.js (linie wiatru)
   world/night/  sceny wszystkich skoczni, dziennych też: masts.js (światło), lit.js (materiały), shade.js (cienie na śniegu), planting.js (gdzie rosną drzewa),
             snow, jodelki (metry na zeskoku), inrun, arena, forest, sprites (drzewa), people (kto gdzie stoi i jak reaguje), crowd (rysuje tłum), flags, screen (telebim), sky, mountains,
-            ser (sery i napisy Serowiny), maskotka (maskotka, chlust i dmuchany ser), ciecz (płynny ser), gejzer (po upadku), smaczki (gomółka i mysz),
+            ser (sery i napisy Serowiny), ferma (Pig Squeal Arena), budowa i plac (Budowa Dżokerek), napisy (wielkie napisy i znaki sponsora), glacier (tafle lodu), glass (okna z wnętrzem), ruin (kawałki pękniętej bandy), maskotka (maskotka, chlust i dmuchany ser), ciecz (płynny ser), gejzer (po upadku), smaczki (gomółka i mysz),
             towers (rozbieg, domek, wieża sędziów), socks (rękawy wiatrowe), semaphore (światło startowe), build (wiele brył w jednym wywołaniu)
   proba/    liczby.js (czy przeglądarka liczy skok jak Node, ?test=1&liczby=1)  okno.js  tasmy.json (z tools/tasmy.mjs)
   kadr.js   trzy kadry wzorcowe, ?kadr=1..3
@@ -69,6 +77,8 @@ src/game/
             znak.js (napis HALNY i flagi sędziów)  toward.js (dokąd prowadzi strzałka na klawiaturze)
             plakat.css (wygląd menu, ustawień, pauzy i edytora wiatru)  skocznie/ (zdjęcia do paska w menu, robi je tools/miniatury.mjs)
             start.js  start.css (wybór trybu)  pasek.css (wygląd paska pozycji)
+            ziemia.js (ile naprawdę zostało do ziemi, tylko do pokazywania)  palce.js (bez zoomu strony i lupki iOS)
+            ser.css  pig.css  dzo.css (skórki sponsorów)
             pismo/  Archivo (OFL), licencja Alfa Slab One
 src/online/  konkurs.js (pokój na ekranie)  polaczenie.js (WebSocket)  podglad.js (cudzy skok na żywo, duch)  naraz.js (wspólna seria)  rywal.js (przewidywanie lotu)  czuwanie.js (niegasnący ekran)  rekordy.js  ekrany.js  teksty.js (wszystkie napisy)  pokoj.css
 server/      index.js (adresy /api/)  pokoj.js (Durable Object pokoju)  sedzia.js (Durable Object gracza)  rekordy.js (baza D1)
@@ -167,9 +177,9 @@ Poza zdarzeniami skoku `flow.js` i `contest.js` wysyłają do dźwięku `verdict
 
 Chory wiatr z edytora: `wild = { on, along, up, spots: [{ at, width, power, reach }] }`, gdzie `at` to miejsce jako część drogi do HS. `WILD_TUNING` w `tuning.js` działa tylko przy `wind.wild`: mocniejszy ster, ratunek za granicą równowagi i miękkie lądowanie na stoku. Na płaskim nie ustoi nikt. Zwykły skok nigdy go nie czyta. Zakresy trzyma `WILD_LIMITS`, a `cleanWind`, `windCode` i `windFromCode` pilnują zapisu i kodów.
 
-**Ponad limit:** `wild.mad: true` przełącza zakresy na `MAD_LIMITS` (90 m/s wzdłuż, 60 w pionie, komin 80)  Kod zaczyna się wtedy od `H2_` i ma o jedną liczbę więcej. Gotowe zestawy są w `MAD_PRESETS`, a `wildWind(nazwa)` składa z nich pełny wiatr. W zapisie `setMad(save, nazwa)` odkłada zwykły wiatr do `save.calm` i oddaje go po wyłączeniu. Za taki wiatr przelicznik w `scoring.js` liczy najwyżej 5 m/s.
+**Ponad limit:** `wild.mad: true` przełącza zakresy na `MAD_LIMITS` (90 m/s wzdłuż, 60 w pionie, komin 80). Kod zaczyna się wtedy od `H2_` i ma o jedną liczbę więcej. Gotowe zestawy są w `MAD_PRESETS`, a `wildWind(nazwa)` składa z nich pełny wiatr. W zapisie `setMad(save, nazwa)` odkłada zwykły wiatr do `save.calm` i oddaje go po wyłączeniu. Za taki wiatr przelicznik w `scoring.js` liczy najwyżej 5 m/s.
 
-**Siła i osie:** gracz wybiera siłę w jednym miejscu, w edytorze: `STRENGTHS`, `strengthOf(wind)`, `readyWinds(siła)`. Osie są trzy (wzdłuż stoku, góra i dół, z boku) i nie powtarzają się w innych suwakach. `wild.side` działa także bez `mad` (kod `H3_`). `joined(wind)` skleja wiatr do obliczeń, `windPrint` i `windName` służą do porównania i podpisu. Każdy wiatr z edytora ma jedną etykietę, klasę `.wlasny` i kolor `--wlasny`.
+**Siła i osie:** gracz wybiera siłę w jednym miejscu, w edytorze: `STRENGTHS`, `strengthOf(wind)`, `readyWinds(siła)`. Osie są trzy (wzdłuż stoku, góra i dół, z boku) i nie powtarzają się w innych suwakach. `wild.side` działa także bez `mad` (kod `H3_`). `joined(wind)` skleja wiatr do obliczeń, `windPrint` i `windName` służą do porównania i podpisu. Każdy wiatr z edytora ma jedną etykietę, klasę `.wlasny`: zwykły jest żółty, mocny (`.ostry`) pomarańczowy, ultra (`.ultra`) czerwony.
 
 **Co wolno zniszczyć:** `createJump(hill, wind, { ruin: { holes, breaks, damage } })`, domyślnie wszystko. Gracz ustawia to w `save.holes`, `save.breaks`, `save.damage`, a `flow.js` podaje dalej przez `ruinOf(save)`. Zniszczenia nie zmieniają odległości ani not, z jednym wyjątkiem: gdy ciało przebije bandę jeszcze w powietrzu, wychodzi do metra różnicy. Rywale mają zawsze wszystko włączone.
 
@@ -252,7 +262,7 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 
 **Narty do wyboru.** `src/game/narty.js`: `NARTY` to lista modeli jako dane (producent z `marki.js`, barwy, skośne pola, naklejki partnerów), `drawSki(g, w, h, model, top)` rysuje ślizg albo wierzch. Gracz wybiera w Ustawieniach (`save.skis`), rywalom rozdaje `nartyRywala(n)`. Nowy model to jeden wpis.
 
-**Kaski i gogle.** `kaski.js` ma 15 wzorów kasku (`save.helmetArt`, wzór z `own` jest tylko dla gracza), `kombinezony.js` 12 wzorów stroju z rysunkiem w shaderze (`save.suitArt`, nakłada je `cloth.js`, drugi kolor to `save.trim`, wzór drużyny daje `strojKraju`), `gogle.js` 10 modeli gogli (`save.goggles`), oba jako dane. Rywale dostają własne. `fitting()` w przymiarce zna kadry `'glowa'` i `'gogle'`.
+**Kaski i gogle.** `kaski.js` ma 24 wzory kasku (`save.helmetArt`; wzór z `own` należy do sponsora i z rywali nosi go tylko zawodnik, którego ta firma sponsoruje), `kombinezony.js` 12 wzorów stroju z rysunkiem w shaderze (`save.suitArt`, nakłada je `cloth.js`, drugi kolor to `save.trim`, wzór drużyny daje `strojKraju`), `gogle.js` 19 modeli gogli (`save.goggles`, kształt szyby w `shape`), oba jako dane. Rywale dostają własne. `fitting()` w przymiarce zna kadry `'glowa'` i `'gogle'`.
 
 ## Świat
 
@@ -266,8 +276,9 @@ Materiały: `suit`, `helmet`, `visor`, `skin`, `boots`, `gloves`, `ski_top`, `sk
 - **Ser:** `ciecz.js` liczy krople i ich powierzchnię. `gejzer.js` tryska po upadku z lotu (`tryska`): bryzgi biorą się z `fall.hits`, czyli z zapisanych uderzeń ciała (`ragdoll.js`, chwila, miejsce, prędkość), a chwile i siły dla dźwięku daje `burst`.
 - **Kamera i nagranie:** `goscie()` i `slup()` rozszerzają kadr, a `ileDogrywa()`, `postoj()` i `dogrywka()` dopisują koniec sceny po zatrzymaniu.
 - **Smaczek:** `smaczek(f, co)` w `maskotka.js` daje na skok najwyżej jeden: gomółkę, mysz albo nic.
-- **Serowy interfejs:** `ui.smak(trening, skocznia)` włącza klasę `ser` na `<html>`, a cały wygląd jest w `ui/ser.css`. Barwy podglądu wiatru zmienia `wind-view.js`.
 - **Dźwięk:** `cheeseOf` w `audio/mix.js`. Podgląd: `tools/maskotka.mjs`.
+
+**Skórka sponsora.** Pole `ui` w `sites.js` (`ser`, `pig` albo `dzo`) mówi, kto przejmuje interfejs. `ui.smak(trening, skocznia)` włącza tę klasę na `<html>`, tylko w treningu na tej skoczni, a cały wygląd jest w `ui/ser.css`, `ui/pig.css` i `ui/dzo.css`. Skórka zmienia barwy i kształt znaczników, nigdy układ, rozmiary ani sterowanie. Stany paska lądowania na telefonie (ciemny, zielony, biały) muszą zostać te same co wszędzie. Nowa skórka to plik CSS, wpis w `sites.js` i nazwa w `smak()` w `ui/dom.js`.
 
 **Okolica.** `okolice.js` opisuje miejscowość, drogi i zabudowę każdej skoczni, `world/night/okolica.js` i `budynki.js` je stawiają. `taken(hill, x, z)` mówi drzewom, gdzie nie rosnąć, `shade.solid()` rzuca cień budynku. Kadry: `tools/miejsce.mjs`, koszt: `tools/miejsce-koszt.mjs`.
 
@@ -343,7 +354,7 @@ Style: `ui/tv.css` ma zegary (`#tv`, `.zegar`), `style.css` kolory i ekrany gry,
 - **Wiatr i belka:** `comp.day` to wiatr dnia (`null` przy wietrze z edytora), `weather(comp)` wiatr następnego skoku, `jury(comp, wynik)` przestawia belkę po trzech skokach z rzędu. Ostatnia zmiana jest w `comp.moved = { from, to, why: 'hs' | 'wind' }`.
 - **Przeliczniki:** `factors(hill)` z `scoring.js` oddaje `{ head, tail, gate }`, `windPoints(head, wiatr)` punkty. Liczby skoczni są w `SHEET`. Po zmianie fizyki lotu trzeba je policzyć od nowa: `node tools/przeliczniki.mjs`, pilnuje tego test.
 - **Plansze:** `ui.board(nazwa, …)` z `ui/plansze.js` rysuje czołówkę, listę startową, przerwę, podium, wyniki i klasyfikację. Gra stoi wtedy w trybie `table`. Zwycięzców konkursów pucharu trzyma `save.cup.log`.
-- **Skocznie pucharu:** gracz klika je po kolei na pasku zdjęć w menu (`ui/puchar.js`), od `CUP_MIN` do wszystkich dwunastu. Wybór jest w `save.cupHills`, a trwający puchar trzyma własną listę w `save.cup.hills`. Domyślnie to pięć z `CUP_CLASSIC`.
+- **Skocznie pucharu:** gracz klika je po kolei na pasku zdjęć w menu (`ui/puchar.js`), od `CUP_MIN` do wszystkich osiemnastu. Wybór jest w `save.cupHills`, a trwający puchar trzyma własną listę w `save.cup.hills`. Domyślnie to pięć z `CUP_CLASSIC`.
 - **Na ekranie:** `startList()` pokazuje listę startową przed pierwszą serią, `top(entry)` czołówkę po skoku, a `news()` zmianę belki.
 
 Puchar zapisuje `started: true`, gdy gracz ruszy z belki. Wznowienie z tą flagą liczy skok jako `{ distance: 0, total: 0, quit: true }`.
@@ -373,7 +384,7 @@ Na ekranach o gęstości od 1,5 obraz ma dwie próbki MSAA zamiast czterech (`DE
 
 **Las** układa się od nowa tylko z drzew, które mieszczą się w stożku kadru z zapasem na ruch kamery (`LOOSE` w `sprites.js`).
 
-Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Koryguje je zadanie 23 po teście na Macu.
+Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem, las 500 tys., stadion i kibice 400 tys., teren i skocznia 300 tys., reszta 180 tys. To cele projektowe, nie pomiary. Prawdziwy pomiar na Macu jeszcze czeka.
 
 **Numer wersji.** `__WERSJA__` z `vite.config.js` to wersja z `package.json` i skrót commita. Pokazuje ją ekran startowy (`ui/start.js`). Przy wydaniu podbij też `MARKETING_VERSION` w projekcie Maca.
 
@@ -384,7 +395,7 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - `loadJumper(path)`, `loadTexture(path, { srgb, repeat })`, `loadSound(path)`, `loadBytes(path)` w `assets.js`. Każdy moduł sam prosi o swoje pliki, nie ma wspólnego spisu.
 - **Najpierw mniejsze, potem pełne.** Plik z siostrą `-maly.webp` (robi je `tools/male.py`, dziś świerki i kibice) startuje z mniejszej. `finish(now, all)` z `main.js` dociąga pełne w tle i podmienia obraz w tej samej teksturze tylko w menu, na planszy i przy cięciu na belkę, nigdy w skoku. Telefon na Niskiej i Średniej zostaje przy mniejszych. Aplikacja na Maca i gra w jednym pliku biorą od razu pełne. Pilnuje tego `node tools/waga.mjs`.
 - Tekstury w WebP lub KTX2, najwyżej 2048 px, a 1024 px dla rzeczy oglądanych z daleka. Modele w GLB.
-- Każdy katalog w `public/assets/` ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zadanie 62 zbiera je do `docs/ZRODLA.md`.
+- Każdy katalog w `public/assets/` oprócz `podglady` (zdjęcia z gry) ma własny `ZRODLA.json`: `[{ "plik", "autor", "zrodlo", "licencja", "data", "zmiany" }]`. Dla własnych rzeczy `"licencja": "wlasne"` i ścieżka skryptu. Zbiorczy spis jest w `docs/ZRODLA.md`.
 
 ## Aplikacja na Maca
 
@@ -397,6 +408,8 @@ Podział budżetu `high`: skoczek i narty 120 tys. trójkątów razem z cieniem,
 - **Drugi przycisk przychodzi po pierwszym,** więc lewy od razu zaczyna telemark, a `both` (`bothFeet` w `physics.js`) zmienia go na dwie nogi, jeśli minęło mniej niż `TUNING.bothIn`. W zapisie skoku to osobny ruch.
 - **Ster nie wymaga trzymania przycisku.** Kto ruszył spacją i nie dotyka strzałek, temu ruch myszy sam oddaje ster. Strzałka zabiera go z powrotem.
 - **Lądowanie** ma jeden zegar dla gry i paska: `groundIn(jump)`, który toczy lot w przód po profilu zeskoku. Granice są w `LAND`. Za wczesne kliknięcie czeka w `flow.waiting` na początek zielonego pola.
+- **Pasek lądowania na telefonie** (`.lady` w `hud.js`): dwa przyciski w jednym pasku, Telemark i Dwie nogi. Wchodzi ok. 1 s przed ziemią (`SHOW` w `ui/ziemia.js`), klasa `laduj` znaczy dobrą chwilę, `pozno` już po niej.
+- **Równowaga po lądowaniu** (`createRunout` w `odjazd.js`) siedzi przed zapisem ruchów i oddaje fizyce zwykły drążek, więc serwer i stare zapisy nic o niej nie wiedzą. Na telefonie znacznik stoi przy palcu, nierówności lekko nim chwieją (`SWAY`), a bez palca skoczek traci równowagę. Mysz działa po staremu, klawisze omijają ten plik.
 - **Palec:** `calmTouch()` w `ui/palce.js` wyłącza zoom strony i lupkę iOS. Przytrzymanie strzałki belki pilnuje kierunku, a nie przycisku.
 - **Kursor znika na czas skoku** (`capture()`, blokada wskaźnika), żeby ruch nie kończył się na krawędzi okna. Esc oddaje go i robi pauzę. Gdy przeglądarka odmówi blokady, ster działa dalej.
 

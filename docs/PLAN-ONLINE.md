@@ -2,6 +2,25 @@
 
 Przyjęty przez Adama 26.12.2026, ceny i zasady z tego samego dnia. Oznaczenia: **[źródło]** przeczytane w dokumentacji dostawcy, **[wyszukiwarka]** z wyników wyszukiwania, bo strony nie dało się otworzyć, **[pomiar]** policzone na kodzie gry, **[założenie]** moje, do poprawienia.
 
+## Stan na 28.12.2026
+
+Etapy 1-5 są na `main` i działają na [halny.smakuwa.com](https://halny.smakuwa.com). Reszta dokumentu to plan w brzmieniu z 26.12.2026, z dopisanym stanem etapów.
+
+- **Zrobione:** etap 1 ([34](raporty/34.md)), poprawki po testach ([36](raporty/36.md)), etap 2 ([37](raporty/37.md)), etap 3 ([44](raporty/44.md)), etap 4 ([46](raporty/46.md), [47](raporty/47.md)) i etap 5 ([49](raporty/49.md)).
+- **Zostaje:** 6 konta, etap językowy, 7 publiczny start, 8 Skok dnia, 9 sklep, 10 reklamy, 11 aplikacje.
+
+**Co wyszło inaczej, niż mówi plan:**
+
+- **Wszyscy skaczą naraz,** to domyślny tryb pokoju. Konkurs trwa 73 s bez względu na liczbę osób, a z „Gotowe” jeszcze krócej. Skakanie po kolei jest do wyboru ([51](raporty/51.md), [52](raporty/52.md)).
+- **Start i spóźnienia:** gospodarz puszcza belkę, a kto przegapi start, ma 15 s na „Skacz teraz”. Naraz krótsza jest też cierpliwość: 8 s bez sieci w locie to 0 punktów za skok.
+- **Rewanż** rusza sam 18 s po podium, na następnej skoczni z listy.
+- **Kto wejdzie po starcie,** ogląda, a skacze w następnym konkursie ([48](raporty/48.md)).
+- **Wieczór z kilku skoczni** z klasyfikacją łączną jest w kolejce na najbliższą rozmowę, chociaż sekcja 13 odkładała puchar online.
+- **Mysz działa jak w DSJ,** na życzenie Adama z 26.12.2026.
+- **Osobnej bazy testowej i podglądów gałęzi nie ma.** Narzędzia stawiają własną bazę lokalnie, a wydaje się tylko `main`.
+- **Kopii bazy, monitoringu i alertu kosztów** jeszcze nie ma, są w etapie 7.
+- **Ruch idzie przez `smakuwa-proxy`:** [NASTEPNA-ROZMOWA](NASTEPNA-ROZMOWA.md#0-rekordy-stan).
+
 ## 1. Decyzja w skrócie
 
 - **Co budujemy:** „Multiplayer”. Na starcie gry wybierasz jeden z dwóch osobnych trybów: „Jeden gracz” albo „Multiplayer”. W multiplayerze zakładasz pokój, wysyłasz link, wchodzi 2-8 osób, skaczecie po kolei i oglądacie się na żywo. Dwie serie, wspólna tabela.
@@ -300,7 +319,7 @@ TELEFON
 - **Cloudflare:** działa, 9 programów (m.in. `smakuwa-proxy`, `smakuwa-fe`). Bazy D1 i magazyn KV puste, R2 niewłączone.
 - **Supabase:** plan darmowy, 3 projekty, wszystkie uśpione.
 - **Vercel:** podłączony, ale bez dostępu do twojego zespołu. Domen nie widać.
-- **Gra dziś:** link na claude.ai, bez własnego adresu.
+- **Gra wtedy:** link na claude.ai, bez własnego adresu. Od 26.12.2026 stoi na `halny.smakuwa.com`, a od 1.7.1 ma bazę `halny-rekordy`.
 
 **Warianty, koszt miesięcznie:**
 
@@ -443,6 +462,8 @@ To nie jest porada prawna. Punkty 1-3 pokaż prawnikowi przed etapem 7.
 
 ### Etap 1. Dwa tryby i telefon
 
+Zrobiony 26.12.2026: [raport 34](raporty/34.md).
+
 **Efekt:** gra pod własnym adresem, z nowym startem i porządnym sterowaniem na telefonie. Znajomi mogą w nią zagrać u siebie, każdy sam. Razem gracie od etapu 2.
 
 **Odbiór:**
@@ -482,6 +503,8 @@ Odbiór: punkty z etapu 1 w planie. Sprawdź je sam na komputerze i na telefonie
 ```
 
 ### Przed etapem 2. Poprawki po testach Adama
+
+Zrobione 26.12.2026: [raport 36](raporty/36.md).
 
 **Efekt:** 17 uwag Adama z 26.12.2026 do skoczka, belki, menu, zegarów i powtórki.
 
@@ -524,7 +547,7 @@ Na koniec: raport 36 z listą 17 punktów i tym, co z każdym, oraz prompt etapu
 
 ### Etap 2. Pokój na żywo i rekordy globalne
 
-**Stan 26.12.2026:** zbudowany i sprawdzony na dwóch przeglądarkach ([raport 37](raporty/37.md)), czeka na bazę i wydanie. W trakcie Adam zmienił sterowanie myszą na takie jak w DSJ, więc „mysz bez zmian” z promptu niżej jest nieaktualne.
+Zrobiony 26.12.2026: [raport 37](raporty/37.md). Rekordy działają od wydania 1.7.1. W trakcie Adam zmienił sterowanie myszą na takie jak w DSJ, więc „mysz bez zmian” z promptu niżej jest nieaktualne.
 
 **Efekt:** 2-8 osób w pokoju na żywo z wynikiem liczonym na serwerze i tabela rekordów wszystkich graczy.
 
@@ -589,6 +612,8 @@ Odbiór: punkty z etapu 3 w planie. Przygotuj mi krótką listę, co mam zrobić
 
 ### Etap 4. Płynność i waga
 
+Wydany 27.12.2026 w wersji 1.7.0: raporty [46](raporty/46.md) i [47](raporty/47.md). Pobieranie do menu to 5,9 MB. Liczba klatek czeka na pomiar Adama, więc pierwszy punkt odbioru jest otwarty.
+
 **Efekt:** gra rusza szybciej i trzyma płynność na telefonie i słabym laptopie.
 
 **Odbiór:**
@@ -606,6 +631,8 @@ Odbiór: punkty z etapu 4 w planie. Napisz wprost, czego nie da się sprawdzić 
 ```
 
 ### Etap 5. Pierwsze wejście i samouczek
+
+Wydany 27.12.2026 w wersji 1.7.0: [raport 49](raporty/49.md). Próby na kimś, kto nie zna gry, jeszcze nie było.
 
 **Efekt:** ktoś, kto nigdy nie grał, po minucie umie skoczyć.
 
@@ -779,7 +806,7 @@ Odbiór: punkty z etapu 11 w planie.
 - Wyzwań wysyłanych linkiem i przycisku „Wyzwij”.
 - Publicznej listy pokoi, losowych rywali i lig.
 - Czatu tekstowego i głosowego.
-- Pucharu online i więcej niż dwóch serii.
+- Więcej niż dwóch serii. Puchar online też był na tej liście, dziś jest w kolejce jako „wieczór z kilku skoczni”.
 - Arcade i Końca Świata w pokojach.
 - Haseł, logowania przez Facebooka i listy znajomych.
 - Metrów za pieniądze, monet, skrzynek, karnetów i abonamentu.

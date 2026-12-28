@@ -1,10 +1,15 @@
 # Od czego zacząć następnym razem
 
-Na `main` jest 1.12.0: Budowa Dżokerek z własnym interfejsem, silosy Pig Squeal ze znakiem od przodu i powtórka, która mieści się na telefonie ([raport 56](raporty/56.md)). Wcześniej 1.11.1: lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md)). Do sprawdzenia przez Adama: czy balans na telefonie jest dość trudny i czy znacznik dobrze idzie za palcem.
+Na `main` i na [halny.smakuwa.com](https://halny.smakuwa.com) jest **1.12.0**. Stan z 28.12.2026: [STAN.md](STAN.md).
 
-Wcześniej weszło 1.11.0: Pig Squeal Arena z własnym interfejsem, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md)). Na gałęzi `ogserwer/affectionate-rubin-h6brca` powstaje druga skocznia sponsora: plac budowy Dżokerka.
+**Ostatnie wydania:**
 
-Jeszcze wcześniej 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md)).
+- **1.12.0:** Budowa Dżokerek z własnym interfejsem, silosy Pig Squeal ze znakiem od przodu, powtórka mieści się na telefonie ([raport 56](raporty/56.md))
+- **1.11.1:** lądowanie na telefonie jednym paskiem z dwóch części i balans, który sam nie wraca do środka ([raport 55](raporty/55.md))
+- **1.11.0:** Pig Squeal Arena, trzej nowi sponsorzy, dziewięć kasków i dziewięć gogli ([raport 54](raporty/54.md))
+- **1.10.0:** równowaga po lądowaniu prowadzona palcem, lepszy obraz na telefonie, osobne opisy i paski, wiatr i ustawienia z pauzy ([raport 53](raporty/53.md))
+
+**Otwarte po 1.11.1:** masa w locie. Próba bez zmiany fizyki nie wystarczyła i została wycofana, pomiary są w [raporcie 55](raporty/55.md#masa-w-locie-próba-bez-zmiany-fizyki-wycofana). Idzie razem z mocniejszym wybiciem, część A promptu niżej.
 
 ## 0. Rekordy, stan
 
@@ -17,11 +22,11 @@ Jeszcze wcześniej 1.10.0: równowaga po lądowaniu prowadzona palcem, lepszy ob
 Puste pola uzupełnia Adam, a puste zostawione znaczą „pomiń”.
 
 ```text
-Halny (repo ogwerset/halny): mocniejsze wybicie i masa skoczka w locie, poprawki po moim graniu w 1.11.1, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
+Halny (repo ogwerset/halny): mocniejsze wybicie i masa skoczka w locie, poprawki po moim graniu w 1.12.0, potem wieczór z kilku skoczni. Rób po kolei od A do D. Jeśli nie zmieścisz wszystkiego, skończ i wypchnij całą część, a resztę zostaw w docs/NASTEPNA-ROZMOWA.md.
 
 W raporcie napisz, co założyłeś i co mam sprawdzić.
 
-Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md, 53.md i 55.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
+Najpierw przeczytaj docs/STAN.md, docs/raporty/42.md, 53.md, 55.md i 56.md, docs/INTERFEJSY.md, docs/PULAPKI.md i zasady na końcu docs/NASTEPNA-ROZMOWA.md.
 
 A. WYBICIE I MASA W LOCIE (jeden nowy numer PHYSICS na obie zmiany)
 A1. Wybicie.
@@ -32,7 +37,10 @@ Czy mysz i klawisze też mają to dostać (tak/nie):
 
 B. MOJE UWAGI PO GRANIU
 Każda w osobnym commicie. Puste pole znaczy, że tego nie sprawdziłem: pomiń je i nie zgaduj.
-- Równowaga po lądowaniu, palcem i myszą:
+- Równowaga po lądowaniu, palcem i myszą (czy na telefonie jest dość trudna):
+- Pasek lądowania na telefonie:
+- Skocznie sponsorów, wygląd i płynność (Pig Squeal Arena, Budowa Dżokerek):
+- Nazwy i hasła, które wymyślił Claude (Nowe Rusztowice, „trzyma poziom”, „kopie głębiej”):
 - Obraz na iPhonie, z oszczędzaniem baterii i bez:
 - Opisy i paski, razem i osobno:
 - Skok bez pasków:
@@ -76,12 +84,13 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - **Start gospodarza, „Gotowe”, tłok, lądowanie, telefon, 1.9.0:** od 73d0159, każda część to osobny commit, [raport 52](raporty/52.md)
 - **Równowaga po lądowaniu, obraz na telefonie, opisy i paski, pauza, 1.10.0:** od 3edc916, każda część to osobny commit, [raport 53](raporty/53.md)
 - **Sponsorzy, Pig Squeal Arena, kaski i gogle, 1.11.0:** od 50b9bbd, każda część to osobny commit, [raport 54](raporty/54.md)
+- **Lądowanie jednym paskiem i balans na telefonie, 1.11.1:** 8f72a15, 573f033, d44f8ae, bb54696, cdd2f19 i c7621b0, [raport 55](raporty/55.md)
 - **Budowa Dżokerek, 1.12.0:** od 4c880a6, każda część to osobny commit, [raport 56](raporty/56.md)
 
 ## Czeka na Adama
 
 - **Do sprawdzenia przy graniu,** od najważniejszego:
-  1. Telefon, trening na Kruczej Grani: równowaga po lądowaniu i obraz, raz z oszczędzaniem baterii, raz bez. Potem jeden skok bez pasków.
+  1. Telefon, trening na Kruczej Grani: nowy pasek lądowania, równowaga po lądowaniu (czy jest dość trudna i czy znacznik idzie za palcem) i obraz, raz z oszczędzaniem baterii, raz bez. Potem jeden skok bez pasków.
   2. Pokój w dwie osoby, naraz: „Start”, „Gotowe” i czy duch przestał migać. Raz niech ktoś przegapi start.
   3. Telefon: Wysoka jakość, długie przytrzymanie belki, podwójne stuknięcie bez lupki.
   4. Skok na Macu i na iPhonie w zwykłych ustawieniach: czy oba są w tabeli.
@@ -89,12 +98,15 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
   6. Menu: przeklikaj kilka skoczni. Czy zdjęcie staje od razu i czy widać przeskok na prawdziwą.
   7. Samouczek: Ustawienia, zakładka Skok, „Samouczek”. Najlepiej daj go komuś, kto nie grał, i nic nie mów.
   8. Pokój: niech ktoś wejdzie z linku w połowie konkursu. Ma oglądać, a w następnym skakać.
-  9. Gałązki na liniach z progu i z wieży, etykieta Serowiny w menu.
+  9. Telefon: płynność na Budowie Dżokerek i Pig Squeal Arenie oraz powtórka w pionie i w poziomie.
+  10. Gałązki na liniach z progu i z wieży, etykieta Serowiny w menu.
+- **Decyzja o masie w locie:** czy mysz i klawisze też mają ją dostać. Claude poleca wszędzie, bo rekordy są wspólne.
+- **Aplikacja na Maca 1.12.0:** GitHub nie przydzielił maszyny, więc gotowego pliku nie ma. Trzeba puścić budowanie drugi raz ([jak](PULAPKI.md)).
 - **Pomiar płynności** na iPhonie i na Macu ([jak](POMIAR.md)).
 - **Sześć prób na telefonie** w pokoju, lista w [raporcie 44](raporty/44.md).
 - **Kara za próg** ([raport 42](raporty/42.md)) i trzy nowe skocznie z nazwami ([raport 43](raporty/43.md)).
 - **Mysz i gładzik:** czy czułość pasuje i czy sam lewy na progu nie przeszkadza.
-- **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` ma pokazać „ZGADZA SIĘ”. Do tego palec w locie i film z powtórki w Safari.
+- **iPhone:** `https://halny.smakuwa.com/?test=1&liczby=1` jeszcze raz, bo od 26.12.2026, gdy zgodziło się 15 z 15 skoków, zmieniła się fizyka. Do tego film z powtórki w Safari.
 - **Odsłuch dźwięku,** na słuchawkach: cisza w menu, potem po jednym skoku na Kruczej Grani, Zajęczej Górce, Yukimine i Lodospadzie, konkurs do końca i jeden upadek. Czy „ziii” na Velikiej Sency brzmi jak ludzie.
 
 ## Zasady przy budowie, na kolejne rozmowy
@@ -105,5 +117,5 @@ Każda część z nocy 27.12.2026 ma na `main` jedno scalenie. Cofa je `git reve
 - Z Deluxe Ski Jump nic nie przenosimy. Zasoby tylko własne albo na wolnej licencji. Bez prawdziwych marek. Zawodnicy mają prawdziwe flagi krajów i nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026).
 - Testów nie wyłączaj ani nie rozluźniaj. Budżet obrazu jest w [ROADMAP.md](ROADMAP.md#zostaje-bez-zmian).
 - Bez zakupów, pobierania modeli i PR, dopóki Adam nie poprosi. Na `main` dopiero po jego ok, bo `main` sam się wydaje. Hosting tylko pod halny.smakuwa.com, na darmowym planie.
-- Po zmianie wyglądu skoczni zrób od nowa zdjęcia do menu: `node tools/podglady.mjs`.
+- Po zmianie wyglądu skoczni zrób od nowa zdjęcia do menu: `node tools/podglady.mjs` i `node tools/miniatury.mjs`.
 - Rzeczy już sprawdzone, których nie warto odkrywać drugi raz: [PULAPKI.md](PULAPKI.md).

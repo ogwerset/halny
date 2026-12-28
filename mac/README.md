@@ -25,6 +25,7 @@ Zbudowana na miejscu otwiera się od razu.
 ## Co jest czym
 
 - `Halny/Start.swift`, `Aplikacja.swift`: okno, pełny ekran, wczytanie gry. Kto wyjdzie z pełnego ekranu, następnym razem dostanie okno.
+- `Halny/Menu.swift`: pasek menu aplikacji.
 - `Halny/Pliki.swift`: podaje grze jej pliki pod adresem `halny://gra/`.
 - `Halny/Zapis.swift`: rekordy, ustawienia i zapisane skoki w aplikacji, osobne od przeglądarki.
 - Film z powtórki aplikacja zapisuje przez zwykłe okno zapisu (`Aplikacja.swift`). Na Macu jeszcze nie próbowane.

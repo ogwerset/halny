@@ -1,6 +1,8 @@
 # Wymagania właściciela projektu
 
-Zebrane z rozmów od 22.12.2026. Punkty 1-35 są zrobione i odebrane jako wersja 1.0, poza pozycją 17 (kierunek na później). Aktualne są punkty od 36.
+Zebrane z rozmów od 22.12.2026, stan na 28.12.2026 (wersja 1.12.0). Punkty 1-35 są zrobione i odebrane jako wersja 1.0. Multiplayer z punktu 17 też już działa, reszta tego punktu czeka.
+
+**Otwarte:** 36 (płynność na prawdziwym sprzęcie), 42-43 (konta, zakupy, reklamy), 75 (pomiar na iPhonie), 98 i 107 (wybicie i masa w locie), 105 (balans w locie).
 
 ## Czego chce
 
@@ -43,7 +45,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 14. **Przeliczniki za wiatr** tak jak w oficjalnych konkursach (zadanie 44).
 15. **Skoczek:** darmowy model na licencji CC0 jako baza.
 16. **Wydajność:** sprawdzić i dokręcić tak, żeby gra naprawdę mogła działać w internecie (zadanie 60).
-17. **Kierunek na później, jeszcze nie teraz:** multiplayer z ludźmi przez sieć, przełomowe arcade'owe sterowanie, które utrzyma ludzi w grze, mikropłatności za elementy stroju, lepsze narty, smary albo trenera. Opis: [Perspektywa](ROADMAP.md#co-już-wiadomo-do-planu).
+17. **Kierunek na później, jeszcze nie teraz:** multiplayer z ludźmi przez sieć, przełomowe arcade'owe sterowanie, które utrzyma ludzi w grze, mikropłatności za elementy stroju, lepsze narty, smary albo trenera. Opis: [ROADMAP.md](ROADMAP.md#co-dalej-po-kolei).
 18. **Po graniu 23.12.2026, wygląd i interfejs** (zadanie 24): selektory w menu, pozycja w najeździe, brzydki śnieg, drzewa zasłaniające kamery, drzewa glitchujące się w najeździe, zbyt AI-slopowe menu i belki, glitchująca się strzałka wiatru, belka startowa.
 19. **Zwykły wiatr: realizm** (zadanie 25). Skoczek mocniej pochylony na nartach, a jego pozycja zmienia się w locie. Fizyka wiatru i skoków realistyczna.
 20. **Chory wiatr: odklejka** (zadanie 26). Dużo różnych animacji.
@@ -68,7 +70,7 @@ Halny to osobna gra, a nie kopia DSJ4. DSJ jest punktem odniesienia dla gatunku 
 
 ## Tryb online i zarabianie, 26.12.2026
 
-Plan przyjęty 26.12.2026, budowa idzie etapami.
+Plan przyjęty 26.12.2026. Etapy 1-5 są zrobione: [stan](PLAN-ONLINE.md#stan-na-28122026).
 
 36. **Płynność** na różnych urządzeniach ma być w porządku.
 37. **Wyniki** mają się dobrze wyświetlać.
@@ -78,16 +80,16 @@ Plan przyjęty 26.12.2026, budowa idzie etapami.
 41. **Prostota:** całość nie może być przekombinowana ani skomplikowana.
 42. **Infrastruktura i hosting** dobrze zaplanowane.
 43. **Przygotowanie pod rozbudowę:** reklamy na telefonie i w sieci, zakupy w grze, konta graczy.
-44. **Telefon, pasek pozycji w locie:** usunąć dziwne paski, ma działać sprawniej i ładniej wyglądać, bez komplikowania.
-45. **Telefon, kamera:** ma się dać wybrać inną, dziś nie ma jak.
-46. **Dwa osobne tryby na starcie:** „Jeden gracz” i „Multiplayer”, do tego nowe menu.
+44. **Telefon, pasek pozycji w locie:** usunąć dziwne paski, ma działać sprawniej i ładniej wyglądać, bez komplikowania. Zrobione, [raport 34](raporty/34.md).
+45. **Telefon, kamera:** ma się dać wybrać inną. Zrobione, [raport 34](raporty/34.md).
+46. **Dwa osobne tryby na starcie:** „Jeden gracz” i „Multiplayer”, do tego nowe menu. Zrobione, raporty [34](raporty/34.md) i [35](raporty/35.md).
 47. **Bez „Wyzwij”:** zamiast tego gra w multiplayerze.
-48. **Wiatr w pokoju** taki sam dla wszystkich, wybiera go automat albo autor pokoju.
-49. **Rekordy globalne,** żeby porównywać się z innymi graczami, i tabela w multiplayerze.
+48. **Wiatr w pokoju** taki sam dla wszystkich, wybiera go automat albo autor pokoju. Zrobione, [raport 37](raporty/37.md).
+49. **Rekordy globalne,** żeby porównywać się z innymi graczami, i tabela w multiplayerze. Zrobione, [raport 37](raporty/37.md), działa od 1.7.1.
 
 ## Uwagi po testach nowego menu, 26.12.2026
 
-17 punktów: skoczek i kombinezon, belka, menu, zegary, strzałka wiatru, powtórka. Pełna lista jest w prompcie w [NASTEPNA-ROZMOWA.md](NASTEPNA-ROZMOWA.md).
+17 punktów: skoczek i kombinezon, belka, menu, zegary, strzałka wiatru, powtórka. Zrobione, lista z opisem jest w [raporcie 36](raporty/36.md).
 
 ## Wieczorem 26.12.2026, w trakcie etapu 2
 
@@ -173,4 +175,4 @@ Zrobione w 1.11.1 oprócz balansu w locie z punktu 105, [raport 55](raporty/55.m
 103. **Lądowanie na telefonie:** jeden cienki pasek z dwóch części, Telemark po lewej, Dwie nogi po prawej, z ikonkami i podpisami w środku. Szary, w dobrej chwili zielony, potem znowu szary, stany wyraźnie różne. Leży w poprzek pod paskiem balansu i robi z nim ramkę, nie wchodzi na skoczka; pole dotyku jest dużo większe niż rysunek.
 104. **Podpowiedzi na telefonie** w małych pigułkach, menu lądowania ma nie wchodzić za wcześnie. W ustawieniach: „Podpowiedzi tekstowe” i „Wskazówki wybicia i lądowania”.
 105. **Balans na telefonie, po lądowaniu i w locie:** był za łatwy, znacznik sam wracał do zielonego i nie dało się upaść. Nie może też sam mocno uciekać: ma być intuicyjnie.
-106. **Masa w locie:** znacznik ma mieć bezwładność, która „pozwala się pobawić korygowaniem, ale premiuje stabilne trzymanie”, jak w DSJ. Czeka na rozmowę o fizyce, razem z punktem 98.
+107. **Masa w locie:** znacznik ma mieć bezwładność, która „pozwala się pobawić korygowaniem, ale premiuje stabilne trzymanie”, jak w DSJ. Czeka na rozmowę o fizyce, razem z punktem 98.

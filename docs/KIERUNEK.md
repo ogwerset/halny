@@ -91,6 +91,7 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 - **Kibice:** 4–6 tysięcy, w grupach, z przerwami, szalikami, flagami państw, trąbkami i dzwonkami. Ruch falami, nie wszyscy naraz.
 - **Obsługi przy skoczni nie ma** (decyzja Adama z 25.12.2026). Realizm to tekstury, ruch, detale i ujęcia, a nie kolejne postacie. O starcie mówi światło startowe.
 - **Bandy:** zmyślone marki. Prawdziwe logo tylko decyzją Adama.
+- **Sponsorzy z żartem** (Adam, 28.12.2026): żart jest w nazwie, a logo ma wyglądać jak u poważnej firmy z branży. Hasła na bandach są złożone jak reklama, a HALNY na tabliczce jest większy niż dopisek ze sponsorem.
 
 ## Kamery
 
@@ -112,7 +113,9 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
 
 ## Interfejs
 
-- **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr. Nic nie leży na skoczku ani na miejscu lądowania.
+- **W locie widać tylko:** wskaźnik równowagi, odległość i wiatr, a tuż przed ziemią lądowanie. Nic nie leży na skoczku ani na miejscu lądowania.
+- **Telefon:** podpowiedzi w małych pigułkach. Lądowanie to jeden cienki pasek z dwóch części pod paskiem balansu, pole dotyku jest większe niż rysunek. Przed skokiem widać tylko to, co potrzebne na belce.
+- **Podpowiedzi tekstowe i wskazówki z zielonym polem** to osobne elementy z osobnymi przełącznikami.
 - **Dolna belka TV:** nazwisko, kraj z flagą, numer, seria, miejsce. Wysuwa się na belce i po skoku.
 - **Po skoku:** odległość od razu, noty po ok. 1,5 s, miejsce na końcu. Każdy krok da się pominąć spacją.
 - **Grafika transmisji (wybór Adama z 24-25.12.2026):** szkło na całą szerokość w duchu transmisji FIS 2001/02, inspirowane, nie skopiowane. Mają ją zegary, plansze konkursu, tabele i karta wyniku. Telegazeta odpadła jako nieczytelna.
@@ -123,25 +126,27 @@ Każda przyczyna wygląda inaczej. Nie ma jednej animacji „upadek”.
   - **Na belce** gracz wybiera kamerę, belkę i zoom, a po ruszeniu wybierak się chowa.
   - **Przycisk „Skacz”:** sam zielony, pochylony napis, bez świateł i ozdób.
   - **Na zegarach także:** prędkość na wyjściu z progu, światło startowe, czołówka po skoku, zielona linia prowadzenia na śniegu.
-  - **Flagi:** prawdziwe mają tylko sędziowie. Kluby mają własne barwy.
-- **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Granatowe szkło z gradientem, pod nim jasnoniebieski pas, jasna kreska na górnej krawędzi, cień pod pismem. Belka od krawędzi do krawędzi, noty A-E w osobnych polach. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Skrót klubu i barwy podzielone skosem, żeby nie wychodziły flagi państw. Bez logo i firm.
+  - **Flagi:** prawdziwe, u zawodników i u sędziów, a nazwiska podobne do prawdziwych (decyzja Adama z 25.12.2026). Flag wciąganych na maszty po konkursie nie ma.
+  - **Skórki sponsorów:** w treningu na Hali Serowinie, Pig Squeal Arenie i Budowie Dżokerek interfejs ma barwy firmy. Układ i sterowanie zostają te same.
+- **Styl oprawy (wybór Adama):** opisany z prawdziwych kadrów ([źródła](ZRODLA.md#zegary-z-transmisji)). Granatowe szkło z gradientem, pod nim jasnoniebieski pas, jasna kreska na górnej krawędzi, cień pod pismem. Belka od krawędzi do krawędzi, noty A-E w osobnych polach. Wspólne kolory i kształty są w `:root` w `src/game/style.css`. Bez logo prawdziwych firm.
 - **Skóra „Skos”** (grafit i pomarańcz) już nie obowiązuje, Adam uznał ją za niespójną z resztą.
 - **Menu:** skocznia stoi na całym ekranie, ← → ją zmienia.
 - **Krój:** Archivo zwężone do 80% (OFL, od 26.12.2026, wcześniej Open Sans), w zegarach i na wszystkich napisach w scenie.
 
 ## Wyczucie
 
-- **Wybicie:** jedno okno. Do 25 ms od ideału bezbłędne, do 60 ms dobre, powyżej 120 ms wyraźna strata. Gracz poznaje błąd po obrazie i dźwięku, zanim zobaczy kartę wyniku.
+- **Wybicie:** jedno okno. Bez straty jest do 8 ms od ideału, a 50 ms kosztuje na K122 ok. 12 m za późno i 24 m za wcześnie ([raport 42](raporty/42.md)). Gracz poznaje błąd po obrazie i dźwięku, zanim zobaczy kartę wyniku.
 - **Balans:** powietrze stale wytrąca z równowagi. Krótkie stuknięcia wystarczają, trzymanie klawisza jest błędem. Najpierw ostrzegają narty, potem ciało, na końcu wskaźnik.
 - **Lądowanie:** późne przygotowanie daje kilka metrów więcej, ale szansa na telemark i ustanie maleje płynnie, bez magicznej granicy.
-- **Odjazd:** po lądowaniu gracz dalej balansuje, aż do linii upadku. Im twardsze uderzenie, tym trudniej.
+- **Masa w locie, cel, jeszcze niezrobione:** skoczek rozpędza się, lekko przelatuje i daje się skontrować tak samo w obie strony, a najdalej leci spokojna ręka ([pomiary](raporty/55.md#masa-w-locie-próba-bez-zmiany-fizyki-wycofana)).
+- **Odjazd:** po lądowaniu gracz dalej balansuje, aż do linii upadku. Im twardsze uderzenie, tym trudniej. Na telefonie znacznik nie wraca sam do środka, ale też sam mocno nie ucieka.
 - **Sprawiedliwość:** po każdym upadku gracz potrafi powiedzieć, co zrobił źle.
 
-Liczbowe progi ryzyka są w [zadaniu 10](archiwum/zadania/10-ryzyko-odjazd-feel.md).
+Pierwotne progi ryzyka są w [zadaniu 10](archiwum/zadania/10-ryzyko-odjazd-feel.md), dziś pilnuje ich `tests/risk.test.js`.
 
 ## Kadry wzorcowe
 
-Każde zadanie wizualne pokazuje te same kadry przed i po. Nazwy są argumentami narzędzia z zadania 02.
+Każde zadanie wizualne pokazuje te same kadry przed i po. Kadry z gry robi `npm run shots`.
 
 | Nazwa | Co ma być widać |
 |---|---|
