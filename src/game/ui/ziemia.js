@@ -1,5 +1,5 @@
 // Ile naprawde zostalo do ziemi. ttg z fizyki zaklada stale tempo zblizania, a ono rosnie, wiec na malych skoczniach 1,3 s z licznika to 0,8 s na zegarku. Tylko do pokazywania: zielone pole i ladowanie licza sie dalej z ttg.
-export const SHOW = 0.8; // s do ziemi, od ktorych na telefonie widac pasek, opis i przyciski ladowania
+export const SHOW = 1; // s do ziemi, od ktorych na telefonie widac opis i przyciski ladowania: tyle, zeby bylo widac, jak z szarych robia sie zielone
 const HIDE = 1.6;        // gdy podmuch jeszcze raz uniesie skoczka, chowaja sie z powrotem
 const BACK = 0.1;        // s, z tylu lotu liczy sie, jak szybko rosnie tempo
 

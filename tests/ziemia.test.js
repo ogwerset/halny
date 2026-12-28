@@ -9,13 +9,13 @@ import { createGround } from '../src/game/ui/ziemia.js';
 import { playJump } from '../tools/players.mjs';
 
 const every = 8; // 240 Hz fizyki, obraz 30 klatek jak telefon na oszczedzaniu baterii
-test('menu ladowania wchodzi 0,6-1,05 s przed ziemia, zostawia czas na dotkniecie i nie mruga', () => {
+test('menu ladowania wchodzi 0,75-1,35 s przed ziemia, zostawia czas na dotkniecie i nie mruga', () => {
   for (const hill of BY_SIZE) for (const more of [{}, { delay: 0.3, to: -0.05 }, { delay: 0.3, to: -0.4 }]) for (const seed of [1, 4]) {
     const wind = () => createWind(hill, seed), ground = createGround(), log = []; let n = 0;
     const s = playJump(hill, wind(), { gate: chooseGate(hill, wind()), ...more, each: (s) => { if (s.phase !== 'flight' || n++ % every) return; const f = { phase: 'flight', air: s.airTime, height: s.height, ttg: timeToGround(s) }; log.push([f.air, ground.update(f, LAND.air).near, f.ttg]); } });
     const i = log.findIndex((x) => x[1]), end = log.at(-1)[0]; assert.ok(i > 0, `${hill.id}: nie weszlo`);
-    if (s.fall !== 'stall') assert.ok(end - log[i][0] > 0.6 && end - log[i][0] < 1.05, `${hill.id}: ${(end - log[i][0]).toFixed(2)} s`); // upadek na plecy w powietrzu konczy lot wczesniej
-    const late = log.findIndex((x, k) => k > i && x[2] < LAND.last); assert.ok(log[late][0] - log[i][0] > 0.3, `${hill.id}: na dotkniecie ${(log[late][0] - log[i][0]).toFixed(2)} s`);
+    if (s.fall !== 'stall') assert.ok(end - log[i][0] > 0.75 && end - log[i][0] < 1.35, `${hill.id}: ${(end - log[i][0]).toFixed(2)} s`); // upadek na plecy w powietrzu konczy lot wczesniej
+    const late = log.findIndex((x, k) => k > i && x[2] < LAND.last); assert.ok(log[late][0] - log[i][0] > 0.45, `${hill.id}: na dotkniecie ${(log[late][0] - log[i][0]).toFixed(2)} s`);
     assert.ok(log.slice(i).every((x) => x[1]), `${hill.id}: mrugnelo`);
   }
 });

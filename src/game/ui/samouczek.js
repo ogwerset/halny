@@ -6,14 +6,14 @@ export const NAMES = ['Wybicie', 'Lot', 'Lądowanie'];
 const SPACE = key('Spacja');
 
 /** Podpowiedz w trakcie skoku. by(palec, mysz, klawisze); known: gra wie juz, czym gracz skacze. */
-export function lessonHint(number, f, { by, known, grip, touching, zone }) {
+export function lessonHint(number, f, { by, known, grip, touching, zone, soon }) {
   if (f.phase === 'gate') return known ? by('Trzymaj palec, puść na końcu progu', 'Kliknij i kliknij znowu na końcu progu', `Trzymaj ${SPACE} puść na końcu progu`) : `Trzymaj ${SPACE} puść na końcu progu. Mysz: klik i klik`;
   if (f.fall) return f.fall.t > 0.4 ? by('Dotknij: dalej', 'Klik: dalej', `${SPACE} dalej`) : '';
   if (f.phase === 'inrun') return f.pushed || !zone ? '' : grip ? by('Puść w zielonym polu', 'Puść w zielonym polu', `Puść ${SPACE} w zielonym polu`) : by('Dotknij w zielonym polu', 'Klik w zielonym polu', `Wciśnij ${SPACE} w zielonym polu`);
   if (f.phase === 'outrun') return f.landedT > 0.4 ? by('Dotknij: dalej', 'Klik: dalej', `${SPACE} dalej`) : ''; // w trzeciej lekcji do linii upadku o rownowadze mowi hud.js
   if (number === 1) return 'Dalej prowadzi komputer';
   if (f.landing) return number === 2 ? 'Ląduje komputer' : '';
-  if (number === 3 && f.ttg < 1.5 && f.air > 0.8) return by('Ląduj w zielonym polu', 'Klik w zielonym polu: telemark', `${SPACE} w zielonym polu: telemark`);
+  if (number === 3 && soon) return by('Ląduj na zielonym', 'Klik w zielonym polu: telemark', `${SPACE} w zielonym polu: telemark`);
   return touching === false ? 'Połóż palec i prowadź znacznik' : by('Prowadź znacznik w zielonym polu', 'Ruchem myszy trzymaj znacznik w zielonym polu', `${key('↑')}${key('↓')} trzymaj znacznik w zielonym polu`);
 }
 
@@ -29,8 +29,8 @@ export function lessonSay(number, v, by) {
     case 'lot': return v.high ? `Za wysoko nad nartami, ${metres(v)}. ${lower}.` : `Za nisko na nartach, ${metres(v)}. ${raise}.`;
     case 'ladowanie': {
       if (v.fall === 'balance') return `Upadek na odjeździe, ${points(v)}. Trzymaj równowagę aż za linię na dole.`;
-      if (v.landMs === null) return `Bez przygotowania do lądowania, ${points(v)}. ${by('Dotknij Telemark', 'Kliknij', `Wciśnij ${SPACE}`)} w zielonym polu.`;
-      if (v.landMs < TUNING.telemarkPrep * 1000) return `Lądowanie ${v.landMs} ms przed ziemią to za późno, ${points(v)}. Celuj w zielone pole.`;
+      if (v.landMs === null) return `Bez przygotowania do lądowania, ${points(v)}. ${by('Dotknij Telemark na zielonym', 'Kliknij w zielonym polu', `Wciśnij ${SPACE} w zielonym polu`)}.`;
+      if (v.landMs < TUNING.telemarkPrep * 1000) return `Lądowanie ${v.landMs} ms przed ziemią to za późno, ${points(v)}. ${by('Dotknij, gdy przycisk się zazieleni', 'Celuj w zielone pole', 'Celuj w zielone pole')}.`;
       return v.fall ? `Nieustane lądowanie, ${points(v)}. Leć równo aż do ziemi.` : v.landing === 'parallel' ? `Dwie nogi zamiast telemarku, ${points(v)}. Jeszcze raz?` : `Twarde lądowanie, ${points(v)}. Jeszcze raz?`;
     }
   }
