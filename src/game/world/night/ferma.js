@@ -30,7 +30,12 @@ export function silosy(k, { hill, at, high, floor, W, max, steel, under }) {
   for (const x of frames) { const u = uAt(x), foot = floor(u), y = at(u, -1.2, 0)[1]; if (high(u) < 0.9) continue; for (const s of [-1, 1]) k.paint.box([0.42, y - foot + 1.4, 0.42], x, (y + foot) / 2 - 0.7, s * (W - 0.1)); k.paint.box([0.36, 0.45, 2 * W + 0.4], x, y, 0); for (let h = foot + 5; h < y - 2; h += 6) k.paint.box([0.2, 0.24, 2 * W], x, h, 0); }
   // drugi rzad
   const big = 5.1, Z = -12.4, level = at(max * 0.8, -1.3, 0)[1], xs = [0, 1, 2, 3].map((i) => crown.x + 2 + i * (2 * big + 0.7)).filter((x) => level - under(x, Z) > 9);
-  for (const x of xs) silos(k, { x, z: Z, r: big, foot: under(x, Z) - 0.4, top: level, sides: 36, ribs: 22, ladder: x === xs[0] ? null : 1.2 });
+  // bialy pas z nazwa od strony toru, a na pierwszym silosie takze od doliny: okragly znak i nazwa, bo ten widac z dolu i ze zdjecia w menu
+  const print = (x, turn, w, h, y, field) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(big + 0.075, big + 0.075, h, 24, 1, true, turn - w / big / 2, w / big)); o.position.set(x, y, Z); k.napisy.push([o, field]); }, name = 8.4, tall = name * wysokosc('pigsqueal');
+  for (const x of xs) {
+    const front = x === xs.at(-1), foot = under(x, Z) - 0.4, band = front && level - foot > 14 ? 11 : 5; silos(k, { x, z: Z, r: big, foot, top: level, band, sides: 36, ribs: 22, ladder: x === xs[0] ? null : 2.7 });
+    print(x, 0, name, tall, level - 3.4, POLE.lico); if (front) { print(x, Math.PI / 2, 6, 6, level - 4.6, POLE.znak); print(x, Math.PI / 2, name, tall, level - 9.2, POLE.lico); }
+  }
   if (xs.length) { const a = xs[0] - 9, b = xs.at(-1) + 2.4, y = level + big * 0.5 + 1.5; k.paint.ink(BIEL).box([b - a, 2.1, 1.9], (a + b) / 2, y + 0.4, Z).ink(ZIELEN).box([b - a + 0.05, 0.34, 1.96], (a + b) / 2, y - 0.4, Z).ink(SNOW).box([b - a, 0.24, 2], (a + b) / 2, y + 1.55, Z).ink(ZEBRO); for (const x of xs) for (const s of [-1, 1]) k.paint.tube([x + s * 1.5, level + big * 0.33, Z], [x + s * 0.5, y - 0.6, Z], 0.1, 6); k.window.box([b - a - 2, 0.62, 1.94], (a + b) / 2, y + 0.55, Z); }
 }
 
